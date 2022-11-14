@@ -39,3 +39,5 @@ jspm_packages
 package-lock.json
 
 test/fixtures
+
+haraka-update.sh
