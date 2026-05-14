@@ -1,6 +1,9 @@
-'use strict'
+// ESM entry point — canonical source for this module. The CJS mirror at
+// `./index.cjs` is auto-generated from this file by scripts/build-cjs.js
+// and refreshed by the pre-commit hook in .githooks/pre-commit, so do
+// not edit index.cjs by hand.
 
-const { domainToASCII } = require('node:url')
+import { domainToASCII } from 'node:url'
 
 // ---------------------------------------------------------------------------
 // Recursive-descent parser for RFC-5321 envelope addresses.
@@ -421,4 +424,5 @@ class Address {
   }
 }
 
-exports.Address = Address
+export { Address }
+export default { Address }
