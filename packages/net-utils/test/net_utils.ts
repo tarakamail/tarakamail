@@ -3,9 +3,12 @@ import * as assert from "node:assert"
 import { EventEmitter } from "node:events"
 import * as os from "node:os"
 import * as path from "node:path"
+import { fileURLToPath } from "node:url"
 import net_utils from "../src/index"
 import config from '@tarakamail/config'
 
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const fixtureRoot = moduleDir
 config.watch_files = false
 describe('long_to_ip', () => {
   it('185999660', () => {
@@ -617,7 +620,7 @@ describe('get_primary_host_name', () => {
   let net_utils_mod
   beforeEach(() => {
     net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
   })
 
   it('with me config', () => {
@@ -636,7 +639,7 @@ describe('on_local_interface', () => {
   let net_utils_mod
   beforeEach(() => {
     net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
   })
 
   it('localhost 127.0.0.1', () => {
@@ -660,7 +663,7 @@ describe('add_line_processor', () => {
   let socket
   beforeEach(() => {
     net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
     socket = new EventEmitter()
   })
 
@@ -804,7 +807,7 @@ describe('is_haproxy_allowed', function () {
   let net_utils_mod
   beforeEach(() => {
     net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
   })
 
   it('with connection.ini config and IPv4', () => {
@@ -843,14 +846,14 @@ describe('is_haproxy_allowed', function () {
 
   it('when disabled in config', () => {
     net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-disabled'),
+      path.resolve(moduleDir, 'haproxy-disabled'),
     )
     assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
   })
 
   it('matches CIDR in hosts', () => {
     net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-cidr'),
+      path.resolve(moduleDir, 'haproxy-cidr'),
     )
     assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.99'), true)
     assert.equal(net_utils_mod.is_haproxy_allowed('1.2.4.1'), false)
@@ -858,7 +861,7 @@ describe('is_haproxy_allowed', function () {
 
   it('denies all when enabled but hosts empty', () => {
     net_utils_mod.config = net_utils_mod.config.module_config(
-      path.resolve('test/haproxy-empty-hosts'),
+      path.resolve(moduleDir, 'haproxy-empty-hosts'),
     )
     assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
   })

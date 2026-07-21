@@ -141,8 +141,8 @@ describe('dcc_data_post', () => {
   let server
 
   const primeTxn = () =>
-    new Promise(() => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
+    new Promise((resolve, reject) => {
+      const done = (error) => (error ? reject(error) : resolve())
       testState.plugin = makePlugin('dcc')
       testState.connection = makeConnection({ withTxn: true })
       const txn = testState.connection.transaction
@@ -153,7 +153,7 @@ describe('dcc_data_post', () => {
       txn.message_stream.add_line('body\r\n')
       txn.message_stream.add_line_end(done)
 
-}))
+    })
 
   const startDccifd = (reply) =>
     new Promise((resolve) => {

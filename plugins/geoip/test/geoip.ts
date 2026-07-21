@@ -1,10 +1,13 @@
 import { beforeEach, describe, it } from 'vitest'
+import { fileURLToPath } from 'node:url'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
 import path from 'node:path'
 
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const fixturesDir = path.resolve(moduleDir, 'fixtures')
 
 const plugin_name = 'geoip'
 
@@ -39,7 +42,7 @@ describe('register', () => {
 describe('database lookups', () => {
   beforeEach(async () => {
     if (plugin_name === 'geoip') {
-      plugin.cfg.main.dbdir = path.resolve('test', 'fixtures')
+      plugin.cfg.main.dbdir = fixturesDir
       await plugin.load_dbs()
     }
   })
@@ -140,7 +143,7 @@ describe('haversine', () => {
 describe('received_headers', () => {
   beforeEach(async () => {
     if (plugin_name === 'geoip') {
-      plugin.cfg.main.dbdir = path.resolve('test', 'fixtures')
+      plugin.cfg.main.dbdir = fixturesDir
       await plugin.load_dbs()
     }
   })
@@ -167,7 +170,7 @@ describe('add_headers', () => {
 
 describe('ASN data flow (C2)', () => {
   beforeEach(async () => {
-    plugin.cfg.main.dbdir = path.resolve('test', 'fixtures')
+    plugin.cfg.main.dbdir = fixturesDir
     await plugin.load_dbs()
   })
 

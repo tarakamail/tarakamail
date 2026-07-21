@@ -38,22 +38,22 @@ function makeHmail(notes = {}) {
 class MockSMTPClient extends EventEmitter {
     constructor() {
         super()
-        testState.smtputf8 = false
-        testState.response = ['250 OK']
-        testState.next = null
-        testState.commands = []
+        this.smtputf8 = false
+        this.response = ['250 OK']
+        this.next = null
+        this.commands = []
     }
 
     call_next(code, msg) {
-        if (testState.next) {
-            const n = testState.next
-            delete testState.next
+        if (this.next) {
+            const n = this.next
+            delete this.next
             n(code, msg)
         }
     }
 
     release() {
-        testState.released = true
+        this.released = true
     }
 
     is_dead_sender() {
@@ -61,11 +61,11 @@ class MockSMTPClient extends EventEmitter {
     }
 
     send_command(cmd, data) {
-        testState.commands.push(data !== undefined ? `${cmd} ${data}` : cmd)
+        this.commands.push(data !== undefined ? `${cmd} ${data}` : cmd)
     }
 
     start_data() {
-        testState.started = true
+        this.started = true
     }
 }
 
@@ -96,7 +96,7 @@ describe('smtp_forward register', () => {
     it('registers check_sender hook when check_sender=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            testState.cfg = {
+            this.cfg = {
                 main: { check_sender: true, check_recipient: true, enable_outbound: true, host: 'localhost', port: 25 },
             }
         }
@@ -107,7 +107,7 @@ describe('smtp_forward register', () => {
     it('registers check_recipient hook when check_recipient=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            testState.cfg = { main: { check_recipient: true, host: 'localhost', port: 25 } }
+            this.cfg = { main: { check_recipient: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.rcpt)
@@ -116,7 +116,7 @@ describe('smtp_forward register', () => {
     it('registers queue_outbound hook when enable_outbound=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            testState.cfg = { main: { enable_outbound: true, host: 'localhost', port: 25 } }
+            this.cfg = { main: { enable_outbound: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.queue_outbound)
@@ -125,8 +125,8 @@ describe('smtp_forward register', () => {
     it('aborts registration when load_errs is non-empty', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            testState.cfg = { main: {} }
-            testState.load_errs.push('simulated error')
+            this.cfg = { main: {} }
+            this.load_errs.push('simulated error')
         }
         plugin.register()
         assert.equal(plugin.hooks.queue, undefined)

@@ -141,6 +141,9 @@ function buildResponse(query, qEnd, rcode, answers) {
 // the object (e.g. require('@tarakamail/net-utils/lib/dns_config')).
 function patch(target, port) {
   const servers = [`127.0.0.1:${port}`]
+  // Vite may wrap a CommonJS-compatible default export in an ESM namespace.
+  // Follow that facade without requiring tests to know which loader produced it.
+  if (target?.default && target.default !== target) return patch(target.default, port)
   if (target && typeof target.getDnsResolver === 'function') {
     const r = target.getDnsResolver()
     const prev = r.getServers()
@@ -152,7 +155,8 @@ function patch(target, port) {
     target.setServers(servers)
     return () => target.setServers(prev)
   }
-  throw new Error('patch(): expected a node:dns Resolver or a dns_config module')
+  const shape = target == null ? String(target) : `${typeof target} keys=[${Object.keys(target).join(',')}]`
+  throw new Error(`patch(): expected a node:dns Resolver or a dns_config module; received ${shape}`)
 }
 
 api.start = function (zones = {}, opts = {}) {

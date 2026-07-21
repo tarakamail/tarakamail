@@ -207,7 +207,7 @@ describe('mail_from.is_resolvable', () => {
 
       assert.equal(next.calls[0][0], DENYSOFT)
       assert.match(next.calls[0][1], /Temp. resolver error/)
-      assert.match(txt.results.get(plugin).err.join(), /timed out afterAll 25ms/)
+      assert.match(txt.results.get(plugin).err.join(), /timed out after 25ms/)
       assert.ok(elapsed < 500, `should give up promptly; took ${elapsed}ms`)
     })
   })
