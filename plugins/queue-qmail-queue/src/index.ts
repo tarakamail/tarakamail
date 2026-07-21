@@ -1,30 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+import childproc from 'node:child_process'
+import fs from 'node:fs'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Queue to qmail-queue
 
-const childproc = require('node:child_process')
-const fs = require('node:fs')
 
-exports.register = function () {
+export function register () {
     this.queue_exec = this.config.get('qmail-queue.path') || '/var/qmail/bin/qmail-queue'
     if (!fs.existsSync(this.queue_exec)) {
         throw new Error(`Cannot find qmail-queue binary (${this.queue_exec})`)
@@ -37,7 +17,7 @@ exports.register = function () {
     }
 }
 
-exports.load_qmail_queue_ini = function () {
+export function load_qmail_queue_ini () {
     this.cfg = this.config.get(
         'qmail-queue.ini',
         {
@@ -53,7 +33,7 @@ exports.load_qmail_queue_ini = function () {
 // Built dynamically, sized to exactly the bytes needed.
 //   doesn't emit zero padding after the terminating NUL.
 //   encodes non-ASCII (SMTPUTF8) addresses correctly
-exports.build_envelope = function (transaction) {
+export function build_envelope (transaction) {
     const NUL = Buffer.from([0])
     const parts = [Buffer.from('F'), Buffer.from(transaction.mail_from.address), NUL]
     for (const rcpt of transaction.rcpt_to) {
@@ -63,7 +43,7 @@ exports.build_envelope = function (transaction) {
     return Buffer.concat(parts)
 }
 
-exports.hook_queue = function (next, connection) {
+export function hook_queue (next, connection) {
     const plugin = this
 
     const txn = connection?.transaction
@@ -113,14 +93,5 @@ exports.hook_queue = function (next, connection) {
     })
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.build_envelope
-export { __cjsNamed0 as build_envelope }
-const __cjsNamed1 = __cjsDefault.hook_queue
-export { __cjsNamed1 as hook_queue }
-const __cjsNamed2 = __cjsDefault.load_qmail_queue_ini
-export { __cjsNamed2 as load_qmail_queue_ini }
-const __cjsNamed3 = __cjsDefault.register
-export { __cjsNamed3 as register }
+const plugin = { build_envelope, hook_queue, load_qmail_queue_ini, register }
+export default plugin

@@ -1,39 +1,16 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
+import { before, describe, it } from "node:test"
+import * as assert from "node:assert/strict"
+import tlds from "../src/index"
+import fs from "node:fs"
+const api = {}
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const { before, describe, it } = require('node:test')
-
-const tlds = require('../src/index')
 
 before(async () => {
   await tlds.ready
 })
 
 describe('@tarakamail/tld', () => {
-  it('exports lists with reasonable qty', () => {
+  it('api lists with reasonable qty', () => {
     assert.ok(tlds.public_suffix_list.size > 7000)
     assert.ok(tlds.top_level_tlds.size > 1000)
     assert.ok(tlds.two_level_tlds.size > 5000)
@@ -234,8 +211,7 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.public_suffix_list.set(sentinel, [])
     const before = tlds.public_suffix_list
 
-    const fs = require('node:fs')
-    const orig = fs.createReadStream
+        const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
     }
@@ -255,8 +231,7 @@ describe('reload safety (best-effort, no throw)', () => {
     tlds.top_level_tlds.add(sentinel)
     const before = tlds.top_level_tlds
 
-    const fs = require('node:fs')
-    const orig = fs.createReadStream
+        const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
     }
@@ -320,7 +295,3 @@ describe('asParts', () => {
     })
   }
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

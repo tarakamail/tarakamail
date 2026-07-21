@@ -1,35 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './stub'
+import { EventEmitter } from 'node:events'
+import stub from "./stub"
+const api = {}
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './stub': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // A subclass of Socket which reads data by line
-
-const Events = require('node:events')
-
-const stub = require('./stub')
 
 const LINE_REGEXP = /^([^\n]*\n)/
 
-class Socket extends Events {
+class Socket extends EventEmitter {
   constructor(port, host) {
     super()
 
@@ -82,9 +59,9 @@ function setupLineProcessor(socket) {
   })
 }
 
-exports.Socket = Socket
+api.Socket = Socket
 
-exports.connect = function (port, host, cb) {
+api.connect = function (port, host, cb) {
   const sock = new Socket(port, host)
   if (cb) {
     sock.on('connect', cb)
@@ -92,10 +69,6 @@ exports.connect = function (port, host, cb) {
   return sock
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Socket
-export { __cjsNamed0 as Socket }
-const __cjsNamed1 = __cjsDefault.connect
-export { __cjsNamed1 as connect }
+export default api
+export { Socket }
+export const connect = api.connect

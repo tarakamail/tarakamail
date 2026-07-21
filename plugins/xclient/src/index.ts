@@ -1,42 +1,18 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/dsn'
-import * as __cjsImport1 from '@tarakamail/utils'
+import net from 'node:net'
+import utils from '@tarakamail/utils'
+import DSN from '@tarakamail/dsn'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/dsn': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/utils': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Implementation of XCLIENT protocol
 // See http://www.postfix.org/XCLIENT_README.html
 
-const net = require('node:net')
 
-const utils = require('@tarakamail/utils')
-const DSN = require('@tarakamail/dsn')
 let allowed_hosts = {}
 
-exports.register = function () {
+export function register () {
     this.load_xclient_hosts()
 }
 
-exports.load_xclient_hosts = function () {
+export function load_xclient_hosts () {
     const cfg = this.config.get('xclient.hosts', 'list', () => {
         this.load_xclient_hosts()
     })
@@ -51,14 +27,14 @@ function xclient_allowed(ip) {
     return !!(ip === '127.0.0.1' || ip === '::1' || allowed_hosts[ip])
 }
 
-exports.hook_capabilities = (next, connection) => {
+export const hook_capabilities = (next, connection) => {
     if (xclient_allowed(connection.remote.ip)) {
         connection.capabilities.push('XCLIENT NAME ADDR PROTO HELO LOGIN')
     }
     next()
 }
 
-exports.hook_unrecognized_command = function (next, connection, params) {
+export function hook_unrecognized_command (next, connection, params) {
     if (params[0] !== 'XCLIENT') return next()
 
     // XCLIENT is not allowed after transaction start
@@ -148,14 +124,5 @@ exports.hook_unrecognized_command = function (next, connection, params) {
     next(NEXT_HOOK, 'connect')
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_capabilities
-export { __cjsNamed0 as hook_capabilities }
-const __cjsNamed1 = __cjsDefault.hook_unrecognized_command
-export { __cjsNamed1 as hook_unrecognized_command }
-const __cjsNamed2 = __cjsDefault.load_xclient_hosts
-export { __cjsNamed2 as load_xclient_hosts }
-const __cjsNamed3 = __cjsDefault.register
-export { __cjsNamed3 as register }
+const plugin = { hook_capabilities, hook_unrecognized_command, load_xclient_hosts, register }
+export default plugin

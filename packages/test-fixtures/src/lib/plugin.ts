@@ -1,46 +1,16 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from '@tarakamail/config'
-import * as __cjsImport2 from '@tarakamail/constants'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/constants': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
+import * as fs from "node:fs"
+import * as path from "node:path"
+import * as vm from "node:vm"
+import { fileURLToPath } from 'node:url'
+import constants from "@tarakamail/constants"
+import config from "@tarakamail/config"
+import logger from "./logger"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 // node built-ins
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-
 // npm modules
-const constants = require('@tarakamail/constants')
-const config = require('@tarakamail/config')
-
 // local modules
-const logger = require('./logger')
-
-exports.registered_hooks = {}
-exports.registered_plugins = {}
-exports.plugin_list = []
-
 let order = 0
 const esmPluginModules = new Map()
 
@@ -94,7 +64,7 @@ class Plugin {
   }
 
   _get_plugin_path(name) {
-    let fixtureDir = __dirname
+    let fixtureDir = moduleDir
     this.hasPackageJson = false
     if (!name) name = this.name
     if (esmPluginModules.has(this.name)) {
@@ -170,13 +140,13 @@ class Plugin {
     if (this.hasPackageJson) {
       // It's a package/folder plugin - look in plugin folder for defaults,
       // haraka/config folder for overrides
-      return config.module_config(path.dirname(this.plugin_path), process.env.HARAKA || __dirname)
+      return config.module_config(path.dirname(this.plugin_path), process.env.HARAKA || moduleDir)
     }
 
     if (process.env.HARAKA) {
       // Plain .js file, installed mode - look in core folder for defaults,
       // install dir for overrides
-      return exports.config.module_config(__dirname, process.env.HARAKA)
+      return api.config.module_config(moduleDir, process.env.HARAKA)
     }
 
     if (process.env.HARAKA_TEST_DIR) {
@@ -184,7 +154,7 @@ class Plugin {
     }
 
     // Plain .js file, git mode - just look in this folder
-    return config.module_config(__dirname)
+    return config.module_config(moduleDir)
   }
 
   register_hook(hook_name, method_name, priority) {
@@ -193,10 +163,10 @@ class Plugin {
     if (priority > 100) priority = 100
     if (priority < -100) priority = -100
 
-    if (!Array.isArray(exports.registered_hooks[hook_name])) {
-      exports.registered_hooks[hook_name] = []
+    if (!Array.isArray(api.registered_hooks[hook_name])) {
+      api.registered_hooks[hook_name] = []
     }
-    exports.registered_hooks[hook_name].push({
+    api.registered_hooks[hook_name].push({
       plugin: this.name,
       method: method_name,
       priority,
@@ -273,7 +243,7 @@ class Plugin {
       }
 
       for (const ext of [`${module}.js`, module]) {
-        if (fs.existsSync(path.join(__dirname, ext))) {
+        if (fs.existsSync(path.join(moduleDir, ext))) {
           return require(module)
         }
       }
@@ -350,10 +320,13 @@ function fileExists(filePath) {
   return false
 }
 
-module.exports = Plugin
+const api = Plugin
 
-const plugins = exports
+const plugins = api
 
+plugins.registered_hooks = {}
+plugins.registered_plugins = {}
+plugins.plugin_list = []
 plugins.Plugin = Plugin
 
 plugins.server = { notes: {} }
@@ -429,14 +402,8 @@ plugins.shutdown_plugins = () => {
   plugins.plugin_list = []
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.config
-export { __cjsNamed0 as config }
-const __cjsNamed1 = __cjsDefault.plugin_list
-export { __cjsNamed1 as plugin_list }
-const __cjsNamed2 = __cjsDefault.registered_hooks
-export { __cjsNamed2 as registered_hooks }
-const __cjsNamed3 = __cjsDefault.registered_plugins
-export { __cjsNamed3 as registered_plugins }
+export default api
+export { config }
+export const plugin_list = api.plugin_list
+export const registered_hooks = api.registered_hooks
+export const registered_plugins = api.registered_plugins

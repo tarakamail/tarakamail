@@ -1,36 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '@tarakamail/constants'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/constants': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const { describe, it } = require('node:test')
-
-const constants = require('@tarakamail/constants')
-
-const { makeConnection, assertCont, assertOk, assertDeny, assertResult } = require('../src/index')
+import { describe, it } from "node:test"
+import { makeConnection, assertCont, assertOk, assertDeny, assertResult } from "../src/index"
+import * as assert from "node:assert/strict"
+import constants from "@tarakamail/constants"
 
 describe('assertCont', () => {
   it('passes on undefined', () => {
@@ -139,7 +110,3 @@ describe('assertResult', () => {
     assert.throws(() => assertResult(conn, 'p', 'pass'), /no results/)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

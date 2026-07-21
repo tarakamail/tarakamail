@@ -1,39 +1,27 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/tls_socket'
-import * as __cjsImport1 from '@tarakamail/config'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+import testModule from 'node:test'
+import strictModule from 'node:assert/strict'
+import pathModule from 'node:path'
+import netModule from 'node:net'
+import tlsModule from 'node:tls'
+import fsModule from 'node:fs'
+import eventsModule from 'node:events'
+import tls_socketModule from '../src/tls_socket'
+import configModule from '@tarakamail/config'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/tls_socket': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const net = require('node:net')
-const tls = require('node:tls')
-const fs = require('node:fs')
-const { EventEmitter } = require('node:events')
+const test = testModule
+const assert = strictModule
+const path = pathModule
+const net = netModule
+const tls = tlsModule
+const fs = fsModule
+const { EventEmitter } = eventsModule
 
-const tls_socket = require('../src/tls_socket')
+const tls_socket = tls_socketModule
 
 const TEST_CERT = fs.readFileSync(path.join(__dirname, 'config/tls_cert.pem'))
 const TEST_KEY = fs.readFileSync(path.join(__dirname, 'config/tls_key.pem'))
@@ -266,7 +254,7 @@ test('tls_socket', async (t) => {
         // Point @tarakamail/config at test/config so tls.ini fixtures load.
         const origConfig = tls_socket.config
         const origCfg = tls_socket.cfg
-        const test_config = require('@tarakamail/config').module_config(path.resolve(__dirname))
+        const test_config = configModule.module_config(path.resolve(__dirname))
 
         t.beforeEach(() => {
             tls_socket.config = test_config
@@ -344,7 +332,3 @@ test('tls_socket', async (t) => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

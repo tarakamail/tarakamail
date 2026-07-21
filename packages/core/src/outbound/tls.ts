@@ -1,41 +1,17 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../logger'
-import * as __cjsImport1 from '../tls_socket'
-import * as __cjsImport2 from '@tarakamail/config'
-import * as __cjsImport3 from '@tarakamail/plugin-redis'
+import netModule from 'node:net'
+import configModule from '@tarakamail/config'
+import plugin_redisModule from '@tarakamail/plugin-redis'
+import loggerModule from '../logger'
+import tls_socketModule from '../tls_socket'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../logger': return __cjsImport0.default ?? __cjsImport0
-    case '../tls_socket': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/config': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/plugin-redis': return __cjsImport3.default ?? __cjsImport3
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const net = require('node:net')
+const net = netModule
 
-const config = require('@tarakamail/config')
-const hkredis = require('@tarakamail/plugin-redis')
+const config = configModule
+const hkredis = plugin_redisModule
 
-const logger = require('../logger')
-const tls_socket = require('../tls_socket')
+const logger = loggerModule
+const tls_socket = tls_socketModule
 
 class OutboundTLS {
     constructor() {
@@ -111,8 +87,5 @@ class OutboundTLS {
 }
 
 // this is a singleton
-module.exports = new OutboundTLS()
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+const outboundTls = new OutboundTLS()
+export default outboundTls

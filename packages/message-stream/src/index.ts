@@ -1,39 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './lib/chunk-emitter'
-import * as __cjsImport1 from './lib/header-skipper'
-import * as __cjsImport2 from './lib/line-transformer'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './lib/chunk-emitter': return __cjsImport0.default ?? __cjsImport0
-    case './lib/header-skipper': return __cjsImport1.default ?? __cjsImport1
-    case './lib/line-transformer': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const fs = require('node:fs')
-const path = require('node:path')
-const { Stream, PassThrough, Writable } = require('node:stream')
-
-const ChunkEmitter = require('./lib/chunk-emitter')
-const HeaderSkipper = require('./lib/header-skipper')
-const LineTransformer = require('./lib/line-transformer')
+import { Stream, PassThrough, Writable } from "node:stream"
+import fs from "node:fs"
+import * as path from "node:path"
+import ChunkEmitter from "./lib/chunk-emitter"
+import HeaderSkipper from "./lib/header-skipper"
+import LineTransformer from "./lib/line-transformer"
 
 const STATE = { HEADERS: 1, BODY: 2 }
 const MAX_IDX_KEYS = 1000
@@ -428,7 +398,7 @@ class MessageStream extends Stream {
   }
 }
 
-module.exports = MessageStream
+const api = MessageStream
 
 class GetDataStream extends Writable {
   constructor(cb) {
@@ -448,10 +418,7 @@ class GetDataStream extends Writable {
   }
 }
 
-module.exports.ChunkEmitter = ChunkEmitter
+api.ChunkEmitter = ChunkEmitter
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.ChunkEmitter
-export { __cjsNamed0 as ChunkEmitter }
+export default api
+export { ChunkEmitter }

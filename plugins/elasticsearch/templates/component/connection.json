@@ -1,0 +1,82 @@
+{
+  "template": {
+    "mappings": {
+      "properties": {
+        "conn.bytes": {
+          "type": "long"
+        },
+        "conn.count.errors": {
+          "coerce": true,
+          "doc_values": true,
+          "ignore_malformed": false,
+          "index": true,
+          "store": false,
+          "type": "long"
+        },
+        "conn.count.msg.accept": {
+          "coerce": true,
+          "doc_values": true,
+          "ignore_malformed": false,
+          "index": true,
+          "store": false,
+          "type": "long"
+        },
+        "conn.count.msg.reject": {
+          "type": "long"
+        },
+        "conn.count.msg.tempfail": {
+          "type": "long"
+        },
+        "conn.count.rcpt.accept": {
+          "type": "long"
+        },
+        "conn.count.rcpt.reject": {
+          "type": "long"
+        },
+        "conn.count.rcpt.tempfail": {
+          "type": "long"
+        },
+        "conn.count.trans": {
+          "type": "long"
+        },
+        "conn.duration": {
+          "type": "float"
+        },
+        "conn.early_talker": {
+          "type": "boolean"
+        },
+        "conn.hello.host": {
+          "type": "wildcard"
+        },
+        "conn.hello.verb": {
+          "type": "keyword"
+        },
+        "conn.local.host": {
+          "type": "wildcard"
+        },
+        "conn.local.ip": {
+          "type": "ip"
+        },
+        "conn.local.port": {
+          "type": "long"
+        },
+        "conn.pipelining": {
+          "type": "boolean"
+        },
+        "conn.relaying": {
+          "type": "boolean"
+        },
+        "conn.remote.host": {
+          "type": "wildcard"
+        },
+        "conn.remote.ip": {
+          "type": "ip"
+        },
+        "conn.remote.port": {
+          "type": "long"
+        }
+      }
+    }
+  },
+  "version": 2
+}

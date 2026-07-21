@@ -1,34 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/connection'
-import * as __cjsImport1 from '@tarakamail/email-address'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/connection': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/email-address': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const { describe, it, beforeEach } = require('node:test')
-
-const connection = require('../src/lib/connection')
+import { describe, it, beforeEach } from "node:test"
+import { Address } from "@tarakamail/email-address"
+import * as assert from "node:assert/strict"
+import connection from "../src/lib/connection"
 
 describe('basic', () => {
   it('is a function', () => {
@@ -214,8 +187,7 @@ describe('capabilities & TLS', () => {
 // Hook responder methods are used by integration-style plugin tests to
 // drive the mail/rcpt/data flow and record results + counts.
 describe('hook responders', () => {
-  const { Address } = require('@tarakamail/email-address')
-  let conn
+    let conn
 
   beforeEach(() => {
     conn = connection.createConnection()
@@ -274,7 +246,3 @@ describe('hook responders', () => {
     assert.equal(conn.transaction.resetting, true)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

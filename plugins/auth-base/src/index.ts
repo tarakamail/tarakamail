@@ -1,38 +1,13 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/tld'
-import * as __cjsImport1 from '@tarakamail/utils'
+import crypto from 'node:crypto'
+import tlds from '@tarakamail/tld'
+import utils from '@tarakamail/utils'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/tld': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/utils': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Base authentication plugin.
 // This cannot be used on its own. You need to inherit from it.
 // See plugins/auth/flat_file.js for an example.
 
 // Note: You can disable setting `connection.notes.auth_passwd` by `plugin.blankout_password = true`
 
-const crypto = require('node:crypto')
-
-const tlds = require('@tarakamail/tld')
-const utils = require('@tarakamail/utils')
 
 const AUTH_COMMAND = 'AUTH'
 const AUTH_METHOD_CRAM_MD5 = 'CRAM-MD5'
@@ -41,7 +16,7 @@ const AUTH_METHOD_LOGIN = 'LOGIN'
 const LOGIN_STRING1 = 'VXNlcm5hbWU6' //Username: base64 coded
 const LOGIN_STRING2 = 'UGFzc3dvcmQ6' //Password: base64 coded
 
-exports.hook_capabilities = (next, connection) => {
+export const hook_capabilities = (next, connection) => {
     // Don't offer AUTH capabilities unless session is encrypted
     if (!connection.tls.enabled) return next()
 
@@ -52,9 +27,9 @@ exports.hook_capabilities = (next, connection) => {
 }
 
 // Override this at a minimum. Run cb(passwd) to provide a password.
-exports.get_plain_passwd = (user, connection, cb) => cb()
+export const get_plain_passwd = (user, connection, cb) => cb()
 
-exports.hook_unrecognized_command = function (next, connection, params) {
+export function hook_unrecognized_command (next, connection, params) {
     if (params[0].toUpperCase() === AUTH_COMMAND && params[1]) {
         return this.select_auth_method(next, connection, params.slice(1).join(' '))
     }
@@ -73,7 +48,7 @@ exports.hook_unrecognized_command = function (next, connection, params) {
     next()
 }
 
-exports.check_plain_passwd = function (connection, user, passwd, cb) {
+export function check_plain_passwd (connection, user, passwd, cb) {
     function callback(plain_pw) {
         cb(plain_pw === null ? false : plain_pw === passwd)
     }
@@ -86,7 +61,7 @@ exports.check_plain_passwd = function (connection, user, passwd, cb) {
     }
 }
 
-exports.check_cram_md5_passwd = function (connection, user, passwd, cb) {
+export function check_cram_md5_passwd (connection, user, passwd, cb) {
     function callback(plain_pw) {
         if (plain_pw == null) return cb(false)
 
@@ -106,7 +81,7 @@ exports.check_cram_md5_passwd = function (connection, user, passwd, cb) {
     }
 }
 
-exports.check_user = function (next, connection, credentials, method) {
+export function check_user (next, connection, credentials, method) {
     const plugin = this
     connection.notes.authenticating = false
     if (!(credentials[0] && credentials[1])) {
@@ -179,7 +154,7 @@ exports.check_user = function (next, connection, credentials, method) {
     }
 }
 
-exports.select_auth_method = function (next, connection, method) {
+export function select_auth_method (next, connection, method) {
     const split = method.split(/\s+/)
     method = split.shift().toUpperCase()
     if (!connection.notes.allowed_auth_methods) return next()
@@ -195,7 +170,7 @@ exports.select_auth_method = function (next, connection, method) {
     if (method === AUTH_METHOD_CRAM_MD5) return this.auth_cram_md5(next, connection)
 }
 
-exports.auth_plain = function (next, connection, params) {
+export function auth_plain (next, connection, params) {
     // one parameter given on line, either:
     //    AUTH PLAIN <param> or
     //    AUTH PLAIN\n
@@ -218,7 +193,7 @@ exports.auth_plain = function (next, connection, params) {
     })
 }
 
-exports.auth_login = function (next, connection, params) {
+export function auth_login (next, connection, params) {
     if (
         (!connection.notes.auth_login_asked_login && params[0]) ||
         (connection.notes.auth_login_asked_login && !connection.notes.auth_login_userlogin)
@@ -249,7 +224,7 @@ exports.auth_login = function (next, connection, params) {
     })
 }
 
-exports.auth_cram_md5 = function (next, connection, params) {
+export function auth_cram_md5 (next, connection, params) {
     if (params) {
         const credentials = utils.unbase64(params[0]).split(' ')
         return this.check_user(next, connection, credentials, AUTH_METHOD_CRAM_MD5)
@@ -264,9 +239,9 @@ exports.auth_cram_md5 = function (next, connection, params) {
     })
 }
 
-exports.hexi = (number) => String(Math.abs(parseInt(number)).toString(16))
+export const hexi = (number) => String(Math.abs(parseInt(number)).toString(16))
 
-exports.constrain_sender = function (next, connection, params) {
+export function constrain_sender (next, connection, params) {
     if (this?.cfg?.main?.constrain_sender === false) return next()
 
     const au = connection.results.get('auth')?.user
@@ -285,30 +260,5 @@ exports.constrain_sender = function (next, connection, params) {
     next(DENY, `Envelope domain '${envelope_od}' doesn't match AUTH domain '${auth_od}'`)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.auth_cram_md5
-export { __cjsNamed0 as auth_cram_md5 }
-const __cjsNamed1 = __cjsDefault.auth_login
-export { __cjsNamed1 as auth_login }
-const __cjsNamed2 = __cjsDefault.auth_plain
-export { __cjsNamed2 as auth_plain }
-const __cjsNamed3 = __cjsDefault.check_cram_md5_passwd
-export { __cjsNamed3 as check_cram_md5_passwd }
-const __cjsNamed4 = __cjsDefault.check_plain_passwd
-export { __cjsNamed4 as check_plain_passwd }
-const __cjsNamed5 = __cjsDefault.check_user
-export { __cjsNamed5 as check_user }
-const __cjsNamed6 = __cjsDefault.constrain_sender
-export { __cjsNamed6 as constrain_sender }
-const __cjsNamed7 = __cjsDefault.get_plain_passwd
-export { __cjsNamed7 as get_plain_passwd }
-const __cjsNamed8 = __cjsDefault.hexi
-export { __cjsNamed8 as hexi }
-const __cjsNamed9 = __cjsDefault.hook_capabilities
-export { __cjsNamed9 as hook_capabilities }
-const __cjsNamed10 = __cjsDefault.hook_unrecognized_command
-export { __cjsNamed10 as hook_unrecognized_command }
-const __cjsNamed11 = __cjsDefault.select_auth_method
-export { __cjsNamed11 as select_auth_method }
+const plugin = { auth_cram_md5, auth_login, auth_plain, check_cram_md5_passwd, check_plain_passwd, check_user, constrain_sender, get_plain_passwd, hexi, hook_capabilities, hook_unrecognized_command, select_auth_method }
+export default plugin

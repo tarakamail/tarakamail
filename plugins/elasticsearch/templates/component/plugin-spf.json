@@ -1,0 +1,18 @@
+{
+  "template": {
+    "mappings": {
+      "properties": {
+        "p.spf.domain": {
+          "type": "wildcard"
+        },
+        "p.spf.result": {
+          "type": "keyword"
+        },
+        "p.spf.scope": {
+          "type": "keyword"
+        }
+      }
+    }
+  },
+  "version": 2
+}

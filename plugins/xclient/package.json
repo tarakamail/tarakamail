@@ -10,7 +10,6 @@
   "files": [
     "dist",
     "src",
-    "LICENSE",
     "README.md"
   ],
   "exports": {

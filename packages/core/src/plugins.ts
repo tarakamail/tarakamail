@@ -1,49 +1,38 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from '@tarakamail/config'
-import * as __cjsImport2 from '@tarakamail/constants'
+const api = {}
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+import fsModule from 'node:fs'
+import pathModule from 'node:path'
+import vmModule from 'node:vm'
+import configModule from '@tarakamail/config'
+import constantsModule from '@tarakamail/constants'
+import loggerModule from './logger'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/constants': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+
+
+
 // load all defined plugins
 
 // node built-ins
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
+const fs = fsModule
+const path = pathModule
+const vm = vmModule
 const packageRoot = path.resolve(__dirname, '..')
 
 // npm modules
-exports.config = require('@tarakamail/config').module_config(packageRoot)
-const constants = require('@tarakamail/constants')
+api.config = configModule.module_config(packageRoot)
+const constants = constantsModule
 
 // local modules
-const logger = require('./logger')
+const logger = loggerModule
 
-exports.registered_hooks = {}
-exports.registered_plugins = {}
-exports.plugin_list = []
+api.registered_hooks = {}
+api.registered_plugins = {}
+api.plugin_list = []
 
 let order = 0
 const builtinPluginLoaders = new Map()
@@ -119,26 +108,26 @@ class Plugin {
 
     _get_config() {
         if (this.isBuiltin) {
-            return exports.config.module_config(process.env.HARAKA || packageRoot)
+            return api.config.module_config(process.env.HARAKA || packageRoot)
         }
         if (this.hasPackageJson) {
             // It's a package/folder plugin - look in plugin folder for defaults,
             // haraka/config folder for overrides
-            return exports.config.module_config(path.dirname(this.plugin_path), process.env.HARAKA || packageRoot)
+            return api.config.module_config(path.dirname(this.plugin_path), process.env.HARAKA || packageRoot)
         }
 
         if (process.env.HARAKA) {
             // Plain .js file, installed mode - look in core folder for defaults,
             // install dir for overrides
-            return exports.config.module_config(packageRoot, process.env.HARAKA)
+            return api.config.module_config(packageRoot, process.env.HARAKA)
         }
 
         if (process.env.HARAKA_TEST_DIR) {
-            return exports.config.module_config(process.env.HARAKA_TEST_DIR)
+            return api.config.module_config(process.env.HARAKA_TEST_DIR)
         }
 
         // Plain .js file, git mode - just look in this folder
-        return exports.config.module_config(packageRoot)
+        return api.config.module_config(packageRoot)
     }
 
     register_hook(hook_name, method_name, priority) {
@@ -147,10 +136,10 @@ class Plugin {
         if (priority > 100) priority = 100
         if (priority < -100) priority = -100
 
-        if (!Array.isArray(exports.registered_hooks[hook_name])) {
-            exports.registered_hooks[hook_name] = []
+        if (!Array.isArray(api.registered_hooks[hook_name])) {
+            api.registered_hooks[hook_name] = []
         }
-        exports.registered_hooks[hook_name].push({
+        api.registered_hooks[hook_name].push({
             plugin: this.name,
             method: method_name,
             priority,
@@ -218,7 +207,7 @@ class Plugin {
         try {
             return `"use strict";${fs.readFileSync(pi_path)}`
         } catch (err) {
-            if (exports.config.get('smtp.ini').main.ignore_bad_plugins) {
+            if (api.config.get('smtp.ini').main.ignore_bad_plugins) {
                 plugins.logcrit(`Loading ${this.name} failed: ${err}`)
                 return
             }
@@ -255,7 +244,7 @@ class Plugin {
             vm.runInNewContext(code, sandbox, pp)
         } catch (err) {
             plugins.logcrit(`compiling '${this.name}' failed`)
-            if (exports.config.get('smtp.ini').main.ignore_bad_plugins) {
+            if (api.config.get('smtp.ini').main.ignore_bad_plugins) {
                 plugins.logcrit(`Loading '${this.name}' failed: ${err.message} - skipping`)
                 return
             }
@@ -264,10 +253,10 @@ class Plugin {
     }
 }
 
-exports.shutdown_plugins = () => {
-    for (const i in exports.registered_plugins) {
-        if (exports.registered_plugins[i].shutdown) {
-            exports.registered_plugins[i].shutdown()
+api.shutdown_plugins = () => {
+    for (const i in api.registered_plugins) {
+        if (api.registered_plugins[i].shutdown) {
+            api.registered_plugins[i].shutdown()
         }
     }
 }
@@ -275,7 +264,7 @@ exports.shutdown_plugins = () => {
 process.on('message', (msg) => {
     if (msg.event && msg.event == 'plugins.shutdown') {
         plugins.loginfo('Shutting down')
-        exports.shutdown_plugins()
+        api.shutdown_plugins()
     }
 })
 
@@ -296,10 +285,10 @@ function plugin_search_paths(prefix, name) {
 }
 
 function get_timeout(name) {
-    let timeout = parseFloat(exports.config.get(`${name}.timeout`))
+    let timeout = parseFloat(api.config.get(`${name}.timeout`))
     if (isNaN(timeout)) {
         plugins.logdebug(`no timeout in ${name}.timeout`)
-        timeout = parseFloat(exports.config.get('plugin_timeout'))
+        timeout = parseFloat(api.config.get('plugin_timeout'))
     }
     if (isNaN(timeout)) {
         plugins.logdebug('no timeout in plugin_timeout')
@@ -312,7 +301,7 @@ function get_timeout(name) {
 
 logger.add_log_methods(Plugin)
 
-const plugins = exports
+const plugins = api
 
 logger.add_log_methods(plugins, 'plugins')
 logger.set_plugins(plugins)
@@ -342,7 +331,7 @@ plugins.load_plugins = async (override) => {
         if (!Array.isArray(override)) override = [override]
         plugin_list = override
     } else {
-        plugin_list = exports.config.get('plugins', 'list')
+        plugin_list = api.config.get('plugins', 'list')
     }
 
     for (let plugin of plugin_list) {
@@ -444,7 +433,7 @@ plugins._load_and_compile_plugin = (name) => {
     }
     if (!plugin.plugin_path) {
         const err = `Loading plugin ${plugin.name} failed: No plugin with this name found`
-        if (exports.config.get('smtp.ini').main.ignore_bad_plugins) {
+        if (api.config.get('smtp.ini').main.ignore_bad_plugins) {
             plugins.logcrit(err)
             return
         }
@@ -679,16 +668,14 @@ function get_denyfn(object, hook, params, retval, msg, respond_method) {
     }
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.config
-export { __cjsNamed0 as config }
-const __cjsNamed1 = __cjsDefault.plugin_list
-export { __cjsNamed1 as plugin_list }
-const __cjsNamed2 = __cjsDefault.registered_hooks
-export { __cjsNamed2 as registered_hooks }
-const __cjsNamed3 = __cjsDefault.registered_plugins
-export { __cjsNamed3 as registered_plugins }
-const __cjsNamed4 = __cjsDefault.shutdown_plugins
-export { __cjsNamed4 as shutdown_plugins }
+export default api
+const exported_config = api.config
+export { exported_config as config }
+const exported_plugin_list = api.plugin_list
+export { exported_plugin_list as plugin_list }
+const exported_registered_hooks = api.registered_hooks
+export { exported_registered_hooks as registered_hooks }
+const exported_registered_plugins = api.registered_plugins
+export { exported_registered_plugins as registered_plugins }
+const exported_shutdown_plugins = api.shutdown_plugins
+export { exported_shutdown_plugins as shutdown_plugins }

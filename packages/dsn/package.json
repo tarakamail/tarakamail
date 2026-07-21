@@ -2,7 +2,7 @@
   "name": "@tarakamail/dsn",
   "version": "1.2.1",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/dsn",
+  "description": "RFC-compliant SMTP delivery-status notification helpers for TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

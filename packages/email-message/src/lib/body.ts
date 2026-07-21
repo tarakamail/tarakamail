@@ -1,44 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './attachment-stream'
-import * as __cjsImport1 from './encoding'
-import * as __cjsImport2 from './header'
-import * as __cjsImport3 from './logger'
-import * as __cjsImport4 from '@tarakamail/config'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './attachment-stream': return __cjsImport0.default ?? __cjsImport0
-    case './encoding': return __cjsImport1.default ?? __cjsImport1
-    case './header': return __cjsImport2.default ?? __cjsImport2
-    case './logger': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/config': return __cjsImport4.default ?? __cjsImport4
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const { EventEmitter } = require('node:events')
-const config = require('@tarakamail/config')
-const libqp = require('libqp')
-
-const logger = require('./logger')
-const { iconv, Iconv } = require('./encoding')
-const Header = require('./header')
-const AttachmentStream = require('./attachment-stream')
+import { EventEmitter } from "node:events"
+import { iconv, Iconv } from "./encoding"
+import config from "@tarakamail/config"
+import libqp from "libqp"
+import logger from "./logger"
+import Header from "./header"
+import AttachmentStream from "./attachment-stream"
 
 const buf_siz = config.get('mailparser.bufsize') || 65536
 const max_mime_depth = config.get('mailparser.max_mime_depth') || 100
@@ -483,8 +449,6 @@ class Body extends EventEmitter {
   }
 }
 
-module.exports = Body
+const api = Body
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

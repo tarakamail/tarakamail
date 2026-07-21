@@ -1,0 +1,39 @@
+{
+  "name": "@tarakamail/plugin-fcrdns",
+  "version": "1.2.1",
+  "type": "module",
+  "description": "Haraka plugin that checks a remote for Forward Confirmed reverse DNS",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/config.ts test/dns.ts test/results.ts test/validation.ts"
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/tld": "workspace:^"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
+  }
+}

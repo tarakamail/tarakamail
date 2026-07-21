@@ -1,46 +1,20 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-import * as __cjsImport1 from '@tarakamail/email-address'
-import * as __cjsImport2 from '@tarakamail/notes'
-import * as __cjsImport3 from '@tarakamail/test-fixtures'
-import * as __cjsImport4 from '@tarakamail/core/smtp_client'
-import * as __cjsImport5 from '@tarakamail/core/tls_socket'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import Notes from '@tarakamail/notes'
+import smtp_client_mod from '@tarakamail/core/smtp_client'
+import tls_socket from '@tarakamail/core/tls_socket'
+import { describe, it, beforeEach, afterEach } from 'node:test'
+import { EventEmitter } from 'node:events'
+import { Address } from '@tarakamail/email-address'
+import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import config from '@tarakamail/config'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/email-address': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/notes': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/test-fixtures': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/core/smtp_client': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/core/tls_socket': return __cjsImport5.default ?? __cjsImport5
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 
-const { describe, it, beforeEach, afterEach } = require('node:test')
-const assert = require('node:assert/strict')
-const { EventEmitter } = require('node:events')
-const path = require('node:path')
-
-const { Address } = require('@tarakamail/email-address')
-const { makeConnection, makePlugin } = require('@tarakamail/test-fixtures')
-const Notes = require('@tarakamail/notes')
 
 // Haraka result codes (@tarakamail/constants)
 const OK = 906
@@ -94,7 +68,7 @@ class MockSMTPClient extends EventEmitter {
 }
 
 // Temporarily replace smtp_client_mod.get_client_plugin for queue_forward tests
-const smtp_client_mod = require('@tarakamail/core/smtp_client')
+
 
 function stubGetClientPlugin(factory) {
     const orig = smtp_client_mod.get_client_plugin
@@ -167,14 +141,14 @@ describe('smtp_forward register', () => {
 // ─── tls_options ─────────────────────────────────────────────────────────────
 
 describe('smtp_forward tls_options', () => {
-    const tls_socket = require('@tarakamail/core/tls_socket')
+
     let origTlsConfig, origTlsCfg
 
     beforeEach(() => {
         // Redirect tls_socket.config at test/config so tls.ini fixtures load.
         origTlsConfig = tls_socket.config
         origTlsCfg = tls_socket.cfg
-        tls_socket.config = require('@tarakamail/config').module_config(TEST_DIR)
+        tls_socket.config = config.module_config(TEST_DIR)
         tls_socket.cfg = undefined
     })
 
@@ -1054,7 +1028,3 @@ describe('smtp_forward is_outbound_enabled', () => {
         assert.equal(plugin.is_outbound_enabled(cfg), true)
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

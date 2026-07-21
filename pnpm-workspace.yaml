@@ -5,7 +5,13 @@ packages:
 autoInstallPeers: false
 
 allowBuilds:
+  '@root/acme': false
+  cbor-extract: false
+  dtrace-provider: false
   esbuild: true
+  modern-syslog: true
+  msgpackr-extract: false
+  sqlite3: true
   v8-profiler: false
 
 peerDependencyRules:

@@ -1,37 +1,13 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/constants'
-import * as __cjsImport1 from '@tarakamail/test-fixtures'
+import assert from 'node:assert'
+import { describe, it, beforeEach, before } from 'node:test'
+import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import constants from '@tarakamail/constants'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/constants': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/test-fixtures': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 
-const assert = require('node:assert')
-const { describe, it, beforeEach, before } = require('node:test')
-
-const { makeConnection, makePlugin } = require('@tarakamail/test-fixtures')
 
 before(() => {
-    require('@tarakamail/constants').import(global)
+    constants.import(global)
 })
 
 describe('queue/qmail-queue', () => {
@@ -121,7 +97,3 @@ describe('queue/qmail-queue', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

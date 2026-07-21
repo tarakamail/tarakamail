@@ -1,0 +1,38 @@
+{
+  "name": "@tarakamail/plugin-rcpt-ldap",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "Haraka plugin that validates recipients against an LDAP server",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "mocha --import=tsx --require ./test/setup.ts \"test/**/*.ts\""
+  },
+  "dependencies": {
+    "ldapjs": "^2.3.3"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^",
+    "mocha": "^11.7.4"
+  }
+}

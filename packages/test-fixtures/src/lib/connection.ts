@@ -1,47 +1,14 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from './transaction'
-import * as __cjsImport2 from '@tarakamail/config'
-import * as __cjsImport3 from '@tarakamail/constants'
-import * as __cjsImport4 from '@tarakamail/notes'
-import * as __cjsImport5 from '@tarakamail/results'
-import * as __cjsImport6 from '@tarakamail/utils'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case './transaction': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/config': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/constants': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/notes': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/results': return __cjsImport5.default ?? __cjsImport5
-    case '@tarakamail/utils': return __cjsImport6.default ?? __cjsImport6
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const config = require('@tarakamail/config')
-const constants = require('@tarakamail/constants')
-const ipaddr = require('ipaddr.js')
-const Notes = require('@tarakamail/notes')
-const ResultStore = require('@tarakamail/results')
-const utils = require('@tarakamail/utils')
-
-const logger = require('./logger')
-const transaction = require('./transaction')
+import config from "@tarakamail/config"
+import constants from "@tarakamail/constants"
+import ipaddr from "ipaddr.js"
+import Notes from "@tarakamail/notes"
+import ResultStore from "@tarakamail/results"
+import utils from "@tarakamail/utils"
+import logger from "./logger"
+import transaction from "./transaction"
+import { fileURLToPath } from 'node:url'
+const api = {}
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
 const states = constants.connection.state
 
@@ -129,7 +96,7 @@ class Connection {
     this.last_rcpt_msg = null
     this.hook = null
     if (this.cfg.headers.show_version) {
-      this.local.info += `/${utils.getVersion(__dirname)}`
+      this.local.info += `/${utils.getVersion(moduleDir)}`
     }
 
     logger.add_log_methods(this, 'mock-connection')
@@ -562,9 +529,9 @@ class Connection {
   }
 }
 
-exports.Connection = Connection
+api.Connection = Connection
 
-exports.createConnection = function (client = {}, server = {}, cfg = {}) {
+api.createConnection = function (client = {}, server = {}, cfg = {}) {
   if (!cfg || Object.keys(cfg).length === 0) {
     cfg = config.get('smtp.ini', {
       booleans: ['+main.smtputf8', '+headers.add_received', '+headers.clean_auth_results'],
@@ -573,10 +540,6 @@ exports.createConnection = function (client = {}, server = {}, cfg = {}) {
   return new Connection(client, server, cfg)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Connection
-export { __cjsNamed0 as Connection }
-const __cjsNamed1 = __cjsDefault.createConnection
-export { __cjsNamed1 as createConnection }
+export default api
+export { Connection }
+export const createConnection = api.createConnection

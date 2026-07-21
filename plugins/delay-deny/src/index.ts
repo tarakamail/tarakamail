@@ -1,24 +1,4 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 /*
  ** delay_deny
  **
@@ -27,7 +7,7 @@ const __dirname = __pathDirname(__filename)
  ** This allows relays and authenticated users to bypass pre-DATA rejections.
  */
 
-exports.hook_deny = function (next, connection, params) {
+export function hook_deny (next, connection, params) {
     /* params
      ** [0] = plugin return value (DENY or DENYSOFT)
      ** [1] = plugin return message
@@ -122,7 +102,7 @@ exports.hook_deny = function (next, connection, params) {
     }
 }
 
-exports.hook_rcpt_ok = function (next, connection) {
+export function hook_rcpt_ok (next, connection) {
     const transaction = connection?.transaction
     if (!transaction) return next()
 
@@ -156,7 +136,7 @@ exports.hook_rcpt_ok = function (next, connection) {
     next()
 }
 
-exports.hook_data = (next, connection) => {
+export const hook_data = (next, connection) => {
     const transaction = connection?.transaction
     if (!transaction) return next()
 
@@ -173,12 +153,5 @@ exports.hook_data = (next, connection) => {
     next()
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_data
-export { __cjsNamed0 as hook_data }
-const __cjsNamed1 = __cjsDefault.hook_deny
-export { __cjsNamed1 as hook_deny }
-const __cjsNamed2 = __cjsDefault.hook_rcpt_ok
-export { __cjsNamed2 as hook_rcpt_ok }
+const plugin = { hook_data, hook_deny, hook_rcpt_ok }
+export default plugin

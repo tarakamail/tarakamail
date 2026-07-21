@@ -1,28 +1,8 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 // Base class for plugins that use config/host_list
 
-exports.load_host_list = function () {
+export function load_host_list () {
     const lowered_list = {} // assemble
     const raw_list = this.config.get('host_list', 'list', () => {
         this.load_host_list()
@@ -35,7 +15,7 @@ exports.load_host_list = function () {
     this.host_list = lowered_list
 }
 
-exports.load_host_list_regex = function () {
+export function load_host_list_regex () {
     this.host_list_regex = this.config.get('host_list_regex', 'list', () => {
         this.load_host_list_regex()
     })
@@ -43,7 +23,7 @@ exports.load_host_list_regex = function () {
     this.hl_re = new RegExp(`^(?:${this.host_list_regex.join('|')})$`, 'i')
 }
 
-exports.hook_mail = function (next, connection, params) {
+export function hook_mail (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -71,12 +51,12 @@ exports.hook_mail = function (next, connection, params) {
     return next()
 }
 
-exports.in_host_list = function (domain, connection) {
+export function in_host_list (domain, connection) {
     this.logdebug(connection, `checking ${domain} in config/host_list`)
     return !!this.host_list[domain]
 }
 
-exports.in_host_regex = function (domain, connection) {
+export function in_host_regex (domain, connection) {
     if (!this.host_list_regex) return false
     if (!this.host_list_regex.length) return false
 
@@ -85,16 +65,5 @@ exports.in_host_regex = function (domain, connection) {
     return !!this.hl_re.test(domain)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_mail
-export { __cjsNamed0 as hook_mail }
-const __cjsNamed1 = __cjsDefault.in_host_list
-export { __cjsNamed1 as in_host_list }
-const __cjsNamed2 = __cjsDefault.in_host_regex
-export { __cjsNamed2 as in_host_regex }
-const __cjsNamed3 = __cjsDefault.load_host_list
-export { __cjsNamed3 as load_host_list }
-const __cjsNamed4 = __cjsDefault.load_host_list_regex
-export { __cjsNamed4 as load_host_list_regex }
+const plugin = { hook_mail, in_host_list, in_host_regex, load_host_list, load_host_list_regex }
+export default plugin

@@ -1,37 +1,14 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/HarakaMx'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/HarakaMx': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert')
-const { beforeEach, describe, it } = require('node:test')
+import { beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import nu2 from "../src/index"
+import hMx from "../src/lib/HarakaMx"
 
 process.env.NODE_ENV = 'test'
 
 describe('HarakaMx', () => {
   let nu
   beforeEach(() => {
-    nu = require('../src/index')
+    nu = nu2
   })
 
   describe('fromObject', () => {
@@ -219,13 +196,11 @@ describe('HarakaMx', () => {
   })
 
   it('is exported from nu', () => {
-    const nu2 = require('../src/index')
-    assert.equal(typeof nu2.HarakaMx, 'function')
+        assert.equal(typeof nu2.HarakaMx, 'function')
   })
 
   it('directly loadable', () => {
-    const hMx = require('../src/lib/HarakaMx')
-    assert.equal(typeof hMx, 'function')
+        assert.equal(typeof hMx, 'function')
   })
 
   it('constructor passes through an existing HarakaMx instance', () => {
@@ -248,7 +223,3 @@ describe('HarakaMx', () => {
     assert.match(mx.toUrl(), /^lmtp:\/\//)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

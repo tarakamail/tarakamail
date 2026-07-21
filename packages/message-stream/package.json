@@ -2,7 +2,7 @@
   "name": "@tarakamail/message-stream",
   "version": "2.0.6",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/message-stream",
+  "description": "SMTP message buffering, disk spooling, and replay streams.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

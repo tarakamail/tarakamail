@@ -1,33 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const net = require('node:net')
-const os = require('node:os')
-const url = require('node:url')
-
-const config = require('@tarakamail/config')
+import * as net from "node:net"
+import * as os from "node:os"
+import * as url from "node:url"
+import config from "@tarakamail/config"
 
 class HarakaMx {
   constructor(obj = {}, domain) {
@@ -141,8 +115,6 @@ class HarakaMx {
   }
 }
 
-module.exports = HarakaMx
+const api = HarakaMx
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

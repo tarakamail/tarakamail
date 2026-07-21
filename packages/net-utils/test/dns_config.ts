@@ -1,37 +1,13 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/dns_config'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/dns_config': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert')
-const { Resolver } = require('node:dns').promises
-const { describe, it, beforeEach } = require('node:test')
+import * as assert from "node:assert"
+import { Resolver } from 'node:dns/promises'
+import { describe, it, beforeEach } from 'node:test'
+import dnsConfigModule from '../src/lib/dns_config'
 
 describe('dns_config', () => {
   let dnsConfig
 
   beforeEach(() => {
-    dnsConfig = require('../src/lib/dns_config')
+    dnsConfig = dnsConfigModule
     dnsConfig.resetDnsResolver()
   })
 
@@ -76,7 +52,3 @@ describe('dns_config', () => {
     assert.ok(callbackRegistered)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

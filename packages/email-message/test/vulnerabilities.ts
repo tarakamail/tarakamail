@@ -1,38 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/header'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/header': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const { describe, test } = require('node:test')
-const assert = require('node:assert/strict')
-const { Body, Header } = require('../src/index')
+import { describe, test } from "node:test"
+import { Body, Header } from "../src/index"
+import * as assert from "node:assert/strict"
 
 describe('Vulnerabilities', () => {
   test('Header prototype pollution', () => {
-    const Header = require('../src/lib/header')
-    const h = new Header()
+        const h = new Header()
     // Try adding dangerous headers
     for (const key of ['__proto__', 'constructor', 'prototype']) {
       h.add(key, 'polluted')
@@ -187,7 +159,3 @@ describe('Vulnerabilities', () => {
     )
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

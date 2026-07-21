@@ -1,0 +1,40 @@
+{
+  "name": "@tarakamail/plugin-watch",
+  "version": "2.2.4",
+  "type": "module",
+  "description": "Watch live SMTP traffic in a web interface",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config",
+    "html"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/redis.ts test/watch.ts"
+  },
+  "dependencies": {
+    "@tarakamail/plugin-redis": "workspace:^",
+    "redis": "^6.0.0",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
+  }
+}

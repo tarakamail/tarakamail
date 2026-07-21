@@ -1,57 +1,37 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+import fs from 'node:fs'
+import path from 'node:path'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // quarantine
 
-const fs = require('node:fs')
-const path = require('node:path')
 
-exports.register = function () {
+export function register () {
     this.load_quarantine_ini()
 
     this.register_hook('queue', 'quarantine')
     this.register_hook('queue_outbound', 'quarantine')
 }
 
-exports.hook_init_master = function (next) {
+export function hook_init_master (next) {
     this.init_quarantine_dir(() => {
         this.clean_tmp_directory(next)
     })
 }
 
-exports.load_quarantine_ini = function () {
+export function load_quarantine_ini () {
     this.cfg = this.config.get('quarantine.ini', () => {
         this.load_quarantine_ini()
     })
 }
 
-const zeroPad = (exports.zeroPad = (n, digits) => {
+export const zeroPad = (n, digits) => {
     n = n.toString()
     while (n.length < digits) {
         n = `0${n}`
     }
     return n
-})
+}
 
-exports.clean_tmp_directory = function (next) {
+export function clean_tmp_directory (next) {
     const tmp_dir = path.join(this.get_base_dir(), 'tmp')
 
     if (fs.existsSync(tmp_dir)) {
@@ -74,12 +54,12 @@ function wants_quarantine(connection) {
     return transaction.notes.get('queue.wants') === 'quarantine'
 }
 
-exports.get_base_dir = function () {
+export function get_base_dir () {
     if (this.cfg.main.quarantine_path) return this.cfg.main.quarantine_path
     return '/var/spool/haraka/quarantine'
 }
 
-exports.init_quarantine_dir = function (done) {
+export function init_quarantine_dir (done) {
     const tmp_dir = path.join(this.get_base_dir(), 'tmp')
     fs.promises
         .mkdir(tmp_dir, { recursive: true })
@@ -88,7 +68,7 @@ exports.init_quarantine_dir = function (done) {
         .finally(done)
 }
 
-exports.quarantine = function (next, connection) {
+export function quarantine (next, connection) {
     const quarantine = wants_quarantine(connection)
     this.logdebug(`quarantine: ${quarantine}`)
     if (!quarantine) return next()
@@ -153,22 +133,5 @@ exports.quarantine = function (next, connection) {
         })
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.clean_tmp_directory
-export { __cjsNamed0 as clean_tmp_directory }
-const __cjsNamed1 = __cjsDefault.get_base_dir
-export { __cjsNamed1 as get_base_dir }
-const __cjsNamed2 = __cjsDefault.hook_init_master
-export { __cjsNamed2 as hook_init_master }
-const __cjsNamed3 = __cjsDefault.init_quarantine_dir
-export { __cjsNamed3 as init_quarantine_dir }
-const __cjsNamed4 = __cjsDefault.load_quarantine_ini
-export { __cjsNamed4 as load_quarantine_ini }
-const __cjsNamed5 = __cjsDefault.quarantine
-export { __cjsNamed5 as quarantine }
-const __cjsNamed6 = __cjsDefault.register
-export { __cjsNamed6 as register }
-const __cjsNamed7 = __cjsDefault.zeroPad
-export { __cjsNamed7 as zeroPad }
+const plugin = { clean_tmp_directory, get_base_dir, hook_init_master, init_quarantine_dir, load_quarantine_ini, quarantine, register, zeroPad }
+export default plugin

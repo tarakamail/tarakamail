@@ -1,0 +1,15 @@
+{
+  "template": {
+    "mappings": {
+      "properties": {
+        "p.bounce.isa": {
+          "doc_values": true,
+          "index": true,
+          "store": false,
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "version": 1
+}

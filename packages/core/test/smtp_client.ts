@@ -1,55 +1,33 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/smtp_client'
-import * as __cjsImport1 from '../src/tls_socket'
-import * as __cjsImport2 from './fixtures/line_socket'
-import * as __cjsImport3 from '@tarakamail/email-address'
-import * as __cjsImport4 from '@tarakamail/email-message'
-import * as __cjsImport5 from '@tarakamail/net-utils'
-import * as __cjsImport6 from '@tarakamail/test-fixtures'
+import testModule from 'node:test'
+import strictModule from 'node:assert/strict'
+import streamModule from 'node:stream'
+import pathModule from 'node:path'
+import email_addressModule from '@tarakamail/email-address'
+import test_fixturesModule from '@tarakamail/test-fixtures'
+import net_utilsModule from '@tarakamail/net-utils'
+import email_messageModule from '@tarakamail/email-message'
+import smtp_clientModule from '../src/smtp_client'
+import tls_socketModule from '../src/tls_socket'
+import line_socketModule from './fixtures/line_socket'
+import string_decoderModule from 'node:string_decoder'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/smtp_client': return __cjsImport0.default ?? __cjsImport0
-    case '../src/tls_socket': return __cjsImport1.default ?? __cjsImport1
-    case './fixtures/line_socket': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/email-address': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/email-message': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/net-utils': return __cjsImport5.default ?? __cjsImport5
-    case '@tarakamail/test-fixtures': return __cjsImport6.default ?? __cjsImport6
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 const state = {}
 'use strict'
 
-const { describe, it, beforeEach, afterEach } = require('node:test')
-const assert = require('node:assert/strict')
-const { PassThrough } = require('node:stream')
-const path = require('node:path')
+const { describe, it, beforeEach, afterEach } = testModule
+const assert = strictModule
+const { PassThrough } = streamModule
+const path = pathModule
 
-const { Address } = require('@tarakamail/email-address')
-const fixtures = require('@tarakamail/test-fixtures')
-const net_utils = require('@tarakamail/net-utils')
-const message = require('@tarakamail/email-message')
+const { Address } = email_addressModule
+const fixtures = test_fixturesModule
+const net_utils = net_utilsModule
+const message = email_messageModule
 
-const smtp_client_module = require('../src/smtp_client')
+const smtp_client_module = smtp_clientModule
 const { smtp_client: SMTPClient } = smtp_client_module
-const tls_socket = require('../src/tls_socket')
-const { Socket } = require('./fixtures/line_socket')
+const tls_socket = tls_socketModule
+const { Socket } = line_socketModule
 fixtures.setPluginModule('queue/smtp_forward', {})
 
 // State enum values mirror the module-internal STATE object
@@ -997,7 +975,7 @@ describe('smtp_client.get_client_plugin', () => {
     })
 
     it('reuses existing host_pool from server.notes', async () => {
-        const { HostPool } = require('@tarakamail/net-utils')
+        const { HostPool } = net_utilsModule
         const pool = new HostPool('10.0.0.3:25')
         conn.server.notes.host_pool = pool
         await getClientPlugin({ forwarding_host_pool: '10.0.0.3:25' })
@@ -1082,7 +1060,7 @@ describe('smtp_client full session (basic)', () => {
                 state.client = client
                 done()
             },
-            { socket: require('./fixtures/line_socket').connect() },
+            { socket: line_socketModule.connect() },
         )
     })
 
@@ -1186,7 +1164,7 @@ describe('smtp_client full session (auth)', () => {
                 state.client = client
                 done()
             },
-            { socket: require('./fixtures/line_socket').connect() },
+            { socket: line_socketModule.connect() },
         )
     })
 
@@ -1309,7 +1287,7 @@ describe('smtp_client', () => {
         client.command = 'starttls'
         cmds.line('250 Hello client.example.com\r\n')
 
-        const { StringDecoder } = require('node:string_decoder')
+        const { StringDecoder } = string_decoderModule
         const decoder = new StringDecoder('utf8')
         const cent = Buffer.from(upgradeArgs.key)
         assert.equal(decoder.write(cent), 'OutboundTlsKeyLoaded')
@@ -1338,7 +1316,3 @@ describe('smtp_client', () => {
         assert.equal(cmd, 'STARTTLS\r\n')
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

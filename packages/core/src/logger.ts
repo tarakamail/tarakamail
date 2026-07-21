@@ -1,36 +1,15 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-import * as __cjsImport1 from '@tarakamail/constants'
+import utilModule from 'node:util'
+import ttyModule from 'node:tty'
+import configModule from '@tarakamail/config'
+import constantsModule from '@tarakamail/constants'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/constants': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 // Log class
 
-const util = require('node:util')
-const tty = require('node:tty')
+const util = utilModule
+const tty = ttyModule
 
-const config = require('@tarakamail/config')
-const constants = require('@tarakamail/constants')
+const config = configModule
+const constants = constantsModule
 
 let plugins = {
     plugin_list: [],
@@ -60,7 +39,7 @@ function stringify(obj) {
     return str.trim()
 }
 
-const logger = exports
+const logger = {}
 
 logger.levels = {
     DATA: 9,
@@ -353,8 +332,5 @@ logger.set_plugins = (value) => {
     plugins = value
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.set_plugins
-export { __cjsNamed0 as set_plugins }
+export default logger
+export const set_plugins = logger.set_plugins

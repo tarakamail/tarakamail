@@ -1,29 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+import net from 'node:net'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Auth against vpopmaild
 
-const net = require('node:net')
 
-exports.register = function () {
+export function register () {
     this.inherits('auth/auth_base')
     this.blankout_password = true
 
@@ -34,7 +14,7 @@ exports.register = function () {
     }
 }
 
-exports.load_vpopmaild_ini = function () {
+export function load_vpopmaild_ini () {
     this.cfg = this.config.get(
         'auth_vpopmaild.ini',
         {
@@ -46,7 +26,7 @@ exports.load_vpopmaild_ini = function () {
     )
 }
 
-exports.hook_capabilities = function (next, connection) {
+export function hook_capabilities (next, connection) {
     if (!connection.tls.enabled) return next()
 
     const methods = ['PLAIN', 'LOGIN']
@@ -58,7 +38,7 @@ exports.hook_capabilities = function (next, connection) {
     next()
 }
 
-exports.check_plain_passwd = function (connection, user, passwd, cb) {
+export function check_plain_passwd (connection, user, passwd, cb) {
     let chunk_count = 0
     let auth_success = false
 
@@ -90,7 +70,7 @@ exports.check_plain_passwd = function (connection, user, passwd, cb) {
     })
 }
 
-exports.get_sock_opts = function (user) {
+export function get_sock_opts (user) {
     this.sock_opts = {
         port: 89,
         host: '127.0.0.1',
@@ -109,7 +89,7 @@ exports.get_sock_opts = function (user) {
     return this.sock_opts
 }
 
-exports.get_vpopmaild_socket = function (user) {
+export function get_vpopmaild_socket (user) {
     this.get_sock_opts(user)
 
     const socket = new net.Socket()
@@ -131,7 +111,7 @@ exports.get_vpopmaild_socket = function (user) {
     return socket
 }
 
-exports.get_plain_passwd = function (user, connection, cb) {
+export function get_plain_passwd (user, connection, cb) {
     const socket = this.get_vpopmaild_socket(user)
     if (!this.sock_opts.sysadmin) {
         this.logerror('missing sysadmin credentials')
@@ -182,20 +162,5 @@ exports.get_plain_passwd = function (user, connection, cb) {
     })
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.check_plain_passwd
-export { __cjsNamed0 as check_plain_passwd }
-const __cjsNamed1 = __cjsDefault.get_plain_passwd
-export { __cjsNamed1 as get_plain_passwd }
-const __cjsNamed2 = __cjsDefault.get_sock_opts
-export { __cjsNamed2 as get_sock_opts }
-const __cjsNamed3 = __cjsDefault.get_vpopmaild_socket
-export { __cjsNamed3 as get_vpopmaild_socket }
-const __cjsNamed4 = __cjsDefault.hook_capabilities
-export { __cjsNamed4 as hook_capabilities }
-const __cjsNamed5 = __cjsDefault.load_vpopmaild_ini
-export { __cjsNamed5 as load_vpopmaild_ini }
-const __cjsNamed6 = __cjsDefault.register
-export { __cjsNamed6 as register }
+const plugin = { check_plain_passwd, get_plain_passwd, get_sock_opts, get_vpopmaild_socket, hook_capabilities, load_vpopmaild_ini, register }
+export default plugin

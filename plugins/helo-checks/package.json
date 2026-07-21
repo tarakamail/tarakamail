@@ -1,0 +1,40 @@
+{
+  "name": "@tarakamail/plugin-helo-checks",
+  "version": "1.1.3",
+  "type": "module",
+  "description": "Haraka plugin checks the HELO string.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/_setup.ts test/bare_ip.ts test/big_company.ts test/dynamic.ts test/e2e.ts test/emit_log.ts test/forward_dns.ts test/get_a_records.ts test/host_mismatch.ts test/index.ts test/literal_mismatch.ts test/match_re.ts test/proto_mismatch.ts test/rdns_match.ts test/should_skip.ts test/valid_hostname.ts"
+  },
+  "dependencies": {
+    "@tarakamail/dsn": "workspace:^",
+    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/tld": "workspace:^",
+    "@tarakamail/utils": "workspace:^"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
+  }
+}

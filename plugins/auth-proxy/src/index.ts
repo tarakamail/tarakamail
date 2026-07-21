@@ -1,51 +1,24 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/core/tls_socket'
-import * as __cjsImport1 from '@tarakamail/net-utils'
-import * as __cjsImport2 from '@tarakamail/utils'
+import utils from '@tarakamail/utils'
+import net_utils from '@tarakamail/net-utils'
+import tls_socket from '@tarakamail/core/tls_socket'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/core/tls_socket': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/net-utils': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/utils': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Proxy AUTH requests selectively by domain
 
-const utils = require('@tarakamail/utils')
-const net_utils = require('@tarakamail/net-utils')
-
-const tls_socket = require('@tarakamail/core/tls_socket')
 
 const smtp_regexp = /^(\d{3})([ -])(.*)/
 
-exports.register = function () {
+export function register () {
     this.inherits('auth/auth_base')
     this.load_tls_ini()
 }
 
-exports.load_tls_ini = function () {
+export function load_tls_ini () {
     this.tls_cfg = this.config.get('tls.ini', () => {
         this.load_tls_ini()
     })
 }
 
-exports.hook_capabilities = (next, connection) => {
+export const hook_capabilities = (next, connection) => {
     if (connection.tls.enabled) {
         const methods = ['PLAIN', 'LOGIN']
         connection.capabilities.push(`AUTH ${methods.join(' ')}`)
@@ -54,7 +27,7 @@ exports.hook_capabilities = (next, connection) => {
     next()
 }
 
-exports.check_plain_passwd = function (connection, user, passwd, cb) {
+export function check_plain_passwd (connection, user, passwd, cb) {
     let domain = /@([^@]+)$/.exec(user)
     if (domain) {
         domain = domain[1].toLowerCase()
@@ -74,7 +47,7 @@ exports.check_plain_passwd = function (connection, user, passwd, cb) {
     this.try_auth_proxy(connection, config.domains[domain].split(/[,; ]/), user, passwd, cb)
 }
 
-exports.try_auth_proxy = function (connection, hosts, user, passwd, cb) {
+export function try_auth_proxy (connection, hosts, user, passwd, cb) {
     if (!hosts || (hosts && !hosts.length)) return cb(false)
     if (typeof hosts !== 'object') {
         hosts = [hosts]
@@ -253,16 +226,5 @@ exports.try_auth_proxy = function (connection, hosts, user, passwd, cb) {
     })
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.check_plain_passwd
-export { __cjsNamed0 as check_plain_passwd }
-const __cjsNamed1 = __cjsDefault.hook_capabilities
-export { __cjsNamed1 as hook_capabilities }
-const __cjsNamed2 = __cjsDefault.load_tls_ini
-export { __cjsNamed2 as load_tls_ini }
-const __cjsNamed3 = __cjsDefault.register
-export { __cjsNamed3 as register }
-const __cjsNamed4 = __cjsDefault.try_auth_proxy
-export { __cjsNamed4 as try_auth_proxy }
+const plugin = { check_plain_passwd, hook_capabilities, load_tls_ini, register, try_auth_proxy }
+export default plugin

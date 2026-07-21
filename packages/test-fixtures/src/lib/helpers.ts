@@ -1,43 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './connection'
-import * as __cjsImport1 from './invoke'
-import * as __cjsImport2 from './plugin'
-import * as __cjsImport3 from './stub'
-import * as __cjsImport4 from '@tarakamail/email-address'
+import { Address } from "@tarakamail/email-address"
+import { createConnection } from "./connection"
+import { stub } from "./stub"
+import * as path from "node:path"
+import Plugin from "./plugin"
+import { invoke } from './invoke'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './connection': return __cjsImport0.default ?? __cjsImport0
-    case './invoke': return __cjsImport1.default ?? __cjsImport1
-    case './plugin': return __cjsImport2.default ?? __cjsImport2
-    case './stub': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/email-address': return __cjsImport4.default ?? __cjsImport4
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
 
-const path = require('node:path')
-
-const { Address } = require('@tarakamail/email-address')
-
-const Plugin = require('./plugin')
-const { createConnection } = require('./connection')
-const { stub } = require('./stub')
 
 const LOG_METHODS = [
   'logdebug',
@@ -78,9 +47,8 @@ const toAddress = (v) => {
  * @param {...*}   args     - Additional hook arguments (params, helo host, etc.)
  * @returns {Promise<{rc: *, msg: *}>}
  */
-const { invoke } = require('./invoke')
 
-exports.callHook = (plugin, method, connection, ...args) => invoke(plugin, method, [connection, ...args])
+api.callHook = (plugin, method, connection, ...args) => invoke(plugin, method, [connection, ...args])
 
 /**
  * Creates, optionally registers, and returns a Plugin instance.
@@ -95,7 +63,7 @@ exports.callHook = (plugin, method, connection, ...args) => invoke(plugin, metho
  *                                          *before* register() runs
  * @returns {Plugin}
  */
-exports.makePlugin = (name, { register = true, configDir } = {}) => {
+api.makePlugin = (name, { register = true, configDir } = {}) => {
   const plugin = new Plugin(name)
   if (configDir) plugin.config = plugin.config.module_config(path.resolve(configDir))
   if (register) plugin.register()
@@ -126,7 +94,7 @@ exports.makePlugin = (name, { register = true, configDir } = {}) => {
  * @param {boolean} [opts.stubLogs=false]        - replace every log method with a recording stub()
  * @returns {Connection}
  */
-exports.makeConnection = ({
+api.makeConnection = ({
   ip = '127.0.0.1',
   withTxn = false,
   relaying = false,
@@ -178,19 +146,13 @@ exports.makeConnection = ({
  * @param {object|string} pluginOrName
  * @returns {{ pass: string[], fail: string[], skip: string[], err: string[], data: object }}
  */
-exports.getResult = (connection, pluginOrName) => {
+api.getResult = (connection, pluginOrName) => {
   const name = typeof pluginOrName === 'string' ? pluginOrName : pluginOrName.name
   return connection.results.get(name) ?? { pass: [], fail: [], skip: [], err: [], data: {} }
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.callHook
-export { __cjsNamed0 as callHook }
-const __cjsNamed1 = __cjsDefault.getResult
-export { __cjsNamed1 as getResult }
-const __cjsNamed2 = __cjsDefault.makeConnection
-export { __cjsNamed2 as makeConnection }
-const __cjsNamed3 = __cjsDefault.makePlugin
-export { __cjsNamed3 as makePlugin }
+export default api
+export const callHook = api.callHook
+export const getResult = api.getResult
+export const makeConnection = api.makeConnection
+export const makePlugin = api.makePlugin

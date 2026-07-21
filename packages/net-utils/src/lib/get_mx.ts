@@ -1,37 +1,13 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './HarakaMx'
-import * as __cjsImport1 from './dns_config'
+import { domainToASCII } from "node:url"
+import * as net from "node:net"
+import HarakaMx from "./HarakaMx"
+import { getDnsResolver } from './dns_config'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './HarakaMx': return __cjsImport0.default ?? __cjsImport0
-    case './dns_config': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
 
-const dns = require('./dns_config').getDnsResolver()
-const net = require('node:net')
-const { domainToASCII } = require('node:url')
 
-const HarakaMx = require('./HarakaMx')
-
-exports.get_mx = async (raw_domain, cb) => {
+const dns = getDnsResolver()
+api.get_mx = async (raw_domain, cb) => {
   const domain = normalizeDomain(raw_domain)
 
   try {
@@ -50,12 +26,12 @@ exports.get_mx = async (raw_domain, cb) => {
     // non-terminal DNS failure, fall through
   }
 
-  const exchanges = await exports.get_implicit_mx(domain)
+  const exchanges = await api.get_implicit_mx(domain)
   if (cb) return cb(null, exchanges)
   return exchanges
 }
 
-exports.get_implicit_mx = async (domain) => {
+api.get_implicit_mx = async (domain) => {
   // console.log(`No MX for ${domain}, trying AAAA & A records`)
 
   const r = await Promise.allSettled([dns.resolve6(domain), dns.resolve4(domain)])
@@ -65,7 +41,7 @@ exports.get_implicit_mx = async (domain) => {
     .flatMap((a) => a.value.map((ip) => new HarakaMx(ip, domain)))
 }
 
-exports.resolve_mx_hosts = async (mxes) => {
+api.resolve_mx_hosts = async (mxes) => {
   // for the given list of MX exchanges, resolve the hostnames to IPs
   const promises = []
 
@@ -135,12 +111,7 @@ function fatal_mx_err(err) {
   }
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.get_implicit_mx
-export { __cjsNamed0 as get_implicit_mx }
-const __cjsNamed1 = __cjsDefault.get_mx
-export { __cjsNamed1 as get_mx }
-const __cjsNamed2 = __cjsDefault.resolve_mx_hosts
-export { __cjsNamed2 as resolve_mx_hosts }
+export default api
+export const get_implicit_mx = api.get_implicit_mx
+export const get_mx = api.get_mx
+export const resolve_mx_hosts = api.resolve_mx_hosts

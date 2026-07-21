@@ -1,0 +1,24 @@
+{
+  "template": {
+    "mappings": {
+      "properties": {
+        "p.fcrdns.fcrdns": {
+          "type": "wildcard"
+        },
+        "p.fcrdns.has_rdns": {
+          "type": "boolean"
+        },
+        "p.fcrdns.prt_multidomain": {
+          "type": "boolean"
+        },
+        "p.fcrdns.ptr_name_has_ips": {
+          "type": "boolean"
+        },
+        "p.fcrdns.ptr_name_to_ip": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "version": 2
+}

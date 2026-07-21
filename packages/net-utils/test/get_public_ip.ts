@@ -1,31 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/get_public_ip'
+import { beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import * as path from "node:path"
+import nu from "../src/index"
+import getPublicIp from '../src/lib/get_public_ip'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/get_public_ip': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert')
-const path = require('node:path')
-const { beforeEach, describe, it } = require('node:test')
+const api = {}
 
 function has_stun() {
   try {
@@ -40,14 +21,13 @@ function has_stun() {
 let net_utils_mod
 
 beforeEach(() => {
-  net_utils_mod = require('../src/lib/get_public_ip')
+  net_utils_mod = getPublicIp
   net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
 })
 
 describe('get_public_ip', () => {
   it('is accessible via main nu', () => {
-    const nu = require('../src/index')
-    assert.equal(typeof nu.get_public_ip, 'function')
+        assert.equal(typeof nu.get_public_ip, 'function')
   })
 
   it('cached', () =>
@@ -110,7 +90,3 @@ describe('get_public_ip', () => {
     }
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

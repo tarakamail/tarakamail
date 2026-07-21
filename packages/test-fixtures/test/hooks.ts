@@ -1,49 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/hooks'
-import * as __cjsImport2 from '@tarakamail/constants'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/hooks': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/constants': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const { describe, it, beforeEach } = require('node:test')
-
-const constants = require('@tarakamail/constants')
-
-const {
-  makePlugin,
-  makeConnection,
-  callConnect,
-  callHelo,
-  callMail,
-  callRcpt,
-  callDataPost,
-  callQueue,
-} = require('../src/index')
-const { resolveMethod, toAddress } = require('../src/lib/hooks')
+import { describe, it, beforeEach } from "node:test"
+import { makePlugin, makeConnection, callConnect, callHelo, callMail, callRcpt, callDataPost, callQueue } from "../src/index"
+import { resolveMethod, toAddress } from "../src/lib/hooks"
+import * as assert from "node:assert/strict"
+import * as path from "node:path"
+import constants from "@tarakamail/constants"
 
 const fixturePath = path.join('test', 'fixtures', 'hook-plugin')
 
@@ -172,7 +132,3 @@ describe('toAddress', () => {
     assert.equal(a.address, 'user@host')
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

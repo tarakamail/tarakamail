@@ -1,34 +1,14 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/plugin'
+import { describe, it, beforeEach } from "node:test"
+import * as assert from "node:assert/strict"
+import * as path from "node:path"
+import Plugin from "../src/lib/plugin"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/plugin': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const { describe, it, beforeEach } = require('node:test')
-
-const Plugin = require('../src/lib/plugin')
+const api = {}
 
 describe('plugin', () => {
-  it('exports a Plugin function', () => {
+  it('api a Plugin function', () => {
     assert.equal(typeof Plugin, 'function')
   })
 
@@ -125,7 +105,3 @@ describe('plugin', () => {
     })
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

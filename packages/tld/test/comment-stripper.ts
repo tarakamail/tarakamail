@@ -1,35 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/comment-stripper'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/comment-stripper': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { describe, it } = require('node:test')
-const { finished } = require('node:stream/promises')
-
-const CommentStripper = require('../src/lib/comment-stripper')
+import { describe, it } from "node:test"
+import { finished } from "node:stream/promises"
+import * as assert from "node:assert/strict"
+import * as fs from "node:fs"
+import * as path from "node:path"
+import CommentStripper from "../src/lib/comment-stripper"
 
 const rawFile = path.resolve('test', 'fixtures', 'raw')
 const outFile = path.resolve('test', 'fixtures', 'out')
@@ -57,7 +31,3 @@ describe('comment-stripper', () => {
     assert.equal(output, 'line1\nline2\n')
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

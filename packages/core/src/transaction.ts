@@ -1,38 +1,16 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/email-message'
-import * as __cjsImport1 from '@tarakamail/notes'
-import * as __cjsImport2 from '@tarakamail/utils'
+const api = {}
+import utilModule from 'node:util'
+import notesModule from '@tarakamail/notes'
+import utilsModule from '@tarakamail/utils'
+import email_messageModule from '@tarakamail/email-message'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/email-message': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/notes': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/utils': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 // An SMTP Transaction
 
-const util = require('node:util')
+const util = utilModule
 
-const Notes = require('@tarakamail/notes')
-const utils = require('@tarakamail/utils')
-const message = require('@tarakamail/email-message')
+const Notes = notesModule
+const utils = utilsModule
+const message = email_messageModule
 
 class Transaction {
     constructor(uuid, cfg = {}) {
@@ -287,16 +265,14 @@ class Transaction {
     }
 }
 
-exports.Transaction = Transaction
+api.Transaction = Transaction
 
-exports.createTransaction = (uuid, cfg) => {
+api.createTransaction = (uuid, cfg) => {
     return new Transaction(uuid, cfg)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Transaction
-export { __cjsNamed0 as Transaction }
-const __cjsNamed1 = __cjsDefault.createTransaction
-export { __cjsNamed1 as createTransaction }
+export default api
+const exported_Transaction = api.Transaction
+export { exported_Transaction as Transaction }
+const exported_createTransaction = api.createTransaction
+export { exported_createTransaction as createTransaction }

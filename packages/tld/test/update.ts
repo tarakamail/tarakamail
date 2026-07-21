@@ -1,35 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/update'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/update': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const fsPromises = require('node:fs/promises')
-const path = require('node:path')
-const { describe, it, after } = require('node:test')
-
-const update = require('../src/lib/update')
+import { describe, it, after } from "node:test"
+import * as assert from "node:assert/strict"
+import * as fs from "node:fs"
+import * as fsPromises from "node:fs/promises"
+import * as path from "node:path"
+import update from "../src/lib/update"
 
 const mockFetch =
   ({ status = 200, body = '' } = {}) =>
@@ -185,7 +159,3 @@ describe('updatePSLfile', () => {
     }
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

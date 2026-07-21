@@ -1,0 +1,248 @@
+import net from 'node:net'
+
+import ipaddr from 'ipaddr.js'
+// relay
+//
+// documentation via: haraka -h relay
+
+function register() {
+  this.load_relay_ini() // plugin.cfg = { }
+
+  if (this.cfg.relay.acl) {
+    this.load_acls() // plugin.acl_allow = [..]
+    this.register_hook('connect_init', 'acl')
+    this.register_hook('connect', 'pass_relaying')
+  }
+
+  if (this.cfg.relay.force_routing || this.cfg.relay.dest_domains) {
+    this.load_dest_domains() // plugin.dest.domains = { }
+  }
+
+  if (this.cfg.relay.force_routing) {
+    this.register_hook('get_mx', 'force_routing')
+  }
+
+  if (this.cfg.relay.dest_domains) {
+    this.register_hook('rcpt', 'dest_domains')
+  }
+
+  if (this.cfg.relay.all) {
+    this.register_hook('rcpt', 'all')
+  }
+}
+
+function load_relay_ini() {
+  this.cfg = this.config.get(
+    'relay.ini',
+    {
+      booleans: [
+        '+relay.acl',
+        '+relay.force_routing',
+        '-relay.all',
+        '-relay.dest_domains',
+      ],
+    },
+    () => {
+      this.load_relay_ini()
+    },
+  )
+}
+
+function load_dest_domains() {
+  this.dest = this.config.get('relay_dest_domains.ini', 'ini', () => {
+    this.load_dest_domains()
+  })
+}
+
+function load_acls() {
+  const file_name = 'relay_acl_allow'
+
+  // load with a self-referential callback
+  this.acl_allow = this.config.get(file_name, 'list', () => {
+    this.load_acls()
+  })
+
+  for (let i = this.acl_allow.length - 1; i >= 0; i--) {
+    // Strip inline comments (e.g. "8.8.8.8/32 # note" → "8.8.8.8/32")
+    const entry = this.acl_allow[i].split('#')[0].trim()
+    if (!entry) {
+      this.acl_allow.splice(i, 1)
+      continue
+    }
+
+    const cidr = entry.split('/')
+    if (!net.isIP(cidr[0])) {
+      this.logerror(this, `invalid entry in ${file_name}: ${cidr[0]}`)
+      this.acl_allow.splice(i, 1)
+      continue
+    }
+
+    if (!cidr[1]) {
+      this.logerror(this, `appending missing CIDR suffix in: ${file_name}`)
+      this.acl_allow[i] = `${cidr[0]}/32`
+    } else {
+      this.acl_allow[i] = entry
+    }
+  }
+}
+
+function acl(next, connection) {
+  if (!this.cfg.relay.acl) return next()
+
+  connection.logdebug(
+    this,
+    `checking ${connection.remote.ip} in relay_acl_allow`,
+  )
+
+  if (!this.is_acl_allowed(connection)) {
+    connection.results.add(this, { skip: 'acl(unlisted)' })
+    return next()
+  }
+
+  connection.results.add(this, { pass: 'acl' })
+  connection.relaying = true
+  return next(OK)
+}
+
+let pass_relaying = (next, connection) => {
+  if (connection.relaying) return next(OK)
+  next()
+}
+
+function is_acl_allowed(connection) {
+  if (!this.acl_allow?.length) return false
+
+  const { ip } = connection.remote
+
+  for (const item of this.acl_allow) {
+    connection.logdebug(this, `checking if ${ip} is in ${item}`)
+    const cidr = item.split('/')
+    const c_net = cidr[0]
+    const c_mask = parseInt(cidr[1], 10) || (net.isIPv6(c_net) ? 128 : 32)
+
+    if (!net.isIP(c_net)) continue // bad config entry
+    if (net.isIPv4(ip) && net.isIPv6(c_net)) continue
+    if (net.isIPv6(ip) && net.isIPv4(c_net)) continue
+
+    if (ipaddr.parse(ip).match(ipaddr.parse(c_net), c_mask)) {
+      connection.logdebug(this, `checking if ${ip} is in ${item}: yes`)
+      return true
+    }
+  }
+  return false
+}
+
+function dest_domains(next, connection, params) {
+  if (!this.cfg.relay.dest_domains) return next()
+
+  const { relaying, transaction } = connection ?? {}
+  if (!transaction) return next()
+
+  // Skip this if the host is already allowed to relay
+  if (relaying) {
+    transaction.results.add(this, { skip: 'relay_dest_domain(relay)' })
+    return next()
+  }
+
+  if (!this.dest) {
+    transaction.results.add(this, { err: 'relay_dest_domain(no config!)' })
+    return next()
+  }
+
+  if (!this.dest.domains) {
+    transaction.results.add(this, { skip: 'relay_dest_domain(config)' })
+    return next()
+  }
+
+  const dest_domain = params[0].host
+  connection.logdebug(this, `dest_domain = ${dest_domain}`)
+
+  const dst_cfg = this.dest.domains[dest_domain]
+  if (!dst_cfg) {
+    transaction.results.add(this, { fail: 'relay_dest_domain' })
+    return next(DENY, 'You are not allowed to relay')
+  }
+
+  // guard JSON parsing — a malformed entry in relay_dest_domains.ini
+  // should fail closed (deny relay) and surface a config error, not throw.
+  let parsed
+  try {
+    parsed = JSON.parse(dst_cfg)
+  } catch (err) {
+    connection.logerror(
+      this,
+      `relay_dest_domains[${dest_domain}] is not valid JSON: ${err.message}`,
+    )
+    transaction.results.add(this, { err: `relay_dest_domain(invalid_json)` })
+    return next(DENYSOFT, 'Relay config error')
+  }
+  const { action } = parsed
+  connection.logdebug(this, `found config for ${dest_domain}: ${action}`)
+
+  switch (action) {
+    case 'accept':
+      // why enable relaying here? Returning next(OK) will allow the
+      // address to be considered 'local'. What advantage does relaying
+      // bring?
+      connection.relaying = true
+      transaction.results.add(this, { pass: 'relay_dest_domain' })
+      return next(OK)
+    case 'continue':
+      // why oh why? Only reason I can think of is to enable outbound.
+      connection.relaying = true
+      transaction.results.add(this, { pass: 'relay_dest_domain' })
+      return next(CONT) // same as next()
+    case 'deny':
+      transaction.results.add(this, { fail: 'relay_dest_domain' })
+      return next(DENY, 'You are not allowed to relay')
+  }
+
+  transaction.results.add(this, { fail: 'relay_dest_domain' })
+  next(DENY, 'Mail for that recipient is not accepted here.')
+}
+
+function force_routing(next, hmail, domain) {
+  if (!this.cfg.relay.force_routing) return next()
+  if (!this.dest?.domains) return next()
+  let route = this.dest.domains[domain]
+
+  if (!route) {
+    route = this.dest.domains.any
+    if (!route) {
+      this.logdebug(this, `using MX lookup for: ${domain}`)
+      return next()
+    }
+  }
+
+  // guard JSON parse — fall back to MX lookup
+  let nexthop
+  try {
+    ;({ nexthop } = JSON.parse(route))
+  } catch (err) {
+    this.logerror(
+      this,
+      `force_routing: invalid JSON for ${domain}: ${err.message}`,
+    )
+    return next()
+  }
+  if (!nexthop) {
+    this.logdebug(this, `using MX lookup for: ${domain}`)
+    return next()
+  }
+
+  this.logdebug(this, `using ${nexthop} for: ${domain}`)
+  next(OK, nexthop)
+}
+
+function all(next, connection, params) {
+  if (!this.cfg.relay.all) return next()
+
+  connection.loginfo(this, `confirming recipient ${params[0]}`)
+  connection.relaying = true
+  next(OK)
+}
+
+export { acl, all, dest_domains, force_routing, is_acl_allowed, load_acls, load_dest_domains, load_relay_ini, pass_relaying, register }
+
+const plugin = { acl, all, dest_domains, force_routing, is_acl_allowed, load_acls, load_dest_domains, load_relay_ini, pass_relaying, register }
+export default plugin

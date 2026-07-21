@@ -1,40 +1,17 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/core/tls_socket'
-import * as __cjsImport1 from '@tarakamail/net-utils'
+import tls_socket from '@tarakamail/core/tls_socket'
+import netUtils from '@tarakamail/net-utils'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/core/tls_socket': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/net-utils': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 // TLS is built into Haraka. This plugin conditionally advertises STARTTLS.
 // see 'haraka -h tls' for help
 
 /* global server */
 
-const tls_socket = require('@tarakamail/core/tls_socket')
 
 // exported so tests can override config dir
-exports.net_utils = require('@tarakamail/net-utils')
+export const net_utils = netUtils
 
-exports.register = function () {
+export function register () {
     tls_socket.load_tls_ini()
 
     if (tls_socket.cfg.redis.disable_for_failed_hosts) this.logdebug('Will disable STARTTLS for failing TLS hosts')
@@ -43,11 +20,11 @@ exports.register = function () {
     this.register_hook('unrecognized_command', 'upgrade_connection')
 }
 
-exports.shutdown = () => {
+export const shutdown = () => {
     if (tls_socket.shutdown) tls_socket.shutdown()
 }
 
-exports.advertise_starttls = function (next, connection) {
+export function advertise_starttls (next, connection) {
     // if no TLS setup incomplete/invalid, don't advertise
     if (!tls_socket.tls_valid) {
         this.logerror('no valid TLS config')
@@ -93,7 +70,7 @@ exports.advertise_starttls = function (next, connection) {
         })
 }
 
-exports.set_notls = function (connection) {
+export function set_notls (connection) {
     if (!tls_socket.cfg.redis.disable_for_failed_hosts) return
     if (!server.notes.redis) return
 
@@ -104,7 +81,7 @@ exports.set_notls = function (connection) {
     server.notes.redis.setEx(`no_tls|${connection.remote.ip}`, expiry, new Date().toISOString())
 }
 
-exports.upgrade_connection = function (next, connection, params) {
+export function upgrade_connection (next, connection, params) {
     if (!connection.tls.advertised) return next()
 
     /* Watch for STARTTLS directive from client. */
@@ -161,14 +138,14 @@ exports.upgrade_connection = function (next, connection, params) {
     })
 }
 
-exports.hook_disconnect = (next, connection) => {
+export const hook_disconnect = (next, connection) => {
     if (connection.notes.cleanUpDisconnect) {
         connection.notes.cleanUpDisconnect(true)
     }
     next()
 }
 
-exports.emit_upgrade_msg = function (conn, verified, verifyError, cert, cipher) {
+export function emit_upgrade_msg (conn, verified, verifyError, cert, cipher) {
     let msg = 'secured:'
     if (cipher) {
         msg += ` cipher=${cipher.name} version=${cipher.version}`
@@ -188,22 +165,5 @@ exports.emit_upgrade_msg = function (conn, verified, verifyError, cert, cipher) 
     return msg
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.advertise_starttls
-export { __cjsNamed0 as advertise_starttls }
-const __cjsNamed1 = __cjsDefault.emit_upgrade_msg
-export { __cjsNamed1 as emit_upgrade_msg }
-const __cjsNamed2 = __cjsDefault.hook_disconnect
-export { __cjsNamed2 as hook_disconnect }
-const __cjsNamed3 = __cjsDefault.net_utils
-export { __cjsNamed3 as net_utils }
-const __cjsNamed4 = __cjsDefault.register
-export { __cjsNamed4 as register }
-const __cjsNamed5 = __cjsDefault.set_notls
-export { __cjsNamed5 as set_notls }
-const __cjsNamed6 = __cjsDefault.shutdown
-export { __cjsNamed6 as shutdown }
-const __cjsNamed7 = __cjsDefault.upgrade_connection
-export { __cjsNamed7 as upgrade_connection }
+const plugin = { advertise_starttls, emit_upgrade_msg, hook_disconnect, net_utils, register, set_notls, shutdown, upgrade_connection }
+export default plugin

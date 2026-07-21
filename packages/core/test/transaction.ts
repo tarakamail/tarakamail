@@ -1,38 +1,24 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/transaction'
-import * as __cjsImport1 from '@tarakamail/config'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+import testModule from 'node:test'
+import assertModule from 'node:assert'
+import fsModule from 'node:fs'
+import pathModule from 'node:path'
+import configModule from '@tarakamail/config'
+import transactionModule from '../src/transaction'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/transaction': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 const state = {}
 'use strict'
 
-const { describe, it, beforeEach } = require('node:test')
-const assert = require('node:assert')
-const fs = require('node:fs')
-const path = require('node:path')
+const { describe, it, beforeEach } = testModule
+const assert = assertModule
+const fs = fsModule
+const path = pathModule
 
-const config = require('@tarakamail/config')
-const transaction = require('../src/transaction')
+const config = configModule
+const transaction = transactionModule
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -578,7 +564,3 @@ describe('transaction', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

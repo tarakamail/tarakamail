@@ -2,7 +2,7 @@
   "name": "@tarakamail/utils",
   "version": "2.2.1",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/utils",
+  "description": "General-purpose utilities shared by TarakaMail packages.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

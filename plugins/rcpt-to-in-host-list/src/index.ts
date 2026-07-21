@@ -1,24 +1,4 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 // Check RCPT TO domain is in config/host_list
 
@@ -30,14 +10,14 @@ const __dirname = __pathDirname(__filename)
 // connection.transaction.notes.local_sender=true. During RCPT TO, if relaying
 // is enabled and the sending domain is local, the receipt is OK.
 
-exports.register = function () {
+export function register () {
     this.inherits('rcpt_to.host_list_base')
 
     this.load_host_list()
     this.load_host_list_regex()
 }
 
-exports.hook_rcpt = function (next, connection, params) {
+export function hook_rcpt (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -76,10 +56,5 @@ exports.hook_rcpt = function (next, connection, params) {
     return next()
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_rcpt
-export { __cjsNamed0 as hook_rcpt }
-const __cjsNamed1 = __cjsDefault.register
-export { __cjsNamed1 as register }
+const plugin = { hook_rcpt, register }
+export default plugin

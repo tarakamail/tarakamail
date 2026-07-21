@@ -1,44 +1,20 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-import * as __cjsImport1 from '@tarakamail/constants'
-import * as __cjsImport2 from '@tarakamail/core/tls_socket'
-import * as __cjsImport3 from '@tarakamail/test-fixtures'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+import assert from 'node:assert'
+import path from 'node:path'
+import tls_socket from '@tarakamail/core/tls_socket'
+import { describe, it, beforeEach, afterEach, before } from 'node:test'
+import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import constants from '@tarakamail/constants'
+import config from '@tarakamail/config'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/constants': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/core/tls_socket': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/test-fixtures': return __cjsImport3.default ?? __cjsImport3
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 
-const assert = require('node:assert')
-const path = require('node:path')
-const { describe, it, beforeEach, afterEach, before } = require('node:test')
-
-const { makeConnection, makePlugin } = require('@tarakamail/test-fixtures')
-
-const tls_socket = require('@tarakamail/core/tls_socket')
 
 before(() => {
-    require('@tarakamail/constants').import(global)
+    constants.import(global)
 })
 
 describe('queue/smtp_proxy', () => {
@@ -137,7 +113,7 @@ describe('queue/smtp_proxy', () => {
         beforeEach(() => {
             origTlsConfig = tls_socket.config
             origTlsCfg = tls_socket.cfg
-            tls_socket.config = require('@tarakamail/config').module_config(__dirname)
+            tls_socket.config = config.module_config(__dirname)
             tls_socket.cfg = undefined
             // re-derive with test/config in scope
             plugin.load_smtp_proxy_ini()
@@ -165,7 +141,3 @@ describe('queue/smtp_proxy', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

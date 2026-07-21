@@ -1,30 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // Stop accepting new connections when we are too busy
 
 let toobusy
 let was_busy = false
 
-exports.register = function () {
+export function register () {
     try {
         toobusy = require('toobusy-js')
     } catch (e) {
@@ -38,7 +20,7 @@ exports.register = function () {
     this.register_hook('connect', 'check_busy', -100)
 }
 
-exports.loadConfig = function () {
+export function loadConfig () {
     let maxLag = this.config.get('toobusy.maxlag', 'value', () => {
         this.loadConfig()
     })
@@ -50,7 +32,7 @@ exports.loadConfig = function () {
     }
 }
 
-exports.check_busy = function (next) {
+export function check_busy (next) {
     if (!toobusy()) {
         was_busy = false
         return next()
@@ -67,12 +49,5 @@ exports.check_busy = function (next) {
     return next(DENYSOFTDISCONNECT, 'Too busy; please try again later')
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.check_busy
-export { __cjsNamed0 as check_busy }
-const __cjsNamed1 = __cjsDefault.loadConfig
-export { __cjsNamed1 as loadConfig }
-const __cjsNamed2 = __cjsDefault.register
-export { __cjsNamed2 as register }
+const plugin = { check_busy, loadConfig, register }
+export default plugin

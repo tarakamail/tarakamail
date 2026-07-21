@@ -1,31 +1,5 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './lib/reader'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './lib/reader': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const path = require('node:path')
-
-const reader = require('./lib/reader')
+import * as path from "node:path"
+import reader from "./lib/reader"
 
 // Resolve a caller-supplied config name against `base`.
 // Absolute paths are an explicit, documented opt-in (e.g. /etc/services).
@@ -160,7 +134,7 @@ class Config {
   }
 }
 
-module.exports = new Config()
+const api = new Config()
 
 function merge_config(defaults, overrides, type) {
   switch (type) {
@@ -205,10 +179,7 @@ function merge_struct(defaults, overrides) {
 }
 
 // JSON overrides needs smtp.(json|yaml) loaded early
-module.exports.get('smtp.json')
+api.get('smtp.json')
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.get
-export { __cjsNamed0 as get }
+export default api
+export const get = api.get

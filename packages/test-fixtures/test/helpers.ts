@@ -1,43 +1,16 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/plugin'
-import * as __cjsImport2 from '@tarakamail/constants'
+import { describe, it } from "node:test"
+import { callHook, makePlugin, makeConnection, getResult } from "../src/index"
+import * as assert from "node:assert/strict"
+import * as path from "node:path"
+import { fileURLToPath } from 'node:url'
+import constants from "@tarakamail/constants"
+import Plugin from '../src/lib/plugin'
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/plugin': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/constants': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const { describe, it } = require('node:test')
-
-const constants = require('@tarakamail/constants')
-
-const { callHook, makePlugin, makeConnection, getResult } = require('../src/index')
 
 describe('callHook', () => {
   it('resolves with rc and msg from next()', async () => {
-    const plugin = new (require('../src/lib/plugin'))(path.join('test', 'fixtures', 'hook-plugin'))
+    const plugin = new Plugin(path.join('test', 'fixtures', 'hook-plugin'))
     plugin.register()
     const conn = makeConnection()
     const { rc, msg } = await callHook(plugin, 'hook_rcpt_echo', conn, [constants.DENY, 'no thanks'])
@@ -46,7 +19,7 @@ describe('callHook', () => {
   })
 
   it('resolves with undefined rc when next() is called with no args', async () => {
-    const plugin = new (require('../src/lib/plugin'))(path.join('test', 'fixtures', 'hook-plugin'))
+    const plugin = new Plugin(path.join('test', 'fixtures', 'hook-plugin'))
     plugin.register()
     const conn = makeConnection()
     const { rc, msg } = await callHook(plugin, 'hook_rcpt_echo', conn, [])
@@ -181,7 +154,7 @@ describe('makeConnection', () => {
 describe('makePlugin with configDir', () => {
   it('points plugin.config at a custom directory', () => {
     const plugin = makePlugin(path.join('test', 'fixtures', 'hook-plugin'), {
-      configDir: path.join(__dirname, 'fixtures'),
+      configDir: path.join(moduleDir, 'fixtures'),
     })
     assert.ok(plugin.config)
     // module_config returns a config object with a different root than the default
@@ -190,7 +163,7 @@ describe('makePlugin with configDir', () => {
 
   it('still calls register() with configDir', () => {
     const plugin = makePlugin(path.join('test', 'fixtures', 'hook-plugin'), {
-      configDir: path.join(__dirname, 'fixtures'),
+      configDir: path.join(moduleDir, 'fixtures'),
     })
     assert.ok(plugin.hooks.rcpt)
   })
@@ -221,7 +194,3 @@ describe('getResult', () => {
     assert.deepEqual(r.err, [])
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

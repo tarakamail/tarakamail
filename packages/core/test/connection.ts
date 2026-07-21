@@ -1,48 +1,24 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/connection'
-import * as __cjsImport1 from '../src/plugins'
-import * as __cjsImport2 from '../src/server'
-import * as __cjsImport3 from '@tarakamail/constants'
-import * as __cjsImport4 from '@tarakamail/dsn'
-import * as __cjsImport5 from '@tarakamail/email-address'
+import testModule from 'node:test'
+import strictModule from 'node:assert/strict'
+import constantsModule from '@tarakamail/constants'
+import dsnModule from '@tarakamail/dsn'
+import email_addressModule from '@tarakamail/email-address'
+import connectionModule from '../src/connection'
+import serverModule from '../src/server'
+import pluginsModule from '../src/plugins'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/connection': return __cjsImport0.default ?? __cjsImport0
-    case '../src/plugins': return __cjsImport1.default ?? __cjsImport1
-    case '../src/server': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/constants': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/dsn': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/email-address': return __cjsImport5.default ?? __cjsImport5
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 const state = {}
 'use strict'
 
-const { describe, it, beforeEach } = require('node:test')
-const assert = require('node:assert/strict')
+const { describe, it, beforeEach } = testModule
+const assert = strictModule
 
-const constants = require('@tarakamail/constants')
-const DSN = require('@tarakamail/dsn')
-const { Address } = require('@tarakamail/email-address')
+const constants = constantsModule
+const DSN = dsnModule
+const { Address } = email_addressModule
 
-const connection = require('../src/connection')
-const Server = require('../src/server')
+const connection = connectionModule
+const Server = serverModule
 
 // Expose SMTP result constants as globals (DENY, DENYSOFT, etc.)
 constants.import(global)
@@ -452,7 +428,7 @@ describe('connection', () => {
             assert.equal(conn.state, constants.connection.state.LOOP)
 
             let quit_hook_calls = 0
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const original_run_hooks = plugins.run_hooks
             plugins.run_hooks = (hook, c, params) => {
                 if (hook === 'quit') {
@@ -483,7 +459,7 @@ describe('connection', () => {
 
         const prepQueueTestConnection = () => {
             const calls = { respond: [], reset: 0, disconnect: 0, queue_ok: 0, results: [] }
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const originalRunHooks = plugins.run_hooks
 
             state.connection.transaction = {
@@ -595,7 +571,7 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('rcpt_respond deny removes recipient and records reject', () => {
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const originalRunHooks = plugins.run_hooks
             const rcpt = new Address('<to@example.com>')
             const sender = new Address('<from@example.com>')
@@ -620,7 +596,7 @@ describe('connection', () => {
         })
 
         it('rcpt_respond ok runs rcpt_ok hook', () => {
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const originalRunHooks = plugins.run_hooks
             const rcpt = new Address('<to@example.com>')
             const sender = new Address('<from@example.com>')
@@ -655,7 +631,7 @@ describe('connection', () => {
         })
 
         it('cmd_proxy accepts valid TCP4 proxy line and runs connect_init', () => {
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const originalRunHooks = plugins.run_hooks
             const hooks = []
             state.connection.proxy.allowed = true
@@ -780,7 +756,7 @@ describe('connection', () => {
         })
 
         it('cmd_rcpt accepts a postel-only address when main.postel is true', () => {
-            const plugins = require('../src/plugins')
+            const plugins = pluginsModule
             const originalRunHooks = plugins.run_hooks
             const responses = []
             state.connection.transaction = {
@@ -852,7 +828,3 @@ describe('connection', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

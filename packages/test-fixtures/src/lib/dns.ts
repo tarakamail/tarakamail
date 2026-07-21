@@ -1,25 +1,9 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+import * as dgram from "node:dgram"
+import { Resolver } from 'node:dns/promises'
+import ipaddr from "ipaddr.js"
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
+
 
 // A tiny, zero-dependency DNS server for tests.
 //
@@ -37,10 +21,6 @@ const __dirname = __pathDirname(__filename)
 //   const resolver = dns.resolver({ timeout: 500 })   // node:dns Resolver -> test
 //   await resolver.resolveMx('good.example')
 //   await dns.close()
-
-const dgram = require('node:dgram')
-const { Resolver } = require('node:dns').promises
-const ipaddr = require('ipaddr.js')
 
 // QTYPE / RR TYPE codes
 const TYPE = { A: 1, MX: 15, TXT: 16, AAAA: 28 }
@@ -175,7 +155,7 @@ function patch(target, port) {
   throw new Error('patch(): expected a node:dns Resolver or a dns_config module')
 }
 
-exports.start = function (zones = {}, opts = {}) {
+api.start = function (zones = {}, opts = {}) {
   return new Promise((resolve, reject) => {
     const map = new Map()
     const setZone = (name, cfg) => map.set(normalizeName(name), cfg)
@@ -230,15 +210,9 @@ exports.start = function (zones = {}, opts = {}) {
   })
 }
 
-exports.TYPE = TYPE
-exports.RCODE = RCODE
+api.TYPE = TYPE
+api.RCODE = RCODE
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.RCODE
-export { __cjsNamed0 as RCODE }
-const __cjsNamed1 = __cjsDefault.TYPE
-export { __cjsNamed1 as TYPE }
-const __cjsNamed2 = __cjsDefault.start
-export { __cjsNamed2 as start }
+export default api
+export { RCODE, TYPE }
+export const start = api.start

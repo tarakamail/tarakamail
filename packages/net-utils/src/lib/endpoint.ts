@@ -1,30 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+import * as fs from "node:fs/promises"
+import * as net from "node:net"
 // Socket address parser/formatter and server binding helper.
 // No SMTP-specific assumptions: usable by any node:net server.
-
-const fs = require('node:fs/promises')
-const net = require('node:net')
 
 function parseSockaddr(addr, defaultPort = 0) {
   let match
@@ -141,14 +118,7 @@ function endpoint(addr, defaultPort) {
   return new Endpoint(addr)
 }
 
-module.exports = { endpoint, Endpoint, parseSockaddr }
+const api = { endpoint, Endpoint, parseSockaddr }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Endpoint
-export { __cjsNamed0 as Endpoint }
-const __cjsNamed1 = __cjsDefault.endpoint
-export { __cjsNamed1 as endpoint }
-const __cjsNamed2 = __cjsDefault.parseSockaddr
-export { __cjsNamed2 as parseSockaddr }
+export default api
+export { Endpoint, endpoint, parseSockaddr }
