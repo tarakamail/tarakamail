@@ -17,13 +17,13 @@ const regex = {
 
 const logger = {
   log: (message) => {
-    switch (process.env.HARAKA_LOGS_SUPPRESS) {
-      case undefined:
-      case 'false':
-      case '0':
-        console.log(message)
-    }
+    if (!api.suppress_logs) console.log(message)
   },
+}
+
+api.suppress_logs = false
+api.set_log_suppressed = (value) => {
+  api.suppress_logs = Boolean(value)
 }
 
 api.public_suffix_list = new Map()

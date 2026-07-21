@@ -1,28 +1,34 @@
 #!/usr/bin/env node
-import Module from 'node:module'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRuntime } from '@tarakamail/core/runtime'
+import logger from '@tarakamail/core/logger'
 import utils from '@tarakamail/utils'
+import tld from '@tarakamail/tld'
 import { builtinPlugins } from './registry'
+import { runtimeOptionsFromEnvironment } from './runtime-options'
 export { runtimeOptionsFromEnvironment } from './runtime-options'
 export type { RuntimeEnvironment, RuntimeOptionsFromEnvironment } from './runtime-options'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-if (!process.env.HARAKA) {
+if (!process.env.HARAKA && !process.env.HARAKA_TEST_DIR) {
   console.warn('WARNING: Not running installed Haraka - command line arguments ignored')
 }
 
-// This must be set before core reads configuration during module evaluation.
-process.env.HARAKA ||= path.resolve('.')
-const localModules = path.join(process.env.HARAKA, 'node_modules')
-process.env.NODE_PATH = process.env.NODE_PATH ? `${process.env.NODE_PATH}:${localModules}` : localModules
-Module._initPaths()
-
-const [{ default: logger }, { default: server }] = await Promise.all([
-  import('@tarakamail/core/logger'),
-  import('@tarakamail/core/server'),
-])
+const runtimeOptions = runtimeOptionsFromEnvironment(process.env, process.cwd())
+fs.mkdirSync(runtimeOptions.queueDir, { recursive: true })
+tld.set_log_suppressed(runtimeOptions.suppressLogs)
+export const runtime = createRuntime({
+  ...runtimeOptions,
+  serviceFactories: {},
+  config: { ...runtimeOptions.config, watch: true },
+  platform: process,
+  environment: { ...process.env },
+  spawnEnvironment: { ...process.env },
+})
+const { server } = runtime
 
 export const version = utils.getVersion(path.resolve(__dirname, '..'))
 
@@ -75,6 +81,6 @@ process.on('exit', () => {
 logger.log('NOTICE', `Starting up Haraka version ${version}`)
 
 server.plugins.set_builtin_plugins(builtinPlugins)
-await server.createServer()
+await runtime.start()
 
-export default { version }
+export default { runtime, version }

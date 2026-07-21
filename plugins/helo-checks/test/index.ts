@@ -68,7 +68,7 @@ describe('register', () => {
   it('skips proto_mismatch hooks when check.proto_mismatch=false', async () => {
     await tlds.ready
     const p = makePlugin('helo.checks', { register: false })
-    p.config.root_path = path.resolve('test', 'config')
+    p.config.root_path = path.join(moduleDir, 'config')
     const realGet = p.config.get.bind(p.config)
     p.config.get = (name, opts, cb) => {
       const cfg = realGet(name, opts, cb)

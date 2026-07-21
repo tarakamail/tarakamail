@@ -11,6 +11,7 @@ export interface RuntimeEnvironment {
   HARAKA_JS_CONFIG?: string
   MAX_HEADER_SIZE?: string
   YES_REALLY_DO_DISCARD?: string
+  HARAKA_LOGS_SUPPRESS?: string
 }
 
 export interface RuntimeOptionsFromEnvironment {
@@ -22,6 +23,7 @@ export interface RuntimeOptionsFromEnvironment {
   nodeEnv?: string
   maxHeaderSize?: number
   allowDiscard: boolean
+  suppressLogs: boolean
 }
 
 export function runtimeOptionsFromEnvironment(
@@ -50,5 +52,6 @@ export function runtimeOptionsFromEnvironment(
         ? parsedMaxHeaderSize
         : undefined,
     allowDiscard: enabled(env.YES_REALLY_DO_DISCARD),
+    suppressLogs: enabled(env.HARAKA_LOGS_SUPPRESS),
   }
 }

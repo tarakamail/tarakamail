@@ -9,8 +9,6 @@ import ipModule from 'ip'
 //------------------------------------------------
 var ip          = ipModule.address(); //Main ip of local server
 var host        = os.hostname().replace(/\\/, '\\057').replace(/:/, '\\072'); //Server hostname
-var vmta        = null;
-var cfg;
 
 function register() {
     var plugin = this;
@@ -28,16 +26,16 @@ function load_vmta_ini() {
 
     plugin.loginfo("VMTA configs are fully loaded from 'vmta.ini'.");
 
-    cfg = plugin.config.get("vmta.ini", function () {
+    plugin.cfg = plugin.config.get("vmta.ini", function () {
         plugin.register();
     });
 
-    plugin.loginfo(cfg);
+    plugin.loginfo(plugin.cfg);
 };
 
 //Define localAddresses at start-up
 function init_interfaces(next)  {
-    server.notes.interfaces = localAddresses();
+    this.server.notes.interfaces = localAddresses();
     return next();
 };
 
@@ -85,6 +83,7 @@ var localAddresses = function () {
 //Check if the 'x-vmta' parameter is passed then retrieve the 'ip/host' else return the default ones
 var checkVmtaParams = function (next, plugin, connection, type){
     var transaction = connection.transaction;
+    const server = plugin.server
 
     plugin.loginfo("");
     plugin.loginfo("----------- VMTA plugin LOG START -----------");
@@ -95,12 +94,12 @@ var checkVmtaParams = function (next, plugin, connection, type){
     if ( transaction.header.headers.hasOwnProperty("x-vmta") )
     {
         //Get 'x-vmta' from the header
-        vmta = transaction.header.headers["x-vmta"][0].replace("\n", "");
+        const vmta = transaction.header.headers["x-vmta"][0].replace("\n", "");
 
         //Check if The specified VMTA is defined in the config file
-        if ( cfg.hasOwnProperty(vmta) )
+        if ( plugin.cfg.hasOwnProperty(vmta) )
         {
-            var vmta_entry = cfg[vmta];
+            var vmta_entry = plugin.cfg[vmta];
 
             //Check if the VMTA entry from the config file has the property 'ip'
             if ( vmta_entry.hasOwnProperty("ip") )

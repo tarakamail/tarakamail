@@ -50,6 +50,7 @@
     "@tarakamail/constants": "workspace:^",
     "@tarakamail/email-address": "workspace:^",
     "@tarakamail/notes": "workspace:^",
+    "@tarakamail/tld": "workspace:^",
     "nopt": "~10.0.1",
     "@tarakamail/plugin-access": "workspace:^",
     "@tarakamail/plugin-aliases": "workspace:^",

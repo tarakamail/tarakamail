@@ -81,7 +81,7 @@ function get_options(connection) {
     // metadata travels as a JSON part of the multipart body instead (see
     // get_v3_metadata). Accept selects the flat JSON reply, the same shape
     // /checkv2 returns.
-    set_upstream_auth(options, this.cfg)
+    set_upstream_auth(options, this.cfg, this.environment)
     options.headers.Accept = 'application/json'
     return options
   }
@@ -92,7 +92,7 @@ function get_options(connection) {
   set_spf(options, connection)
   set_envelope(options, connection)
   set_tls(options, connection)
-  set_upstream_auth(options, this.cfg)
+  set_upstream_auth(options, this.cfg, this.environment)
   set_custom_headers(options, this.cfg)
   return options
 }
@@ -167,7 +167,7 @@ function parse_flags(raw) {
     .filter((v) => v)
 }
 
-function set_upstream_auth(options, cfg) {
+function set_upstream_auth(options, cfg, environment = {}) {
   const auth = cfg.auth ?? {}
   if (auth.basic_user) {
     const auth_pass = auth.basic_pass ?? ''
@@ -178,7 +178,7 @@ function set_upstream_auth(options, cfg) {
   }
 
   if (!auth.header) return
-  const env_value = auth.value_env ? process.env[auth.value_env] : undefined
+  const env_value = auth.value_env ? environment[auth.value_env] : undefined
   const header_value = env_value ?? auth.value
   if (header_value) options.headers[auth.header] = header_value
 }

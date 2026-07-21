@@ -3,6 +3,7 @@ import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import streamModule from 'node:stream'
 import pathModule from 'node:path'
+import { fileURLToPath } from 'node:url'
 import email_addressModule from '@tarakamail/email-address'
 import test_fixturesModule from '@tarakamail/test-fixtures'
 import net_utilsModule from '@tarakamail/net-utils'
@@ -21,6 +22,7 @@ const { describe, it, beforeEach, afterEach } = testModule
 const assert = strictModule
 const { PassThrough } = streamModule
 const path = pathModule
+const testDir = fileURLToPath(new URL('.', import.meta.url))
 
 const { Address } = email_addressModule
 const fixtures = test_fixturesModule
@@ -85,7 +87,7 @@ function makeConnection(overrides = {}) {
 
 function makePlugin() {
     const p = fixtures.makePlugin('queue/smtp_forward', {
-        configDir: path.resolve('test'),
+        configDir: testDir,
     })
     p.tls_options = {}
     return p

@@ -36,6 +36,7 @@ api.plugin_list = []
 api.installRoot = packageRoot
 api.overridesDir = undefined
 api.pluginSearchRoots = []
+api.environment = {}
 api._order = 0
 api._builtinPluginLoaders = new Map()
 api._builtinPluginModules = new Map()
@@ -44,6 +45,7 @@ class Plugin {
     constructor(name, manager = api) {
         this.manager = manager
         this.server = manager.server
+        this.environment = manager.environment
         this.name = name
         this.base = {}
         this.timeout = get_timeout(name, manager)
@@ -701,6 +703,7 @@ export function createPluginManager(options = {}) {
         _builtinPluginLoaders: new Map(),
         _builtinPluginModules: new Map(),
         scheduler: options.scheduler,
+        environment: options.environment ?? {},
     })
     for (const root of manager.pluginSearchRoots) {
         if (!path.isAbsolute(root)) throw new TypeError('pluginSearchRoots must contain absolute paths')

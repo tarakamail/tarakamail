@@ -30,6 +30,7 @@ describe('runtimeOptionsFromEnvironment', () => {
       NODE_ENV: 'test',
       MAX_HEADER_SIZE: '65536',
       YES_REALLY_DO_DISCARD: 'yes',
+      HARAKA_LOGS_SUPPRESS: 'true',
     }
     const snapshot = structuredClone(env)
     const options = runtimeOptionsFromEnvironment(env, path.parse('/').root)
@@ -39,6 +40,7 @@ describe('runtimeOptionsFromEnvironment', () => {
     assert.equal(options.nodeEnv, 'test')
     assert.equal(options.maxHeaderSize, 65536)
     assert.equal(options.allowDiscard, true)
+    assert.equal(options.suppressLogs, true)
   })
 
   it('ignores an invalid maximum header size', () => {

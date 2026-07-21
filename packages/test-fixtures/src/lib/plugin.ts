@@ -29,6 +29,7 @@ class Plugin {
     // Set in server.js; initialized to empty object
     // to prevent it from blowing up any unit tests.
     this.server = this.manager.server
+    this.environment = this.manager.environment
 
     logger.add_log_methods(this, this.name)
 
@@ -312,6 +313,7 @@ export class PluginManager {
     this.installRoot = options.installRoot ? normalizeRoot(options.installRoot) : undefined
     this.config = options.config ?? config
     this.server = options.server ?? { notes: {} }
+    this.environment = options.environment ?? {}
     this.modules = new Map()
     this.registered_hooks = {}
     this.registered_plugins = {}

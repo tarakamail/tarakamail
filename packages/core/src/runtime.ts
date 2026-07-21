@@ -45,6 +45,7 @@ export function createRuntime(options = {}) {
     pluginSearchRoots: options.pluginSearchRoots,
     platform,
     scheduler,
+    environment: options.environment ?? options.spawnEnvironment ?? {},
   })
   const server = createServer({
     installRoot,

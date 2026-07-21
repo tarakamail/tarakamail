@@ -18,6 +18,7 @@ import email_messageModule from '@tarakamail/email-message'
 import smtp_clientModule from '../src/smtp_client'
 import configModule from '@tarakamail/config'
 import serverModule from '../src/server'
+import { createServer } from '../src/server'
 import { createRuntime } from '../src/runtime'
 import moduleModule from 'node:module'
 import clusterModule from 'node:cluster'
@@ -320,8 +321,12 @@ describe('server', () => {
     describe('get_smtp_server', () => {
         beforeEach(async () => {
             state.config = configModule.module_config(__dirname)
-            state.server = serverModule
-            state.server.config = state.config
+            state.scheduler = {
+                setTimeout: (...args) => setTimeout(...args),
+                clearTimeout: (timer) => clearTimeout(timer),
+                setImmediate: (...args) => setImmediate(...args),
+            }
+            state.server = createServer({ config: state.config, scheduler: state.scheduler })
             state.server.plugins.config = state.config
             await new Promise((resolve) => {
                 state.server.load_default_tls_config(() => setTimeout(resolve, 200))
@@ -633,8 +638,7 @@ describe('server', () => {
 
         it('times out waiting for SMTPS PROXY from an allowed peer', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            const originalSetTimeout = global.setTimeout
-            global.setTimeout = (fn, ms, ...args) => originalSetTimeout(fn, ms === 30 * 1000 ? 20 : ms, ...args)
+            state.scheduler.setTimeout = (fn, ms, ...args) => setTimeout(fn, ms === 30 * 1000 ? 20 : ms, ...args)
             state.server.cfg.main.smtps_port = 0
 
             const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
@@ -649,7 +653,6 @@ describe('server', () => {
                 const [response] = await withTimeout(once(raw, 'data'), 3000, 'PROXY timeout response timed out')
                 assert.match(response.toString(), /^421 PROXY timeout/)
             } finally {
-                global.setTimeout = originalSetTimeout
                 if (raw) raw.destroy()
                 await close(server)
                 restoreHaproxyConfig()
