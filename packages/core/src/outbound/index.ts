@@ -12,6 +12,7 @@ import transactionModule from '../transaction'
 import pluginsModule from '../plugins'
 import configModule2 from './config'
 import queueModule from './queue'
+import { createOutboundQueue } from './queue'
 import hmailModule from './hmail'
 import todoModule from './todo'
 import qfileModule from './qfile'
@@ -67,21 +68,21 @@ for (const n of qlfns) {
     api[n] = queuelib[n]
 }
 
-process.on('message', async (msg) => {
+async function handleProcessMessage(runtime, msg) {
     if (!msg.event) return
 
     try {
         if (msg.event === 'outbound.load_pid_queue') {
-            await api.load_pid_queue(msg.data)
+            await runtime.load_pid_queue(msg.data)
             return
         }
         if (msg.event === 'outbound.flush_queue') {
-            await api.flush_queue(msg.domain, process.pid)
+            await runtime.flush_queue(msg.domain, process.pid)
             return
         }
         if (msg.event === 'outbound.shutdown') {
             logger.info(api, 'Shutting down temp fail queue')
-            temp_fail_queue.shutdown()
+            runtime.temp_fail_queue.shutdown()
             return
         }
         // ignores the message
@@ -89,7 +90,7 @@ process.on('message', async (msg) => {
         logger.error(api, err)
         return
     }
-})
+}
 
 api.send_email = function (from, to, contents, next, options = {}) {
     const dot_stuffed = options.dot_stuffed ?? false
@@ -286,7 +287,7 @@ api.send_trans_email = function (transaction, next) {
         }
 
         for (const hmail of hmails) {
-            delivery_queue.push(hmail)
+            this.delivery_queue.push(hmail)
         }
 
         transaction.results.add({ name: 'outbound' }, { pass: 'queued' })
@@ -300,16 +301,16 @@ api.process_delivery = function (ok_paths, todo, hmails) {
     return new Promise((resolve, reject) => {
         logger.info(api, `Transaction delivery for domain: ${todo.domain}`)
         const fname = _qfile.name()
-        const tmp_path = path.join(queue_dir, `${_qfile.platformDOT}${fname}`)
+        const tmp_path = path.join(this.queue_dir, `${_qfile.platformDOT}${fname}`)
         const ws = new FsyncWriteStream(tmp_path, {
             flags: constants.WRITE_EXCL,
         })
 
         ws.on('close', async () => {
-            const dest_path = path.join(queue_dir, fname)
+            const dest_path = path.join(this.queue_dir, fname)
             try {
                 await fs.rename(tmp_path, dest_path)
-                hmails.push(new HMailItem(fname, dest_path, todo.notes))
+                hmails.push(new HMailItem(fname, dest_path, todo.notes, this.queue, this))
                 ok_paths.push(dest_path)
                 resolve()
             } catch (err) {
@@ -365,6 +366,34 @@ function exclude_from_json(key, value) {
 api.TODOItem = TODOItem
 
 api.HMailItem = HMailItem
+
+export function createOutboundRuntime(options) {
+    const queue = options?.queue ?? createOutboundQueue({ queueDir: options?.queueDir })
+    const platform = options?.platform ?? process
+    const runtime = Object.assign(Object.create(api), {
+        queue,
+        queue_dir: queue.queue_dir,
+        temp_fail_queue: queue.temp_fail_queue,
+        delivery_queue: queue.delivery_queue,
+        _started: false,
+    })
+    queue.outbound = runtime
+    for (const name of qlfns) runtime[name] = queue[name].bind(queue)
+    runtime._messageListener = (message) => handleProcessMessage(runtime, message)
+    runtime.start = () => {
+        if (runtime._started) return runtime
+        platform.on?.('message', runtime._messageListener)
+        runtime._started = true
+        return runtime
+    }
+    runtime.close = () => {
+        if (!runtime._started) return
+        platform.off?.('message', runtime._messageListener)
+        runtime.temp_fail_queue.shutdown()
+        runtime._started = false
+    }
+    return runtime
+}
 
 export default api
 const exported_temp_fail_queue = api.temp_fail_queue
