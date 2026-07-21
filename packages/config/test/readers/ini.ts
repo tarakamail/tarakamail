@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 const testState = {}
 const require = createRequire(import.meta.url)
 
 const api = {}
+const fixture = (name) => fileURLToPath(new URL(`../config/${name}`, import.meta.url))
 
 beforeEach(function () {
   testState.ini = require('../../src/lib/readers/ini').default
@@ -24,7 +26,7 @@ describe('ini', function () {
   })
 
   it('loads the test ini file', function () {
-    const result = testState.ini.load('test/config/test.ini', {})
+    const result = testState.ini.load(fixture('test.ini'), {})
     // console.log(result);
     assert.deepEqual(result.main, {
       bool_true: 'true',
@@ -36,7 +38,7 @@ describe('ini', function () {
 
   describe('test.ini', function () {
     it('no opts', function () {
-      const r = testState.ini.load('test/config/test.ini', {})
+      const r = testState.ini.load(fixture('test.ini'), {})
       assert.strictEqual(r.main.bool_true, 'true')
       assert.strictEqual(r.main.bool_false, 'false')
       assert.strictEqual(r.main.str_true, 'true')
@@ -44,7 +46,7 @@ describe('ini', function () {
     })
 
     it('opts', function () {
-      const r = testState.ini.load('test/config/test.ini', testState.opts).main
+      const r = testState.ini.load(fixture('test.ini'), testState.opts).main
       assert.strictEqual(r.bool_true, true)
       assert.strictEqual(r.bool_false, false)
       assert.strictEqual(r.str_true, 'true')
@@ -52,7 +54,7 @@ describe('ini', function () {
     })
 
     it('sect1, opts', function () {
-      const r = testState.ini.load('test/config/test.ini', {
+      const r = testState.ini.load(fixture('test.ini'), {
         booleans: ['sect1.bool_true', 'sect1.bool_false'],
       })
       assert.strictEqual(r.sect1.bool_true, true)
@@ -62,7 +64,7 @@ describe('ini', function () {
     })
 
     it('sect1, opts, w/defaults', function () {
-      const r = testState.ini.load('test/config/test.ini', {
+      const r = testState.ini.load(fixture('test.ini'), {
         booleans: ['+sect1.bool_true', '-sect1.bool_false', '+sect1.bool_true_default', 'sect1.-bool_false_default'],
       })
       assert.strictEqual(r.sect1.bool_true, true)
@@ -74,7 +76,7 @@ describe('ini', function () {
     })
 
     it('wildcard boolean', function () {
-      const r = testState.ini.load('test/config/test.ini', {
+      const r = testState.ini.load(fixture('test.ini'), {
         booleans: ['+main.bool_true', '*.is_bool'],
       })
       assert.strictEqual(r['*'], undefined)
@@ -134,7 +136,7 @@ describe('ini', function () {
 
   describe('goobers.ini', function () {
     it('goobers.ini has invalid entry', function () {
-      const result = testState.ini.load('test/config/goobers.ini', {})
+      const result = testState.ini.load(fixture('goobers.ini'), {})
       assert.deepEqual(result, { main: {} })
     })
   })

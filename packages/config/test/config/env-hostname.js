@@ -1,3 +1,3 @@
 'use strict'
 
-module.exports = process.env.TEST_HOSTNAME || 'env-hostname-default'
+module.exports = (context = {}) => context.hostname || 'env-hostname-default'

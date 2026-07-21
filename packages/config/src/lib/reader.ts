@@ -2,7 +2,7 @@ import * as fs from "node:fs"
 import * as fsp from "node:fs/promises"
 import * as path from "node:path"
 import { fileURLToPath } from 'node:url'
-import watch from "./watch"
+import { createWatchRegistry } from "./watch"
 import binaryReader from './readers/binary'
 import flatReader from './readers/flat'
 import iniReader from './readers/ini'
@@ -14,11 +14,19 @@ const require = createRequire(import.meta.url)
 
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 const packageRoot = path.resolve(moduleDir, '..', '..')
-let config_dir_candidates = [path.join(packageRoot, 'config'), packageRoot]
+const defaultConfigDirCandidates = [path.join(packageRoot, 'config'), packageRoot]
 
-class Reader {
-  constructor() {
-    this.watch_files = true
+export class Reader {
+  constructor(options = {}) {
+    this.watch_files = options.watch ?? true
+    this.cache_enabled = options.cache ?? true
+    this.allow_js_fallback = options.allowJsFallback ?? false
+    this.js_context = options.jsContext
+    this.explicit_config_dir = options.configDir ? path.resolve(options.configDir) : undefined
+    this.config_dir_candidates = options.configDir
+      ? [path.resolve(options.configDir)]
+      : [...defaultConfigDirCandidates]
+    this.watch = options.watchRegistry ?? createWatchRegistry({ scheduler: options.scheduler })
     this._config_cache = {}
     this._read_args = {}
     this._overrides = {}
@@ -28,27 +36,11 @@ class Reader {
   }
 
   get_path_to_config_dir() {
-    if (process.env.HARAKA) {
-      // console.log(`process.env.HARAKA: ${process.env.HARAKA}`);
-      this.config_path = path.join(process.env.HARAKA, 'config')
+    if (this.explicit_config_dir) {
+      this.config_path = this.explicit_config_dir
       return
     }
-
-    if (process.env.NODE_ENV === 'test') {
-      // console.log(`loaded by @tarakamail/config/test/*`)
-      this.config_path = path.join(packageRoot, 'test', 'config')
-      return
-    }
-
-    // when loaded with require('@tarakamail/config')
-    if (moduleDir.split(path.sep).slice(-3).toString() === 'node_modules,@tarakamail/config,lib') {
-      config_dir_candidates = [
-        path.join(moduleDir, '..', '..', '..', 'config'), // haraka/Haraka/*
-        path.join(moduleDir, '..', '..', '..'), // npm packaged modules
-      ]
-    }
-
-    for (const candidate of config_dir_candidates) {
+    for (const candidate of this.config_dir_candidates) {
       try {
         const stat = fs.statSync(candidate)
         if (stat?.isDirectory()) {
@@ -112,7 +104,7 @@ class Reader {
     }
 
     // Check cache first
-    if (!process.env.WITHOUT_CONFIG_CACHE) {
+    if (this.cache_enabled) {
       const cache_key = this.get_cache_key(name, options)
       // console.log(`\tcache_key: ${cache_key}`);
       if (this._config_cache[cache_key] !== undefined) {
@@ -130,18 +122,18 @@ class Reader {
       case 'win32':
       case 'win64':
       case 'linux':
-        watch.dir(this, path.dirname(name))
+        this.watch.dir(this, path.dirname(name))
         break
       default:
         // All other operating systems
-        watch.file(this, name, type, cb, options)
+        this.watch.file(this, name, type, cb, options)
     }
 
     return result
   }
 
   stop_watching(target) {
-    watch.close(this, target)
+    this.watch.close(this, target)
   }
 
   async read_dir(name, opts = {}) {
@@ -168,7 +160,7 @@ class Reader {
       }
     }
 
-    if (opts.watchCb) watch.dir2(this, name)
+    if (opts.watchCb) this.watch.dir2(this, name)
     return contents
   }
 
@@ -211,7 +203,7 @@ class Reader {
       return { name, type, missing: true }
     }
 
-    if (!/\.js$/.test(name) && process.env.HARAKA_JS_CONFIG) {
+    if (!/\.js$/.test(name) && this.allow_js_fallback) {
       const js_name = `${name}.js`
       if (fs.existsSync(js_name)) return { name: js_name, type: 'js', missing: false }
     }
@@ -245,6 +237,9 @@ class Reader {
         case 'yaml':
           result = cfrType.load(name, type)
           this.process_file_overrides(name, options, result, cache_key)
+          break
+        case 'js':
+          result = cfrType.load(name, this.js_context)
           break
         // case 'binary':
         default:
@@ -298,8 +293,14 @@ class Reader {
       this._config_cache[cache_key] = result[key]
     }
   }
+
+  close() {
+    this.watch.closeAll()
+  }
 }
 
-const api = new Reader()
+export const createReader = (options) => new Reader(options)
+
+const api = createReader()
 
 export default api

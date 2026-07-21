@@ -1,6 +1,7 @@
 import { beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 const testState = {}
 const require = createRequire(import.meta.url)
@@ -21,7 +22,7 @@ describe('json', function () {
   })
 
   it('loads the test JSON file', function () {
-    const result = testState.json.load('test/config/test.json', 'json')
+    const result = testState.json.load(fileURLToPath(new URL('../config/test.json', import.meta.url)), 'json')
     // console.log(result);
     assert.equal(result.matt, 'waz here')
     assert.ok(result.array.length)

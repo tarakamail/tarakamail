@@ -1,7 +1,7 @@
 'use strict'
 
-module.exports = {
+module.exports = (context = {}) => ({
   main: {
-    host: process.env.TEST_JS_HOST || 'js-ini-fallback-host',
+    host: context.host || 'js-ini-fallback-host',
   },
-}
+})
