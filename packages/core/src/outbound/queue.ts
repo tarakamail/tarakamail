@@ -80,7 +80,7 @@ api.name = 'outbound/queue'
 api.queue_dir = queueDir
 
 const load_queue = new Queue(async (file) => {
-    const hmail = new HMailItem(file, path.join(api.queue_dir, file), undefined, api)
+    const hmail = new HMailItem(file, path.join(api.queue_dir, file), undefined, api, api.outbound)
     api._add_hmail(hmail)
     await new Promise((resolve, reject) => {
         const onReady = () => {

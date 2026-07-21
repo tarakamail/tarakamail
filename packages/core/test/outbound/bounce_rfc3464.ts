@@ -7,7 +7,9 @@ import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
+import os from 'node:os'
 import outboundModule from '../../src/outbound'
+import { createOutboundRuntime } from '../../src/outbound'
 import todoModule from '../../src/outbound/todo'
 import configModule from '../../src/outbound/config'
 import util_hmailitemModule from '../fixtures/util_hmailitem'
@@ -34,20 +36,19 @@ const mock_sock = line_socketModule
 
 obc.cfg.pool_concurrency_max = 0
 
-const outbound_context = { TODOItem, exports: outbound }
-const queue_dir = path.resolve(__dirname, '../test-queue')
+let outbound_context = { TODOItem, exports: outbound }
+let queue_dir
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const ensureQueueDir = () => fs.promises.mkdir(queue_dir, { recursive: true })
+const ensureQueueDir = async () => {
+    queue_dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-bounce-rfc3464-'))
+    outbound_context = { TODOItem, exports: createOutboundRuntime({ queueDir: queue_dir }) }
+}
 
 const cleanQueueDir = async () => {
-    if (!fs.existsSync(queue_dir)) return
-    for (const file of fs.readdirSync(queue_dir)) {
-        const full = path.resolve(queue_dir, file)
-        if (fs.lstatSync(full).isDirectory()) throw new Error(`unexpected subdirectory: ${full}`)
-        fs.unlinkSync(full)
-    }
+    if (queue_dir) await fs.promises.rm(queue_dir, { recursive: true, force: true })
+    queue_dir = undefined
 }
 
 const mockHMailItem = (ctx, opts = {}) =>

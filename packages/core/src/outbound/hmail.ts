@@ -56,7 +56,7 @@ const obc = configModule2
 function dummy_func() {}
 
 class HMailItem extends events.EventEmitter {
-    constructor(filename, filePath, notes, queue = defaultQueue) {
+    constructor(filename, filePath, notes, queue = defaultQueue, outboundRuntime = outbound) {
         super()
 
         const parts = _qfile.parts(filename)
@@ -72,6 +72,7 @@ class HMailItem extends events.EventEmitter {
         this.pid = parts.pid
         this.notes = notes || new Notes()
         this.queue = queue
+        this.outbound = outboundRuntime
         this.refcount = 1
         this.todo = null
         this.file_size = 0
@@ -1281,7 +1282,7 @@ class HMailItem extends events.EventEmitter {
                 return self.double_bounce(`Error populating bounce message: ${err2}`)
             }
 
-            outbound.send_email(
+            self.outbound.send_email(
                 from,
                 recip,
                 data_lines.join(''),
@@ -1292,7 +1293,7 @@ class HMailItem extends events.EventEmitter {
                     }
                     self.discard()
                 },
-                { origin: this },
+                { origin: self },
             )
         })
     }
@@ -1484,7 +1485,7 @@ class HMailItem extends events.EventEmitter {
                     await ws.close()
                     const dest_path = path.join(this.queue.queue_dir, fname)
                     await fs.rename(tmp_path, dest_path)
-                    const split_mail = new HMailItem(fname, dest_path, hmail.notes, this.queue)
+                    const split_mail = new HMailItem(fname, dest_path, hmail.notes, this.queue, this.outbound)
                     split_mail.once('ready', () => {
                         cb(split_mail)
                     })
@@ -1505,7 +1506,7 @@ class HMailItem extends events.EventEmitter {
 
         const new_todo = JSON.parse(JSON.stringify(hmail.todo))
         new_todo.rcpt_to = recipients
-        outbound.build_todo(new_todo, ws, write_more)
+        this.outbound.build_todo(new_todo, ws, write_more)
     }
 }
 
