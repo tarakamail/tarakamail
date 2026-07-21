@@ -52,10 +52,14 @@ class LdapPool {
 
     if (!this.config.tls_enabled) return next(null, client)
 
-    client.starttls({}, null, (err) => {
+    client.starttls(
+      { rejectUnauthorized: this.config.tls_rejectUnauthorized },
+      null,
+      (err) => {
       if (err) return next(err)
       next(null, client)
-    })
+      },
+    )
   }
 
   close(next) {

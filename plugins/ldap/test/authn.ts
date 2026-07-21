@@ -6,9 +6,7 @@ import assert from 'node:assert'
 
 import ldappool from '../src/lib/pool'
 import authn from '../src/lib/authn'
-import { ldapAvailable } from './ldap-available'
-
-const ldapDescribe = ldapAvailable ? describe : describe.skip
+import { ldapEndpoints } from './ldap-endpoints'
 
 // test user data as defined in testdata.ldif
 const users = [
@@ -48,7 +46,7 @@ const _set_up = () => new Promise((resolve, reject) => {
     notes: {
       ldappool: new ldappool.LdapPool({
         main: {
-          server: ['ldap://localhost:3389'],
+          server: [ldapEndpoints.ldapUrl],
           binddn: users[0].dn,
           bindpw: users[0].password,
           basedn: 'dc=example,dc=com',
@@ -61,7 +59,7 @@ const _set_up = () => new Promise((resolve, reject) => {
 
 })
 
-ldapDescribe('_verify_user', () => {
+describe('_verify_user', () => {
   beforeEach(_set_up)
 
   it('verifies test data', async () => {
@@ -84,7 +82,7 @@ ldapDescribe('_verify_user', () => {
   })
 })
 
-ldapDescribe('_get_search_conf', () => {
+describe('_get_search_conf', () => {
   beforeEach(_set_up)
 
   it('get defaults', () => new Promise((resolve, reject) => {
@@ -123,7 +121,7 @@ ldapDescribe('_get_search_conf', () => {
 }))
 })
 
-ldapDescribe('get_dn_for_uid', () => {
+describe('get_dn_for_uid', () => {
   beforeEach(_set_up)
 
   it('user 1 dn2uid', async () => {
@@ -167,7 +165,7 @@ ldapDescribe('get_dn_for_uid', () => {
   })
 })
 
-ldapDescribe('check_plain_passwd', () => {
+describe('check_plain_passwd', () => {
   beforeEach(_set_up)
 
   for (const user of users.slice(0, 2)) {

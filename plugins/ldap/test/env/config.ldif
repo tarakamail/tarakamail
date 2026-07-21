@@ -9,10 +9,17 @@ changetype: modify
 add: olcRequires
 olcRequires: authc
 
-# set root password to: rAR84,NZ=F
+# configure the test database explicitly; distribution defaults use a different
+# suffix and root DN and may change independently of this fixture
 dn: olcDatabase={2}mdb,cn=config
 changetype: modify
-add: olcRootPW
+replace: olcSuffix
+olcSuffix: dc=example,dc=com
+-
+replace: olcRootDN
+olcRootDN: cn=Manager,dc=example,dc=com
+-
+replace: olcRootPW
 olcRootPW: {SSHA}2Gl8VBvuOxkhcrVCRNzDcCG9ecJHg0gl
 
 # enable tls
@@ -26,4 +33,3 @@ olcTLSCertificateKeyFile: /etc/openldap/certs/slapdkey.pem
 -
 replace: olcTLSCertificateFile
 olcTLSCertificateFile: /etc/openldap/certs/slapdcert.pem
-

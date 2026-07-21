@@ -5,9 +5,11 @@ import { Address } from '@tarakamail/email-address'
 
 import assert from 'node:assert'
 
-import btoa from 'btoa'
 import constants from '@tarakamail/constants'
 import pool from '../src/lib/pool'
+import { ldapEndpoints } from './ldap-endpoints'
+
+const btoa = (value) => Buffer.from(value, 'binary').toString('base64')
 
 const testState = {}
 
@@ -23,6 +25,7 @@ function _set_up() {
     mail: 'user1@example.com',
   }
   plugin = makePlugin('ldap', { register: false })
+  plugin.inherits = () => {}
   server = { notes: {} }
   cfg = {
     main: {
@@ -36,7 +39,7 @@ function _set_up() {
     notes: {
       ldappool: new pool.LdapPool({
         main: {
-          server: ['ldap://localhost:3389'],
+          server: [ldapEndpoints.ldapUrl],
           binddn: user.dn,
           bindpw: user.password,
           basedn: 'dc=example,dc=com',
