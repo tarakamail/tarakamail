@@ -2,20 +2,25 @@ import { describe, it, beforeAll, afterAll } from "vitest"
 import * as assert from "node:assert/strict"
 import * as fs from "node:fs"
 import * as path from "node:path"
+import * as os from 'node:os'
+import { fileURLToPath } from 'node:url'
 import utils from "../src/index"
 const api = {}
 
+const packageRoot = fileURLToPath(new URL('..', import.meta.url))
+let tempRoot
+const tempPath = (...parts) => path.join(tempRoot, ...parts)
+
 function cleanup() {
   try {
-    fs.rmSync(path.join('test', 'temp1'), { recursive: true, force: true })
-    fs.rmSync(path.join('test', 'temp2'), { recursive: true, force: true })
+    if (tempRoot) fs.rmSync(tempRoot, { recursive: true, force: true })
   } catch (e) {
     console.log(e.message)
   }
 }
 
 beforeAll(() => {
-  cleanup()
+  tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tarakamail-utils-'))
 })
 afterAll(() => {
   cleanup()
@@ -471,20 +476,20 @@ describe('indexOfLF', () => {
 
 describe('mkDir', () => {
   it('creates a directory', () => {
-    const tmpPath = path.join('test', 'temp1')
+    const tmpPath = tempPath('temp1')
     utils.mkDir(tmpPath)
     assert.ok(fs.existsSync(tmpPath))
   })
 
   it('is a no-op when directory already exists', () => {
-    const tmpPath = path.join('test', 'temp1')
+    const tmpPath = tempPath('temp1')
     utils.mkDir(tmpPath) // initial create
     assert.doesNotThrow(() => utils.mkDir(tmpPath))
     assert.ok(fs.existsSync(tmpPath))
   })
 
   it('throws when path exists as a file (not a directory)', () => {
-    const filePath = path.join('test', 'temp1', 'a-file')
+    const filePath = tempPath('temp1', 'a-file')
     fs.mkdirSync(path.dirname(filePath), { recursive: true })
     fs.writeFileSync(filePath, 'x')
     assert.throws(() => utils.mkDir(filePath), /EEXIST but not a directory/)
@@ -493,27 +498,27 @@ describe('mkDir', () => {
 
 describe('createFile', () => {
   it('creates a file', () => {
-    const tmpFile = path.join('test', 'temp1', 'file')
+    const tmpFile = tempPath('temp1', 'file')
     utils.createFile(tmpFile, 'contents')
     assert.ok(fs.existsSync(tmpFile))
   })
 
   it('throws when file exists and force is false', () => {
-    const tmpFile = path.join('test', 'temp1', 'protected')
+    const tmpFile = tempPath('temp1', 'protected')
     utils.createFile(tmpFile, 'first')
     assert.throws(() => utils.createFile(tmpFile, 'second'), /already exists/)
     assert.equal(fs.readFileSync(tmpFile, 'utf8'), 'first')
   })
 
   it('overwrites when force is true', () => {
-    const tmpFile = path.join('test', 'temp1', 'overwriteme')
+    const tmpFile = tempPath('temp1', 'overwriteme')
     utils.createFile(tmpFile, 'first')
     utils.createFile(tmpFile, 'second', {}, true)
     assert.equal(fs.readFileSync(tmpFile, 'utf8'), 'second')
   })
 
   it('substitutes %NAME% template variables from info object', () => {
-    const tmpFile = path.join('test', 'temp1', 'templated')
+    const tmpFile = tempPath('temp1', 'templated')
     utils.createFile(tmpFile, 'hello %who%, you have %count% messages', {
       who: 'matt',
       count: 3,
@@ -527,15 +532,15 @@ describe('createFile', () => {
 
 describe('copyFile', () => {
   it('copies a file', () => {
-    const srcFile = path.join('test', 'temp1', 'file')
-    const dstFile = path.join('test', 'temp1', 'file2')
+    const srcFile = tempPath('temp1', 'file')
+    const dstFile = tempPath('temp1', 'file2')
     utils.copyFile(srcFile, dstFile)
     assert.ok(fs.existsSync(dstFile))
   })
 
   it('warns and skips when destination already exists as a file', () => {
-    const srcFile = path.join('test', 'temp1', 'file')
-    const dstFile = path.join('test', 'temp1', 'file3')
+    const srcFile = tempPath('temp1', 'file')
+    const dstFile = tempPath('temp1', 'file3')
     fs.writeFileSync(dstFile, 'pre-existing')
     // Should NOT throw and should NOT overwrite.
     const origErr = console.error
@@ -553,8 +558,8 @@ describe('copyFile', () => {
   })
 
   it('throws when destination exists but is not a regular file', () => {
-    const srcFile = path.join('test', 'temp1', 'file')
-    const dstDir = path.join('test', 'temp1', 'a-directory')
+    const srcFile = tempPath('temp1', 'file')
+    const dstDir = tempPath('temp1', 'a-directory')
     fs.mkdirSync(dstDir, { recursive: true })
     assert.throws(
       () => utils.copyFile(srcFile, dstDir),
@@ -565,15 +570,15 @@ describe('copyFile', () => {
 
 describe('copyDir', () => {
   it('copies a directory', () => {
-    const srcDir = path.join('test', 'temp1')
-    const dstDir = path.join('test', 'temp2')
+    const srcDir = tempPath('temp1')
+    const dstDir = tempPath('temp2')
     utils.copyDir(srcDir, dstDir)
     assert.ok(fs.existsSync(dstDir))
   })
 
   it('recurses into subdirectories', () => {
-    const srcDir = path.join('test', 'temp1', 'recurse-src')
-    const dstDir = path.join('test', 'temp1', 'recurse-dst')
+    const srcDir = tempPath('temp1', 'recurse-src')
+    const dstDir = tempPath('temp1', 'recurse-dst')
     fs.mkdirSync(path.join(srcDir, 'inner', 'deeper'), { recursive: true })
     fs.writeFileSync(path.join(srcDir, 'top.txt'), 'top')
     fs.writeFileSync(path.join(srcDir, 'inner', 'mid.txt'), 'mid')
@@ -591,8 +596,8 @@ describe('copyDir', () => {
   })
 
   it('skips dotfiles', () => {
-    const srcDir = path.join('test', 'temp1', 'dotfile-src')
-    const dstDir = path.join('test', 'temp1', 'dotfile-dst')
+    const srcDir = tempPath('temp1', 'dotfile-src')
+    const dstDir = tempPath('temp1', 'dotfile-dst')
     fs.mkdirSync(srcDir, { recursive: true })
     fs.writeFileSync(path.join(srcDir, '.hidden'), 'secret')
     fs.writeFileSync(path.join(srcDir, 'visible'), 'shown')
@@ -602,12 +607,12 @@ describe('copyDir', () => {
   })
 
   it('does not follow symlinks', () => {
-    const srcDir = path.join('test', 'temp1')
-    const dstDir = path.join('test', 'temp3')
+    const srcDir = tempPath('temp1')
+    const dstDir = tempPath('temp3')
     fs.rmSync(dstDir, { recursive: true, force: true })
     const linkInSrc = path.join(srcDir, 'symlink-to-pkg')
     fs.rmSync(linkInSrc, { force: true })
-    fs.symlinkSync(path.resolve('package.json'), linkInSrc)
+    fs.symlinkSync(path.join(packageRoot, 'package.json'), linkInSrc)
     try {
       utils.copyDir(srcDir, dstDir)
       assert.equal(
@@ -624,19 +629,19 @@ describe('copyDir', () => {
 
 describe('getVersion', () => {
   it('gets a NPM package version', () => {
-    const pkgVer = JSON.parse(fs.readFileSync(`./package.json`, 'utf8')).version
-    assert.equal(utils.getVersion('.'), pkgVer)
+    const pkgVer = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version
+    assert.equal(utils.getVersion(packageRoot), pkgVer)
   })
 
   it('returns the correct version for different package dirs', () => {
-    const otherDir = path.join('test', 'fakepkg')
+    const otherDir = tempPath('fakepkg')
     fs.mkdirSync(otherDir, { recursive: true })
     fs.writeFileSync(
       path.join(otherDir, 'package.json'),
       JSON.stringify({ version: '99.99.99' }),
     )
     try {
-      const v1 = utils.getVersion('.')
+      const v1 = utils.getVersion(packageRoot)
       const v2 = utils.getVersion(otherDir)
       assert.notEqual(v1, v2)
       assert.equal(v2, '99.99.99')

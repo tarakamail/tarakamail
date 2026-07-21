@@ -1,8 +1,9 @@
-import { describe, it, afterAll } from "vitest"
+import { describe, it, afterAll, beforeAll } from "vitest"
 import * as assert from "node:assert/strict"
 import * as fs from "node:fs"
 import * as fsPromises from "node:fs/promises"
 import * as path from "node:path"
+import * as os from 'node:os'
 import update from "../src/lib/update"
 
 const mockFetch =
@@ -10,11 +11,13 @@ const mockFetch =
   async () =>
     new Response(body, { status })
 
-afterAll(async () => {
-  for (const f of ['tmpfile', 'download-test', 'download-test.tmp']) {
-    await fsPromises.unlink(path.join('test', 'fixtures', f)).catch(() => {})
-  }
+let tempDir
+
+beforeAll(async () => {
+  tempDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-tld-'))
 })
+
+afterAll(async () => fsPromises.rm(tempDir, { recursive: true, force: true }))
 
 describe('getFileStats', () => {
   it('get fs.stats from default existing PSL', async () => {
@@ -28,7 +31,7 @@ describe('getFileStats', () => {
   })
 
   it('deletes and returns null if path is a directory', async () => {
-    const dirPath = path.join('test', 'fixtures', 'testdir')
+    const dirPath = path.join(tempDir, 'testdir')
     if (!fs.existsSync(dirPath)) await fsPromises.mkdir(dirPath)
     const stats = await update.getFileStats(dirPath)
     assert.equal(stats, null)
@@ -93,33 +96,33 @@ describe('isRemoteNewer', () => {
 })
 
 describe('download', () => {
-  const dest = path.join('test', 'fixtures', 'download-test')
+  const dest = () => path.join(tempDir, 'download-test')
 
   it('downloads and writes file via stubbed fetch', async () => {
     const body = 'foo\nbar\nbaz\n'
-    const installed = await update.download(dest, { fetch: mockFetch({ status: 200, body }) })
+    const installed = await update.download(dest(), { fetch: mockFetch({ status: 200, body }) })
     assert.equal(installed, true)
-    const content = await fsPromises.readFile(dest, 'utf8')
+    const content = await fsPromises.readFile(dest(), 'utf8')
     assert.equal(content, body)
   })
 
   it('strips // comments through CommentStripper', async () => {
     const body = '// header comment\nfoo\n\nbar\n'
-    await update.download(dest, { fetch: mockFetch({ status: 200, body }) })
-    const content = await fsPromises.readFile(dest, 'utf8')
+    await update.download(dest(), { fetch: mockFetch({ status: 200, body }) })
+    const content = await fsPromises.readFile(dest(), 'utf8')
     assert.equal(content, 'foo\nbar\n')
   })
 
   it('throws on non-2xx response', async () => {
-    await assert.rejects(update.download(dest, { fetch: mockFetch({ status: 500 }) }), /response code 500/)
+    await assert.rejects(update.download(dest(), { fetch: mockFetch({ status: 500 }) }), /response code 500/)
   })
 
   it('cleans up tmp file when fetch throws', async () => {
     const failingFetch = async () => {
       throw new Error('synthetic network failure')
     }
-    await assert.rejects(update.download(dest, { fetch: failingFetch }), /synthetic network failure/)
-    assert.equal(fs.existsSync(`${dest}.tmp`), false, 'tmp file removed on failure')
+    await assert.rejects(update.download(dest(), { fetch: failingFetch }), /synthetic network failure/)
+    assert.equal(fs.existsSync(`${dest()}.tmp`), false, 'tmp file removed on failure')
   })
 
   it('errors if it cannot open tmp file', async () => {
