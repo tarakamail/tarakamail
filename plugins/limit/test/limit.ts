@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
-import { bare, conn, configured, hook, redisPlugin } from './helpers'
+import { bare, conn, configured, hook, redisPlugin, useRedisServer } from './helpers'
 import assert from 'node:assert/strict'
 
 import constants from '@tarakamail/constants'
 
 const { DENYSOFT, DENYSOFTDISCONNECT } = constants
+useRedisServer()
 
 // the max_* deny hooks: a default-pass case plus an over-the-limit case
 const denyHooks = [

@@ -12,6 +12,7 @@ import plugin from './lib/plugin'
 import { createPluginManager, createPluginTestHarness } from './lib/plugin'
 import transaction from './lib/transaction'
 import util_hmailitem from './lib/util_hmailitem'
+import redis from './lib/redis'
 
 const api = {}
 
@@ -42,6 +43,7 @@ api.stub = stubMod.stub
 api.stub.stub = stubMod.stub
 api.transaction = transaction
 api.util_hmailitem = util_hmailitem
+api.redis = redis
 
 // Named re-api of the most-used helpers for convenient destructuring:
 //   const { callMail, makePlugin, makeConnection, assertDeny } = require('@tarakamail/test-fixtures')
@@ -107,5 +109,7 @@ export { plugin }
 export { createPluginManager, createPluginTestHarness }
 export const result_store = api.result_store
 export { results }
+export { createRedisTestServer } from './lib/redis'
+export { redis }
 export const stub = api.stub
 export { transaction, util_hmailitem }

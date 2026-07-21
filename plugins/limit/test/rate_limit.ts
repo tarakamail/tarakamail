@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { assertResult } from '@tarakamail/test-fixtures'
 
-import { Address, bare, conn, hook, redisPlugin } from './helpers'
+import { Address, bare, conn, hook, redisPlugin, useRedisServer } from './helpers'
 import assert from 'node:assert/strict'
 
 import constants from '@tarakamail/constants'
 
 const { DENYSOFT, DENYSOFTDISCONNECT } = constants
+useRedisServer()
 
 describe('get_host_key', () => {
   // [label, type, cfg, remote, expected | undefined, errRegExp?]

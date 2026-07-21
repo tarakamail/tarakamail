@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
-import { bare, hook, redisPlugin } from './helpers'
+import { bare, hook, redisPlugin, useRedisServer } from './helpers'
 import assert from 'node:assert/strict'
 
 import constants from '@tarakamail/constants'
+useRedisServer()
 
 describe('outbound', () => {
   let plugin
