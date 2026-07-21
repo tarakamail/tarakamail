@@ -1,9 +1,12 @@
 import { describe, it, beforeEach } from 'vitest'
+import { fileURLToPath } from 'node:url'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 import path from 'node:path'
 
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const fixturesDir = path.resolve(moduleDir, 'fixtures')
 
 function set_up() {
   let plugin
@@ -14,9 +17,8 @@ function set_up() {
     throw new Error('failed to load elasticsearch', { cause: e })
   }
 
-  process.env.WITHOUT_CONFIG_CACHE = '1'
   const connection = makeConnection()
-  plugin.config.root_path = path.resolve('test', 'fixtures')
+  plugin.config.root_path = fixturesDir
   return { plugin, connection }
 }
 
@@ -57,7 +59,7 @@ describe('get_es_hosts', () => {
   })
 
   it('applies auth & tls config to client config', () => {
-    plugin.config.root_path = path.resolve('test', 'fixtures')
+    plugin.config.root_path = fixturesDir
     plugin.load_es_ini()
     assert.deepEqual(plugin.clientArgs, {
       maxRetries: 5,

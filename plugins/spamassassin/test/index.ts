@@ -447,9 +447,10 @@ describe('spamassassin', () => {
 
 }))
 
-    it('parses a spam verdict and DENYs over threshold', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-      primeTxn(() => {
+    it('parses a spam verdict and DENYs over threshold', async () => {
+      await primeTxn()
+      await new Promise((resolve, reject) => {
+        const done = (error) => (error ? reject(error) : resolve())
         const resp =
           'SPAMD/1.1 0 EX_OK\r\n' +
           'Spam: True ; 12.3 / 5.0\r\n' +
@@ -471,12 +472,12 @@ describe('spamassassin', () => {
           }, testState.connection)
         })
       })
+    })
 
-}))
-
-    it('passes a clean message under threshold', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-      primeTxn(() => {
+    it('passes a clean message under threshold', async () => {
+      await primeTxn()
+      await new Promise((resolve, reject) => {
+        const done = (error) => (error ? reject(error) : resolve())
         const resp =
           'SPAMD/1.1 0 EX_OK\r\n' +
           'Spam: False ; 0.1 / 5.0\r\n' +
@@ -496,8 +497,7 @@ describe('spamassassin', () => {
           }, testState.connection)
         })
       })
-
-}))
+    })
   })
 })
 

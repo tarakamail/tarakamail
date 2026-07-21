@@ -35,7 +35,7 @@ describe('templates', () => {
   it('saves component templates to ES', { timeout: 8000 }, async () => {
     plugin.load_es_ini()
 
-    const filePath = path.resolve('templates', 'component')
+    const filePath = path.resolve(moduleDir, '..', 'templates', 'component')
     const files = fs.readdirSync(filePath)
 
     await new Promise((resolve, reject) => {
@@ -71,7 +71,7 @@ describe('templates', () => {
     { timeout: 4000 },
     () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      const filePath = path.resolve('templates', 'index', 'composable.json')
+      const filePath = path.resolve(moduleDir, '..', 'templates', 'index', 'composable.json')
       const template = JSON.parse(fs.readFileSync(filePath))
 
       plugin.load_es_ini()
@@ -101,7 +101,7 @@ describe('templates', () => {
     { timeout: 4000 },
     () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      const filePath = path.resolve('templates', 'index', 'v8.json')
+      const filePath = path.resolve(moduleDir, '..', 'templates', 'index', 'v8.json')
 
       plugin.load_es_ini()
 

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { runHookChain, setup } from './_setup'
 
 import fixtures from '@tarakamail/test-fixtures'
-import dns_config from '@tarakamail/net-utils/dns-config'
+import * as dns_config from '@tarakamail/net-utils/dns-config'
 // End-to-end coverage: drives every method registered on the helo / ehlo
 // hooks in order, simulating Haraka's hook chain. Exercises real plugin
 // composition (init runs first, host_mismatch sees prior helo, etc.).

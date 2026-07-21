@@ -1,5 +1,3 @@
-import path from 'node:path'
-
 import fixtures from '@tarakamail/test-fixtures'
 import tlds from '@tarakamail/tld'
 
@@ -13,7 +11,6 @@ async function setup(opts = {}) {
   await tlds.ready
 
   const plugin = makePlugin('helo.checks', { register: false })
-  plugin.config.root_path = path.resolve('config')
   plugin.register()
   plugin.cfg = structuredClone(plugin.cfg)
 

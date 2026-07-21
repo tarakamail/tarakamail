@@ -4,7 +4,9 @@ import * as path from "node:path"
 import nu from "../src/index"
 import getPublicIp from '../src/lib/get_public_ip'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
 const api = {}
 
@@ -22,7 +24,7 @@ let net_utils_mod
 
 beforeEach(() => {
   net_utils_mod = getPublicIp
-  net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
+  net_utils_mod.config = net_utils_mod.config.module_config(moduleDir)
 })
 
 describe('get_public_ip', () => {

@@ -247,8 +247,8 @@ describe('plugins/clamd', () => {
     let server
 
     const primeTxn = () =>
-      new Promise(() => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
+      new Promise((resolve, reject) => {
+        const done = (error) => (error ? reject(error) : resolve())
         _set_up()
         const txn = testState.connection.transaction
         txn.message_stream.add_line('Subject: hi\r\n')
@@ -256,7 +256,7 @@ describe('plugins/clamd', () => {
         txn.message_stream.add_line('body\r\n')
         txn.message_stream.add_line_end(done)
 
-}))
+      })
 
     const startClamd = (reply, host = '127.0.0.1') =>
       new Promise((resolve) => {

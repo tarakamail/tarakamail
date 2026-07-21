@@ -24,8 +24,8 @@ const amqpMock = {
   publishError: null,
   connections: [],
   reset() {
-    testState.publishError = null
-    testState.connections = []
+    this.publishError = null
+    this.connections = []
   },
   createConnection(opts) {
     const conn = new EventEmitter()
@@ -131,7 +131,7 @@ const makePlugin = (module = 'amqp') => {
   const orig = plugin.load_rabbitmq_ini
   plugin.load_rabbitmq_ini = function () {
     orig.call(this)
-    testState.cfg.main.module = module
+    this.cfg.main.module = module
   }
   return plugin
 }
