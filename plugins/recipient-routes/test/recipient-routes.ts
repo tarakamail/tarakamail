@@ -1,9 +1,9 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
-import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import { createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
 
@@ -23,6 +23,12 @@ const hmail = {
 }
 
 let server, plugin, connection
+let redisServer
+
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
+afterAll(async () => redisServer.close())
 
 const file_setup = () => {
   server = {}
@@ -35,6 +41,7 @@ const redis_setup = async () => {
 
   plugin = makePlugin('index')
   plugin.cfg.redis.database = 13
+  plugin.cfg.redis.socket = { host: redisServer.host, port: redisServer.port }
 
   connection = makeConnection({ withTxn: true })
 

@@ -1,35 +1,18 @@
 import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
-import { makeConnection, makePlugin, stub } from '@tarakamail/test-fixtures'
+import { createRedisTestServer, makeConnection, makePlugin, stub } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
-import redis from 'redis'
+import * as redis from 'redis'
 
 import constants from '@tarakamail/constants'
 
-async function hasRedis() {
-  const client = redis.createClient({
-    socket: {
-      host: '127.0.0.1',
-      port: 6379,
-      connectTimeout: 200,
-      reconnectStrategy: () => false,
-    },
-  })
-  client.on('error', () => {})
-  try {
-    await client.connect()
-    await client.ping()
-    await client.quit()
-    return true
-  } catch {
-    if (client.isOpen) await client.quit()
-    return false
-  }
-}
-
-const redisAvailable = await hasRedis()
+let redisServer
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
+afterAll(async () => redisServer.close())
 
 function _set_up() {
   const plugin = makePlugin('karma', { register: false })
@@ -2104,11 +2087,11 @@ describe('check_asn', () => {
   })
 })
 
-describe('redis helpers', { skip: !redisAvailable }, () => {
+describe('redis helpers', () => {
   let plugin, connection, db
 
   beforeAll(async () => {
-    db = redis.createClient()
+    db = redis.createClient({ url: redisServer.url })
     await db.connect()
   })
 
@@ -2163,12 +2146,12 @@ describe('redis helpers', { skip: !redisAvailable }, () => {
   })
 })
 
-describe('ip_history_from_redis', { skip: !redisAvailable }, () => {
+describe('ip_history_from_redis', () => {
   let plugin, connection, db
   const dbkey = 'karma|127.0.0.1'
 
   beforeAll(async () => {
-    db = redis.createClient()
+    db = redis.createClient({ url: redisServer.url })
     await db.connect()
   })
 

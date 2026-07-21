@@ -2,15 +2,12 @@ const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 
 import path from 'node:path'
-import redis from 'redis'
+import * as redis from 'redis'
 import WebSocket from 'ws'
 
 import display from './plugins'
 
 
-
-let wss = { broadcast() {} }
-let watchers = 0
 
 // Background classes a "bad" verdict can carry, least → most severe.
 const SEVERITY_RANK = {
@@ -53,6 +50,8 @@ function stick_severity(plugin, uuid, cells) {
 }
 
 function register() {
+  this.wss = { broadcast() {} }
+  this.watchers = 0
   this.redis_module ??= redis
   this.inherits('@tarakamail/plugin-redis')
 
@@ -111,18 +110,19 @@ function hook_init_http(next, server) {
 
 function hook_init_wss(next, server) {
   const plugin = this
+  plugin.watchers ??= 0
   plugin.loginfo('watch init_wss')
 
-  wss = server.http.wss
+  const wss = (plugin.wss = server.http.wss)
 
   wss.on('error', (error) => {
     plugin.loginfo(`server error: ${error}`)
   })
 
   wss.on('connection', (ws) => {
-    watchers++
+    plugin.watchers++
 
-    wss.broadcast({ watchers })
+    wss.broadcast({ watchers: plugin.watchers })
 
     plugin.logdebug(`wss client connected: ${Object.keys(ws)}`)
 
@@ -132,7 +132,7 @@ function hook_init_wss(next, server) {
 
     ws.on('close', (code, message) => {
       plugin.loginfo(`client closed: ${message.toString()} (${code})`)
-      watchers--
+      plugin.watchers--
     })
   })
 
@@ -171,13 +171,13 @@ function w_deny(next, connection, params) {
   if (!req[report_as]) req[report_as] = { classy: bg_class }
   stick_severity(this, req.uuid, req)
 
-  wss.broadcast(req)
+  this.wss.broadcast(req)
   next()
 }
 
 function queue_ok(next, connection, msg) {
   // required b/c outbound doesn't emit results - 2017-03
-  wss.broadcast({
+  this.wss.broadcast({
     uuid: connection.transaction.uuid,
     queue: {
       classy: 'bg_green',
@@ -194,29 +194,29 @@ function queue_ok(next, connection, msg) {
 const phase_handlers = {
   local(uuid, r) {
     if (!r.port) return false
-    wss.broadcast({ uuid, local_port: { newval: r.port } })
-    if (r.port === 465) wss.broadcast({ uuid, tls: { classy: 'bg_green' } })
+    this.wss.broadcast({ uuid, local_port: { newval: r.port } })
+    if (r.port === 465) this.wss.broadcast({ uuid, tls: { classy: 'bg_green' } })
     return true
   },
   remote(uuid, r) {
     if (!r.ip) return false
-    wss.broadcast(display.format_remote_host(uuid, r))
+    this.wss.broadcast(display.format_remote_host(uuid, r))
     return true
   },
   helo(uuid, r) {
     if (!r.host) return false
-    wss.broadcast(display.format_helo(uuid, r))
+    this.wss.broadcast(display.format_helo(uuid, r))
     return true
   },
   reset(uuid, r) {
     if (!r.duration) return false
-    wss.broadcast({ uuid, queue: { newval: r.duration.toFixed(1) } })
+    this.wss.broadcast({ uuid, queue: { newval: r.duration.toFixed(1) } })
     return true
   },
   disconnect(uuid, r) {
     if (!r.duration) return false
     this.sticky_severity?.delete(base_uuid(uuid))
-    wss.broadcast({
+    this.wss.broadcast({
       uuid,
       queue: { newval: r.duration.toFixed(1) },
       local_port: { classy: 'bg_white', title: 'disconnected' },
@@ -225,12 +225,12 @@ const phase_handlers = {
   },
   'queue/smtp_forward'(uuid, r) {
     if (r.pass) {
-      wss.broadcast({ uuid, 'queue/smtp_forward': { classy: 'bg_green' } })
+      this.wss.broadcast({ uuid, 'queue/smtp_forward': { classy: 'bg_green' } })
     }
     return true
   },
   outbound(uuid) {
-    wss.broadcast({ uuid, queue: { classy: 'bg_green' } })
+    this.wss.broadcast({ uuid, queue: { classy: 'bg_green' } })
     return true
   },
 }
@@ -299,7 +299,7 @@ async function redis_subscribe_all_results(next) {
       }
       stick_severity(this, uuid, cells)
 
-      if (Object.keys(cells).length) wss.broadcast({ uuid, ...cells })
+      if (Object.keys(cells).length) this.wss.broadcast({ uuid, ...cells })
     })
     this.logdebug(this, `pSubscribed to result-*`)
   } catch (err) {

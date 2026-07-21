@@ -1,8 +1,8 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
-import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import { createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -10,37 +10,10 @@ import path from 'node:path'
 import constants from '@tarakamail/constants'
 import tlds from '@tarakamail/tld'
 import ipaddr from 'ipaddr.js'
-import redis from 'redis'
-
-
-
-
-// A dedicated redis db keeps this file's keys away from sibling plugins'
-// test data; flushDb() beforeAll each test gives every case a clean slate.
-const REDIS_TEST_DB = 9
-
-async function hasRedis() {
-  const client = redis.createClient({
-    socket: {
-      host: '127.0.0.1',
-      port: 6379,
-      connectTimeout: 200,
-      reconnectStrategy: () => false,
-    },
-  })
-  client.on('error', () => {})
-  try {
-    await client.connect()
-    await client.ping()
-    await client.quit()
-    return true
-  } catch {
-    if (client.isOpen) await client.quit()
-    return false
-  }
-}
-
-const redisAvailable = await hasRedis()
+let redisServer
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
 
 // connection with rDNS that craft_hostid resolves to a domain hostid
 const makeConn = ({
@@ -77,7 +50,7 @@ const _set_up = async () => {
   if (!sharedDb) {
     plugin.cfg.redis = {
       ...plugin.cfg.redis,
-      database: REDIS_TEST_DB,
+      socket: { host: redisServer.host, port: redisServer.port },
     }
     await new Promise((res) =>
       plugin.init_redis_plugin(() => res(), { notes: {} }),
@@ -101,10 +74,11 @@ const _set_up = async () => {
   plugin.list = { dyndom: ['sgvps.net'] }
 }
 
-describe('greylist', { skip: !redisAvailable }, () => {
+describe('greylist', () => {
   beforeEach(_set_up)
   afterAll(async () => {
     if (sharedDb) await sharedDb.quit()
+    await redisServer.close()
   })
 
   describe('list membership', () => {
