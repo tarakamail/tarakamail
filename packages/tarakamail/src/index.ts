@@ -4,6 +4,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import utils from '@tarakamail/utils'
 import { builtinPlugins } from './registry'
+export { runtimeOptionsFromEnvironment } from './runtime-options'
+export type { RuntimeEnvironment, RuntimeOptionsFromEnvironment } from './runtime-options'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
