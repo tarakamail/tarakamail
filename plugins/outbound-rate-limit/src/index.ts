@@ -1,9 +1,8 @@
 import constants from '@tarakamail/constants'
 
-    import redis from 'redis'
+import * as redis from 'redis'
 
-let redis_host = '127.0.0.1:6379';
-let redis_client;
+const redis_host = '127.0.0.1:6379';
 
 function register() {
     const plugin = this;
@@ -21,8 +20,8 @@ function increment_limit(next, hmail) {
     const plugin = this;
 
     const rkey = `outbound-rate-limit:${  hmail.domain}`;
-    redis_client.hincrby(rkey, 'TOTAL', 1);
-    redis_client.hget(rkey, 'TOTAL', function (err, count) {
+    plugin.redis_client.hincrby(rkey, 'TOTAL', 1);
+    plugin.redis_client.hget(rkey, 'TOTAL', function (err, count) {
         if (err) {
             plugin.logerror(`Failed to get value from redis: ${  err}`);
             return next(); // just deliver
@@ -41,7 +40,7 @@ function increment_limit(next, hmail) {
 function decrement_limit(next, hmail) {
 
     const rkey = `outbound-rate-limit:${  hmail.domain}`;
-    redis_client.hincrby(rkey, 'TOTAL', -1);
+    this.redis_client.hincrby(rkey, 'TOTAL', -1);
     return next();
 }
 
@@ -64,25 +63,26 @@ function load_config() {
 };
 
 function init_redis() {
-    if (redis_client) { return; }
+    if (this.redis_client) { return; }
 
     const host_port = this.redis_host.split(':');
     const host = host_port[0] || '127.0.0.1';
     const port = parseInt(host_port[1], 10) || 6379;
 
-    redis_client = redis.createClient(port, host);
-    redis_client.on('error', (err) => {
+    this.redis_client = redis.createClient(port, host);
+    this.redis_client.on('error', (err) => {
         this.logerror(`Redis error: ${  err}`);
-        redis_client.quit();
-        redis_client = null; // should force a reconnect
+        this.redis_client.quit();
+        this.redis_client = null; // should force a reconnect
         // not sure if that's the right thing but better than nothing...
     });
 };
 
 function shutdown() {
     clearInterval(this._interval);
-    if (redis_client) {
-        redis_client.end();
+    if (this.redis_client) {
+        this.redis_client.end();
+        this.redis_client = null;
     }
 };
 

@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 import { describe, it, beforeEach, afterEach } from 'vitest'
 
@@ -9,9 +10,10 @@ import path from 'node:path'
 
 import mod from '../src/index'
 
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const fixtureRoot = moduleDir
+const fixtureLog = path.join(moduleDir, 'fixtures', 'haraka.log')
 const testState = {}
-
-process.env.NODE_ENV = 'test'
 
 let reader
 let grepCalls
@@ -47,7 +49,7 @@ describe('register', () => {
 
   it('loads karma.ini', () => {
     reader.register()
-    reader.config = reader.config.module_config(path.resolve('test'))
+    reader.config = reader.config.module_config(fixtureRoot)
     reader.load_karma_ini()
     assert.equal(reader.karma_cfg.tarpit.delay, 0)
   })
@@ -403,12 +405,12 @@ describe('grepLog', () => {
   beforeEach(() => {
     reader = makePlugin('index', { register: false })
     reader.register()
-    reader.config = reader.config.module_config(path.resolve('test'))
+    reader.config = reader.config.module_config(fixtureRoot)
     reader.load_karma_ini()
   })
 
   it('reads matching connection entries from a log file', async () => {
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(
         logfile,
@@ -424,7 +426,7 @@ describe('grepLog', () => {
   })
 
   it('reads matching transaction entries from a log file', async () => {
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(
         logfile,
@@ -441,7 +443,7 @@ describe('grepLog', () => {
 
   it('formats matching entries as HTML', async () => {
     const uuid = '3E6A027F-8307-4DA4-B105-2A39EC4B58D4.1'
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(logfile, uuid, (err, r) => {
         assert.ifError(err)
@@ -460,13 +462,13 @@ describe('asHtml', () => {
   beforeEach(() => {
     reader = makePlugin('index', { register: false })
     reader.register()
-    reader.config = reader.config.module_config(path.resolve('test'))
+    reader.config = reader.config.module_config(fixtureRoot)
     reader.load_karma_ini()
   })
 
   it('formats a block of log lines for HTML presentation', async () => {
     const uuid = '9613CD00-7145-4ABC-8CA8-79CD9E39BB4F'
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(logfile, uuid, (err, r) => {
         reader.asHtml(uuid, r, (html) => {
@@ -481,7 +483,7 @@ describe('asHtml', () => {
 
   it('shows delivered alert for queue code=OK', async () => {
     const uuid = '3E6A027F-8307-4DA4-B105-2A39EC4B58D4.1'
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(logfile, uuid, (err, r) => {
         reader.asHtml(uuid, r, (html) => {
@@ -495,7 +497,7 @@ describe('asHtml', () => {
 
   it('renders a table with thead and tbody', async () => {
     const uuid = '3E6A027F-8307-4DA4-B105-2A39EC4B58D4.1'
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(logfile, uuid, (err, r) => {
         reader.asHtml(uuid, r, (html) => {
@@ -521,7 +523,7 @@ describe('asHtml with karma awards but no result_awards config', () => {
 
   it('does not crash when karma awards appear in the log', async () => {
     const uuid = '9613CD00-7145-4ABC-8CA8-79CD9E39BB4F'
-    const logfile = path.join('test', 'fixtures', 'haraka.log')
+    const logfile = fixtureLog
     await new Promise((resolve) => {
       reader.grepLog(logfile, uuid, (err, r) => {
         assert.ok(!err)
@@ -630,11 +632,11 @@ function mockRes() {
     statusCode: 200,
     body: undefined,
     status(code) {
-      testState.statusCode = code
+      this.statusCode = code
       return this
     },
     send(body) {
-      testState.body = body
+      this.body = body
       return this
     },
   }

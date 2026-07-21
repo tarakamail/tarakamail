@@ -2,11 +2,6 @@ import { spawn } from 'node:child_process'
 
 // node.js built-in modules
 
-let log = '/var/log/haraka.log'
-// plugin is stored at module scope so that Express route handler callbacks
-// (which have no `this` binding) can reach plugin methods and config.
-let plugin
-
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -205,47 +200,47 @@ function formatPluginLink(name) {
 }
 
 function register() {
-  plugin = this
+  this.log_file = '/var/log/haraka.log'
   this.get_logreader_ini()
   this.load_karma_ini()
 }
 
 function hook_init_http(next, server) {
-  server.http.app.get('/logs/:uuid', get_logs)
-  server.http.app.get('/karma/rules', get_rules)
+  server.http.app.get('/logs/:uuid', (req, res) => this.get_logs(req, res))
+  server.http.app.get('/karma/rules', (req, res) => this.get_rules(req, res))
   next()
 }
 
 function get_logreader_ini() {
-  plugin.cfg = plugin.config.get(
+  this.cfg = this.config.get(
     'log.reader.ini',
     {
       booleans: ['-main.allow_rules_endpoint'],
     },
     function () {
-      plugin.get_logreader_ini()
+      this.get_logreader_ini()
     },
   )
 
-  if (plugin.cfg.log && plugin.cfg.log.file) {
-    log = plugin.cfg.log.file
+  if (this.cfg.log && this.cfg.log.file) {
+    this.log_file = this.cfg.log.file
   }
 }
 
 function load_karma_ini() {
-  plugin.karma_cfg = plugin.config.get('karma.ini', () => {
-    plugin.load_karma_ini()
+  this.karma_cfg = this.config.get('karma.ini', () => {
+    this.load_karma_ini()
   })
 
-  if (!plugin.karma_cfg.result_awards) return
-  if (!plugin.result_awards) plugin.result_awards = {}
+  if (!this.karma_cfg.result_awards) return
+  if (!this.result_awards) this.result_awards = {}
 
-  for (const anum of Object.keys(plugin.karma_cfg.result_awards)) {
-    const parts = plugin.karma_cfg.result_awards[anum]
+  for (const anum of Object.keys(this.karma_cfg.result_awards)) {
+    const parts = this.karma_cfg.result_awards[anum]
       .replace(/\s+/g, ' ')
       .split(/(?:\s*\|\s*)/)
 
-    plugin.result_awards[anum] = {
+    this.result_awards[anum] = {
       pi_name: parts[0],
       property: parts[1],
       operator: parts[2],
@@ -258,8 +253,8 @@ function load_karma_ini() {
 }
 
 function get_rules(req, res) {
-  if (plugin.cfg.main.allow_rules_endpoint === true) {
-    return res.send(JSON.stringify(plugin.result_awards))
+  if (this.cfg.main.allow_rules_endpoint === true) {
+    return res.send(JSON.stringify(this.result_awards))
   }
   return res.status(403).send('<html><body>Forbidden</body></html>')
 }
@@ -279,15 +274,15 @@ function get_logs(req, res) {
   }
 
   // spawning a grep process is quite a lot faster than fs.read
-  plugin.grepLog(log, uuid, function (err, matched) {
+  this.grepLog(this.log_file, uuid, (err, matched) => {
     if (err) {
-      plugin.logerror(err)
+      this.logerror(err)
       return res
         .status(500)
         .send('<html><body>Internal Server Error</body></html>')
     }
 
-    plugin.asHtml(uuid, matched, function (html) {
+    this.asHtml(uuid, matched, function (html) {
       res.send(html)
     })
   })
@@ -454,23 +449,23 @@ function asHtml(uuid, matched, done) {
       htmlBody(
         `for connection ${escapeHtml(uuid)} on ${escapeHtml(monthDay)}`,
         txns,
-        getAwards(awardNums).join(''),
-        getResolutions(awardNums).join(''),
+        getAwards(this.result_awards, awardNums).join(''),
+        getResolutions(this.result_awards, awardNums).join(''),
       ) +
       table
     }</div></body></html>`,
   )
 }
 
-function getAwards(awardNums) {
+function getAwards(resultAwards, awardNums) {
   if (!awardNums || awardNums.length === 0) return []
-  if (!plugin.result_awards) return []
+  if (!resultAwards) return []
 
   const awards = []
   for (const a of awardNums) {
-    if (!a || !plugin.result_awards[a]) continue
-    plugin.result_awards[a].id = a
-    awards.push(plugin.result_awards[a])
+    if (!a || !resultAwards[a]) continue
+    resultAwards[a].id = a
+    awards.push(resultAwards[a])
   }
 
   const listItems = []
@@ -489,14 +484,14 @@ function getAwards(awardNums) {
   return listItems
 }
 
-function getResolutions(awardNums) {
+function getResolutions(resultAwards, awardNums) {
   if (!awardNums || awardNums.length === 0) return []
-  if (!plugin.result_awards) return []
+  if (!resultAwards) return []
 
   const awards = []
   for (const a of awardNums) {
-    if (!a || !plugin.result_awards[a]) continue
-    awards.push(plugin.result_awards[a])
+    if (!a || !resultAwards[a]) continue
+    awards.push(resultAwards[a])
   }
 
   const listItems = []
