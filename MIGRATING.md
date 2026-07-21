@@ -17,7 +17,9 @@ Node is pinned to 26.4.0 in `.node-version` for fnm, pnpm to 11.15.1, TypeScript
 
 ## Upstream provenance
 
-Snapshots were taken from the upstream default branches on 2026-07-21 without Git history. Source, tests, runtime data, attribution, and applicable license files were retained; upstream CI, hooks, changelogs, contributor lists, and release automation were omitted. Most captured repositories use the MIT license. `haraka-plugin-wildduck` is EUPL-1.1+ and retains its package-level license; `haraka-plugin-graph` declares no license and must not be published until upstream licensing is clarified.
+Snapshots were taken from the upstream default branches on 2026-07-21. The 62 Haraka-owned standalone source histories listed below were subsequently rewritten beneath their monorepo destinations and attached as parents of the TypeScript/ESM migration commit; the existing `haraka/Haraka` ancestry remains its first parent. Source, tests, runtime data, attribution, and applicable license files were retained; upstream CI, hooks, changelogs, contributor lists, and release automation were omitted. Most captured repositories use the MIT license. `haraka-plugin-wildduck` is EUPL-1.1+ and retains its package-level license; `haraka-plugin-graph` declares no license and must not be published until upstream licensing is clarified.
+
+The path rewrite gives each package and ecosystem plugin usable pre-monorepo history (for example, `git log -- packages/config`). Rewritten commits have new object IDs because Git commit IDs include their file paths. The note ref `refs/notes/haraka-upstream` records each imported tip's upstream URL, original commit ID, source branch, and monorepo destination; publish that ref with `git push origin refs/notes/haraka-upstream` whenever publishing this history rewrite.
 
 | Upstream URL | Original package | Version | Branch | Commit | Destination / new package | Test status |
 | --- | --- | --- | --- | --- | --- | --- |
