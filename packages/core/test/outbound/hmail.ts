@@ -3,22 +3,41 @@ import assertModule from 'node:assert'
 import eventsModule from 'node:events'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
+import osModule from 'node:os'
+import { fileURLToPath } from 'node:url'
 import outboundModule from '../../src/outbound'
+import { createOutboundQueue } from '../../src/outbound/queue'
 import client_poolModule from '../../src/outbound/client_pool'
 
 const testState = {}
 
 
-const { describe, it, beforeAll, beforeEach, afterEach } = testModule
+const { describe, it, beforeAll, beforeEach, afterEach, afterAll } = testModule
 const assert = assertModule
 const { EventEmitter } = eventsModule
 const fs = fsModule
 const path = pathModule
+const os = osModule
 
 // Load outbound/index FIRST to avoid the circular-dependency boot-order issue.
 const outbound = outboundModule
 const Hmail = outbound.HMailItem
 const client_pool = client_poolModule
+const testRoot = fileURLToPath(new URL('..', import.meta.url))
+const queueFixture = (name) => path.join(testRoot, 'queue', name)
+const fixture = (name) => path.join(testRoot, 'fixtures', name)
+let tempRoot
+let testQueue
+
+beforeAll(() => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tarakamail-hmail-'))
+    testQueue = createOutboundQueue({ queueDir: tempRoot })
+})
+
+afterAll(() => {
+    testQueue.temp_fail_queue.shutdown()
+    fs.rmSync(tempRoot, { recursive: true, force: true })
+})
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -32,8 +51,9 @@ describe('outbound/hmail', () => {
     beforeEach(() => {
         hmail = new Hmail(
             '1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka',
-            'test/queue/1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka',
+            queueFixture('1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka'),
             {},
+            testQueue,
         )
     })
 
@@ -115,13 +135,13 @@ describe('outbound/hmail', () => {
     })
 })
 
-const TOOLONG_FIXTURE = 'test/queue/1509000000000_1509000000000_0_99999_ToLong_1_haraka'
+const toolongFixture = () => path.join(tempRoot, '1509000000000_1509000000000_0_99999_ToLong_1_haraka')
 
 const makeToolongFixture = () => {
     const buf = Buffer.alloc(50)
     buf.writeUInt32BE(9999, 0) // declares 9999 bytes but file has only 46 afterAll the header
     buf.write('{"domain":"example.com"', 4)
-    fs.writeFileSync(TOOLONG_FIXTURE, buf)
+    fs.writeFileSync(toolongFixture(), buf)
 }
 
 describe('outbound/hmail.HMailItem — queue file loading', () => {
@@ -130,15 +150,16 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
     it('loads a valid queue file', async () => {
         const h = new Hmail(
             '1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka',
-            'test/queue/1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka',
+            queueFixture('1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka'),
             {},
+            testQueue,
         )
         await onEvent(h, 'ready')
         assert.ok(h)
     })
 
     it('loads a TODO with multibyte chars without error', async () => {
-        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_1_qfile', 'test/fixtures/todo_qfile.txt', {})
+        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_1_qfile', fixture('todo_qfile.txt'), {}, testQueue)
         await onEvent(h, 'ready')
         assert.ok(h)
     })
@@ -146,8 +167,9 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
     it('emits error on too-short declared TODO length', async () => {
         const h = new Hmail(
             '1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka',
-            'test/queue/1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka',
+            queueFixture('1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka'),
             {},
+            testQueue,
         )
         const err = await new Promise((resolve) => {
             h.once('ready', () => resolve(null))
@@ -159,7 +181,7 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
     it('emits error on too-long declared TODO length', async () => {
         // Recreate fixture in case a prior run renamed it to the error queue
         makeToolongFixture()
-        const h = new Hmail('1509000000000_1509000000000_0_99999_ToLong_1_haraka', TOOLONG_FIXTURE, {})
+        const h = new Hmail('1509000000000_1509000000000_0_99999_ToLong_1_haraka', toolongFixture(), {}, testQueue)
         const err = await new Promise((resolve) => {
             h.once('ready', () => resolve(null))
             h.once('error', resolve)
@@ -168,7 +190,7 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
     })
 
     it('skips zero-length file without crash', async () => {
-        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_2_zero', 'test/queue/zero-length', {})
+        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_2_zero', queueFixture('zero-length'), {}, testQueue)
         await new Promise((resolve) => {
             h.once('ready', resolve)
             h.once('error', resolve)
@@ -184,7 +206,7 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
         // temp_fail() increments it to 13 (> temp_fail_intervals.length=12) the
         // overflow path fires with this.todo still null.
         const fname = '1508455115683_1508455115683_12_90253_9Q4o4V_1_haraka'
-        const h = new Hmail(fname, '/nonexistent/path/that/cannot/be/stat/ed', {})
+        const h = new Hmail(fname, '/nonexistent/path/that/cannot/be/stat/ed', {}, testQueue)
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('next_cb was never called')), 2000)
             h.next_cb = () => {
@@ -196,11 +218,11 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
     })
 
     it('lifecycle: reads and writes a queue file', async () => {
-        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_2_qfile', 'test/fixtures/todo_qfile.txt', {})
+        const h = new Hmail('1507509981169_1507509981169_0_61403_e0Y0Ym_2_qfile', fixture('todo_qfile.txt'), {}, testQueue)
 
         await onEvent(h, 'ready')
 
-        const tmpfile = path.resolve('test', 'test-queue', 'delete-me')
+        const tmpfile = path.join(tempRoot, 'delete-me')
         await fs.promises.mkdir(path.dirname(tmpfile), { recursive: true })
         const ws = new fs.WriteStream(tmpfile)
 

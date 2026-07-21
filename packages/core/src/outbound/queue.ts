@@ -1,4 +1,3 @@
-const api = {}
 import child_processModule from 'node:child_process'
 import promisesModule from 'node:fs/promises'
 import pathModule from 'node:path'
@@ -10,6 +9,7 @@ import hmailModule from './hmail'
 import configModule2 from './config'
 import qfileModule from './qfile'
 import tlsModule from './tls'
+import { fileURLToPath } from 'node:url'
 
 
 const child_process = child_processModule
@@ -26,6 +26,13 @@ const HMailItem = hmailModule
 const obc = configModule2
 const _qfile = qfileModule
 const obtls = tlsModule
+
+export function createOutboundQueue(options) {
+const api = {}
+const queueDir = options?.queueDir
+if (!queueDir || !path.isAbsolute(queueDir)) {
+    throw new TypeError('createOutboundQueue requires an absolute queueDir')
+}
 
 class Queue {
     constructor(worker) {
@@ -70,17 +77,10 @@ class Queue {
 }
 
 api.name = 'outbound/queue'
-
-if (config.get('queue_dir')) {
-    api.queue_dir = path.resolve(config.get('queue_dir'))
-} else if (process.env.HARAKA) {
-    api.queue_dir = path.resolve(process.env.HARAKA, 'queue')
-} else {
-    api.queue_dir = path.resolve('test', 'test-queue')
-}
+api.queue_dir = queueDir
 
 const load_queue = new Queue(async (file) => {
-    const hmail = new HMailItem(file, path.join(api.queue_dir, file))
+    const hmail = new HMailItem(file, path.join(api.queue_dir, file), undefined, api)
     api._add_hmail(hmail)
     await new Promise((resolve, reject) => {
         const onReady = () => {
@@ -318,7 +318,7 @@ api.flush_queue = async (domain, pid) => {
             for (const todo of qlist) {
                 if (todo.domain.toLowerCase() !== domain.toLowerCase()) continue
                 if (pid && todo.pid !== pid) continue
-                delivery_queue.push(new HMailItem(todo.file, todo.full_path))
+                delivery_queue.push(new HMailItem(todo.file, todo.full_path, undefined, api))
             }
         } catch (err) {
             logger.error(api, `Failed to load queue: ${err.message}`)
@@ -410,6 +410,14 @@ api.scan_queue_pids = async () => {
     return Object.keys(pids)
 }
 
+return api
+}
+
+const configuredQueueDir = config.get('queue_dir')
+const compatibilityQueueDir = configuredQueueDir
+    ? path.resolve(configuredQueueDir)
+    : path.resolve(fileURLToPath(new URL('../../queue', import.meta.url)))
+const api = createOutboundQueue({ queueDir: compatibilityQueueDir })
 HMailItem.set_queue(api)
 
 export default api

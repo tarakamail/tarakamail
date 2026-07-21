@@ -46,9 +46,7 @@ const obtls = tlsModule
 
 const FsyncWriteStream = utils.FsyncWriteStream
 
-let queue_dir
-let temp_fail_queue
-let delivery_queue
+let defaultQueue
 
 const obc = configModule2
 
@@ -58,7 +56,7 @@ const obc = configModule2
 function dummy_func() {}
 
 class HMailItem extends events.EventEmitter {
-    constructor(filename, filePath, notes) {
+    constructor(filename, filePath, notes, queue = defaultQueue) {
         super()
 
         const parts = _qfile.parts(filename)
@@ -73,6 +71,7 @@ class HMailItem extends events.EventEmitter {
         this.num_failures = parts.attempts
         this.pid = parts.pid
         this.notes = notes || new Notes()
+        this.queue = queue
         this.refcount = 1
         this.todo = null
         this.file_size = 0
@@ -121,7 +120,7 @@ class HMailItem extends events.EventEmitter {
                 const wrongLength = `Didn't find right amount of data in todo: ${this.path}`
                 this.logcrit(wrongLength)
                 try {
-                    await fs.rename(this.path, path.join(queue_dir, `error.${this.filename}`))
+                    await fs.rename(this.path, path.join(this.queue.queue_dir, `error.${this.filename}`))
                 } catch (renameErr) {
                     this.logerror(`Failed to move corrupt todo file ${this.path} to error queue: ${renameErr}`)
                 }
@@ -199,8 +198,8 @@ class HMailItem extends events.EventEmitter {
             // Try again in 'delay' seconds.
             this.logdebug(`Delivery of this email delayed for ${delay_seconds} seconds`)
             this.next_cb()
-            temp_fail_queue.add(this.filename, delay_seconds * 1000, () => {
-                delivery_queue.push(this)
+            this.queue.temp_fail_queue.add(this.filename, delay_seconds * 1000, () => {
+                this.queue.delivery_queue.push(this)
             })
         } else {
             this.logdebug(`Sending mail: ${this.filename}`)
@@ -346,7 +345,7 @@ class HMailItem extends events.EventEmitter {
         const from_dns = mx.from_dns ? ' (via DNS)' : ''
 
         this.logdebug(
-            `deliver: ${mx.bind_helo} -> ${host}${lmtp}${from_dns} (${delivery_queue.length()}) (${temp_fail_queue.length()})`,
+            `deliver: ${mx.bind_helo} -> ${host}${lmtp}${from_dns} (${this.queue.delivery_queue.length()}) (${this.queue.temp_fail_queue.length()})`,
         )
         client_pool.get_client(mx, (err, socket) => {
             if (err) {
@@ -1378,14 +1377,14 @@ class HMailItem extends events.EventEmitter {
         const new_filename = _qfile.name(parts)
 
         try {
-            await fs.rename(this.path, path.join(queue_dir, new_filename))
-            this.path = path.join(queue_dir, new_filename)
+            await fs.rename(this.path, path.join(this.queue.queue_dir, new_filename))
+            this.path = path.join(this.queue.queue_dir, new_filename)
             this.filename = new_filename
 
             this.next_cb()
 
-            temp_fail_queue.add(this.filename, delay, () => {
-                delivery_queue.push(this)
+            this.queue.temp_fail_queue.add(this.filename, delay, () => {
+                this.queue.delivery_queue.push(this)
             })
         } catch (err) {
             return this.bounce(`Error re-queueing email: ${err}`)
@@ -1454,7 +1453,7 @@ class HMailItem extends events.EventEmitter {
             return cb(hmail)
         }
         const fname = _qfile.name()
-        const tmp_path = path.join(queue_dir, `${_qfile.platformDOT}${fname}`)
+        const tmp_path = path.join(this.queue.queue_dir, `${_qfile.platformDOT}${fname}`)
         const ws = new FsyncWriteStream(tmp_path, {
             flags: constants.WRITE_EXCL,
         })
@@ -1483,9 +1482,9 @@ class HMailItem extends events.EventEmitter {
             rs.on('end', async () => {
                 try {
                     await ws.close()
-                    const dest_path = path.join(queue_dir, fname)
+                    const dest_path = path.join(this.queue.queue_dir, fname)
                     await fs.rename(tmp_path, dest_path)
-                    const split_mail = new HMailItem(fname, dest_path, hmail.notes)
+                    const split_mail = new HMailItem(fname, dest_path, hmail.notes, this.queue)
                     split_mail.once('ready', () => {
                         cb(split_mail)
                     })
@@ -1516,9 +1515,7 @@ HMailItem.set_outbound = (api) => {
     outbound = api
 }
 HMailItem.set_queue = (api) => {
-    queue_dir = api.queue_dir
-    temp_fail_queue = api.temp_fail_queue
-    delivery_queue = api.delivery_queue
+    defaultQueue = api
 }
 
 logger.add_log_methods(HMailItem)

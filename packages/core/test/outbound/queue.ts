@@ -3,7 +3,8 @@ import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
 import osModule from 'node:os'
-import queueModule from '../../src/outbound/queue'
+import { fileURLToPath } from 'node:url'
+import { createOutboundQueue } from '../../src/outbound/queue'
 import qfileModule from '../../src/outbound/qfile'
 
 
@@ -13,11 +14,12 @@ const fs = fsModule
 const path = pathModule
 const os = osModule
 
-const queue = queueModule
+let queue
 const qfile = qfileModule
 
-const sourceQueueDir = path.join('test', 'queue')
-const testQueueDir = path.join('test', 'test-queue')
+const sourceQueueDir = fileURLToPath(new URL('../queue', import.meta.url))
+let tempRoot
+let testQueueDir
 const fixtureFiles = [
     '1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka',
     '1508269674999_1508269674999_0_34002_socVUF_1_haraka',
@@ -38,6 +40,17 @@ const populateTestQueue = () => {
 }
 
 describe('outbound/queue', () => {
+    beforeEach(() => {
+        tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tarakamail-queue-'))
+        testQueueDir = path.join(tempRoot, 'queue')
+        queue = createOutboundQueue({ queueDir: testQueueDir })
+    })
+
+    afterEach(() => {
+        queue.temp_fail_queue.shutdown()
+        fs.rmSync(tempRoot, { recursive: true, force: true })
+    })
+
     describe('read_parts', () => {
         it('parses valid queue filenames', () => {
             const filename = '1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka'
