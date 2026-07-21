@@ -110,6 +110,7 @@ export { createPluginManager, createPluginTestHarness }
 export const result_store = api.result_store
 export { results }
 export { createRedisTestServer } from './lib/redis'
+export { createLdapTestServer } from './lib/ldap'
 export { redis }
 export const stub = api.stub
 export { transaction, util_hmailitem }

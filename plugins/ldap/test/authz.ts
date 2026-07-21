@@ -8,9 +8,7 @@ import assert from 'node:assert'
 import constants from '@tarakamail/constants'
 import ldappool from '../src/lib/pool'
 import authz from '../src/lib/authz'
-import { ldapAvailable } from './ldap-available'
-
-const ldapDescribe = ldapAvailable ? describe : describe.skip
+import { ldapEndpoints } from './ldap-endpoints'
 
 
 let user, plugin, connection
@@ -29,7 +27,7 @@ const _set_up = () => new Promise((resolve, reject) => {
     notes: {
       ldappool: new ldappool.LdapPool({
         main: {
-          server: ['ldap://localhost:3389'],
+          server: [ldapEndpoints.ldapUrl],
           binddn: user.dn,
           bindpw: user.password,
           basedn: 'dc=example,dc=com',
@@ -44,7 +42,7 @@ const _set_up = () => new Promise((resolve, reject) => {
 
 })
 
-ldapDescribe('_verify_address', () => {
+describe('_verify_address', () => {
   beforeEach(_set_up)
 
   it('1 entry', async () => {
@@ -77,7 +75,7 @@ ldapDescribe('_verify_address', () => {
   })
 })
 
-ldapDescribe('_get_search_conf', () => {
+describe('_get_search_conf', () => {
   beforeEach(_set_up)
 
   it('get defaults', () => new Promise((resolve, reject) => {
@@ -119,7 +117,7 @@ ldapDescribe('_get_search_conf', () => {
 }))
 })
 
-ldapDescribe('check_authz', () => {
+describe('check_authz', () => {
   beforeEach(_set_up)
 
   it('ok', () => new Promise((resolve, reject) => {

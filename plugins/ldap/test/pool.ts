@@ -3,6 +3,7 @@ import { describe, it, beforeEach } from 'vitest'
 import assert from 'node:assert'
 
 import ldappool from '../src/lib/pool'
+import { ldapEndpoints } from './ldap-endpoints'
 
 const testUser = {
   uid: 'user1',
@@ -14,10 +15,11 @@ Object.freeze(testUser)
 
 const testCfg = {
   main: {
-    server: ['ldap://localhost:3389', 'ldaps://localhost:3636'],
+    server: [ldapEndpoints.ldapUrl, ldapEndpoints.ldapsUrl],
     binddn: testUser.dn,
     bindpw: testUser.password,
     basedn: 'dc=example,dc=com',
+    tls_rejectUnauthorized: false,
   },
 }
 Object.freeze(testCfg)
@@ -82,9 +84,9 @@ describe('_get_ldapjs_config', () => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     const config = pool._get_ldapjs_config()
-    assert.equal('ldap://localhost:3389', config.url)
+    assert.equal(ldapEndpoints.ldapUrl, config.url)
     assert.equal(undefined, config.timeout)
-    assert.equal(undefined, config.tlsOptions)
+    assert.equal(false, config.tlsOptions.rejectUnauthorized)
     done()
 
 }))
@@ -93,13 +95,13 @@ describe('_get_ldapjs_config', () => {
   const done = (error) => (error ? reject(error) : resolve())
     const localCfg = Object.assign({}, cfg)
     localCfg.main = Object.assign({}, cfg.main)
-    localCfg.main.server = ['ldap://localhost:3389']
+    localCfg.main.server = [ldapEndpoints.ldapUrl]
     localCfg.main.timeout = 42
     localCfg.main.tls_rejectUnauthorized = true
     localCfg.main.ldap_pool_size = 20
     const pool = new ldappool.LdapPool(localCfg)
     const config = pool._get_ldapjs_config()
-    assert.equal('ldap://localhost:3389', config.url)
+    assert.equal(ldapEndpoints.ldapUrl, config.url)
     assert.equal(42, config.timeout)
     assert.equal(true, config.tlsOptions.rejectUnauthorized)
     done()
@@ -130,7 +132,7 @@ describe('_create_client', () => {
   it('client with tls', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     cfg.main.tls_enabled = true
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+    cfg.main.tls_rejectUnauthorized = false
     const pool = new ldappool.LdapPool(cfg)
     pool._create_client(function (err, client) {
       assert.ifError(err)
@@ -221,14 +223,14 @@ describe('get', () => {
     pool.get((err, client) => {
       assert.equal(null, err)
       assert.equal(1, pool.pool.servers.length)
-      assert.equal('ldap://localhost:3389', client?.urls[0].href)
+      assert.equal(ldapEndpoints.ldapUrl, client?.urls[0].href.replace(/\/$/, ''))
       pool.get((err2, client2) => {
         assert.equal(null, err2)
         assert.equal(2, pool.pool.servers.length)
-        assert.equal('ldaps://localhost:3636', client2?.urls[0].href)
+        assert.equal(ldapEndpoints.ldapsUrl, client2?.urls[0].href.replace(/\/$/, ''))
         pool.get((err3, client3) => {
           assert.equal(2, pool.pool.servers.length)
-          assert.equal('ldap://localhost:3389', client3?.urls[0].href)
+          assert.equal(ldapEndpoints.ldapUrl, client3?.urls[0].href.replace(/\/$/, ''))
           done()
         })
       })

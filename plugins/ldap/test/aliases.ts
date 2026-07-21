@@ -8,9 +8,7 @@ import util from 'util'
 import constants from '@tarakamail/constants'
 import ldappool from '../src/lib/pool'
 import aliasesPlugin from '../src/lib/aliases'
-import { ldapAvailable } from './ldap-available'
-
-const ldapDescribe = ldapAvailable ? describe : describe.skip
+import { ldapEndpoints } from './ldap-endpoints'
 
 
 
@@ -40,7 +38,7 @@ const _set_up = () => new Promise((resolve, reject) => {
     notes: {
       ldappool: new ldappool.LdapPool({
         main: {
-          server: ['ldap://localhost:3389'],
+          server: [ldapEndpoints.ldapUrl],
           binddn: user.dn,
           bindpw: user.password,
           basedn: 'dc=example,dc=com',
@@ -57,7 +55,7 @@ const _set_up = () => new Promise((resolve, reject) => {
 
 })
 
-ldapDescribe('_get_alias', () => {
+describe('_get_alias', () => {
   beforeEach(_set_up)
 
   it('ok with test group', async () => {
@@ -92,7 +90,7 @@ ldapDescribe('_get_alias', () => {
   })
 })
 
-ldapDescribe('_get_search_conf_alias', () => {
+describe('_get_search_conf_alias', () => {
   beforeEach(_set_up)
 
   it('get defaults', () => new Promise((resolve, reject) => {
@@ -138,7 +136,7 @@ ldapDescribe('_get_search_conf_alias', () => {
 }))
 })
 
-ldapDescribe('_resolve_dn_to_alias', () => {
+describe('_resolve_dn_to_alias', () => {
   beforeEach(_set_up)
 
   it('ok one', async () => {
@@ -160,7 +158,7 @@ ldapDescribe('_resolve_dn_to_alias', () => {
   })
 })
 
-ldapDescribe('aliases', () => {
+describe('aliases', () => {
   beforeEach(_set_up)
 
   it('ignore if invalid call / no rcpt', () => new Promise((resolve, reject) => {
