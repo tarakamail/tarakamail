@@ -6,14 +6,15 @@ import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
-import pluginsModule from '../src/plugins'
+import os from 'node:os'
+import { EventEmitter } from 'node:events'
+import { createConfig } from '@tarakamail/config'
+import pluginsModule, { createPluginManager } from '../src/plugins'
 
 const testState = {}
 
 const state = {}
 'use strict'
-
-process.env.WITHOUT_CONFIG_CACHE = true
 
 const { describe, it, beforeEach, afterEach } = testModule
 const assert = strictModule
@@ -56,61 +57,89 @@ From: https://github.com/haraka/Haraka/pull/1278#issuecomment-172134064
 */
 
 describe('plugin', () => {
+    it('keeps two plugin managers and their lifecycle listeners isolated', async () => {
+        const roots = await Promise.all([
+            fs.promises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-plugins-a-')),
+            fs.promises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-plugins-b-')),
+        ])
+        const configs = roots.map((configDir) => createConfig({ configDir, cache: false, watch: false }))
+        const platforms = [new EventEmitter(), new EventEmitter()]
+        const managers = configs.map((config, index) =>
+            createPluginManager({
+                installRoot: path.resolve(__dirname, '..'),
+                config,
+                platform: platforms[index],
+                server: { notes: { instance: index } },
+            }),
+        )
+
+        try {
+            managers[0].set_builtin_plugins({
+                isolated: async () => ({ register() { this.register_hook('connect', 'from_a') }, from_a() {} }),
+            })
+            managers[1].set_builtin_plugins({
+                isolated: async () => ({ register() { this.register_hook('connect', 'from_b') }, from_b() {} }),
+            })
+            await Promise.all(managers.map((manager) => manager.load_plugins(['isolated'])))
+
+            assert.equal(managers[0].registered_hooks.connect[0].method, 'from_a')
+            assert.equal(managers[1].registered_hooks.connect[0].method, 'from_b')
+            assert.notEqual(managers[0].registered_plugins.isolated, managers[1].registered_plugins.isolated)
+            assert.equal(managers[0].server.notes.instance, 0)
+            assert.equal(managers[1].server.notes.instance, 1)
+
+            managers.forEach((manager) => manager.start())
+            assert.equal(platforms[0].listenerCount('message'), 1)
+            assert.equal(platforms[1].listenerCount('message'), 1)
+            managers[0].close()
+            assert.equal(platforms[0].listenerCount('message'), 0)
+            assert.equal(platforms[1].listenerCount('message'), 1)
+            managers[1].close()
+        } finally {
+            managers.forEach((manager) => manager.close())
+            configs.forEach((config) => config.close())
+            await Promise.all(roots.map((root) => fs.promises.rm(root, { recursive: true, force: true })))
+        }
+    })
+
     it('new Plugin() object', () => {
         const pi = new plugin.Plugin(piName)
         assert.ok(pi)
     })
 
     describe('get_timeout', () => {
-        const toPath = path.resolve('config', `${piName}.timeout`)
-        it('0s', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-            fs.writeFile(toPath, '0', () => {
+        let tempDir
+        let toPath
+        let originalConfig
+        beforeEach(async () => {
+            tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-plugin-timeout-'))
+            toPath = path.join(tempDir, `${piName}.timeout`)
+            originalConfig = plugin.config
+            plugin.config = createConfig({ configDir: tempDir, cache: false, watch: false })
+        })
+        afterEach(async () => {
+            plugin.config.close()
+            plugin.config = originalConfig
+            await fs.promises.rm(tempDir, { recursive: true, force: true })
+        })
+        for (const [value, expected] of [['0', 0], ['3', 3], ['60', 60], ['apple', 30]]) {
+            it(`${expected}s${value === 'apple' ? ' default (overrides NaN)' : ''}`, async () => {
+                await fs.promises.writeFile(toPath, value)
                 state.plugin = new plugin.Plugin(piName)
-                assert.equal(state.plugin.timeout, 0)
-                fs.unlink(toPath, done)
+                assert.equal(state.plugin.timeout, expected)
             })
-
-}))
-
-        it('3s', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-            fs.writeFile(toPath, '3', () => {
-                state.plugin = new plugin.Plugin(piName)
-                assert.equal(state.plugin.timeout, 3)
-                fs.unlink(toPath, done)
-            })
-
-}))
-
-        it('60s', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-            fs.writeFile(toPath, '60', () => {
-                state.plugin = new plugin.Plugin(piName)
-                assert.equal(state.plugin.timeout, 60)
-                fs.unlink(toPath, done)
-            })
-
-}))
-
-        it('30s default (overrides NaN)', () => new Promise((resolve, reject) => {
-  const done = (error) => (error ? reject(error) : resolve())
-            fs.writeFile(toPath, 'apple', () => {
-                state.plugin = new plugin.Plugin(piName)
-                assert.equal(state.plugin.timeout, 30)
-                fs.unlink(toPath, done)
-            })
-
-}))
+        }
     })
 
     describe('plugin_paths', () => {
         beforeEach(() => {
-            delete process.env.HARAKA
+            plugin.pluginSearchRoots = []
+            plugin.overridesDir = undefined
         })
 
         afterEach(() => {
-            delete process.env.HARAKA
+            plugin.pluginSearchRoots = []
+            plugin.overridesDir = undefined
         })
 
         it('CORE plugin: (tls)', () => {
@@ -124,7 +153,8 @@ describe('plugin', () => {
         })
 
         it('INSTALLED override: (tls)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('tls')
 
@@ -132,7 +162,8 @@ describe('plugin', () => {
         })
 
         it('INSTALLED node_modules package plugin: (test-plugin)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('test-plugin')
 
@@ -161,7 +192,8 @@ describe('plugin', () => {
         })
 
         it('plugins overrides node_modules', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('load_first')
 
@@ -177,7 +209,8 @@ describe('plugin', () => {
         })
 
         it('INSTALLED plugins folder plugin: (folder_plugin)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('folder_plugin')
 
@@ -196,7 +229,8 @@ describe('plugin', () => {
         })
 
         it('Inheritance: (inherits)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('inherits')
 
@@ -215,11 +249,13 @@ describe('plugin', () => {
 
     describe('plugin_config', () => {
         beforeEach(() => {
-            delete process.env.HARAKA
+            plugin.pluginSearchRoots = []
+            plugin.overridesDir = undefined
         })
 
         afterEach(() => {
-            delete process.env.HARAKA
+            plugin.pluginSearchRoots = []
+            plugin.overridesDir = undefined
         })
 
         it('CORE plugin: (tls)', () => {
@@ -234,7 +270,8 @@ describe('plugin', () => {
         })
 
         it('INSTALLED override: (tls)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('tls')
 
@@ -245,7 +282,8 @@ describe('plugin', () => {
         })
 
         it('INSTALLED node_modules package plugin: (test-plugin)', () => {
-            process.env.HARAKA = path.resolve(__dirname, '..', 'test', 'installation')
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
 
             const p = new plugin.Plugin('test-plugin')
 
