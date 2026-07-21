@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { endpoint, Endpoint, parseSockaddr } from "../src/lib/endpoint"
 import * as assert from "node:assert/strict"
 
@@ -131,7 +131,7 @@ describe('endpoint', () => {
       ])
     })
 
-    it('Unix socket w/mode chmods after listening', async () => {
+    it('Unix socket w/mode chmods afterAll listening', async () => {
       const log = []
       const modes = {}
       const fakeFs = mockFs(log, modes)

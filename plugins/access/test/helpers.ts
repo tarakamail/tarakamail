@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makePlugin } from '@tarakamail/test-fixtures'
 
@@ -29,7 +29,7 @@ describe('in_list', () => {
     })
   }
 
-  it('lowercases the address before lookup', () => {
+  it('lowercases the address beforeAll lookup', () => {
     plugin.list = { white: { mail: { 'matt@exam.ple': true } } }
     assert.equal(plugin.in_list('white', 'mail', 'MATT@exam.ple'), true)
   })

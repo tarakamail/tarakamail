@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import assert from "assert/strict"
 import stream from "stream"
 import MessageStream from "../src/index"
@@ -221,7 +221,8 @@ describe('pipe end option', () => {
 })
 
 describe('sequential pipe', () => {
-  it('allows a second pipe started synchronously from the first pipe end callback', (t, done) => {
+  it('allows a second pipe started synchronously from the first pipe end callback', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Regression test for haraka/Haraka#3551:
     // When destination.end() is called synchronously inside the 'end' listener
     // registered by pipe(), and that callback triggers another pipe(), the
@@ -245,7 +246,7 @@ describe('sequential pipe', () => {
       },
       final(cb) {
         cb()
-        // Synchronously start a second pipe, just like DKIMSignStream's callback
+        // Synchronously start a second pipe, just like DKIMSignStream's callbackCan
         // calls next() which leads to process_delivery which pipes the stream again.
         const dest2 = new stream.PassThrough()
         dest2.on('data', (c) => chunks2.push(c.toString()))
@@ -258,5 +259,6 @@ describe('sequential pipe', () => {
     })
 
     ms.pipe(dest1)
-  })
+
+}))
 })

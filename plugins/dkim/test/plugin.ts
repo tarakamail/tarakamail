@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, it, mock } from 'node:test'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { PassThrough } from 'node:stream'
 
 import { Address } from '@tarakamail/email-address'
@@ -8,6 +8,13 @@ import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
     import { DKIMSignStream } from '../src/lib/dkim'
 
 import assert from 'node:assert/strict'
+
+const mock = {
+  method(object: any, method: string, implementation: any) {
+    return vi.spyOn(object, method as never).mockImplementation(implementation)
+  },
+  restoreAll: () => vi.restoreAllMocks(),
+}
 
 import crypto from 'node:crypto'
 import dns from 'node:dns'
@@ -407,27 +414,34 @@ afterEach(() => {
 // ─── hook_pre_send_trans_email ────────────────────────────────────────────────
 
 describe('hook_pre_send_trans_email', () => {
-  it('skips when sign.enabled is false', (t, done) => {
+  it('skips when sign.enabled is false', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.sign.enabled = false
     plugin.hook_pre_send_trans_email(() => done(), connection)
-  })
 
-  it('skips when transaction is absent', (t, done) => {
+}))
+
+  it('skips when transaction is absent', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.sign.enabled = true
     delete connection.transaction
     plugin.hook_pre_send_trans_email(() => done(), connection)
-  })
 
-  it('skips when already signed', (t, done) => {
+}))
+
+  it('skips when already signed', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.sign.enabled = true
     connection.transaction.notes.dkim_signed = true
     plugin.hook_pre_send_trans_email(() => done(), connection)
-  })
 
-  it('signs the message and adds DKIM-Signature header', (t, done) => {
+}))
+
+  it('signs the message and adds DKIM-Signature header', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const plugin = makeSignPlugin()
 
     const conn = makeConnection({ withTxn: true })
@@ -441,16 +455,18 @@ describe('hook_pre_send_trans_email', () => {
 
     plugin.hook_pre_send_trans_email(() => {
       const sig = conn.transaction.header.get('DKIM-Signature')
-      assert.ok(sig, 'DKIM-Signature header must be present after signing')
+      assert.ok(sig, 'DKIM-Signature header must be present afterAll signing')
       assert.ok(
         conn.transaction.notes.dkim_signed,
         'dkim_signed note must be set',
       )
       done()
     }, conn)
-  })
 
-  it('skips when no key data available', (t, done) => {
+}))
+
+  it('skips when no key data available', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.sign.enabled = true
     plugin.cfg.sign.domain = undefined
@@ -469,26 +485,32 @@ describe('hook_pre_send_trans_email', () => {
       )
       done()
     }, connection)
-  })
+
+}))
 })
 
 // ─── dkim_verify ──────────────────────────────────────────────────────────────
 
 describe('dkim_verify', () => {
-  it('skips when verify.enabled is false', (t, done) => {
+  it('skips when verify.enabled is false', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.verify.enabled = false
     plugin.dkim_verify(() => done(), connection)
-  })
 
-  it('skips when transaction is absent', (t, done) => {
+}))
+
+  it('skips when transaction is absent', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.verify.enabled = true
     delete connection.transaction
     plugin.dkim_verify(() => done(), connection)
-  })
 
-  it('returns no/bad signature when email has no DKIM-Signature', (t, done) => {
+}))
+
+  it('returns no/bad signature when email has no DKIM-Signature', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.verify.enabled = true
 
@@ -501,9 +523,11 @@ describe('dkim_verify', () => {
     }, connection)
 
     pass.end(Buffer.from('From: test@example.com\r\n\r\nHello\r\n'))
-  })
 
-  it('verifies a valid DKIM-signed email and produces pass result', (t, done) => {
+}))
+
+  it('verifies a valid DKIM-signed email and produces pass result', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     buildSignedEmail(['From: test@example.com'], 'Hello world\r\n')
       .then((signedEmail) => {
         mock.method(dns.promises, 'resolveTxt', async () => {
@@ -530,9 +554,11 @@ describe('dkim_verify', () => {
         pass.end(Buffer.from(signedEmail))
       })
       .catch(done)
-  })
 
-  it('adds error to results when signature fails', (t, done) => {
+}))
+
+  it('adds error to results when signature fails', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Use a signed email but mock DNS to return a different key → fail
     buildSignedEmail(['From: test@example.com'], 'Hello\r\n')
       .then((signedEmail) => {
@@ -566,9 +592,11 @@ describe('dkim_verify', () => {
         pass.end(Buffer.from(signedEmail))
       })
       .catch(done)
-  })
 
-  it('stores pass result in ResultStore', (t, done) => {
+}))
+
+  it('stores pass result in ResultStore', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     buildSignedEmail(['From: test@example.com'], 'Hello\r\n')
       .then((signedEmail) => {
         mock.method(dns.promises, 'resolveTxt', async () => {
@@ -591,10 +619,12 @@ describe('dkim_verify', () => {
         pass.end(Buffer.from(signedEmail))
       })
       .catch(done)
-  })
+
+}))
 
   // Regression for haraka/message-stream#22.
-  it('calls message_stream.unpipe() after verify completes', (t, done) => {
+  it('calls message_stream.unpipe() afterAll verify completes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_dkim_ini()
     plugin.cfg.verify.enabled = true
 
@@ -608,17 +638,19 @@ describe('dkim_verify', () => {
     connection.transaction.message_stream = pass
 
     plugin.dkim_verify(() => {
-      assert.ok(unpipeCalls >= 1, 'unpipe() must be called before next()')
+      assert.ok(unpipeCalls >= 1, 'unpipe() must be called beforeAll next()')
       done()
     }, connection)
 
     pass.end(Buffer.from('From: test@example.com\r\n\r\nHello\r\n'))
-  })
+
+}))
 })
 
 // Regression for haraka/message-stream#22.
 describe('hook_pre_send_trans_email unpipe', () => {
-  it('calls message_stream.unpipe() after signing completes', (t, done) => {
+  it('calls message_stream.unpipe() afterAll signing completes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const plugin = makeSignPlugin()
     // Defensive: an earlier test in this file mutates the cached cfg to
     // undefined. Re-assert sign properties so this test stays order-independent.
@@ -641,8 +673,9 @@ describe('hook_pre_send_trans_email unpipe', () => {
     pass.end()
 
     plugin.hook_pre_send_trans_email(() => {
-      assert.ok(unpipeCalls >= 1, 'unpipe() must be called before next()')
+      assert.ok(unpipeCalls >= 1, 'unpipe() must be called beforeAll next()')
       done()
     }, conn)
-  })
+
+}))
 })

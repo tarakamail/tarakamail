@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { bare, hook, redisPlugin } from './helpers'
 import assert from 'node:assert/strict'
@@ -8,10 +8,10 @@ import constants from '@tarakamail/constants'
 describe('outbound', () => {
   let plugin
 
-  before(async () => {
+  beforeAll(async () => {
     plugin = await redisPlugin(6)
   })
-  after(async () => {
+  afterAll(async () => {
     if (plugin?.db) await plugin.db.quit()
   })
   beforeEach(async () => {

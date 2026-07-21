@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { setup } from './_setup'
 import assert from 'node:assert/strict'
@@ -11,7 +11,7 @@ import net_utils from '@tarakamail/net-utils'
 describe('get_a_records', () => {
   let plugin, fakeDns, restoreDns
 
-  before(async () => {
+  beforeAll(async () => {
     fakeDns = await fixtures.dns.start({
       'mail.example.com': { a: ['198.51.100.10'] },
       'six.example.com': { aaaa: ['2001:db8::1'] },
@@ -20,7 +20,7 @@ describe('get_a_records', () => {
     restoreDns = fakeDns.patch(dns_config)
   })
 
-  after(async () => {
+  afterAll(async () => {
     restoreDns()
     await fakeDns.close()
   })

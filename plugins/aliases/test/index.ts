@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 
@@ -27,7 +27,7 @@ const _set_up = () => {
 }
 
 // Run the aliases hook. addrOrParams may be an address string or a pre-built
-// params array (for tests that need to inspect the array after the call).
+// params array (for tests that need to inspect the array afterAll the call).
 const runAlias = (addrOrParams) => {
   if (Array.isArray(addrOrParams)) {
     return new Promise((resolve) =>
@@ -278,7 +278,7 @@ describe('load_aliases', () => {
     assert.deepEqual(plugin.cfg, reloaded[0])
     assert.equal(typeof savedCb, 'function')
 
-    // simulate haraka-config firing the watchCb after the file changes
+    // simulate haraka-config firing the watchCb afterAll the file changes
     savedCb()
     assert.deepEqual(plugin.cfg, reloaded[1])
   })

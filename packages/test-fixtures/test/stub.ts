@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { stub } from "../src/index"
 import * as assert from "node:assert/strict"
 import fixtures from "../src/index"
@@ -76,10 +76,10 @@ describe('stub', () => {
 
   it('reset() allows re-use across beforeEach blocks', () => {
     const s = stub()
-    s('before-reset')
+    s('beforeAll-reset')
     s.reset()
-    s('after-reset')
+    s('afterAll-reset')
     assert.equal(s.callCount, 1)
-    assert.deepEqual(s.args, ['after-reset'])
+    assert.deepEqual(s.args, ['afterAll-reset'])
   })
 })

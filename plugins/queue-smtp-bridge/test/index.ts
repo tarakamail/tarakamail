@@ -1,12 +1,12 @@
 import assert from 'node:assert'
-import { describe, it, beforeEach, before } from 'node:test'
+import { describe, it, beforeEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
 'use strict'
 
 
-before(() => {
+beforeAll(() => {
     constants.import(global)
 })
 
@@ -20,15 +20,18 @@ describe('queue/smtp_bridge', () => {
             conn = makeConnection({ withTxn: true })
         })
 
-        it('calls next() when no transaction', (t, done) => {
+        it('calls next() when no transaction', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
             plugin.hook_data_post((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
-        })
 
-        it('copies auth_user from connection notes to transaction notes', (t, done) => {
+}))
+
+        it('copies auth_user from connection notes to transaction notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.notes.auth_user = 'alice'
             conn.notes.auth_passwd = 'secret'
             plugin.hook_data_post((rc) => {
@@ -36,24 +39,29 @@ describe('queue/smtp_bridge', () => {
                 assert.equal(conn.transaction.notes.auth_user, 'alice')
                 done()
             }, conn)
-        })
 
-        it('copies auth_passwd from connection notes to transaction notes', (t, done) => {
+}))
+
+        it('copies auth_passwd from connection notes to transaction notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.notes.auth_user = 'bob'
             conn.notes.auth_passwd = 'mypassword'
             plugin.hook_data_post(() => {
                 assert.equal(conn.transaction.notes.auth_passwd, 'mypassword')
                 done()
             }, conn)
-        })
 
-        it('copies undefined auth values when not set on connection', (t, done) => {
+}))
+
+        it('copies undefined auth values when not set on connection', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_data_post(() => {
                 assert.equal(conn.transaction.notes.auth_user, undefined)
                 assert.equal(conn.transaction.notes.auth_passwd, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_get_mx', () => {
@@ -63,7 +71,8 @@ describe('queue/smtp_bridge', () => {
             plugin = makePlugin('queue/smtp_bridge')
         })
 
-        it('returns OK with default priority 10 and configured host', (t, done) => {
+        it('returns OK with default priority 10 and configured host', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
@@ -76,9 +85,11 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('uses configured priority when set', (t, done) => {
+}))
+
+        it('uses configured priority when set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com', priority: 20 }
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
@@ -90,9 +101,11 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('passes auth_type from config', (t, done) => {
+}))
+
+        it('passes auth_type from config', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com', auth_type: 'PLAIN' }
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
@@ -104,9 +117,11 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('passes port from config', (t, done) => {
+}))
+
+        it('passes port from config', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com', port: '587' }
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
@@ -118,9 +133,11 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('passes auth_user and auth_pass from hmail notes', (t, done) => {
+}))
+
+        it('passes auth_user and auth_pass from hmail notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
             const hmail = { todo: { notes: { auth_user: 'alice', auth_passwd: 'secret' } } }
             plugin.hook_get_mx(
@@ -133,9 +150,11 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('sets port null and auth_type null when not configured', (t, done) => {
+}))
+
+        it('sets port null and auth_type null when not configured', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
@@ -148,6 +167,7 @@ describe('queue/smtp_bridge', () => {
                 hmail,
                 'example.com',
             )
-        })
+
+}))
     })
 })

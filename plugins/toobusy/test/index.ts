@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
@@ -134,7 +134,8 @@ describe('toobusy', () => {
             plugin.register()
         })
 
-        it('calls next without args when not busy', (t, done) => {
+        it('calls next without args when not busy', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
@@ -142,22 +143,26 @@ describe('toobusy', () => {
                 assert.equal(args.length, 0, 'should call next with no arguments')
                 done()
             })
-        })
 
-        it('initializes was_busy state', (t, done) => {
+}))
+
+        it('initializes was_busy state', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
             plugin.check_busy(function () {
                 done()
             })
-        })
+
+}))
 
         it('is a callable function', () => {
             assert.equal(typeof plugin.check_busy, 'function')
         })
 
-        it('does not log when not busy', (t, done) => {
+        it('does not log when not busy', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
@@ -172,9 +177,11 @@ describe('toobusy', () => {
                     done()
                 })
             })
-        })
 
-        it('accepts next callback', (t, done) => {
+}))
+
+        it('accepts next callback', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
@@ -185,9 +192,11 @@ describe('toobusy', () => {
             assert.doesNotThrow(() => {
                 plugin.check_busy(nextFn)
             })
-        })
 
-        it('works with connection context', (t, done) => {
+}))
+
+        it('works with connection context', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
@@ -195,6 +204,7 @@ describe('toobusy', () => {
             plugin.check_busy.call(conn, function () {
                 done()
             })
-        })
+
+}))
     })
 })

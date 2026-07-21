@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { makeConnection, assertCont, assertOk, assertDeny, assertResult } from "../src/index"
 import * as assert from "node:assert/strict"
 import constants from "@tarakamail/constants"

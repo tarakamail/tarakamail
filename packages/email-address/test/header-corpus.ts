@@ -8,7 +8,7 @@
 // Lines starting with `#` are skipped (commented-out cases — preserved
 // here for fidelity with the upstream corpus).
 
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

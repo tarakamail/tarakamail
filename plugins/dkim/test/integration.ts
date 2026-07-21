@@ -1,9 +1,16 @@
-import { describe, it, afterEach, mock } from 'node:test'
+import { describe, it, afterEach, vi } from 'vitest'
 import { spawnSync } from 'node:child_process'
 
 import { DKIMSignStream, DKIMVerifyStream } from '../src/lib/dkim'
 
 import assert from 'node:assert/strict'
+
+const mock = {
+  method(object: any, method: string, implementation: any) {
+    return vi.spyOn(object, method as never).mockImplementation(implementation)
+  },
+  restoreAll: () => vi.restoreAllMocks(),
+}
 
 import crypto from 'node:crypto'
 import dns from 'node:dns'
@@ -154,7 +161,7 @@ function opendkimVerify(signedMsgPath, pubKeyDerB64) {
 // ─── Haraka helpers ───────────────────────────────────────────────────────────
 
 // Sign a CRLF-formatted email with Haraka's DKIMSignStream.
-// Resolves with the DKIM-Signature header value (everything after "DKIM-Signature: ").
+// Resolves with the DKIM-Signature header value (everything afterAll "DKIM-Signature: ").
 function harakaSign(headerLines, body, privKeyPem) {
   return new Promise((resolve, reject) => {
     const emailStr = `${headerLines.join('\r\n')}\r\n\r\n${body}`

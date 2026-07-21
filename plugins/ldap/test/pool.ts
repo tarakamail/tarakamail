@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import assert from 'node:assert'
 
@@ -32,7 +32,8 @@ function _set_up() {
 describe('_set_config', () => {
   beforeEach(_set_up)
 
-  it('defaults', (t, done) => {
+  it('defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     const config = pool._set_config()
     assert.equal(pool._set_config().toString(), pool._set_config({}).toString())
@@ -45,7 +46,8 @@ describe('_set_config', () => {
     assert.equal(undefined, config.bindpw)
     assert.equal(undefined, config.basedn)
     done()
-  })
+
+}))
 
   it('userdef', () => {
     const pool = new ldappool.LdapPool(cfg)
@@ -76,16 +78,19 @@ describe('_set_config', () => {
 describe('_get_ldapjs_config', () => {
   beforeEach(_set_up)
 
-  it('defaults', (t, done) => {
+  it('defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     const config = pool._get_ldapjs_config()
     assert.equal('ldap://localhost:3389', config.url)
     assert.equal(undefined, config.timeout)
     assert.equal(undefined, config.tlsOptions)
     done()
-  })
 
-  it('userdef', (t, done) => {
+}))
+
+  it('userdef', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const localCfg = Object.assign({}, cfg)
     localCfg.main = Object.assign({}, cfg.main)
     localCfg.main.server = ['ldap://localhost:3389']
@@ -98,13 +103,15 @@ describe('_get_ldapjs_config', () => {
     assert.equal(42, config.timeout)
     assert.equal(true, config.tlsOptions.rejectUnauthorized)
     done()
-  })
+
+}))
 })
 
 describe('_create_client', () => {
   beforeEach(_set_up)
 
-  it('get valid and connected client', (t, done) => {
+  it('get valid and connected client', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     pool._create_client(function (err, client) {
       assert.ifError(err)
@@ -117,9 +124,11 @@ describe('_create_client', () => {
         })
       })
     })
-  })
 
-  it('client with tls', (t, done) => {
+}))
+
+  it('client with tls', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     cfg.main.tls_enabled = true
     process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
     const pool = new ldappool.LdapPool(cfg)
@@ -131,13 +140,15 @@ describe('_create_client', () => {
         done()
       })
     })
-  })
+
+}))
 })
 
 describe('close', () => {
   beforeEach(_set_up)
 
-  it('test if connections are closed after call', (t, done) => {
+  it('test if connections are closed afterAll call', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     assert.equal(0, pool.pool.servers.length)
     pool.get(function (err, client) {
@@ -153,21 +164,25 @@ describe('close', () => {
         done()
       })
     })
-  })
+
+}))
 })
 
 describe('_bind_default', () => {
   beforeEach(_set_up)
 
-  it('bind with given binddn / bindpw', (t, done) => {
+  it('bind with given binddn / bindpw', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     pool._bind_default((err, client) => {
       assert.equal(true, client.connected)
       done()
     })
-  })
 
-  it('bind with no binddn / bindpw', (t, done) => {
+}))
+
+  it('bind with no binddn / bindpw', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     cfg.main.binddn = undefined
     cfg.main.bindpw = undefined
 
@@ -176,9 +191,11 @@ describe('_bind_default', () => {
       assert.equal(false, client.connected)
       done()
     })
-  })
 
-  it('bind with invalid binddn / bindpw', (t, done) => {
+}))
+
+  it('bind with invalid binddn / bindpw', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     cfg.main.binddn = 'invalid'
     cfg.main.bindpw = 'invalid'
     const pool = new ldappool.LdapPool(cfg)
@@ -189,13 +206,15 @@ describe('_bind_default', () => {
         done()
       })
     })
-  })
+
+}))
 })
 
 describe('get', () => {
   beforeEach(_set_up)
 
-  it('test connection validity and pooling', (t, done) => {
+  it('test connection validity and pooling', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
     assert.equal(0, pool.pool.servers.length)
 
@@ -214,5 +233,6 @@ describe('get', () => {
         })
       })
     })
-  })
+
+}))
 })

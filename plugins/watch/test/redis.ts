@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'

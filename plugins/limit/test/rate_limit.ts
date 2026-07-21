@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { assertResult } from '@tarakamail/test-fixtures'
 
 import { Address, bare, conn, hook, redisPlugin } from './helpers'
@@ -179,10 +179,10 @@ describe('get_mail_key', () => {
 describe('redis-backed rate limits', () => {
   let plugin
 
-  before(async () => {
+  beforeAll(async () => {
     plugin = await redisPlugin(5)
   })
-  after(async () => {
+  afterAll(async () => {
     if (plugin?.db) await plugin.db.quit()
   })
   beforeEach(async () => {

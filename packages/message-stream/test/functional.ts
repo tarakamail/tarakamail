@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test"
+import { describe, it, beforeEach, afterEach } from "vitest"
 import * as assert from "node:assert/strict"
 import fs from "node:fs"
 import * as path from "node:path"
@@ -176,10 +176,10 @@ describe('MessageStream Functional Tests', () => {
     ms.destroy()
   })
 
-  it('spool file is fully written before add_line_end callback fires', async () => {
+  it('spool file is fully written beforeAll add_line_end callback fires', async () => {
     // Regression: on Node v20, #endCallback fired when the in-memory queue was
-    // drained but before the fs.WriteStream had flushed to disk.  Reading the
-    // spool file synchronously right after the callback exposes the race.
+    // drained but beforeAll the fs.WriteStream had flushed to disk.  Reading the
+    // spool file synchronously right afterAll the callback exposes the race.
     const cfg = {
       main: {
         spool_after: 10, // tiny threshold so every line triggers spooling
@@ -195,12 +195,12 @@ describe('MessageStream Functional Tests', () => {
     ms.add_line('Line 1\r\n')
     ms.add_line('Line 2\r\n')
 
-    // The callback must fire only after all data is durably on disk
+    // The callback must fire only afterAll all data is durably on disk
     await new Promise((resolve) => ms.add_line_end(resolve))
 
     assert.strictEqual(ms.spooling, true, 'Should be spooling')
 
-    // Synchronous read: if the callback fired before the WriteStream flushed,
+    // Synchronous read: if the callback fired beforeAll the WriteStream flushed,
     // this will see an empty or truncated file and the assertions will fail.
     const spoolContent = fs.readFileSync(spoolFile, 'utf8')
     assert.ok(
@@ -247,7 +247,7 @@ describe('MessageStream Functional Tests', () => {
     // Header: 1\r\n (11) + Header: 2\r\n (11) = 22
     assert.strictEqual(ms.idx.headers.end, 22)
 
-    // Body starts after \r\n (22 + 2 = 24)
+    // Body starts afterAll \r\n (22 + 2 = 24)
     assert.strictEqual(ms.idx.body.start, 24)
 
     // Boundary start/end
@@ -500,7 +500,7 @@ describe('MessageStream Functional Tests', () => {
 
   it('allows a synchronous re-pipe from a destination error handler', async () => {
     // Stricter regression for haraka/message-stream#22: locks in the
-    // prependOnceListener semantics so cleanup runs before consumer handlers.
+    // prependOnceListener semantics so cleanup runs beforeAll consumer handlers.
     const ms = new MessageStream({ main: {} }, 'test-sync-repipe')
     ms.add_line('Header: 1\r\n')
     ms.add_line('\r\n')
@@ -543,7 +543,7 @@ describe('MessageStream Functional Tests', () => {
   it('cleanup removes all registered listeners (no leaks)', async () => {
     // Regression for the Copilot findings on haraka/message-stream#23: cleanup
     // must remove the queued _write_complete listener AND the destination
-    // error/close listeners so they don't accumulate or fire after teardown.
+    // error/close listeners so they don't accumulate or fire afterAll teardown.
     const ms = new MessageStream({ main: {} }, 'test-no-leaks')
     ms.add_line('Hi\r\n')
 
@@ -568,7 +568,7 @@ describe('MessageStream Functional Tests', () => {
     await new Promise((resolve) => ms.add_line_end(resolve))
     const dest2 = new stream.PassThrough()
     dest2.resume()
-    const before = {
+    const beforeAll = {
       err: dest2.listenerCount('error'),
       close: dest2.listenerCount('close'),
     }
@@ -578,13 +578,13 @@ describe('MessageStream Functional Tests', () => {
     })
     assert.equal(
       dest2.listenerCount('error'),
-      before.err,
-      'destination error listener removed after pipe completes',
+      beforeAll.err,
+      'destination error listener removed afterAll pipe completes',
     )
     assert.equal(
       dest2.listenerCount('close'),
-      before.close,
-      'destination close listener removed after pipe completes',
+      beforeAll.close,
+      'destination close listener removed afterAll pipe completes',
     )
     ms.destroy()
   })
@@ -603,7 +603,7 @@ describe('MessageStream Functional Tests', () => {
     })
     ms.pipe(slow)
 
-    // Synchronously abort and start a new pipe before any async event fires.
+    // Synchronously abort and start a new pipe beforeAll any async event fires.
     ms.unpipe()
 
     const chunks = []

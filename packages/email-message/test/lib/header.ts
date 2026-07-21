@@ -1,6 +1,6 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import * as assert from "node:assert"
-import Header from "../../lib/header"
+import Header from "../../src/lib/header"
 const api = {}
 
 const rawLines = [

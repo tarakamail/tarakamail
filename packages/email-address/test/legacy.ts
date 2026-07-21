@@ -1,7 +1,9 @@
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import assert from 'node:assert/strict'
 
 import { Address, asLegacy, unwrapLegacy, parse, parseHeader } from '../src/index'
+
+const testState = {}
 
 describe('SUNSET 2027: parse alias', () => {
   it('is the same function as parseHeader', () => {
@@ -64,7 +66,7 @@ describe('SUNSET 2027: asLegacy wrapper', () => {
   it('survives the JSON serialize / rehydrate round-trip', () => {
     const w = asLegacy(new Address('<Foo@Example.com>'))
     const round = new Address(JSON.parse(JSON.stringify(w)))
-    assert.equal(round.host, 'example.com') // primitive again after rehydrate
+    assert.equal(round.host, 'example.com') // primitive again afterAll rehydrate
     assert.equal(round.address, 'Foo@Example.com')
     assert.equal(typeof round.host, 'string')
   })

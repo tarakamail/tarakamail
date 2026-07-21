@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
 
@@ -16,7 +16,8 @@ const ldapDescribe = ldapAvailable ? describe : describe.skip
 
 let user, group, plugin, connection
 
-function _set_up(t, done) {
+const _set_up = () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
   user = {
     uid: 'user1',
     dn: 'uid=user1,ou=users,dc=example,dc=com',
@@ -53,7 +54,8 @@ function _set_up(t, done) {
     searchfilter: '(&(objectclass=groupOfNames)(mailLocalAddress=%a))',
   }
   done()
-}
+
+})
 
 ldapDescribe('_get_alias', () => {
   beforeEach(_set_up)
@@ -93,7 +95,8 @@ ldapDescribe('_get_alias', () => {
 ldapDescribe('_get_search_conf_alias', () => {
   beforeEach(_set_up)
 
-  it('get defaults', (t, done) => {
+  it('get defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.aliases.searchfilter = undefined
     pool.config.aliases.attribute = undefined
@@ -103,9 +106,11 @@ ldapDescribe('_get_search_conf_alias', () => {
     assert.equal(opts.scope, pool.config.scope)
     assert.equal(opts.attributes.toString(), ['mailForwardingAddress'].toString())
     done()
-  })
 
-  it('get userdef', (t, done) => {
+}))
+
+  it('get userdef', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.aliases.basedn = 'hop around as you like'
     pool.config.aliases.searchfilter = '(&(objectclass=posixAccount)(mail=%a))'
@@ -116,9 +121,11 @@ ldapDescribe('_get_search_conf_alias', () => {
     assert.equal(opts.scope, 'one two three')
     assert.equal(opts.attributes.toString(), ['member'].toString())
     done()
-  })
 
-  it('escapes %a substitutions per RFC 4515', (t, done) => {
+}))
+
+  it('escapes %a substitutions per RFC 4515', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.aliases.searchfilter = undefined
     const opts = plugin._get_search_conf_alias('*)(mail=*', connection)
@@ -127,7 +134,8 @@ ldapDescribe('_get_search_conf_alias', () => {
       '(&(objectclass=*)(mail=\\2a\\29\\28mail=\\2a)(mailForwardAddress=*))',
     )
     done()
-  })
+
+}))
 })
 
 ldapDescribe('_resolve_dn_to_alias', () => {
@@ -155,7 +163,8 @@ ldapDescribe('_resolve_dn_to_alias', () => {
 ldapDescribe('aliases', () => {
   beforeEach(_set_up)
 
-  it('ignore if invalid call / no rcpt', (t, done) => {
+  it('ignore if invalid call / no rcpt', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     function noParams(result) {
       assert.equal(undefined, result)
       plugin.aliases(noRcpt, connection, [])
@@ -169,9 +178,11 @@ ldapDescribe('aliases', () => {
       done()
     }
     plugin.aliases(noParams, connection)
-  })
 
-  it('DENYSOFT if LDAP not usable', (t, done) => {
+}))
+
+  it('DENYSOFT if LDAP not usable', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.aliases.searchfilter =
       '(&(objectclass=posixAccount)(mail=%a'
     plugin.aliases(
@@ -182,15 +193,19 @@ ldapDescribe('aliases', () => {
       connection,
       [{ address: user.mail }],
     )
-  })
-  it('next if no results', (t, done) => {
+
+}))
+  it('next if no results', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     function next(result) {
       assert.equal(undefined, result)
       done()
     }
     plugin.aliases(next, connection, [{ address: 'unknown@mail' }])
-  })
-  it('resolve group members', (t, done) => {
+
+}))
+  it('resolve group members', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.transaction = { rcpt_to: [group.mail] }
     connection.server.notes.ldappool.config.aliases.attribute_is_dn = true
     const expected = ['<user1@example.com>', '<user2@example.com>', '<nonunique1@example.com>']
@@ -202,8 +217,10 @@ ldapDescribe('aliases', () => {
       done()
     }
     plugin.aliases(next, connection, [{ address: group.mail }])
-  })
-  it('do not change non-aliased user', (t, done) => {
+
+}))
+  it('do not change non-aliased user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.transaction = { rcpt_to: ['still the same'] }
     function next(result) {
       assert.equal(undefined, result)
@@ -211,8 +228,10 @@ ldapDescribe('aliases', () => {
       done()
     }
     plugin.aliases(next, connection, [{ address: user.mail }])
-  })
-  it('resolve forwarding user', (t, done) => {
+
+}))
+  it('resolve forwarding user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.transaction = { rcpt_to: ['forwarder@example.com'] }
     connection.server.notes.ldappool.config.aliases.searchfilter =
       '(&(objectclass=*)(mailLocalAddress=%a))'
@@ -223,5 +242,6 @@ ldapDescribe('aliases', () => {
       done()
     }
     plugin.aliases(next, connection, [{ address: 'forwarder@example.com' }])
-  })
+
+}))
 })

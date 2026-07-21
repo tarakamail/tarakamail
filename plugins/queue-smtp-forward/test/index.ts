@@ -5,11 +5,13 @@ import path from 'node:path'
 import Notes from '@tarakamail/notes'
 import smtp_client_mod from '@tarakamail/core/smtp_client'
 import tls_socket from '@tarakamail/core/tls_socket'
-import { describe, it, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeEach, afterEach } from 'vitest'
 import { EventEmitter } from 'node:events'
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import config from '@tarakamail/config'
+
+const testState = {}
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
@@ -36,22 +38,22 @@ function makeHmail(notes = {}) {
 class MockSMTPClient extends EventEmitter {
     constructor() {
         super()
-        this.smtputf8 = false
-        this.response = ['250 OK']
-        this.next = null
-        this.commands = []
+        testState.smtputf8 = false
+        testState.response = ['250 OK']
+        testState.next = null
+        testState.commands = []
     }
 
     call_next(code, msg) {
-        if (this.next) {
-            const n = this.next
-            delete this.next
+        if (testState.next) {
+            const n = testState.next
+            delete testState.next
             n(code, msg)
         }
     }
 
     release() {
-        this.released = true
+        testState.released = true
     }
 
     is_dead_sender() {
@@ -59,11 +61,11 @@ class MockSMTPClient extends EventEmitter {
     }
 
     send_command(cmd, data) {
-        this.commands.push(data !== undefined ? `${cmd} ${data}` : cmd)
+        testState.commands.push(data !== undefined ? `${cmd} ${data}` : cmd)
     }
 
     start_data() {
-        this.started = true
+        testState.started = true
     }
 }
 
@@ -94,7 +96,7 @@ describe('smtp_forward register', () => {
     it('registers check_sender hook when check_sender=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            this.cfg = {
+            testState.cfg = {
                 main: { check_sender: true, check_recipient: true, enable_outbound: true, host: 'localhost', port: 25 },
             }
         }
@@ -105,7 +107,7 @@ describe('smtp_forward register', () => {
     it('registers check_recipient hook when check_recipient=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            this.cfg = { main: { check_recipient: true, host: 'localhost', port: 25 } }
+            testState.cfg = { main: { check_recipient: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.rcpt)
@@ -114,7 +116,7 @@ describe('smtp_forward register', () => {
     it('registers queue_outbound hook when enable_outbound=true', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            this.cfg = { main: { enable_outbound: true, host: 'localhost', port: 25 } }
+            testState.cfg = { main: { enable_outbound: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.queue_outbound)
@@ -123,16 +125,16 @@ describe('smtp_forward register', () => {
     it('aborts registration when load_errs is non-empty', () => {
         const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
         plugin.load_smtp_forward_ini = function () {
-            this.cfg = { main: {} }
-            this.load_errs.push('simulated error')
+            testState.cfg = { main: {} }
+            testState.load_errs.push('simulated error')
         }
         plugin.register()
         assert.equal(plugin.hooks.queue, undefined)
     })
 
-    it('populates tls_options after register (no-op shape)', () => {
+    it('populates tls_options afterAll register (no-op shape)', () => {
         const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        assert.ok(plugin.tls_options, 'tls_options should be populated after register')
+        assert.ok(plugin.tls_options, 'tls_options should be populated afterAll register')
         assert.ok(Array.isArray(plugin.tls_options.no_tls_hosts))
         assert.ok(Array.isArray(plugin.tls_options.force_tls_hosts))
     })
@@ -659,15 +661,18 @@ describe('smtp_forward queue_forward', () => {
         assert.equal(called, false)
     })
 
-    it('calls next() when forward_enabled returns false', (t, done) => {
+    it('calls next() when forward_enabled returns false', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         connection.relaying = true // outbound disabled → forward_enabled=false
         plugin.queue_forward((code) => {
             assert.equal(code, undefined)
             done()
         }, connection)
-    })
 
-    it('forwards mail: mail event triggers first RCPT', (t, done) => {
+}))
+
+    it('forwards mail: mail event triggers first RCPT', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -676,9 +681,11 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(client.commands.some((c) => /^RCPT TO:/.test(c)))
         done()
-    })
 
-    it('sends DATA after last RCPT TO', (t, done) => {
+}))
+
+    it('sends DATA afterAll last RCPT TO', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -689,9 +696,11 @@ describe('smtp_forward queue_forward', () => {
         // wait for the DATA command
         assert.ok(client.commands.some((c) => c === 'DATA' || c.includes('DATA')))
         done()
-    })
 
-    it('data event calls start_data with message_stream', (t, done) => {
+}))
+
+    it('data event calls start_data with message_stream', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -702,9 +711,11 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(client.started)
         done()
-    })
 
-    it('dot event calls next(OK) and releases when all rcpts done', (t, done) => {
+}))
+
+    it('dot event calls next(OK) and releases when all rcpts done', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -718,13 +729,15 @@ describe('smtp_forward queue_forward', () => {
         client.emit('data')
         client.emit('dot')
 
-        // release() is called after call_next() in the dot handler
+        // release() is called afterAll call_next() in the dot handler
         assert.equal(gotCode, OK)
         assert.ok(client.released)
         done()
-    })
 
-    it('dot event sends RSET when more rcpts remain (multi-rcpt, one_message_per_rcpt)', (t, done) => {
+}))
+
+    it('dot event sends RSET when more rcpts remain (multi-rcpt, one_message_per_rcpt)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         connection.transaction.rcpt_to = [new Address('<a@example.com>'), new Address('<b@example.com>')]
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
@@ -738,9 +751,11 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(client.commands.includes('RSET'))
         done()
-    })
 
-    it('rset event sends MAIL FROM', (t, done) => {
+}))
+
+    it('rset event sends MAIL FROM', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -750,9 +765,11 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(client.commands.some((c) => /^MAIL FROM:/.test(c)))
         done()
-    })
 
-    it('bad_code 5xx emits DENY and releases', (t, done) => {
+}))
+
+    it('bad_code 5xx emits DENY and releases', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -763,13 +780,15 @@ describe('smtp_forward queue_forward', () => {
 
         client.emit('bad_code', '550', 'User unknown')
 
-        // release() is called after call_next() in the bad_code handler
+        // release() is called afterAll call_next() in the bad_code handler
         assert.equal(gotCode, DENY)
         assert.ok(client.released)
         done()
-    })
 
-    it('bad_code 4xx emits DENYSOFT and releases', (t, done) => {
+}))
+
+    it('bad_code 4xx emits DENYSOFT and releases', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -779,9 +798,11 @@ describe('smtp_forward queue_forward', () => {
         }, connection)
 
         client.emit('bad_code', '421', 'Service unavailable')
-    })
 
-    it('dead_sender: adds err result and skips forwarding', (t, done) => {
+}))
+
+    it('dead_sender: adds err result and skips forwarding', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         client.is_dead_sender = () => true
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
@@ -792,9 +813,11 @@ describe('smtp_forward queue_forward', () => {
         const r = connection.transaction.results.get(plugin)
         assert.ok(r.err.some((e) => /dead sender/.test(e)))
         done()
-    })
 
-    it('calls plugin.auth when auth_user is configured in cfg', (t, done) => {
+}))
+
+    it('calls plugin.auth when auth_user is configured in cfg', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
@@ -811,9 +834,11 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(authCalled)
         done()
-    })
 
-    it('uses forwarding_host_pool when configured', (t, done) => {
+}))
+
+    it('uses forwarding_host_pool when configured', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
         let capturedCfg
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => {
@@ -827,7 +852,8 @@ describe('smtp_forward queue_forward', () => {
 
         assert.ok(capturedCfg.forwarding_host_pool)
         done()
-    })
+
+}))
 })
 
 // ─── get_mx_next_hop ─────────────────────────────────────────────────────────
@@ -874,7 +900,8 @@ describe('smtp_forward get_mx', () => {
         hmail = makeHmail()
     })
 
-    it('returns no route for undefined domains', (t, done) => {
+    it('returns no route for undefined domains', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         plugin.get_mx(
             (code, mx) => {
                 assert.equal(code, undefined)
@@ -884,9 +911,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'undefined.com',
         )
-    })
 
-    it('returns no route when queue.wants is not smtp_forward or outbound', (t, done) => {
+}))
+
+    it('returns no route when queue.wants is not smtp_forward or outbound', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'some_other_queue')
         plugin.get_mx(
             (code) => {
@@ -896,9 +925,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'test.com',
         )
-    })
 
-    it('returns route from next_hop URL when queue.wants=smtp_forward', (t, done) => {
+}))
+
+    it('returns route from next_hop URL when queue.wants=smtp_forward', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'smtp_forward')
         hmail.todo.notes.set('queue.next_hop', 'smtp://4.3.2.1:465')
         plugin.get_mx(
@@ -911,9 +942,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'anything.com',
         )
-    })
 
-    it('returns route for configured domain', (t, done) => {
+}))
+
+    it('returns route for configured domain', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         plugin.get_mx(
             (code, mx) => {
                 assert.equal(code, OK)
@@ -926,9 +959,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'test.com',
         )
-    })
 
-    it('returns no route (DNS MX) for unconfigured domain when queue.wants=outbound', (t, done) => {
+}))
+
+    it('returns no route (DNS MX) for unconfigured domain when queue.wants=outbound', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'outbound')
         plugin.get_mx(
             (code) => {
@@ -938,9 +973,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'notconfigured.com',
         )
-    })
 
-    it('uses lmtp URL and sets using_lmtp when next_hop is lmtp', (t, done) => {
+}))
+
+    it('uses lmtp URL and sets using_lmtp when next_hop is lmtp', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'smtp_forward')
         hmail.todo.notes.set('queue.next_hop', 'lmtp://4.3.2.1')
         plugin.get_mx(
@@ -953,9 +990,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'anywhere.com',
         )
-    })
 
-    it('uses mail_from host when domain_selector=mail_from', (t, done) => {
+}))
+
+    it('uses mail_from host when domain_selector=mail_from', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         plugin.cfg.main.domain_selector = 'mail_from'
         hmail.todo.mail_from = new Address('<sender@test.com>')
         plugin.get_mx(
@@ -967,9 +1006,11 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'anything.com',
         )
-    })
 
-    it('applies mx_opts from domain config', (t, done) => {
+}))
+
+    it('applies mx_opts from domain config', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         plugin.cfg['test.com'].bind = '192.168.1.1'
         plugin.cfg['test.com'].bind_helo = 'relay.example.com'
         plugin.get_mx(
@@ -982,7 +1023,8 @@ describe('smtp_forward get_mx', () => {
             hmail,
             'test.com',
         )
-    })
+
+}))
 })
 
 // ─── is_outbound_enabled ──────────────────────────────────────────────────────

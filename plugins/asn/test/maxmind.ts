@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 

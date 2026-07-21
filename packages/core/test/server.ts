@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import cryptoModule from 'node:crypto'
 import netModule from 'node:net'
@@ -13,6 +13,7 @@ import constantsModule from '@tarakamail/constants'
 import net_utilsModule from '@tarakamail/net-utils'
 import email_messageModule from '@tarakamail/email-message'
 import smtp_clientModule from '../src/smtp_client'
+import tlsSocketModule from '../src/tls_socket'
 import configModule from '@tarakamail/config'
 import serverModule from '../src/server'
 import moduleModule from 'node:module'
@@ -23,6 +24,8 @@ import queueDiscardPlugin from '@tarakamail/plugin-queue-discard'
 import rcptHostListBasePlugin from '@tarakamail/plugin-rcpt-to-host-list-base'
 import rcptInHostListPlugin from '@tarakamail/plugin-rcpt-to-in-host-list'
 import tlsPlugin from '@tarakamail/plugin-tls'
+
+const testState = {}
 
 const state = {}
 'use strict'
@@ -40,6 +43,7 @@ const net_utils = net_utilsModule
 const { endpoint } = net_utilsModule
 const message = email_messageModule
 const { get_client } = smtp_clientModule
+const tlsSocket = tlsSocketModule
 
 function fixtureConfig(name) {
     const testRoot = path.resolve('test')
@@ -69,8 +73,8 @@ const cramMd5Response = (user, pass, challenge) => {
 
 // ─── Server lifecycle helpers ─────────────────────────────────────────────────
 
-const setupServer = (ip_port) =>
-    new Promise((resolve) => {
+const setupServer = ({ smtps = false } = {}) =>
+    new Promise((resolve, reject) => {
         process.env.YES_REALLY_DO_DISCARD = '1'
         process.env.HARAKA_TEST_DIR = path.resolve('test')
         const test_cfg_path = path.resolve('test')
@@ -80,6 +84,7 @@ const setupServer = (ip_port) =>
         state.server.logger.loglevel = 6
         state.server.config = state.config.module_config(test_cfg_path)
         state.server.plugins.config = state.config.module_config(test_cfg_path)
+        delete tlsSocket.certsByHost['*']
         state.server.plugins.set_builtin_plugins({
             tls: async () => tlsPlugin,
             'auth/auth_base': async () => authBasePlugin,
@@ -90,12 +95,35 @@ const setupServer = (ip_port) =>
         })
 
         state.server.load_smtp_ini()
-        state.server.cfg.main.listen = ip_port
-        state.server.cfg.main.smtps_port = 2465
+        // Let the OS choose a port. This suite can then run beside any other
+        // integration suite without claiming a shared SMTP/SMTPS port.
+        state.server.cfg.main.listen = '127.0.0.1:0'
+        state.server.cfg.main.smtps_port = smtps ? 0 : -1
+        state.getRejectUnauthorized = tlsSocket.get_rejectUnauthorized
+        tlsSocket.get_rejectUnauthorized = (rejectUnauthorized, port, configuredPorts) =>
+            port === 0 || port === state.port
+                ? true
+                : state.getRejectUnauthorized(rejectUnauthorized, port, configuredPorts)
 
         state.server.load_default_tls_config(async () => {
             await state.server.createServer({})
-            setTimeout(resolve, 200)
+
+            const startedAt = Date.now()
+            const waitForListener = () => {
+                const listener = state.server.listeners.at(-1)
+                if (listener?.listening) {
+                    state.port = listener.address().port
+                    if (!smtps) tlsSocket.cfg.main.requireAuthorized = [state.port]
+                    resolve()
+                    return
+                }
+                if (Date.now() - startedAt > 5_000) {
+                    reject(new Error('SMTP test server did not start'))
+                    return
+                }
+                setTimeout(waitForListener, 25)
+            }
+            waitForListener()
         })
     })
 
@@ -106,6 +134,7 @@ const tearDownServer = () =>
         state.server.stopListeners()
         state.server.plugins.registered_hooks = {}
         state.server.plugins.set_builtin_plugins({})
+        tlsSocket.get_rejectUnauthorized = state.getRejectUnauthorized
         setTimeout(resolve, 200)
     })
 
@@ -888,24 +917,24 @@ describe('server', () => {
 
     // ── SMTP sessions ─────────────────────────────────────────────────────────
     describe('SMTP sessions', () => {
-        beforeEach(async () => setupServer('127.0.0.1:2503'))
+        beforeEach(async () => setupServer())
         afterEach(async () => tearDownServer())
 
         it('accepts plain SMTP message', async () => {
-            await sendMessage({ port: 2503 })
+            await sendMessage({ port: state.port })
         })
 
         it('accepts CRAM-MD5 authenticated SMTP', async () => {
-            await sendMessage({ port: 2503, user: 'matt', pass: 'goodPass' })
+            await sendMessage({ port: state.port, user: 'matt', pass: 'goodPass' })
         })
 
         it('rejects invalid CRAM-MD5 credentials', async () => {
-            await assert.rejects(() => sendMessage({ port: 2503, user: 'matt', pass: 'badPass' }), /5\d\d/)
+            await assert.rejects(() => sendMessage({ port: state.port, user: 'matt', pass: 'badPass' }), /5\d\d/)
         })
 
         it('accepts message with custom headers', async () => {
             await sendMessage({
-                port: 2503,
+                port: state.port,
                 from: '<sender@haraka.local>',
                 to: '<discard@haraka.local>',
                 body: 'X-Custom: test-value\r\n\r\nBody text',
@@ -915,17 +944,17 @@ describe('server', () => {
 
     // ── requireAuthorized: SMTPS (implicit TLS) ───────────────────────────────
     describe('requireAuthorized_SMTPS', () => {
-        beforeEach(async () => setupServer('127.0.0.1:2465'))
+        beforeEach(async () => setupServer({ smtps: true }))
         afterEach(async () => tearDownServer())
 
         it('rejects non-validated SMTPS connection', async () => {
-            // Port 2465 is configured as SMTPS with requireAuthorized.
+            // This server is configured as SMTPS with requireAuthorized.
             // In TLSv1.3 the handshake completes (secureConnect fires), then the server
             // sends a post-handshake "certificate required" alert as a socket error.
             const err = await new Promise((resolve) => {
                 const socket = tls.connect({
                     host: '127.0.0.1',
-                    port: 2465,
+                    port: state.port,
                     rejectUnauthorized: false,
                 })
                 socket.on('error', resolve)
@@ -945,31 +974,31 @@ describe('server', () => {
 
     // ── requireAuthorized: STARTTLS ───────────────────────────────────────────
     describe('requireAuthorized_STARTTLS', () => {
-        beforeEach(async () => setupServer('127.0.0.1:2587'))
+        beforeEach(async () => setupServer())
         afterEach(async () => tearDownServer())
 
         it('rejects non-validated STARTTLS connection', async () => {
-            // Port 2587 is plain SMTP; requireAuthorized enforces mutual TLS on STARTTLS upgrade.
+            // This is plain SMTP; requireAuthorized enforces mutual TLS on STARTTLS upgrade.
             // In TLSv1.3 secureConnect fires first, then the server sends a post-handshake
             // "certificate required" alert. Use raw sockets to observe the TLS error.
             // (smtp_client's upgrade path silently swallows the post-upgrade error.)
             const err = await new Promise((resolve) => {
-                const sock = net.connect({ host: '127.0.0.1', port: 2587 })
-                let state = 'greeting'
+                const sock = net.connect({ host: '127.0.0.1', port: state.port })
+                let tlsState = 'greeting'
                 let buf = ''
                 sock.on('data', (d) => {
                     buf += d.toString()
                     for (const line of buf.split('\r\n').slice(0, -1)) {
                         buf = buf.slice(line.length + 2)
                         if (line[3] === '-') continue // multi-line continuation
-                        if (state === 'greeting') {
+                        if (tlsState === 'greeting') {
                             sock.write('EHLO test\r\n')
-                            state = 'ehlo'
-                        } else if (state === 'ehlo') {
+                            tlsState = 'ehlo'
+                        } else if (tlsState === 'ehlo') {
                             sock.write('STARTTLS\r\n')
-                            state = 'starttls'
-                        } else if (state === 'starttls') {
-                            state = 'tls'
+                            tlsState = 'starttls'
+                        } else if (tlsState === 'starttls') {
+                            tlsState = 'tls'
                             const cleartext = tls.connect({ socket: sock, rejectUnauthorized: false })
                             cleartext.on('secureConnect', () => {})
                             cleartext.on('error', resolve)

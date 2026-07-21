@@ -1,12 +1,12 @@
 import assert from 'node:assert'
-import { describe, it, beforeEach, before } from 'node:test'
+import { describe, it, beforeEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
 'use strict'
 
 
-before(() => {
+beforeAll(() => {
     constants.import(global)
 })
 
@@ -19,7 +19,8 @@ describe('queue/lmtp', () => {
             plugin.load_lmtp_ini()
         })
 
-        it('calls next() when hmail does not have using_lmtp note', (t, done) => {
+        it('calls next() when hmail does not have using_lmtp note', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: {} } }
             plugin.hook_get_mx(
                 (rc, mx) => {
@@ -30,9 +31,11 @@ describe('queue/lmtp', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('returns OK with default host and port when using_lmtp is set', (t, done) => {
+}))
+
+        it('returns OK with default host and port when using_lmtp is set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: { using_lmtp: true } } }
             plugin.cfg = { main: {} }
             plugin.hook_get_mx(
@@ -47,9 +50,11 @@ describe('queue/lmtp', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('uses domain-specific section when available', (t, done) => {
+}))
+
+        it('uses domain-specific section when available', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: { using_lmtp: true } } }
             plugin.cfg = {
                 main: { host: '127.0.0.1' },
@@ -65,9 +70,11 @@ describe('queue/lmtp', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('falls back to main section when no domain-specific section', (t, done) => {
+}))
+
+        it('falls back to main section when no domain-specific section', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: { using_lmtp: true } } }
             plugin.cfg = { main: { host: 'lmtp.default.com', port: 24 } }
             plugin.hook_get_mx(
@@ -79,9 +86,11 @@ describe('queue/lmtp', () => {
                 hmail,
                 'other.com',
             )
-        })
 
-        it('includes path in mx when configured', (t, done) => {
+}))
+
+        it('includes path in mx when configured', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: { using_lmtp: true } } }
             plugin.cfg = { main: { host: '127.0.0.1', path: '/var/run/lmtp.sock' } }
             plugin.hook_get_mx(
@@ -93,9 +102,11 @@ describe('queue/lmtp', () => {
                 hmail,
                 'example.com',
             )
-        })
 
-        it('does not include path in mx when not configured', (t, done) => {
+}))
+
+        it('does not include path in mx when not configured', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const hmail = { todo: { notes: { using_lmtp: true } } }
             plugin.cfg = { main: {} }
             plugin.hook_get_mx(
@@ -107,7 +118,8 @@ describe('queue/lmtp', () => {
                 hmail,
                 'example.com',
             )
-        })
+
+}))
     })
 
     describe('hook_queue', () => {
@@ -119,20 +131,24 @@ describe('queue/lmtp', () => {
             conn = makeConnection({ withTxn: true })
         })
 
-        it('calls next() when there is no transaction', (t, done) => {
+        it('calls next() when there is no transaction', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
-        })
 
-        it('calls next() when queue.wants is set to another plugin', (t, done) => {
+}))
+
+        it('calls next() when queue.wants is set to another plugin', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'smtp_forward')
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 })

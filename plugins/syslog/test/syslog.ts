@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makePlugin as makeFixturePlugin } from '@tarakamail/test-fixtures'
 
@@ -164,7 +164,7 @@ describe('syslog hook', () => {
     })
   }
 
-  it('lower-case level is upper-cased before mapping', () => {
+  it('lower-case level is upper-cased beforeAll mapping', () => {
     const plugin = makePlugin({ name: 'haraka', facility: 'MAIL' })
     plugin.register()
     plugin.syslog(() => {}, {}, mkLog('warn', 'lc'))

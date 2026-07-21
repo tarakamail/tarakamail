@@ -1,4 +1,4 @@
-import { describe, it, before, after, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import { Address } from '@tarakamail/email-address'
 
 import assert from 'node:assert/strict'
@@ -143,7 +143,7 @@ describe('mail_from.is_resolvable', () => {
   describe('hook_mail - resolver failure', () => {
     let dns, restore
 
-    before(async () => {
+    beforeAll(async () => {
       dns = await fixtures.dns.start({
         'servfail.example': { rcode: 'SERVFAIL' },
         'refused.example': { rcode: 'REFUSED' },
@@ -151,7 +151,7 @@ describe('mail_from.is_resolvable', () => {
       restore = dns.patch(dnsConfig)
     })
 
-    after(async () => {
+    afterAll(async () => {
       restore()
       await dns.close()
     })
@@ -207,7 +207,7 @@ describe('mail_from.is_resolvable', () => {
 
       assert.equal(next.calls[0][0], DENYSOFT)
       assert.match(next.calls[0][1], /Temp. resolver error/)
-      assert.match(txt.results.get(plugin).err.join(), /timed out after 25ms/)
+      assert.match(txt.results.get(plugin).err.join(), /timed out afterAll 25ms/)
       assert.ok(elapsed < 500, `should give up promptly; took ${elapsed}ms`)
     })
   })
@@ -216,7 +216,7 @@ describe('mail_from.is_resolvable', () => {
   // targets, resolve_mx_hosts catch) without hitting the live internet.
   describe('hook_mail - custom DNS zones', () => {
     let dns, restore
-    before(async () => {
+    beforeAll(async () => {
       dns = await fixtures.dns.start({
         'null-mx.example': { mx: [{ preference: 0, exchange: '' }] },
         // MX target whose A record matches the default re_bogus_ip (127.x)
@@ -229,7 +229,7 @@ describe('mail_from.is_resolvable', () => {
       })
       restore = dns.patch(dnsConfig)
     })
-    after(async () => {
+    afterAll(async () => {
       restore()
       await dns.close()
     })

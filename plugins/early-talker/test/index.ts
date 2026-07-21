@@ -1,14 +1,16 @@
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
 
-const _set_up = () => {
-  this.plugin = makePlugin('early_talker', { register: false })
-  this.plugin.cfg = { main: { reject: true } }
+const testState = {}
 
-  this.connection = makeConnection()
+const _set_up = () => {
+  testState.plugin = makePlugin('early_talker', { register: false })
+  testState.plugin.cfg = { main: { reject: true } }
+
+  testState.connection = makeConnection()
 }
 
 describe('early_talker', () => {
@@ -16,104 +18,104 @@ describe('early_talker', () => {
 
   it('no config', async () => {
     const { rc, msg } = await callHook(
-      this.plugin,
+      testState.plugin,
       'early_talker',
-      this.connection,
+      testState.connection,
     )
     assert.equal(rc, undefined)
     assert.equal(msg, undefined)
   })
 
   it('relaying', async () => {
-    this.plugin.pause = 1
-    this.connection.relaying = true
+    testState.plugin.pause = 1
+    testState.connection.relaying = true
     await new Promise((resolve) => {
-      this.plugin.early_talker((rc, msg) => {
+      testState.plugin.early_talker((rc, msg) => {
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
         resolve()
-      }, this.connection)
+      }, testState.connection)
     })
   })
 
   it('is an early talker', async () => {
-    const before = Date.now()
-    this.plugin.pause = 1001
-    this.connection.early_talker = true
+    const beforeAll = Date.now()
+    testState.plugin.pause = 1001
+    testState.connection.early_talker = true
     const { rc, msg } = await callHook(
-      this.plugin,
+      testState.plugin,
       'early_talker',
-      this.connection,
+      testState.connection,
     )
-    assert.ok(Date.now() >= before + 1000)
+    assert.ok(Date.now() >= beforeAll + 1000)
     assert.equal(rc, DENYDISCONNECT)
     assert.equal(msg, 'You talk too soon')
   })
 
   it('is an early talker, reject=false', async () => {
-    const before = Date.now()
-    this.plugin.pause = 1001
-    this.plugin.cfg.main.reject = false
-    this.connection.early_talker = true
+    const beforeAll = Date.now()
+    testState.plugin.pause = 1001
+    testState.plugin.cfg.main.reject = false
+    testState.connection.early_talker = true
     const { rc, msg } = await callHook(
-      this.plugin,
+      testState.plugin,
       'early_talker',
-      this.connection,
+      testState.connection,
     )
-    assert.ok(Date.now() >= before + 1000)
+    assert.ok(Date.now() >= beforeAll + 1000)
     assert.equal(undefined, rc)
     assert.equal(undefined, msg)
-    assert.ok(this.connection.results.has('early_talker', 'fail', 'early'))
+    assert.ok(testState.connection.results.has('early_talker', 'fail', 'early'))
   })
 
   it('relay whitelisted ip', async () => {
-    this.plugin.pause = 1000
-    this.plugin.whitelist = this.plugin.load_ip_list(['127.0.0.1'])
-    this.connection.remote.ip = '127.0.0.1'
-    this.connection.early_talker = true
+    testState.plugin.pause = 1000
+    testState.plugin.whitelist = testState.plugin.load_ip_list(['127.0.0.1'])
+    testState.connection.remote.ip = '127.0.0.1'
+    testState.connection.early_talker = true
     const { rc, msg } = await callHook(
-      this.plugin,
+      testState.plugin,
       'early_talker',
-      this.connection,
+      testState.connection,
     )
     assert.equal(undefined, rc)
     assert.equal(undefined, msg)
-    assert.ok(this.connection.results.has('early_talker', 'skip', 'whitelist'))
+    assert.ok(testState.connection.results.has('early_talker', 'skip', 'whitelist'))
   })
 
   it('relay whitelisted subnet', async () => {
-    this.plugin.pause = 1000
-    this.plugin.whitelist = this.plugin.load_ip_list(['127.0.0.0/16'])
-    this.connection.remote.ip = '127.0.0.88'
-    this.connection.early_talker = true
+    testState.plugin.pause = 1000
+    testState.plugin.whitelist = testState.plugin.load_ip_list(['127.0.0.0/16'])
+    testState.connection.remote.ip = '127.0.0.88'
+    testState.connection.early_talker = true
     await new Promise((resolve) => {
-      this.plugin.early_talker((rc, msg) => {
+      testState.plugin.early_talker((rc, msg) => {
         assert.equal(undefined, rc)
         assert.equal(undefined, msg)
         assert.ok(
-          this.connection.results.has('early_talker', 'skip', 'whitelist'),
+          testState.connection.results.has('early_talker', 'skip', 'whitelist'),
         )
         resolve()
-      }, this.connection)
+      }, testState.connection)
     })
   })
 
   it('relay good senders', async () => {
-    this.plugin.pause = 1000
-    this.connection.results.add('karma', { good: 10 })
-    this.connection.early_talker = true
+    testState.plugin.pause = 1000
+    testState.connection.results.add('karma', { good: 10 })
+    testState.connection.early_talker = true
     const { rc, msg } = await callHook(
-      this.plugin,
+      testState.plugin,
       'early_talker',
-      this.connection,
+      testState.connection,
     )
     assert.equal(undefined, rc)
     assert.equal(undefined, msg)
-    assert.ok(this.connection.results.has('early_talker', 'skip', '+karma'))
+    assert.ok(testState.connection.results.has('early_talker', 'skip', '+karma'))
   })
 
   it('test loading ip list', () => {
-    const whitelist = this.plugin.load_ip_list([
+    const whitelist = testState.plugin.load_ip_list([
       '123.123.123.123',
       '127.0.0.0/16',
     ])
@@ -123,18 +125,18 @@ describe('early_talker', () => {
 
   it('load_config handles a missing [ip_whitelist] section (C1)', () => {
     // simulate a minimal config that omits the [ip_whitelist] section
-    this.plugin.config.get = () => ({ main: { pause: 5 } })
-    assert.doesNotThrow(() => this.plugin.load_config())
-    assert.deepEqual(this.plugin.whitelist, [])
+    testState.plugin.config.get = () => ({ main: { pause: 5 } })
+    assert.doesNotThrow(() => testState.plugin.load_config())
+    assert.deepEqual(testState.plugin.whitelist, [])
   })
 
-  it('load_config resets this.pause when main.pause is removed (C2)', () => {
-    this.plugin.config.get = () => ({ main: { pause: 5 }, ip_whitelist: {} })
-    this.plugin.load_config()
-    assert.equal(this.plugin.pause, 5000)
+  it('load_config resets testState.pause when main.pause is removed (C2)', () => {
+    testState.plugin.config.get = () => ({ main: { pause: 5 }, ip_whitelist: {} })
+    testState.plugin.load_config()
+    assert.equal(testState.plugin.pause, 5000)
 
-    this.plugin.config.get = () => ({ main: {}, ip_whitelist: {} })
-    this.plugin.load_config()
-    assert.equal(this.plugin.pause, undefined)
+    testState.plugin.config.get = () => ({ main: {}, ip_whitelist: {} })
+    testState.plugin.load_config()
+    assert.equal(testState.plugin.pause, undefined)
   })
 })

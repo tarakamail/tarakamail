@@ -1,13 +1,13 @@
 import assert from 'node:assert'
 import mockOutbound from '@tarakamail/core/outbound'
-import { describe, it, beforeEach, before } from 'node:test'
+import { describe, it, beforeEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
 'use strict'
 
 
-before(() => {
+beforeAll(() => {
     constants.import(global)
 
 })
@@ -27,22 +27,27 @@ describe('queue/deliver', () => {
             mockOutbound.send_trans_email = () => {}
         })
 
-        it('calls next() when connection is not relaying', (t, done) => {
+        it('calls next() when connection is not relaying', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: false })
             plugin.hook_queue_outbound((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next() when connection is undefined', (t, done) => {
+}))
+
+        it('calls next() when connection is undefined', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_queue_outbound((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, undefined)
-        })
 
-        it('calls outbound.send_trans_email when relaying is true', (t, done) => {
+}))
+
+        it('calls outbound.send_trans_email when relaying is true', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: true })
             mockOutbound.send_trans_email = (txn, next) => {
                 assert.equal(txn, conn.transaction)
@@ -52,9 +57,11 @@ describe('queue/deliver', () => {
                 assert.equal(rc, OK)
                 done()
             }, conn)
-        })
 
-        it('passes transaction to outbound.send_trans_email', (t, done) => {
+}))
+
+        it('passes transaction to outbound.send_trans_email', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: true })
             let capturedTxn
             mockOutbound.send_trans_email = (txn, next) => {
@@ -65,6 +72,7 @@ describe('queue/deliver', () => {
                 assert.equal(capturedTxn, conn.transaction)
                 done()
             }, conn)
-        })
+
+}))
     })
 })

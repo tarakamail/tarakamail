@@ -1,6 +1,8 @@
 import assert from 'assert'
 import fixtures from '@tarakamail/test-fixtures'
 
+const testState = {}
+
 // node.js built-in modules
 
 // npm modules
@@ -9,28 +11,36 @@ import fixtures from '@tarakamail/test-fixtures'
 //    assert: https://nodejs.org/api/assert.html
 //    mocha: http://mochajs.org
 
-beforeEach(function (done) {
-    this.plugin = new fixtures.plugin('milter');
+beforeEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+    testState.plugin = new fixtures.plugin('milter');
     done();  // if a test hangs, assure you called done()
-});
+
+}));
 
 describe('milter', function () {
-    it('loads', function (done) {
-        assert.ok(this.plugin);
+    it('loads', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        assert.ok(testState.plugin);
         done();
-    });
+
+}));
 });
 
 describe('load_milter_ini', function () {
-    it('loads milter.ini from config/milter.ini', function (done) {
-        this.plugin.load_milter_ini();
-        assert.ok(this.plugin.cfg);
+    it('loads milter.ini from config/milter.ini', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.load_milter_ini();
+        assert.ok(testState.plugin.cfg);
         done();
-    });
 
-    it('initializes enabled boolean', function (done) {
-        this.plugin.load_milter_ini();
-        assert.equal(this.plugin.cfg.main.enabled, true, this.plugin.cfg);
+}));
+
+    it('initializes enabled boolean', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.load_milter_ini();
+        assert.equal(testState.plugin.cfg.main.enabled, true, testState.plugin.cfg);
         done();
-    });
+
+}));
 });

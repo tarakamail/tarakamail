@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fixtures from '@tarakamail/test-fixtures'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { Address } from '@tarakamail/email-address'
 import constants from '@tarakamail/constants'
 

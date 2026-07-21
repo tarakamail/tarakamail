@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { Body, Header } from "../src/index"
 import * as assert from "node:assert"
 import * as fs from "node:fs"

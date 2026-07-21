@@ -1,10 +1,10 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import * as assert from "node:assert"
-import Body from "../../lib/body"
+import Body from "../../src/lib/body"
 const api = {}
 
 const _fill_body = (body, quote = '') => {
-  // Body.bodytext retains the original received text before filters are
+  // Body.bodytext retains the original received text beforeAll filters are
   // applied so the filtered text isn't tested against URIBLs, etc. Since we
   // want to test filter output, we pull out the parsed body parts that are
   // passed to the transaction.

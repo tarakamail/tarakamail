@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { describe, it, beforeEach, after } from 'node:test'
+import { describe, it, beforeEach, afterAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 const __filename = fileURLToPath(import.meta.url)
@@ -16,7 +16,7 @@ constants.import(global)
 
 // block_me appends to <config>/mail_from.blocklist when a sender is blocked;
 // remove the artifact the 'sets block_me note' test produces.
-after(() => {
+afterAll(() => {
     fs.rmSync(path.resolve(__dirname, 'config/mail_from.blocklist'), { force: true })
 })
 
@@ -31,7 +31,8 @@ describe('block_me', () => {
     })
 
     describe('hook_data', () => {
-        it('enables body parsing and calls next', (t, done) => {
+        it('enables body parsing and calls next', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             conn.transaction.parse_body = false
             plugin.hook_data((rc) => {
@@ -39,19 +40,23 @@ describe('block_me', () => {
                 assert.equal(conn.transaction.parse_body, true)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_data_post', () => {
-        it('calls next when not relaying', (t, done) => {
+        it('calls next when not relaying', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             plugin.hook_data_post((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when transaction is missing', (t, done) => {
+}))
+
+        it('calls next when transaction is missing', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection()
             conn.relaying = true
             conn.transaction = null
@@ -59,9 +64,11 @@ describe('block_me', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when more than one recipient', (t, done) => {
+}))
+
+        it('calls next when more than one recipient', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({
                 relaying: true,
                 rcptTo: ['blocklist@example.com', 'other@example.com'],
@@ -70,17 +77,21 @@ describe('block_me', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when recipient does not match configured address', (t, done) => {
+}))
+
+        it('calls next when recipient does not match configured address', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ relaying: true, rcptTo: ['other@example.com'] })
             plugin.hook_data_post((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('denies when sender is not in the allowed senders list', (t, done) => {
+}))
+
+        it('denies when sender is not in the allowed senders list', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({
                 relaying: true,
                 mailFrom: 'notallowed@example.com',
@@ -91,9 +102,11 @@ describe('block_me', () => {
                 assert.ok(msg.includes('not allowed'))
                 done()
             }, conn)
-        })
 
-        it('calls next when no From header found in body', (t, done) => {
+}))
+
+        it('calls next when no From header found in body', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({
                 relaying: true,
                 mailFrom: 'sender@example.com',
@@ -106,9 +119,11 @@ describe('block_me', () => {
                 assert.equal(conn.transaction.notes.block_me, undefined)
                 done()
             }, conn)
-        })
 
-        it('sets block_me note and calls next when From is extracted', (t, done) => {
+}))
+
+        it('sets block_me note and calls next when From is extracted', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({
                 relaying: true,
                 mailFrom: 'sender@example.com',
@@ -123,25 +138,30 @@ describe('block_me', () => {
                 assert.equal(conn.transaction.notes.block_me, 1)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_queue', () => {
-        it('returns OK when block_me note is set on transaction', (t, done) => {
+        it('returns OK when block_me note is set on transaction', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             conn.transaction.notes.block_me = 1
             plugin.hook_queue((rc) => {
                 assert.equal(rc, OK)
                 done()
             }, conn)
-        })
 
-        it('calls next when block_me note is not set', (t, done) => {
+}))
+
+        it('calls next when block_me note is not set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 })

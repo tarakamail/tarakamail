@@ -1,11 +1,11 @@
-import { before, describe, it } from "node:test"
+import { beforeAll, describe, it } from "vitest"
 import * as assert from "node:assert/strict"
 import tlds from "../src/index"
 import fs from "node:fs"
 const api = {}
 
 
-before(async () => {
+beforeAll(async () => {
   await tlds.ready
 })
 
@@ -183,7 +183,7 @@ describe('split_hostname', () => {
 })
 
 describe('load_public_suffix_list reload', () => {
-  it('drops entries that are no longer present after reload', async () => {
+  it('drops entries that are no longer present afterAll reload', async () => {
     const sentinel = '___stale___.invalid'
     tlds.public_suffix_list.set(sentinel, [])
     assert.equal(tlds.public_suffix_list.has(sentinel), true)
@@ -193,7 +193,7 @@ describe('load_public_suffix_list reload', () => {
 })
 
 describe('load_tld_files reload', () => {
-  it('drops entries that are no longer present after reload', async () => {
+  it('drops entries that are no longer present afterAll reload', async () => {
     const sentinel = '___stale_tld___'
     tlds.top_level_tlds.add(sentinel)
     tlds.two_level_tlds.add(sentinel)
@@ -209,7 +209,7 @@ describe('reload safety (best-effort, no throw)', () => {
   it('leaves PSL intact when file I/O fails', async () => {
     const sentinel = '___kept_psl___'
     tlds.public_suffix_list.set(sentinel, [])
-    const before = tlds.public_suffix_list
+    const beforeAll = tlds.public_suffix_list
 
         const orig = fs.createReadStream
     fs.createReadStream = () => {
@@ -221,7 +221,7 @@ describe('reload safety (best-effort, no throw)', () => {
       fs.createReadStream = orig
     }
 
-    assert.equal(tlds.public_suffix_list, before)
+    assert.equal(tlds.public_suffix_list, beforeAll)
     assert.equal(tlds.public_suffix_list.has(sentinel), true)
     tlds.public_suffix_list.delete(sentinel)
   })
@@ -229,7 +229,7 @@ describe('reload safety (best-effort, no throw)', () => {
   it('leaves TLD sets intact when file I/O fails', async () => {
     const sentinel = '___kept_tld___'
     tlds.top_level_tlds.add(sentinel)
-    const before = tlds.top_level_tlds
+    const beforeAll = tlds.top_level_tlds
 
         const orig = fs.createReadStream
     fs.createReadStream = () => {
@@ -241,7 +241,7 @@ describe('reload safety (best-effort, no throw)', () => {
       fs.createReadStream = orig
     }
 
-    assert.equal(tlds.top_level_tlds, before)
+    assert.equal(tlds.top_level_tlds, beforeAll)
     assert.equal(tlds.top_level_tlds.has(sentinel), true)
     tlds.top_level_tlds.delete(sentinel)
   })

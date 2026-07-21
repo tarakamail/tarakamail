@@ -1,8 +1,8 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import { Writable } from "node:stream"
 import * as assert from "node:assert"
-import AttachmentStream from "../../lib/attachment-stream"
-import Header from "../../lib/header"
+import AttachmentStream from "../../src/lib/attachment-stream"
+import Header from "../../src/lib/header"
 const api = {}
 
 describe('AttachmentStream', () => {

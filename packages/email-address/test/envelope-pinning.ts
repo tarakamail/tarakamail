@@ -9,7 +9,7 @@
 // fallback in the current grammar). They are pinned as-is for refactor
 // fidelity. Tightening any of these is appropriate for a follow-up PR.
 
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import assert from 'node:assert/strict'
 
 import { Address } from '../src/index'

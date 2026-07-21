@@ -2,11 +2,13 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
 import pluginsModule from '../src/plugins'
+
+const testState = {}
 
 const state = {}
 'use strict'
@@ -61,37 +63,45 @@ describe('plugin', () => {
 
     describe('get_timeout', () => {
         const toPath = path.resolve('config', `${piName}.timeout`)
-        it('0s', (t, done) => {
+        it('0s', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             fs.writeFile(toPath, '0', () => {
                 state.plugin = new plugin.Plugin(piName)
                 assert.equal(state.plugin.timeout, 0)
                 fs.unlink(toPath, done)
             })
-        })
 
-        it('3s', (t, done) => {
+}))
+
+        it('3s', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             fs.writeFile(toPath, '3', () => {
                 state.plugin = new plugin.Plugin(piName)
                 assert.equal(state.plugin.timeout, 3)
                 fs.unlink(toPath, done)
             })
-        })
 
-        it('60s', (t, done) => {
+}))
+
+        it('60s', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             fs.writeFile(toPath, '60', () => {
                 state.plugin = new plugin.Plugin(piName)
                 assert.equal(state.plugin.timeout, 60)
                 fs.unlink(toPath, done)
             })
-        })
 
-        it('30s default (overrides NaN)', (t, done) => {
+}))
+
+        it('30s default (overrides NaN)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             fs.writeFile(toPath, 'apple', () => {
                 state.plugin = new plugin.Plugin(piName)
                 assert.equal(state.plugin.timeout, 30)
                 fs.unlink(toPath, done)
             })
-        })
+
+}))
     })
 
     describe('plugin_paths', () => {

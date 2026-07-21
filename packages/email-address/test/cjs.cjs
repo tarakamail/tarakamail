@@ -5,7 +5,6 @@
 // `require('@haraka/email-address')` path resolves and behaves
 // identically for Haraka modules that haven't migrated off CJS.
 
-const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
 
 const cjsModule = require('..')

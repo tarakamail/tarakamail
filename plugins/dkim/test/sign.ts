@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { describe, it, mock, afterEach } from 'node:test'
+import { describe, it, vi, afterEach } from 'vitest'
 
 import { DKIMObject, DKIMSignStream, DKIMVerifyStream } from '../src/lib/dkim'
 
@@ -13,6 +13,12 @@ import path from 'node:path'
 
 import message from '@tarakamail/email-message'
 
+const mock = {
+  method(object: any, method: string, implementation: any) {
+    return vi.spyOn(object, method as never).mockImplementation(implementation)
+  },
+  restoreAll: () => vi.restoreAllMocks(),
+}
 
 
 
@@ -53,7 +59,7 @@ function getValueFromDKIMHeader(dkimHeader, key) {
   throw new Error(`Key '${key}' not found in DKIM header: ${dkimHeader}`)
 }
 
-// Sign an email and resolve with the DKIM-Signature header value (after 'v=1; ...')
+// Sign an email and resolve with the DKIM-Signature header value (afterAll 'v=1; ...')
 function signEmail(headerLines, body, headersList, privateKey) {
   return new Promise((resolve, reject) => {
     const emailStr = `${headerLines.join('\r\n')}\r\n\r\n${body}`
@@ -109,11 +115,11 @@ describe('DKIMObject.canonicalize (relaxed body)', () => {
     assert.equal(canon('Hello\tworld\r\n'), 'Hello world\r\n')
   })
 
-  it('strips trailing whitespace before CRLF', () => {
+  it('strips trailing whitespace beforeAll CRLF', () => {
     assert.equal(canon('Hello world   \r\n'), 'Hello world\r\n')
   })
 
-  it('strips trailing tab before CRLF', () => {
+  it('strips trailing tab beforeAll CRLF', () => {
     assert.equal(canon('Hello world\t\r\n'), 'Hello world\r\n')
   })
 
@@ -130,7 +136,8 @@ describe('DKIMObject.canonicalize (relaxed body)', () => {
     assert.equal(canon('Hello\n'), 'Hello\r\n')
   })
 
-  it('signs with relaxed body canonicalization', (t, done) => {
+  it('signs with relaxed body canonicalization', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const { privateKey } = crypto.generateKeyPairSync('rsa', {
       modulusLength: 1024,
     })
@@ -156,7 +163,8 @@ describe('DKIMObject.canonicalize (relaxed body)', () => {
     signer.write(Buffer.from('Line 1  \r\n'))
     signer.write(Buffer.from('Line    2\r\n'))
     signer.end()
-  })
+
+}))
 })
 
 // ─── DKIMObject.header_canon_relaxed — RFC 6376 §3.4.2 relaxed header canon ──
@@ -176,7 +184,7 @@ describe('DKIMObject.header_canon_relaxed', () => {
     assert.ok(result.startsWith('from:'), `expected 'from:', got '${result}'`)
   })
 
-  it('removes leading whitespace after the colon', () => {
+  it('removes leading whitespace afterAll the colon', () => {
     const result = obj.header_canon_relaxed('From:   Alice\r\n')
     assert.equal(result, 'from:Alice\r\n')
   })
@@ -186,7 +194,7 @@ describe('DKIMObject.header_canon_relaxed', () => {
     assert.equal(result, 'subject:Hello World\r\n')
   })
 
-  it('strips trailing whitespace before CRLF', () => {
+  it('strips trailing whitespace beforeAll CRLF', () => {
     const result = obj.header_canon_relaxed('Subject: Hello  \r\n')
     assert.equal(result, 'subject:Hello\r\n')
   })
@@ -335,7 +343,8 @@ describe('DKIMSignStream header format', () => {
 // ─── Round-trip sign + verify ─────────────────────────────────────────────────
 
 describe('sign + verify round-trip', () => {
-  it('a signed message verifies as pass (1024-bit key)', (t, done) => {
+  it('a signed message verifies as pass (1024-bit key)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
 
     const pubDer = crypto
       .createPublicKey(rsa1024PrivateKey)
@@ -362,9 +371,11 @@ describe('sign + verify round-trip', () => {
         verifier.end()
       })
       .catch(done)
-  })
 
-  it('a signed message verifies as pass (1280-bit key, DER with = padding)', (t, done) => {
+}))
+
+  it('a signed message verifies as pass (1280-bit key, DER with = padding)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     buildSignedEmail(
       ['From: test@example.com'],
       'Hello world\r\n',
@@ -389,9 +400,11 @@ describe('sign + verify round-trip', () => {
         verifier.end()
       })
       .catch(done)
-  })
 
-  it('tampered body produces fail', (t, done) => {
+}))
+
+  it('tampered body produces fail', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     buildSignedEmail(
       ['From: test@example.com'],
       'Hello world\r\n',
@@ -421,5 +434,6 @@ describe('sign + verify round-trip', () => {
         verifier.end()
       })
       .catch(done)
-  })
+
+}))
 })

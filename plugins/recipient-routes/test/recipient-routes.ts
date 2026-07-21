@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { afterEach, beforeEach, describe, it } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
@@ -111,7 +111,8 @@ describe('haraka-plugin-recipient-routes', () => {
       await plugin.db.quit()
     })
 
-    it('miss returns undefined on null', (t, done) => {
+    it('miss returns undefined on null', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       const addr = new Address('<matt@example.com>')
       plugin.redis_ping().then((v) => {
         if (!v) {
@@ -130,9 +131,11 @@ describe('haraka-plugin-recipient-routes', () => {
           [addr],
         )
       })
-    })
 
-    it('hit returns OK', (t, done) => {
+}))
+
+    it('hit returns OK', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.redis_ping().then((v) => {
         if (!v) return done()
 
@@ -148,7 +151,8 @@ describe('haraka-plugin-recipient-routes', () => {
           [addr],
         )
       })
-    })
+
+}))
   })
 
   describe('get_mx file', () => {
@@ -214,7 +218,8 @@ describe('haraka-plugin-recipient-routes', () => {
       await plugin.db.quit()
     })
 
-    it('email address redis hit', (t, done) => {
+    it('email address redis hit', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.redis_ping().then((v) => {
         if (!v) return done()
 
@@ -231,9 +236,11 @@ describe('haraka-plugin-recipient-routes', () => {
           addr.host,
         )
       })
-    })
 
-    it('email domain redis hit', (t, done) => {
+}))
+
+    it('email domain redis hit', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.redis_ping().then((v) => {
         if (!v) return done()
 
@@ -250,9 +257,11 @@ describe('haraka-plugin-recipient-routes', () => {
           addr.host,
         )
       })
-    })
 
-    it('address preferred redis', (t, done) => {
+}))
+
+    it('address preferred redis', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.redis_ping().then((v) => {
         if (!v) return done()
 
@@ -272,6 +281,7 @@ describe('haraka-plugin-recipient-routes', () => {
           addr.host,
         )
       })
-    })
+
+}))
   })
 })

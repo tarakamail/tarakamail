@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { callHook, makePlugin, makeConnection, getResult } from "../src/index"
 import * as assert from "node:assert/strict"
 import * as path from "node:path"

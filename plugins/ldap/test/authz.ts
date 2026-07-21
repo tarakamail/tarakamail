@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
 import { Address } from '@tarakamail/email-address'
@@ -15,7 +15,8 @@ const ldapDescribe = ldapAvailable ? describe : describe.skip
 
 let user, plugin, connection
 
-function _set_up(t, done) {
+const _set_up = () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
   user = {
     uid: 'user1',
     dn: 'uid=user1,ou=users,dc=example,dc=com',
@@ -40,7 +41,8 @@ function _set_up(t, done) {
     searchfilter: '(&(objectclass=*)(uid=%u)(mailLocalAddress=%a))',
   }
   done()
-}
+
+})
 
 ldapDescribe('_verify_address', () => {
   beforeEach(_set_up)
@@ -78,7 +80,8 @@ ldapDescribe('_verify_address', () => {
 ldapDescribe('_get_search_conf', () => {
   beforeEach(_set_up)
 
-  it('get defaults', (t, done) => {
+  it('get defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     const opts = plugin._get_search_conf('testUid', 'testMail', connection)
     assert.equal(opts.basedn, pool.config.basedn)
@@ -86,9 +89,11 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, pool.config.scope)
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('get userdef', (t, done) => {
+}))
+
+  it('get userdef', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.authz.basedn = 'hop around as you like'
     pool.config.authz.searchfilter = '(&(objectclass=posixAccount)(uid=%u)(mail=%a))'
@@ -99,22 +104,26 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, 'one two three')
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('escapes %u and %a substitutions per RFC 4515', (t, done) => {
+}))
+
+  it('escapes %u and %a substitutions per RFC 4515', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const opts = plugin._get_search_conf('*)(uid=*', 'a)(b', connection)
     assert.equal(
       opts.filter,
       '(&(objectclass=*)(uid=\\2a\\29\\28uid=\\2a)(mailLocalAddress=a\\29\\28b))',
     )
     done()
-  })
+
+}))
 })
 
 ldapDescribe('check_authz', () => {
   beforeEach(_set_up)
 
-  it('ok', (t, done) => {
+  it('ok', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.notes = { auth_user: 'user1' }
     plugin.check_authz(
       function (err) {
@@ -124,9 +133,11 @@ ldapDescribe('check_authz', () => {
       connection,
       [new Address('<user1@example.com>')],
     )
-  })
 
-  it('deny if not authorized', (t, done) => {
+}))
+
+  it('deny if not authorized', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.notes = { auth_user: 'user1' }
     plugin.check_authz(
       function (err) {
@@ -136,9 +147,11 @@ ldapDescribe('check_authz', () => {
       connection,
       [new Address('user2@example.com')],
     )
-  })
 
-  it('denysoft on error', (t, done) => {
+}))
+
+  it('denysoft on error', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authz.searchfilter = '(&(objectclass=*)(|(uid=%u'
     connection.notes = { auth_user: 'user1' }
     plugin.check_authz(
@@ -149,9 +162,11 @@ ldapDescribe('check_authz', () => {
       connection,
       [new Address('user1@example.com')],
     )
-  })
 
-  it('ignore invalid params: missing auth_user', (t, done) => {
+}))
+
+  it('ignore invalid params: missing auth_user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_authz(
       function (err) {
         assert.ifError(err)
@@ -160,12 +175,15 @@ ldapDescribe('check_authz', () => {
       connection,
       [new Address('user1@example.com')],
     )
-  })
 
-  it('ignore invalid params: missing address', (t, done) => {
+}))
+
+  it('ignore invalid params: missing address', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_authz(function (err) {
       assert.ifError(err)
       done()
     }, connection)
-  })
+
+}))
 })

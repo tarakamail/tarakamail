@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { constants as fs_const } from "node:fs"
 import * as assert from "node:assert/strict"
 import constants from "../src/index"

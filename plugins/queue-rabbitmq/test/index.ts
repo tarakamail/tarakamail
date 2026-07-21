@@ -3,7 +3,7 @@ const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 import { EventEmitter } from 'node:events'
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 
 import { makePlugin as makeHarakaPlugin } from '@tarakamail/test-fixtures'
 
@@ -11,6 +11,8 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 
 import constants from '@tarakamail/constants'
+
+const testState = {}
 
 
 // ---- mock the two broker client libraries -------------------------------
@@ -22,8 +24,8 @@ const amqpMock = {
   publishError: null,
   connections: [],
   reset() {
-    this.publishError = null
-    this.connections = []
+    testState.publishError = null
+    testState.connections = []
   },
   createConnection(opts) {
     const conn = new EventEmitter()
@@ -129,7 +131,7 @@ const makePlugin = (module = 'amqp') => {
   const orig = plugin.load_rabbitmq_ini
   plugin.load_rabbitmq_ini = function () {
     orig.call(this)
-    this.cfg.main.module = module
+    testState.cfg.main.module = module
   }
   return plugin
 }

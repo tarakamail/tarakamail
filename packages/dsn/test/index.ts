@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import * as assert from "node:assert/strict"
 import constants from "@tarakamail/constants"
 import { createRequire } from 'node:module'
@@ -99,7 +99,7 @@ describe('@tarakamail/dsn', () => {
   })
 
   describe('caller array not mutated', () => {
-    it('original msg array is unchanged after constructing multi-line reply', () => {
+    it('original msg array is unchanged afterAll constructing multi-line reply', () => {
       const msgs = ['first line', 'second line', 'third line']
       const original = [...msgs]
       DSN.create(550, msgs)

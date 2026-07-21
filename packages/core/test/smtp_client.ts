@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import streamModule from 'node:stream'
 import pathModule from 'node:path'
@@ -10,6 +10,8 @@ import smtp_clientModule from '../src/smtp_client'
 import tls_socketModule from '../src/tls_socket'
 import line_socketModule from './fixtures/line_socket'
 import string_decoderModule from 'node:string_decoder'
+
+const testState = {}
 
 const state = {}
 'use strict'
@@ -164,7 +166,7 @@ describe('SMTPClient line handler', () => {
         assert.equal(client.connected, true)
     })
 
-    it('emits helo after ehlo 250', () => {
+    it('emits helo afterAll ehlo 250', () => {
         client.command = 'ehlo'
         let heloFired = false
         client.on('helo', () => {
@@ -260,7 +262,7 @@ describe('SMTPClient line handler', () => {
         assert.equal(badCode, '550')
     })
 
-    it('returns early after bad_code when state is not ACTIVE', () => {
+    it('returns early afterAll bad_code when state is not ACTIVE', () => {
         client.command = 'mail'
         client.state = STATE.IDLE
         client.on('helo', () => {}) // shouldn't fire
@@ -659,7 +661,8 @@ describe('smtp_client.get_client', () => {
     beforeEach(() => mockTlsConnect())
     afterEach(restoreTlsConnect)
 
-    it('calls callback with a new SMTPClient', (t, done) => {
+    it('calls callback with a new SMTPClient', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         smtp_client_module.get_client(
             { notes: {} },
             (client) => {
@@ -669,7 +672,8 @@ describe('smtp_client.get_client', () => {
             },
             { host: 'mx.example.com', port: 25 },
         )
-    })
+
+}))
 })
 
 // ─── onCapabilitiesOutbound ───────────────────────────────────────────────────
@@ -910,7 +914,7 @@ describe('smtp_client.get_client_plugin', () => {
         })
     }
 
-    it('auth handler sends MAIL FROM after successful authentication', async () => {
+    it('auth handler sends MAIL FROM afterAll successful authentication', async () => {
         const client = await getClientPlugin()
         client.authenticating = false
         const written = []
@@ -1011,9 +1015,10 @@ describe('smtp_client.get_client_plugin', () => {
         assert.equal(greetingCount, 1)
     })
 
-    it('connected + xclient: sends XCLIENT immediately', (t, done) => {
+    it('connected + xclient: sends XCLIENT immediately', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         // Make the mock socket emit a 220 greeting synchronously during SMTPClient construction
-        // so smtp_client.connected is true before get_client_plugin's check runs
+        // so smtp_client.connected is true beforeAll get_client_plugin's check runs
         const origConnect = tls_socket.connect
         tls_socket.connect = () => {
             const s = makeSocket()
@@ -1024,7 +1029,7 @@ describe('smtp_client.get_client_plugin', () => {
                 origOn(event, handler)
                 if (event === 'line' && !lineHandlerRegistered) {
                     lineHandlerRegistered = true
-                    // emit greeting synchronously so connected becomes true before callback
+                    // emit greeting synchronously so connected becomes true beforeAll callback
                     handler('220 ready\r\n')
                 }
                 return s
@@ -1047,13 +1052,15 @@ describe('smtp_client.get_client_plugin', () => {
                 done()
             },
         )
-    })
+
+}))
 })
 
 // ─── Full SMTP session (integration) ─────────────────────────────────────────
 
 describe('smtp_client full session (basic)', () => {
-    beforeEach((t, done) => {
+    beforeEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         smtp_client_module.get_client(
             { notes: {} },
             (client) => {
@@ -1062,9 +1069,11 @@ describe('smtp_client full session (basic)', () => {
             },
             { socket: line_socketModule.connect() },
         )
-    })
 
-    it('conducts a SMTP session', (t, done) => {
+}))
+
+    it('conducts a SMTP session', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const message_stream = new message.stream({ main: { spool_after: 1024 } }, '123456789')
 
         const data = []
@@ -1151,13 +1160,15 @@ describe('smtp_client full session (basic)', () => {
         }
 
         state.client.socket.emit('line', data.shift())
-    })
+
+}))
 })
 
 // ─── Full SMTP session with AUTH (integration) ───────────────────────────────
 
 describe('smtp_client full session (auth)', () => {
-    beforeEach((t, done) => {
+    beforeEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         smtp_client_module.get_client(
             { notes: {} },
             (client) => {
@@ -1166,9 +1177,11 @@ describe('smtp_client full session (auth)', () => {
             },
             { socket: line_socketModule.connect() },
         )
-    })
 
-    it('authenticates during SMTP conversation', (t, done) => {
+}))
+
+    it('authenticates during SMTP conversation', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         const message_stream = new message.stream({ main: { spool_after: 1024 } }, '123456789')
 
         const data = []
@@ -1260,7 +1273,8 @@ describe('smtp_client full session (auth)', () => {
         }
 
         state.client.socket.emit('line', data.shift())
-    })
+
+}))
 })
 
 // ─── testUpgradeIsCalledOnSTARTTLS ───────────────────────────────────────────

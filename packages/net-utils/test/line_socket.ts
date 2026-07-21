@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { EventEmitter } from "node:events"
 import { LineSocket, add_line_processor } from "../src/lib/line_socket"
 import * as assert from "node:assert/strict"

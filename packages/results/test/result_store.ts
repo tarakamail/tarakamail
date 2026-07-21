@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import { connection as fixtureConnection, makeConnection } from "@tarakamail/test-fixtures"
 import * as assert from "node:assert/strict"
 import Results from "../src/index"
@@ -349,7 +349,7 @@ describe('incr', () => {
     assert.equal(connection.results.get('test_plugin').counter, 0)
   })
 
-  it('resets NaN existing value to 0 before adding', () => {
+  it('resets NaN existing value to 0 beforeAll adding', () => {
     connection.results.add('test_plugin', { x: 'not-a-number' })
     connection.results.incr('test_plugin', { x: 5 })
     assert.equal(connection.results.get('test_plugin').x, 5)

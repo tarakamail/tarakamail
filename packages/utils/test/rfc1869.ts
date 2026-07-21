@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { parse } from "../src/lib/rfc1869"
 import * as assert from "node:assert/strict"
 

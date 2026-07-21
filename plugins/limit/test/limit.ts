@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { bare, conn, configured, hook, redisPlugin } from './helpers'
 import assert from 'node:assert/strict'
@@ -152,7 +152,7 @@ describe('get_concurrency_key', () => {
 })
 
 describe('penalize', () => {
-  it('tarpits before returning the code', async () => {
+  it('tarpits beforeAll returning the code', async () => {
     const plugin = bare({ main: { tarpit_delay: 0.001 } })
     const started = Date.now()
     const { rc, msg } = await new Promise((resolve) => {
@@ -169,10 +169,10 @@ describe('penalize', () => {
 describe('connection concurrency (redis)', () => {
   let plugin, c
 
-  before(async () => {
+  beforeAll(async () => {
     plugin = await redisPlugin(7)
   })
-  after(async () => {
+  afterAll(async () => {
     if (plugin?.db) await plugin.db.quit()
   })
   beforeEach(async () => {
@@ -234,7 +234,7 @@ describe('connection concurrency (redis)', () => {
     assert.match(c.results.get(plugin).err.join(' '), /conn_concur_decr/)
   })
 
-  it('decr sets a ttl so a key recreated after expiry cannot leak', async () => {
+  it('decr sets a ttl so a key recreated afterAll expiry cannot leak', async () => {
     // no prior key: mimics a connection that outlived the incr-set TTL
     await hook(plugin, 'conn_concur_decr', c)
     const ttl = await plugin.db.ttl('concurrency|1.2.3.4')

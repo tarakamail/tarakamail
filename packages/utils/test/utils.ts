@@ -1,4 +1,4 @@
-import { describe, it, before, after } from "node:test"
+import { describe, it, beforeAll, afterAll } from "vitest"
 import * as assert from "node:assert/strict"
 import * as fs from "node:fs"
 import * as path from "node:path"
@@ -14,10 +14,10 @@ function cleanup() {
   }
 }
 
-before(() => {
+beforeAll(() => {
   cleanup()
 })
-after(() => {
+afterAll(() => {
   cleanup()
 })
 
@@ -244,7 +244,7 @@ describe('indexOfLF', () => {
     assert.equal(utils.indexOfLF(Buffer.from('no newline here')), -1)
   })
 
-  it('returns -1 when maxlength is reached before any LF', () => {
+  it('returns -1 when maxlength is reached beforeAll any LF', () => {
     assert.equal(utils.indexOfLF(Buffer.from('foo\nbar'), 3), -1)
   })
 

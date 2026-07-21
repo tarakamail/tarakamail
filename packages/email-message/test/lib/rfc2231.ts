@@ -1,5 +1,5 @@
-import { describe, it } from "node:test"
-import { tokenize } from "../../lib/rfc2231"
+import { describe, it } from "vitest"
+import { tokenize } from "../../src/lib/rfc2231"
 import * as assert from "node:assert"
 const api = {}
 

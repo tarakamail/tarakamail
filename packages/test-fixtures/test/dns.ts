@@ -1,4 +1,4 @@
-import { describe, it, before, after } from "node:test"
+import { describe, it, beforeAll, afterAll } from "vitest"
 import * as assert from "node:assert/strict"
 import { Resolver } from 'node:dns/promises'
 import fixtures from "../src/index"
@@ -7,7 +7,7 @@ import fixtures from "../src/index"
 describe('dns fixture', () => {
   let server, resolver
 
-  before(async () => {
+  beforeAll(async () => {
     server = await fixtures.dns.start({
       'good.example': {
         a: ['1.2.3.4', '5.6.7.8'],
@@ -27,7 +27,7 @@ describe('dns fixture', () => {
     resolver = server.resolver({ timeout: 300, tries: 1 })
   })
 
-  after(async () => {
+  afterAll(async () => {
     await server.close()
   })
 

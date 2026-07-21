@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from "node:test"
+import { beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import { EventEmitter } from "node:events"
 import * as os from "node:os"
@@ -205,7 +205,7 @@ describe('octets_in_string', () => {
     assert.equal(net_utils.octets_in_string('zzzzzzz', '111', '9'), false)
   })
 
-  it('returns false when oct2 is absent after stripping oct1', () => {
+  it('returns false when oct2 is absent afterAll stripping oct1', () => {
     assert.equal(net_utils.octets_in_string('111-zzz', '111', '9'), false)
   })
 })
@@ -685,7 +685,7 @@ describe('add_line_processor', () => {
     socket.on('line', (line) => {
       received.push(line)
     })
-    // add_line_processor must be called before registering the test 'end'
+    // add_line_processor must be called beforeAll registering the test 'end'
     // handler so its 'end' handler (which flushes partial data) runs first
     net_utils_mod.add_line_processor(socket)
     await new Promise((resolve) => {

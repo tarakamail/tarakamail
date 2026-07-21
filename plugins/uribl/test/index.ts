@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { before, after, beforeEach, describe, it } from 'node:test'
+import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest'
 import assert from 'node:assert'
 
 import net_utils from '@tarakamail/net-utils'
@@ -12,6 +12,8 @@ import uribl from '../src/index'
 // assert: https://nodejs.org/api/assert.html
 
 
+
+const testState = {}
 
 import {
   makeConnection,
@@ -68,11 +70,11 @@ describe('register', () => {
   it('aborts and registers no hooks when no zones are configured', () => {
     const p = makePlugin('uribl', { configDir: moduleDir, register: false })
     p.load_uribl_ini = function () {
-      this.cfg = { main: {} }
-      this.zones = []
+      p.cfg = { main: {} }
+      p.zones = []
     }
     p.load_uribl_exludes = function () {
-      this.excludes = new Set()
+      p.excludes = new Set()
     }
     let logged
     p.logerror = (msg) => {
@@ -231,7 +233,7 @@ describe('getIPv6Lookup', () => {
 })
 
 describe('isValidTLD', () => {
-  before(async () => {
+  beforeAll(async () => {
     await tlds.ready
   })
 
@@ -328,7 +330,7 @@ describe('formatRejectMessage', () => {
 })
 
 describe('buildLookup', () => {
-  before(async () => {
+  beforeAll(async () => {
     await tlds.ready
   })
 
@@ -444,14 +446,14 @@ describe('do_lookups (local resolver)', () => {
   let dnsServer
   let savedServers
 
-  before(async () => {
+  beforeAll(async () => {
     await tlds.ready
     dnsServer = await fixtureDns.start()
     savedServers = uribl.resolver.getServers()
     uribl.resolver.setServers([`127.0.0.1:${dnsServer.port}`])
   })
 
-  after(async () => {
+  afterAll(async () => {
     uribl.resolver.setServers(savedServers)
     await dnsServer.close()
   })
@@ -685,7 +687,7 @@ describe('do_lookups (local resolver)', () => {
       assert.equal(rc, DENY)
     })
 
-    it('extracts the Message-ID domain after the last @', async () => {
+    it('extracts the Message-ID domain afterAll the last @', async () => {
       dnsServer.setZone('real.example.com.dbl.spamhaus.org', {
         a: ['127.0.0.2'],
       })

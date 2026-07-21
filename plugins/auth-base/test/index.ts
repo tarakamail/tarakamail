@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 import utils from '@tarakamail/utils'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -68,16 +68,19 @@ describe('auth_base', () => {
     describe('hook_capabilities', () => {
         beforeEach(_set_up)
 
-        it('no TLS, no auth', (t, done) => {
+        it('no TLS, no auth', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.hook_capabilities((rc, msg) => {
                 assert.equal(undefined, rc)
                 assert.equal(undefined, msg)
                 assert.equal(null, state.connection.capabilities)
                 done()
             }, state.connection)
-        })
 
-        it('with TLS, auth is offered', (t, done) => {
+}))
+
+        it('with TLS, auth is offered', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.connection.tls.enabled = true
             state.connection.capabilities = []
             state.plugin.hook_capabilities((rc, msg) => {
@@ -88,55 +91,67 @@ describe('auth_base', () => {
                 // console.log(state.connection.capabilities);
                 done()
             }, state.connection)
-        })
+
+}))
     })
 
     describe('get_plain_passwd', () => {
         beforeEach(_set_up)
 
-        it('get_plain_passwd, no result', (t, done) => {
+        it('get_plain_passwd, no result', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.get_plain_passwd('user', (pass) => {
                 assert.equal(pass, null)
                 done()
             })
-        })
-        it('get_plain_passwd, test user', (t, done) => {
+
+}))
+        it('get_plain_passwd, test user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.get_plain_passwd('test', (pass) => {
                 assert.equal(pass, 'testpass')
                 done()
             })
-        })
+
+}))
     })
 
     describe('check_plain_passwd', () => {
         beforeEach(_set_up)
 
-        it('valid password', (t, done) => {
+        it('valid password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_plain_passwd(state.connection, 'test', 'testpass', (pass) => {
                 assert.equal(pass, true)
                 done()
             })
-        })
 
-        it('wrong password', (t, done) => {
+}))
+
+        it('wrong password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_plain_passwd(state.connection, 'test', 'test1pass', (pass) => {
                 assert.equal(pass, false)
                 done()
             })
-        })
 
-        it('null password', (t, done) => {
+}))
+
+        it('null password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_plain_passwd(state.connection, 'test', null, (pass) => {
                 assert.equal(pass, false)
                 done()
             })
-        })
+
+}))
     })
 
     describe('select_auth_method', () => {
         beforeEach(_set_up)
 
-        it('no auth methods yield no result', (t, done) => {
+        it('no auth methods yield no result', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.select_auth_method(
                 (code) => {
                     assert.equal(code, null)
@@ -146,9 +161,11 @@ describe('auth_base', () => {
                 state.connection,
                 'AUTH PLAIN',
             )
-        })
 
-        it('invalid AUTH method, no result', (t, done) => {
+}))
+
+        it('invalid AUTH method, no result', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN', 'CRAM-MD5']
             state.plugin.select_auth_method(
                 (code) => {
@@ -159,9 +176,11 @@ describe('auth_base', () => {
                 state.connection,
                 'AUTH FOO',
             )
-        })
 
-        it('valid AUTH method, valid attempt', (t, done) => {
+}))
+
+        it('valid AUTH method, valid attempt', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const method = `PLAIN ${utils.base64('discard\0test\0testpass')}`
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.select_auth_method(
@@ -173,13 +192,15 @@ describe('auth_base', () => {
                 state.connection,
                 method,
             )
-        })
+
+}))
     })
 
     describe('auth_plain', () => {
         beforeEach(_set_up)
 
-        it('params type=string returns OK', (t, done) => {
+        it('params type=string returns OK', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.auth_plain(
                 (rc) => {
                     assert.equal(rc, OK)
@@ -189,9 +210,11 @@ describe('auth_base', () => {
                 state.connection,
                 'AUTH FOO',
             )
-        })
 
-        it('params type=empty array, returns OK', (t, done) => {
+}))
+
+        it('params type=empty array, returns OK', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.auth_plain(
                 (rc) => {
                     assert.equal(rc, OK)
@@ -201,9 +224,11 @@ describe('auth_base', () => {
                 state.connection,
                 [],
             )
-        })
 
-        it('params type=array, successful auth', (t, done) => {
+}))
+
+        it('params type=array, successful auth', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const method = utils.base64('discard\0test\0testpass')
             state.plugin.auth_plain(
                 (rc) => {
@@ -214,9 +239,11 @@ describe('auth_base', () => {
                 state.connection,
                 [method],
             )
-        })
 
-        it('params type=with two line login', (t, done) => {
+}))
+
+        it('params type=with two line login', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.auth_plain(
                 (rc) => {
                     assert.equal(state.connection.notes.auth_plain_asked_login, true)
@@ -226,13 +253,15 @@ describe('auth_base', () => {
                 state.connection,
                 '',
             )
-        })
+
+}))
     })
 
     describe('check_user', () => {
         beforeEach(_set_up_2)
 
-        it('bad auth', (t, done) => {
+        it('bad auth', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const credentials = ['matt', 'ttam']
             state.plugin.check_user(
                 (code) => {
@@ -245,9 +274,11 @@ describe('auth_base', () => {
                 credentials,
                 'PLAIN',
             )
-        })
 
-        it('good auth', (t, done) => {
+}))
+
+        it('good auth', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const credentials = ['test', 'testpass']
             state.plugin.check_user(
                 (code) => {
@@ -260,13 +291,15 @@ describe('auth_base', () => {
                 credentials,
                 'PLAIN',
             )
-        })
+
+}))
     })
 
     describe('check_user_custom_opts', () => {
         beforeEach(_set_up_custom_pwcb_opts)
 
-        it('legacyok_nomessage', (t, done) => {
+        it('legacyok_nomessage', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -278,9 +311,11 @@ describe('auth_base', () => {
                 ['legacyok_nomessage', 'any'],
                 'PLAIN',
             )
-        })
 
-        it('legacyfail_nomessage', (t, done) => {
+}))
+
+        it('legacyfail_nomessage', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -292,9 +327,11 @@ describe('auth_base', () => {
                 ['legacyfail_nomessage', 'any'],
                 'PLAIN',
             )
-        })
 
-        it('legacyok_message', (t, done) => {
+}))
+
+        it('legacyok_message', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -306,9 +343,11 @@ describe('auth_base', () => {
                 ['legacyok_message', 'any'],
                 'PLAIN',
             )
-        })
 
-        it('legacyfail_message', (t, done) => {
+}))
+
+        it('legacyfail_message', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -320,9 +359,11 @@ describe('auth_base', () => {
                 ['legacyfail_message', 'any'],
                 'PLAIN',
             )
-        })
 
-        it('newok', (t, done) => {
+}))
+
+        it('newok', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -334,9 +375,11 @@ describe('auth_base', () => {
                 ['newok', 'any'],
                 'PLAIN',
             )
-        })
 
-        it('newfail', (t, done) => {
+}))
+
+        it('newfail', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.plugin.check_user(
                 (code) => {
                     assert.equal(code, OK)
@@ -348,13 +391,15 @@ describe('auth_base', () => {
                 ['newfail', 'any'],
                 'PLAIN',
             )
-        })
+
+}))
     })
 
     describe('auth_notes_are_set', () => {
         beforeEach(_set_up_2)
 
-        it('bad auth: no notes should be set', (t, done) => {
+        it('bad auth: no notes should be set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const credentials = ['matt', 'ttam']
             state.plugin.check_user(
                 () => {
@@ -366,9 +411,11 @@ describe('auth_base', () => {
                 credentials,
                 'PLAIN',
             )
-        })
 
-        it('good auth: dont store password', (t, done) => {
+}))
+
+        it('good auth: dont store password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const creds = ['test', 'testpass']
             state.plugin.blankout_password = true
             state.plugin.check_user(
@@ -381,9 +428,11 @@ describe('auth_base', () => {
                 creds,
                 'PLAIN',
             )
-        })
 
-        it('good auth: store password (default)', (t, done) => {
+}))
+
+        it('good auth: store password (default)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const creds = ['test', 'testpass']
             state.plugin.check_user(
                 () => {
@@ -395,13 +444,15 @@ describe('auth_base', () => {
                 creds,
                 'PLAIN',
             )
-        })
+
+}))
     })
 
     describe('hook_unrecognized_command', () => {
         beforeEach(_set_up)
 
-        it('AUTH type FOO', (t, done) => {
+        it('AUTH type FOO', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'FOO']
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -413,9 +464,11 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
 
-        it('AUTH PLAIN', (t, done) => {
+}))
+
+        it('AUTH PLAIN', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'PLAIN', utils.base64('discard\0test\0testpass')]
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -427,9 +480,11 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
 
-        it('AUTH PLAIN, authenticating', (t, done) => {
+}))
+
+        it('AUTH PLAIN, authenticating', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.connection.notes.authenticating = true
             state.connection.notes.auth_method = 'PLAIN'
@@ -442,13 +497,15 @@ describe('auth_base', () => {
                 state.connection,
                 [utils.base64('discard\0test\0testpass')],
             )
-        })
+
+}))
     })
 
     describe('auth_login', () => {
         beforeEach(_set_up)
 
-        it('AUTH LOGIN', (t, done) => {
+        it('AUTH LOGIN', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'LOGIN']
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -479,9 +536,11 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
 
-        it('AUTH LOGIN <username>', (t, done) => {
+}))
+
+        it('AUTH LOGIN <username>', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'LOGIN', utils.base64('test')]
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -504,9 +563,11 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
 
-        it('AUTH LOGIN <username>, bad protocol', (t, done) => {
+}))
+
+        it('AUTH LOGIN <username>, bad protocol', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'LOGIN', utils.base64('test')]
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -530,9 +591,11 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
 
-        it('AUTH LOGIN, reauthentication', (t, done) => {
+}))
+
+        it('AUTH LOGIN, reauthentication', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const params = ['AUTH', 'LOGIN', utils.base64('test')]
             state.connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
             state.plugin.hook_unrecognized_command(
@@ -565,7 +628,8 @@ describe('auth_base', () => {
                 state.connection,
                 params,
             )
-        })
+
+}))
     })
 
     describe('hexi', () => {
@@ -580,7 +644,8 @@ describe('auth_base', () => {
     describe('constrain_sender', () => {
         beforeEach(_set_up)
 
-        it('constrain_sender, domain match', (t, done) => {
+        it('constrain_sender, domain match', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.mfrom = new Address('user@example.com')
             state.connection.results.add({ name: 'auth' }, { user: 'user@example.com' })
             state.plugin.constrain_sender(
@@ -591,9 +656,11 @@ describe('auth_base', () => {
                 state.connection,
                 [state.mfrom],
             )
-        })
 
-        it('constrain_sender, domain mismatch', (t, done) => {
+}))
+
+        it('constrain_sender, domain mismatch', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.mfrom = new Address('user@example.net')
             state.connection.results.add({ name: 'auth' }, { user: 'user@example.com' })
             state.plugin.constrain_sender(
@@ -605,8 +672,10 @@ describe('auth_base', () => {
                 state.connection,
                 [state.mfrom],
             )
-        })
-        it('constrain_sender, no domain', (t, done) => {
+
+}))
+        it('constrain_sender, no domain', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.mfrom = new Address('user@example.com')
             state.connection.results.add({ name: 'auth' }, { user: 'user' })
             state.plugin.constrain_sender(
@@ -617,6 +686,7 @@ describe('auth_base', () => {
                 state.connection,
                 [state.mfrom],
             )
-        })
+
+}))
     })
 })

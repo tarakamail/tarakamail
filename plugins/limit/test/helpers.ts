@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { Address } from '@tarakamail/email-address'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+
+const testState = {}
 // Shared test factories. This file has no tests of its own; it is required
 // by the sibling test files. (node --test runs it as a zero-test file.)
 
@@ -12,7 +14,7 @@ function configured() {
   return makePlugin('index', { configDir: moduleDir })
 }
 
-// plugin with an explicit cfg and no redis client (for !this.db paths)
+// plugin with an explicit cfg and no redis client (for !testState.db paths)
 function bare(cfg = {}) {
   const p = makePlugin('index', { register: false })
   p.cfg = cfg

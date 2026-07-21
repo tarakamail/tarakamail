@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-import testModule from 'node:test'
+import { afterAll, beforeEach, describe, it } from 'vitest'
 import strictModule from 'node:assert/strict'
 import pathModule from 'node:path'
 import netModule from 'node:net'
@@ -13,7 +13,6 @@ import tls_socketModule from '../src/tls_socket'
 import configModule from '@tarakamail/config'
 
 
-const test = testModule
 const assert = strictModule
 const path = pathModule
 const net = netModule
@@ -26,14 +25,14 @@ const tls_socket = tls_socketModule
 const TEST_CERT = fs.readFileSync(path.join(__dirname, 'config/tls_cert.pem'))
 const TEST_KEY = fs.readFileSync(path.join(__dirname, 'config/tls_key.pem'))
 
-test('tls_socket', async (t) => {
-    await t.test('parse_x509', async (t) => {
-        await t.test('handles empty string', async () => {
+describe('tls_socket', () => {
+    describe('parse_x509', () => {
+        it('handles empty string', async () => {
             const res = await tls_socket.parse_x509('')
             assert.deepEqual(res, {})
         })
 
-        await t.test('handles null/undefined', async () => {
+        it('handles null/undefined', async () => {
             const res = await tls_socket.parse_x509(null)
             assert.deepEqual(res, {})
         })
@@ -42,46 +41,48 @@ test('tls_socket', async (t) => {
         // but since it spawns openssl, we'd need to mock spawn or provide a real cert.
     })
 
-    await t.test('get_rejectUnauthorized', async (t) => {
-        await t.test('returns true if rejectUnauthorized is true', () => {
+    describe('get_rejectUnauthorized', () => {
+        it('returns true if rejectUnauthorized is true', () => {
             assert.strictEqual(tls_socket.get_rejectUnauthorized(true, 25, [25]), true)
         })
 
-        await t.test('returns true if port is in port_list', () => {
+        it('returns true if port is in port_list', () => {
             assert.strictEqual(tls_socket.get_rejectUnauthorized(false, 465, [465]), true)
         })
 
-        await t.test('returns false if port is not in port_list', () => {
+        it('returns false if port is not in port_list', () => {
             assert.strictEqual(tls_socket.get_rejectUnauthorized(false, 25, [465]), false)
         })
     })
 
-    await t.test('SNICallback', async (t) => {
-        await t.test('calls sniDone with default context if servername unknown', (t, done) => {
+    describe('SNICallback', () => {
+        it('calls sniDone with default context if servername unknown', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // This test requires some setup of ctxByHost which is private to the module
             // but we can test if it's a function
             assert.strictEqual(typeof tls_socket.SNICallback, 'function')
             done()
-        })
+
+}))
     })
 
-    await t.test('pluggableStream', async () => {
+    it('pluggableStream', async () => {
         // This is a class inside the file, but not exported.
         // We can test it via createServer or connect if we mock net.
     })
 
-    await t.test('connect', async () => {
+    it('connect', async () => {
         // Exercise the `new tls.connect` bug
         // We can't easily catch the 'new' keyword usage without proxying tls.connect
         assert.strictEqual(typeof tls_socket.connect, 'function')
     })
 
-    await t.test('connect upgrade error propagation', async (t) => {
+    describe('connect upgrade error propagation', () => {
         // Verify that TLS errors during socket.upgrade() are propagated to the outer
         // pluggableStream socket, not silently swallowed.
         // A TLS server that requires a client cert; connecting without one triggers
         // a post-handshake "certificate required" alert (TLSv1.3).
-        await t.test('emits error on outer socket when client cert is missing', async () => {
+        it('emits error on outer socket when client cert is missing', async () => {
             const server = tls.createServer(
                 { cert: TEST_CERT, key: TEST_KEY, requestCert: true, rejectUnauthorized: true },
                 () => {},
@@ -107,7 +108,7 @@ test('tls_socket', async (t) => {
             }
         })
 
-        await t.test('second error handler does not crash when first handler removes all listeners', () => {
+        it('second error handler does not crash when first handler removes all listeners', () => {
             // Regression test for issue #3553
             const originalNetConnect = net.connect
             const originalTlsConnect = tls.connect
@@ -151,13 +152,19 @@ test('tls_socket', async (t) => {
         })
     })
 
-    await t.test('getSocketOpts', async () => {
+    it('getSocketOpts', async () => {
         // Exercise the typo path (would requires failing config.getDir)
         assert.strictEqual(typeof tls_socket.getSocketOpts, 'function')
     })
 
-    await t.test('getSocketOpts handles missing tls dir', async () => {
+    it('getSocketOpts handles missing tls dir', async () => {
         const originalGetCertsDir = tls_socket.get_certs_dir
+        const originalConfig = tls_socket.config
+        const originalCfg = tls_socket.cfg
+        const originalCerts = tls_socket.certsByHost['*']
+        tls_socket.config = configModule.module_config(path.resolve(__dirname))
+        tls_socket.cfg = undefined
+        delete tls_socket.certsByHost['*']
         tls_socket.get_certs_dir = async () => {
             const err = new Error('missing')
             err.code = 'ENOENT'
@@ -168,10 +175,13 @@ test('tls_socket', async (t) => {
             assert.ok(opts)
         } finally {
             tls_socket.get_certs_dir = originalGetCertsDir
+            tls_socket.config = originalConfig
+            tls_socket.cfg = originalCfg
+            tls_socket.certsByHost['*'] = originalCerts
         }
     })
 
-    await t.test('connect upgrade applies mutual auth cert and timeout/keepalive', async () => {
+    it('connect upgrade applies mutual auth cert and timeout/keepalive', async () => {
         const originalNetConnect = net.connect
         const originalTlsConnect = tls.connect
         const originalTlsValid = tls_socket.tls_valid
@@ -250,23 +260,23 @@ test('tls_socket', async (t) => {
         }
     })
 
-    await t.test('load_plugin_tls_options', async (t) => {
+    describe('load_plugin_tls_options', () => {
         // Point @tarakamail/config at test/config so tls.ini fixtures load.
         const origConfig = tls_socket.config
         const origCfg = tls_socket.cfg
         const test_config = configModule.module_config(path.resolve(__dirname))
 
-        t.beforeEach(() => {
+        beforeEach(() => {
             tls_socket.config = test_config
             tls_socket.cfg = undefined // bust load_tls_ini cache between cases
         })
 
-        t.after(() => {
+        afterAll(() => {
             tls_socket.config = origConfig
             tls_socket.cfg = origCfg
         })
 
-        await t.test('inherits tls.ini [main] when plugin cfg is empty', () => {
+        it('inherits tls.ini [main] when plugin cfg is empty', () => {
             const opts = tls_socket.load_plugin_tls_options({})
             // From test/config/tls.ini [main]
             assert.equal(opts.rejectUnauthorized, false)
@@ -277,7 +287,7 @@ test('tls_socket', async (t) => {
             assert.ok(Buffer.isBuffer(opts.cert), 'cert resolved to Buffer')
         })
 
-        await t.test('plugin cfg overrides [main]', () => {
+        it('plugin cfg overrides [main]', () => {
             const opts = tls_socket.load_plugin_tls_options({
                 rejectUnauthorized: true,
                 minVersion: 'TLSv1.3',
@@ -288,7 +298,7 @@ test('tls_socket', async (t) => {
             assert.equal(opts.ciphers, 'ECDHE-RSA-AES256-GCM-SHA384')
         })
 
-        await t.test('resolves key/cert/dhparam file refs to Buffers', () => {
+        it('resolves key/cert/dhparam file refs to Buffers', () => {
             const opts = tls_socket.load_plugin_tls_options({
                 key: 'outbound_tls_key.pem',
                 cert: 'outbound_tls_cert.pem',
@@ -299,14 +309,14 @@ test('tls_socket', async (t) => {
             assert.ok(Buffer.isBuffer(opts.dhparam) && opts.dhparam.length > 0)
         })
 
-        await t.test('drops missing dhparam rather than leaving null', () => {
+        it('drops missing dhparam rather than leaving null', () => {
             const opts = tls_socket.load_plugin_tls_options({
                 dhparam: 'does_not_exist.pem',
             })
             assert.equal(opts.dhparam, undefined)
         })
 
-        await t.test('normalises no_tls_hosts / force_tls_hosts to arrays', () => {
+        it('normalises no_tls_hosts / force_tls_hosts to arrays', () => {
             const opts = tls_socket.load_plugin_tls_options({
                 no_tls_hosts: '10.0.0.5',
                 force_tls_hosts: ['a.example.com', 'b.example.com'],
@@ -319,12 +329,12 @@ test('tls_socket', async (t) => {
             assert.deepEqual(opts2.force_tls_hosts, [])
         })
 
-        await t.test('does not set servername', () => {
+        it('does not set servername', () => {
             const opts = tls_socket.load_plugin_tls_options({})
             assert.equal(opts.servername, undefined)
         })
 
-        await t.test('does not mutate the input plugin cfg', () => {
+        it('does not mutate the input plugin cfg', () => {
             const input = { rejectUnauthorized: true, no_tls_hosts: '10.0.0.5' }
             const before = JSON.stringify(input)
             tls_socket.load_plugin_tls_options(input)

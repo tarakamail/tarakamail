@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fixtures from '@tarakamail/test-fixtures'
 import Notes from '@tarakamail/notes'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 'use strict'
 
@@ -37,7 +37,8 @@ describe('process_title', () => {
     })
 
     describe('hook_connect_init', () => {
-        it('increments connection and concurrent counts', (t, done) => {
+        it('increments connection and concurrent counts', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
@@ -48,11 +49,13 @@ describe('process_title', () => {
                 assert.equal(conn.notes.pt_connect_run, true)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_disconnect', () => {
-        it('decrements concurrent count when connect_init ran', (t, done) => {
+        it('decrements concurrent count when connect_init ran', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = makeServer({ pt_connections: 1, pt_concurrent: 1 })
             const conn = makeConnection()
             conn.server = server
@@ -63,9 +66,11 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_connections, 1) // not re-incremented
                 done()
             }, conn)
-        })
 
-        it('increments connection count when connect_init did not run', (t, done) => {
+}))
+
+        it('increments connection count when connect_init did not run', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = makeServer({ pt_connections: 0, pt_concurrent: 0 })
             const conn = makeConnection()
             conn.server = server
@@ -76,11 +81,13 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_concurrent, 0) // +1 then -1
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_rcpt', () => {
-        it('increments recipient count', (t, done) => {
+        it('increments recipient count', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
@@ -89,11 +96,13 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_recipients, 1)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_data', () => {
-        it('increments message count', (t, done) => {
+        it('increments message count', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
@@ -102,11 +111,13 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_messages, 1)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_init_child', () => {
-        it('initializes server notes and calls next', (t, done) => {
+        it('initializes server notes and calls next', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = { notes: new Notes(), cluster: null }
             plugin.hook_init_child((rc) => {
                 clearInterval(plugin._interval)
@@ -116,11 +127,13 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_recipients, 0)
                 done()
             }, server)
-        })
+
+}))
     })
 
     describe('hook_init_master', () => {
-        it('initializes server notes and calls next (no cluster)', (t, done) => {
+        it('initializes server notes and calls next (no cluster)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const server = { notes: new Notes(), cluster: null }
             plugin.hook_init_master((rc) => {
                 clearInterval(plugin._interval)
@@ -129,7 +142,8 @@ describe('process_title', () => {
                 assert.equal(server.notes.pt_child_exits, 0)
                 done()
             }, server)
-        })
+
+}))
     })
 
     describe('shutdown', () => {

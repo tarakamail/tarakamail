@@ -1,39 +1,41 @@
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 
 import tlds from '@tarakamail/tld'
 
+const testState = {}
+
 describe('fcrdns: results & headers', () => {
   beforeEach(async () => {
     await tlds.ready
-    this.plugin = makePlugin('fcrdns')
-    this.connection = makeConnection({ withTxn: true })
-    await callHook(this.plugin, 'initialize_fcrdns', this.connection)
+    testState.plugin = makePlugin('fcrdns')
+    testState.connection = makeConnection({ withTxn: true })
+    await callHook(testState.plugin, 'initialize_fcrdns', testState.connection)
   })
 
   describe('save_auth_results', () => {
     it('fcrdns fail', () => {
-      this.connection.results.add(this.plugin, { pass: 'fcrdns' })
-      assert.equal(false, this.plugin.save_auth_results(this.connection))
+      testState.connection.results.add(testState.plugin, { pass: 'fcrdns' })
+      assert.equal(false, testState.plugin.save_auth_results(testState.connection))
     })
 
     it('fcrdns pass', () => {
-      this.connection.results.push(this.plugin, { fcrdns: 'example.com' })
-      assert.equal(true, this.plugin.save_auth_results(this.connection))
+      testState.connection.results.push(testState.plugin, { fcrdns: 'example.com' })
+      assert.equal(true, testState.plugin.save_auth_results(testState.connection))
     })
 
     it('iprev=fail when rdns but no fcrdns match', () => {
-      this.connection.results.add(this.plugin, { has_rdns: true })
-      assert.equal(false, this.plugin.save_auth_results(this.connection))
+      testState.connection.results.add(testState.plugin, { has_rdns: true })
+      assert.equal(false, testState.plugin.save_auth_results(testState.connection))
     })
 
     it('maps err to iprev temperror', () => {
-      this.connection.results.add(this.plugin, { has_rdns: true })
-      this.connection.results.add(this.plugin, { err: 'ETIMEOUT' })
+      testState.connection.results.add(testState.plugin, { has_rdns: true })
+      testState.connection.results.add(testState.plugin, { err: 'ETIMEOUT' })
 
-      const result = this.plugin.save_auth_results(this.connection)
+      const result = testState.plugin.save_auth_results(testState.connection)
 
       assert.equal(result, false)
     })
@@ -42,43 +44,43 @@ describe('fcrdns: results & headers', () => {
   describe('add_message_headers', () => {
     it('handles missing fcrdns results', () => {
       const conn = makeConnection({ withTxn: true })
-      this.plugin.add_message_headers((rc) => assert.equal(rc, undefined), conn)
+      testState.plugin.add_message_headers((rc) => assert.equal(rc, undefined), conn)
     })
 
     it('removes message headers', () => {
-      this.connection.transaction.add_header('X-Haraka-FCrDNS', 'example.com')
-      this.connection.transaction.add_header(
+      testState.connection.transaction.add_header('X-Haraka-FCrDNS', 'example.com')
+      testState.connection.transaction.add_header(
         'X-Haraka-rDNS-OtherIPs',
         '1.2.3.4',
       )
 
-      this.plugin.add_message_headers((rc, msg) => {
-        const fcrdns = this.connection.transaction.header.get('X-Haraka-FCrDNS')
-        const other_ips = this.connection.transaction.header.get(
+      testState.plugin.add_message_headers((rc, msg) => {
+        const fcrdns = testState.connection.transaction.header.get('X-Haraka-FCrDNS')
+        const other_ips = testState.connection.transaction.header.get(
           'X-Haraka-rDNS-OtherIPs',
         )
         assert.equal(fcrdns, '')
         assert.equal(other_ips, '')
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
-      }, this.connection)
+      }, testState.connection)
     })
 
     it('adds message headers', () => {
-      this.connection.results.push('fcrdns', { fcrdns: 'mail.example.com' })
-      this.connection.results.push('fcrdns', { fcrdns: 'example.com' })
-      this.connection.results.push('fcrdns', { other_ips: '1.2.3.4' })
+      testState.connection.results.push('fcrdns', { fcrdns: 'mail.example.com' })
+      testState.connection.results.push('fcrdns', { fcrdns: 'example.com' })
+      testState.connection.results.push('fcrdns', { other_ips: '1.2.3.4' })
 
-      this.plugin.add_message_headers((rc, msg) => {
-        const fcrdns = this.connection.transaction.header.get('X-Haraka-FCrDNS')
-        const other_ips = this.connection.transaction.header.get(
+      testState.plugin.add_message_headers((rc, msg) => {
+        const fcrdns = testState.connection.transaction.header.get('X-Haraka-FCrDNS')
+        const other_ips = testState.connection.transaction.header.get(
           'X-Haraka-rDNS-OtherIPs',
         )
         assert.equal(fcrdns, 'mail.example.com example.com')
         assert.equal(other_ips, '1.2.3.4')
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
-      }, this.connection)
+      }, testState.connection)
     })
   })
 })

@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-import { describe, it, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeEach, afterEach } from 'vitest'
 
 import { makePlugin } from '@tarakamail/test-fixtures'
 
@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 
 import mod from '../src/index'
+
+const testState = {}
 
 process.env.NODE_ENV = 'test'
 
@@ -216,7 +218,7 @@ describe('detectTransactions', () => {
     )
   })
 
-  it('keeps a DENY that occurs after the override', () => {
+  it('keeps a DENY that occurs afterAll the override', () => {
     assert.deepEqual(
       mod.detectTransactions([connectDeny, overrideLine, hook(1, 'DENY')]),
       [{ txn: '1', disposition: 'blocked' }],
@@ -244,7 +246,7 @@ describe('detectTransactions', () => {
     ])
   })
 
-  it('a 5xx with txns=0 is still blocked (rejected before DATA)', () => {
+  it('a 5xx with txns=0 is still blocked (rejected beforeAll DATA)', () => {
     assert.deepEqual(mod.detectTransactions([noMsgDisc('554 go away')]), [
       { txn: '', disposition: 'blocked' },
     ])
@@ -327,7 +329,7 @@ describe('asHtml rejected connection', () => {
   it('detects disposition through ANSI colour codes', async () => {
     const base = '0FDA5EE9-5A2E-4B00-A4E1-871D37E87BD7'
     // ESC sequence sits between [core] and "queue", which would defeat
-    // the matcher unless lines are stripped before detection
+    // the matcher unless lines are stripped beforeAll detection
     const matched =
       `Nov  4 13:35:35 haraka haraka[1]: \x1B[1m[NOTICE]\x1B[0m [${base}.1] ` +
       `\x1B[36m[core]\x1B[0m queue code=OK msg="ok"`
@@ -628,11 +630,11 @@ function mockRes() {
     statusCode: 200,
     body: undefined,
     status(code) {
-      this.statusCode = code
+      testState.statusCode = code
       return this
     },
     send(body) {
-      this.body = body
+      testState.body = body
       return this
     },
   }

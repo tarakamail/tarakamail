@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { afterEach, beforeEach, describe, it } from 'vitest'
 
 import { makePlugin, makeConnection } from '@tarakamail/test-fixtures'
 
@@ -7,17 +7,19 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 
+const testState = {}
+
 
 
 
 const _set_up = () => {
-  this.plugin = makePlugin('clamd')
-  this.plugin.cfg = structuredClone(this.plugin.cfg)
-  this.connection = makeConnection({ withTxn: true })
+  testState.plugin = makePlugin('clamd')
+  testState.plugin.cfg = structuredClone(testState.plugin.cfg)
+  testState.connection = makeConnection({ withTxn: true })
 }
 
 const runHook = (call) => new Promise((resolve) => call((...a) => resolve(a)))
-const results = () => this.connection.transaction.results.get('clamd')
+const results = () => testState.connection.transaction.results.get('clamd')
 const skipLen = () => results().skip.length
 
 describe('plugins/clamd', () => {
@@ -25,11 +27,11 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     it('none', () => {
-      assert.deepEqual(this.plugin.skip_list, [])
+      assert.deepEqual(testState.plugin.skip_list, [])
     })
 
     it('defaults', () => {
-      const cfg = this.plugin.cfg.main
+      const cfg = testState.plugin.cfg.main
       assert.equal(cfg.clamd_socket, 'localhost:3310')
       assert.equal(cfg.timeout, 30)
       assert.equal(cfg.connect_timeout, 10)
@@ -57,8 +59,8 @@ describe('plugins/clamd', () => {
         'Suspect.Executable',
         'MattWuzHere',
       ]
-      for (const v of yes) assert.ok(this.plugin.rejectRE.test(v), v)
-      for (const v of no) assert.ok(!this.plugin.rejectRE.test(v), v)
+      for (const v of yes) assert.ok(testState.plugin.rejectRE.test(v), v)
+      for (const v of no) assert.ok(!testState.plugin.rejectRE.test(v), v)
     })
   })
 
@@ -66,14 +68,14 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     it('maps only_with_attachment -> only_with_attachments', () => {
-      const orig = this.plugin.config.get.bind(this.plugin.config)
-      this.plugin.config.get = (name, ...rest) => {
+      const orig = testState.plugin.config.get.bind(testState.plugin.config)
+      testState.plugin.config.get = (name, ...rest) => {
         const cfg = structuredClone(orig(name, ...rest))
         if (name === 'clamd.ini') cfg.main.only_with_attachment = 'true'
         return cfg
       }
-      this.plugin.load_clamd_ini()
-      assert.equal(this.plugin.cfg.main.only_with_attachments, true)
+      testState.plugin.load_clamd_ini()
+      assert.equal(testState.plugin.cfg.main.only_with_attachments, true)
     })
   })
 
@@ -81,31 +83,31 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     const runData = () =>
-      runHook((next) => this.plugin.clamd_data(next, this.connection))
+      runHook((next) => testState.plugin.clamd_data(next, testState.connection))
 
     it('attachment hook flags clamd_found_attachment', async () => {
-      this.plugin.cfg.main.only_with_attachments = true
-      this.connection.transaction.attachment_hooks = (cb) =>
+      testState.plugin.cfg.main.only_with_attachments = true
+      testState.connection.transaction.attachment_hooks = (cb) =>
         cb('application/pdf', 'evil.pdf', {})
       await runData()
       assert.equal(
-        this.connection.transaction.notes.clamd_found_attachment,
+        testState.connection.transaction.notes.clamd_found_attachment,
         true,
       )
     })
 
     it('only_with_attachments, false', async () => {
-      assert.equal(this.plugin.cfg.main.only_with_attachments, false)
+      assert.equal(testState.plugin.cfg.main.only_with_attachments, false)
       await runData()
-      assert.equal(this.connection.transaction.parse_body, false)
+      assert.equal(testState.connection.transaction.parse_body, false)
     })
 
     it('only_with_attachments, true', async () => {
-      this.plugin.cfg.main.only_with_attachments = true
-      this.connection.transaction.attachment_hooks = () => {}
+      testState.plugin.cfg.main.only_with_attachments = true
+      testState.connection.transaction.attachment_hooks = () => {}
       await runData()
-      assert.equal(this.plugin.cfg.main.only_with_attachments, true)
-      assert.equal(this.connection.transaction.parse_body, true)
+      assert.equal(testState.plugin.cfg.main.only_with_attachments, true)
+      assert.equal(testState.connection.transaction.parse_body, true)
     })
   })
 
@@ -113,46 +115,46 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     const runPost = () =>
-      runHook((next) => this.plugin.clamd_data_post(next, this.connection))
+      runHook((next) => testState.plugin.clamd_data_post(next, testState.connection))
 
     it('skip attachment', async () => {
-      this.connection.transaction.notes = { clamd_found_attachment: false }
-      this.plugin.cfg.main.only_with_attachments = true
+      testState.connection.transaction.notes = { clamd_found_attachment: false }
+      testState.plugin.cfg.main.only_with_attachments = true
       await runPost()
       assert.ok(skipLen() > 0)
     })
 
     it('skip authenticated', async () => {
-      this.connection.notes.auth_user = 'user'
-      this.plugin.cfg.check.authenticated = false
+      testState.connection.notes.auth_user = 'user'
+      testState.plugin.cfg.check.authenticated = false
       await runPost()
       assert.ok(skipLen() > 0)
     })
 
     it('checks local IP', async () => {
-      this.connection.remote.is_local = true
-      this.plugin.cfg.check.local_ip = true
+      testState.connection.remote.is_local = true
+      testState.plugin.cfg.check.local_ip = true
       await runPost()
       assert.equal(skipLen(), 0)
     })
 
     it('skips local IP', async () => {
-      this.connection.remote.is_local = true
-      this.plugin.cfg.check.local_ip = false
+      testState.connection.remote.is_local = true
+      testState.plugin.cfg.check.local_ip = false
       await runPost()
       assert.ok(skipLen() > 0)
     })
 
     it('checks private IP', async () => {
-      this.connection.remote.is_private = true
-      this.plugin.cfg.check.private_ip = true
+      testState.connection.remote.is_private = true
+      testState.plugin.cfg.check.private_ip = true
       await runPost()
       assert.equal(skipLen(), 0)
     })
 
     it('skips private IP', async () => {
-      this.connection.remote.is_private = true
-      this.plugin.cfg.check.private_ip = false
+      testState.connection.remote.is_private = true
+      testState.plugin.cfg.check.private_ip = false
       await runPost()
       assert.ok(skipLen() > 0)
     })
@@ -163,26 +165,26 @@ describe('plugins/clamd', () => {
     })
 
     it('skip localhost if check.local_ip = false and check.private_ip = true', async () => {
-      this.connection.remote.is_local = true
-      this.connection.remote.is_private = true
-      this.plugin.cfg.check.local_ip = false
-      this.plugin.cfg.check.private_ip = true
+      testState.connection.remote.is_local = true
+      testState.connection.remote.is_private = true
+      testState.plugin.cfg.check.local_ip = false
+      testState.plugin.cfg.check.private_ip = true
       await runPost()
       assert.ok(skipLen() > 0)
     })
 
     it('checks localhost if check.local_ip = true and check.private_ip = false', async () => {
-      this.connection.remote.is_local = true
-      this.connection.remote.is_private = true
-      this.plugin.cfg.check.local_ip = true
-      this.plugin.cfg.check.private_ip = false
+      testState.connection.remote.is_local = true
+      testState.connection.remote.is_private = true
+      testState.plugin.cfg.check.local_ip = true
+      testState.plugin.cfg.check.private_ip = false
       await runPost()
       assert.equal(skipLen(), 0)
     })
 
     it('message too big', async () => {
-      this.connection.transaction.data_bytes = 513
-      this.plugin.cfg.main.max_size = 512
+      testState.connection.transaction.data_bytes = 513
+      testState.plugin.cfg.main.max_size = 512
       await runPost()
       assert.ok(skipLen() > 0)
     })
@@ -202,10 +204,10 @@ describe('plugins/clamd', () => {
           })
           socket.on('end', resolve)
         })
-        server.listen(65535, () => {
+        server.listen(0, '127.0.0.1', () => {
           const client = new net.Socket()
-          client.connect(65535, () => {
-            this.plugin.send_clamd_predata(client, () => client.end())
+          client.connect(server.address().port, '127.0.0.1', () => {
+            testState.plugin.send_clamd_predata(client, () => client.end())
           })
         })
         server.unref()
@@ -217,27 +219,27 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     it('parses wildcard/regex skips and excludes', () => {
-      this.plugin.config.get = () => [
+      testState.plugin.config.get = () => [
         'Eicar-Test-*', // wildcard skip
         '/^Foo\\.Bar/', // regex skip
         '!Sanesecurity-*', // wildcard exclude
         '!/^PUA\\./', // regex exclude
         '!/([/', // invalid regex exclude -> logged & skipped
       ]
-      this.plugin.load_excludes()
-      assert.equal(this.plugin.skip_list.length, 2)
-      assert.equal(this.plugin.skip_list_exclude.length, 2)
-      assert.ok(this.plugin.skip_list[0].test('Eicar-Test-Signature'))
-      assert.ok(this.plugin.skip_list[1].test('Foo.Bar.Thing'))
-      assert.ok(this.plugin.skip_list_exclude[0].test('Sanesecurity-Foo'))
-      assert.ok(this.plugin.skip_list_exclude[1].test('PUA.Win.Foo'))
-      assert.ok(!this.plugin.skip_list_exclude[1].test('NotPUA.Win.Foo'))
+      testState.plugin.load_excludes()
+      assert.equal(testState.plugin.skip_list.length, 2)
+      assert.equal(testState.plugin.skip_list_exclude.length, 2)
+      assert.ok(testState.plugin.skip_list[0].test('Eicar-Test-Signature'))
+      assert.ok(testState.plugin.skip_list[1].test('Foo.Bar.Thing'))
+      assert.ok(testState.plugin.skip_list_exclude[0].test('Sanesecurity-Foo'))
+      assert.ok(testState.plugin.skip_list_exclude[1].test('PUA.Win.Foo'))
+      assert.ok(!testState.plugin.skip_list_exclude[1].test('NotPUA.Win.Foo'))
     })
 
     it('logs and skips an invalid regex entry', () => {
-      this.plugin.config.get = () => ['/([/']
-      assert.doesNotThrow(() => this.plugin.load_excludes())
-      assert.equal(this.plugin.skip_list.length, 0)
+      testState.plugin.config.get = () => ['/([/']
+      assert.doesNotThrow(() => testState.plugin.load_excludes())
+      assert.equal(testState.plugin.skip_list.length, 0)
     })
   })
 
@@ -245,14 +247,16 @@ describe('plugins/clamd', () => {
     let server
 
     const primeTxn = () =>
-      new Promise((done) => {
+      new Promise(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         _set_up()
-        const txn = this.connection.transaction
+        const txn = testState.connection.transaction
         txn.message_stream.add_line('Subject: hi\r\n')
         txn.message_stream.add_line('\r\n')
         txn.message_stream.add_line('body\r\n')
         txn.message_stream.add_line_end(done)
-      })
+
+}))
 
     const startClamd = (reply, host = '127.0.0.1') =>
       new Promise((resolve) => {
@@ -276,20 +280,22 @@ describe('plugins/clamd', () => {
     const run = async ({ reply, host, tweak } = {}) => {
       await primeTxn()
       if (reply !== undefined) {
-        this.plugin.cfg.main.clamd_socket = await startClamd(reply, host)
+        testState.plugin.cfg.main.clamd_socket = await startClamd(reply, host)
       }
-      tweak?.(this.plugin, this.connection)
+      tweak?.(testState.plugin, testState.connection)
       return runHook((next) =>
-        this.plugin.clamd_data_post(next, this.connection),
+        testState.plugin.clamd_data_post(next, testState.connection),
       )
     }
 
-    afterEach((t, done) => {
+    afterEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       const s = server
       server = null
       if (s && s.listening) return s.close(done)
       done()
-    })
+
+}))
 
     it('passes a clean message', async () => {
       const args = await run({ reply: 'stream: OK\n' })
@@ -333,7 +339,7 @@ describe('plugins/clamd', () => {
       })
       assert.deepEqual(args, [])
       assert.match(
-        this.connection.transaction.header.get('X-Haraka-Virus'),
+        testState.connection.transaction.header.get('X-Haraka-Virus'),
         /Heuristics\.Phishing\.Email/,
       )
     })
@@ -363,7 +369,7 @@ describe('plugins/clamd', () => {
       })
       assert.deepEqual(args, [])
       assert.match(
-        this.connection.transaction.header.get('X-Haraka-Virus'),
+        testState.connection.transaction.header.get('X-Haraka-Virus'),
         /Eicar-Test/,
       )
     })
@@ -442,17 +448,17 @@ describe('plugins/clamd', () => {
           resolve(`127.0.0.1:${port}`)
         })
       })
-      this.plugin.cfg.main.clamd_socket = addr
-      this.plugin.cfg.main.timeout = 0.05 // 50 ms so the test runs fast
-      this.plugin.cfg.reject.error = true
+      testState.plugin.cfg.main.clamd_socket = addr
+      testState.plugin.cfg.main.timeout = 0.05 // 50 ms so the test runs fast
+      testState.plugin.cfg.reject.error = true
       const [code] = await runHook((next) =>
-        this.plugin.clamd_data_post(next, this.connection),
+        testState.plugin.clamd_data_post(next, testState.connection),
       )
       // Destroy the server-side socket so afterEach's server.close() can complete;
-      // with allowHalfOpen:true the server never auto-closes after receiving client FIN.
+      // with allowHalfOpen:true the server never auto-closes afterAll receiving client FIN.
       serverConn?.destroy()
       assert.equal(code, DENYSOFT)
-      const r = this.connection.transaction.results.get('clamd')
+      const r = testState.connection.transaction.results.get('clamd')
       assert.ok(r.err.join().includes('timed out'))
     })
   })
@@ -461,8 +467,8 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     it('registers explicit data + data_post hooks', () => {
-      assert.ok(this.plugin.hooks.data.includes('clamd_data'))
-      assert.ok(this.plugin.hooks.data_post.includes('clamd_data_post'))
+      assert.ok(testState.plugin.hooks.data.includes('clamd_data'))
+      assert.ok(testState.plugin.hooks.data_post.includes('clamd_data_post'))
     })
   })
 
@@ -470,14 +476,14 @@ describe('plugins/clamd', () => {
     beforeEach(_set_up)
 
     it('clean line -> pass, CONT', () => {
-      const args = this.plugin.handle_clamd(this.connection, 'stream: OK')
+      const args = testState.plugin.handle_clamd(testState.connection, 'stream: OK')
       assert.deepEqual(args, [])
       assert.ok(results().pass.includes('clean'))
     })
 
     it('virus line -> fail + DENY', () => {
-      const [code, msg] = this.plugin.handle_clamd(
-        this.connection,
+      const [code, msg] = testState.plugin.handle_clamd(
+        testState.connection,
         'stream: Eicar-Test-Signature FOUND',
       )
       assert.equal(code, DENY)
@@ -486,9 +492,9 @@ describe('plugins/clamd', () => {
     })
 
     it('virus accepted when reject.virus is false', () => {
-      this.plugin.cfg.reject.virus = false
-      const args = this.plugin.handle_clamd(
-        this.connection,
+      testState.plugin.cfg.reject.virus = false
+      const args = testState.plugin.handle_clamd(
+        testState.connection,
         'stream: Eicar-Test FOUND',
       )
       assert.deepEqual(args, [])
@@ -496,8 +502,8 @@ describe('plugins/clamd', () => {
     })
 
     it('size-limit line -> err, CONT', () => {
-      const args = this.plugin.handle_clamd(
-        this.connection,
+      const args = testState.plugin.handle_clamd(
+        testState.connection,
         'INSTREAM size limit exceeded',
       )
       assert.deepEqual(args, [])
@@ -505,8 +511,8 @@ describe('plugins/clamd', () => {
     })
 
     it('unknown line -> err; DENYSOFT when reject.error', () => {
-      this.plugin.cfg.reject.error = true
-      const [code] = this.plugin.handle_clamd(this.connection, 'wat')
+      testState.plugin.cfg.reject.error = true
+      const [code] = testState.plugin.handle_clamd(testState.connection, 'wat')
       assert.equal(code, DENYSOFT)
       assert.match(results().err.join(), /unknown result/)
     })

@@ -1,4 +1,4 @@
-import { describe, it, before, after, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin, stub } from '@tarakamail/test-fixtures'
@@ -952,11 +952,11 @@ describe('apply_tarpit', () => {
 
   it('tarpit enabled, score=-1 delays then calls next', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    const before = Date.now()
+    const beforeAll = Date.now()
     await new Promise((resolve) =>
       plugin.apply_tarpit(connection, 'connect', -1, resolve),
     )
-    assert.ok(Date.now() >= before)
+    assert.ok(Date.now() >= beforeAll)
   })
 
   it('delay is capped at max', async () => {
@@ -1760,7 +1760,8 @@ describe('skipping hooks', () => {
   let plugin, connection
   beforeEach(() => ({ plugin, connection } = _set_up()))
 
-  it('notes.disable_karma skips all hooks', (t, done) => {
+  it('notes.disable_karma skips all hooks', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.notes.disable_karma = true
     function next(rc) {
       assert.strictEqual(undefined, rc)
@@ -1780,9 +1781,11 @@ describe('skipping hooks', () => {
     plugin.hook_queue_outbound(next, connection)
     plugin.hook_reset_transaction(next, connection)
     plugin.hook_unrecognized_command(last, connection, ['foo'])
-  })
 
-  it('private IP skips all hooks', (t, done) => {
+}))
+
+  it('private IP skips all hooks', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.remote.is_private = true
     function next(rc) {
       assert.strictEqual(undefined, rc)
@@ -1802,7 +1805,8 @@ describe('skipping hooks', () => {
     plugin.hook_queue_outbound(next, connection)
     plugin.hook_reset_transaction(next, connection)
     plugin.hook_unrecognized_command(last, connection, ['foo'])
-  })
+
+}))
 })
 
 describe('hook_connect', () => {
@@ -2103,12 +2107,12 @@ describe('check_asn', () => {
 describe('redis helpers', { skip: !redisAvailable }, () => {
   let plugin, connection, db
 
-  before(async () => {
+  beforeAll(async () => {
     db = redis.createClient()
     await db.connect()
   })
 
-  after(async () => {
+  afterAll(async () => {
     await db.quit()
   })
 
@@ -2163,12 +2167,12 @@ describe('ip_history_from_redis', { skip: !redisAvailable }, () => {
   let plugin, connection, db
   const dbkey = 'karma|127.0.0.1'
 
-  before(async () => {
+  beforeAll(async () => {
     db = redis.createClient()
     await db.connect()
   })
 
-  after(async () => {
+  afterAll(async () => {
     await db.quit()
   })
 

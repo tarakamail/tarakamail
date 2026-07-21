@@ -2,8 +2,9 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import tlsSocket from '@tarakamail/core/tls_socket'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
@@ -17,6 +18,8 @@ const _set_up = () => {
 
     // use test/config instead of ./config
     state.plugin.net_utils.config = state.plugin.net_utils.config.module_config(__dirname)
+    tlsSocket.config = state.plugin.net_utils.config
+    tlsSocket.cfg = undefined
 
     state.plugin.tls_opts = {}
 }
@@ -65,13 +68,13 @@ describe('tls', () => {
     })
 
     describe('upgrade_connection (STARTTLS injection)', () => {
-        // RFC 3207 §4: data pipelined after STARTTLS but before the TLS
+        // RFC 3207 §4: data pipelined afterAll STARTTLS but beforeAll the TLS
         // handshake must be discarded, not processed on the cleartext channel.
-        it('discards pipelined plaintext before the TLS handshake', () => {
+        it('discards pipelined plaintext beforeAll the TLS handshake', () => {
             const c = state.connection
             c.tls = { advertised: true }
             c.notes = {}
-            // attacker pipelined an injected command after STARTTLS
+            // attacker pipelined an injected command afterAll STARTTLS
             c.current_data = Buffer.from('RCPT TO:<victim@example.com>\r\n')
             let dataAtUpgrade = 'UPGRADE_NOT_CALLED'
             c.client = {
@@ -84,7 +87,7 @@ describe('tls', () => {
 
             state.plugin.upgrade_connection(() => {}, c, ['STARTTLS'])
 
-            assert.equal(dataAtUpgrade, null, 'buffer cleared before upgrade()')
+            assert.equal(dataAtUpgrade, null, 'buffer cleared beforeAll upgrade()')
             assert.equal(c.current_data, null)
         })
     })
