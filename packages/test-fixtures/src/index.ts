@@ -9,6 +9,7 @@ import assertions from './lib/assertions'
 import line_socket from './lib/line_socket'
 import logger from './lib/logger'
 import plugin from './lib/plugin'
+import { createPluginManager, createPluginTestHarness } from './lib/plugin'
 import transaction from './lib/transaction'
 import util_hmailitem from './lib/util_hmailitem'
 
@@ -31,6 +32,9 @@ api.line_socket = line_socket
 api.logger = logger
 api.plugin = plugin
 api.setPluginModule = api.plugin.setPluginModule
+api.setPluginRoot = api.plugin.setPluginRoot
+api.createPluginManager = createPluginManager
+api.createPluginTestHarness = createPluginTestHarness
 
 // Expose stub as both a callable (modern: `const { stub } = require(...)`)
 // and as a property (legacy: `fixtures.stub.stub()`, used widely in plugin tests).
@@ -100,6 +104,7 @@ export { getResult }
 export { helpers, hooks, line_socket, logger }
 export { makeConnection, makePlugin }
 export { plugin }
+export { createPluginManager, createPluginTestHarness }
 export const result_store = api.result_store
 export { results }
 export const stub = api.stub
