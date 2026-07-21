@@ -12,7 +12,7 @@
     "build": "pnpm -r --if-present build",
     "clean": "pnpm -r --if-present run clean",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "node tools/test-all.mjs",
+    "test": "vitest run --config vitest.config.ts",
     "check:imports": "node tools/check-imports.mjs",
     "check": "pnpm check:imports && pnpm typecheck && pnpm test && pnpm build && pnpm check:imports"
   },

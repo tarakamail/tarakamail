@@ -25,7 +25,7 @@
     "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
     "clean": "node ../../tools/clean.mjs dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --config ../../vitest.config.ts test"
+    "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-queue-discard"
   },
   "dependencies": {
     "@tarakamail/constants": "workspace:^",
