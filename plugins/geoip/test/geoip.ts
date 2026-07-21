@@ -1,13 +1,79 @@
-import { beforeEach, describe, it } from 'vitest'
-import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, beforeEach, describe, it, vi } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
 import path from 'node:path'
 
-const moduleDir = fileURLToPath(new URL('.', import.meta.url))
-const fixturesDir = path.resolve(moduleDir, 'fixtures')
+const databaseNames = ['GeoLite2-City.mmdb', 'GeoLite2-Country.mmdb', 'GeoLite2-ASN.mmdb']
+
+const cityRecords = {
+  '192.48.85.146': {
+    continent: { code: 'NA' },
+    country: { iso_code: 'US' },
+    city: { names: { en: 'Seattle' } },
+    location: { latitude: 47.6738, longitude: -122.3419 },
+  },
+  '199.176.179.3': {
+    continent: { code: 'NA' },
+    country: { iso_code: 'US' },
+    location: { latitude: 38, longitude: -97 },
+  },
+  '41.78.192.1': {
+    continent: { code: 'AF' },
+    country: { iso_code: 'CD' },
+    location: { latitude: 0, longitude: 25 },
+  },
+  '60.168.181.159': {
+    continent: { code: 'AS' },
+    country: { iso_code: 'CN' },
+    location: { latitude: 32, longitude: 117 },
+  },
+  '2607:f060:b008:feed::6': {
+    continent: { code: 'NA' },
+    country: { iso_code: 'US' },
+  },
+}
+
+const countryRecords = {
+  '8.8.8.8': {
+    continent: { code: 'NA' },
+    country: { iso_code: 'US' },
+  },
+}
+
+const asnRecords = {
+  '192.48.85.146': {
+    autonomous_system_number: 64512,
+    autonomous_system_organization: 'TarakaMail Test Network',
+  },
+}
+
+let fixturesDir
+
+beforeAll(async () => {
+  fixturesDir = await mkdtemp(path.join(tmpdir(), 'tarakamail-geoip-'))
+  await Promise.all(databaseNames.map((name) => writeFile(path.join(fixturesDir, name), '')))
+})
+
+afterAll(async () => {
+  await rm(fixturesDir, { recursive: true, force: true })
+})
+
+function openTestDatabase(dbPath) {
+  switch (path.basename(dbPath)) {
+    case 'GeoLite2-City.mmdb':
+      return { get: (ip) => cityRecords[ip] }
+    case 'GeoLite2-Country.mmdb':
+      return { get: (ip) => countryRecords[ip] }
+    case 'GeoLite2-ASN.mmdb':
+      return { get: (ip) => asnRecords[ip] }
+    default:
+      throw new Error(`unexpected MaxMind database: ${dbPath}`)
+  }
+}
 
 const plugin_name = 'geoip'
 
@@ -17,6 +83,7 @@ let connection
 beforeEach(async () => {
   plugin = makePlugin('geoip', { register: false })
   await plugin.register()
+  plugin.maxmind = { open: vi.fn(openTestDatabase) }
   connection = makeConnection({ withTxn: true })
 })
 
@@ -70,6 +137,12 @@ describe('database lookups', () => {
     if (plugin_name === 'geoip') {
       it('ipv6 public passes', () => {
         const r = plugin.get_geoip('2607:f060:b008:feed::6')
+        assert.equal(r.continent.code, 'NA')
+        assert.equal(r.country.iso_code, 'US')
+      })
+
+      it('falls back to the country database', () => {
+        const r = plugin.get_geoip('8.8.8.8')
         assert.equal(r.continent.code, 'NA')
         assert.equal(r.country.iso_code, 'US')
       })
@@ -175,13 +248,8 @@ describe('ASN data flow (C2)', () => {
   })
 
   it('get_geoip_maxmind merges ASN data when ASNLookup is available', () => {
-    if (!plugin.dbsLoaded || !plugin.ASNLookup) return // fixture DBs not bundled
     const r = plugin.get_geoip_maxmind('192.48.85.146')
-    // ASN fields come from the ASN DB; either both present (normalized to
-    // .asn and .asn_org) or both absent if the IP isn't in the test fixture
-    if (r?.asn || r?.asn_org) {
-      assert.equal(typeof r.asn, 'number')
-      assert.equal(typeof r.asn_org, 'string')
-    }
+    assert.equal(r.asn, 64512)
+    assert.equal(r.asn_org, 'TarakaMail Test Network')
   })
 })
