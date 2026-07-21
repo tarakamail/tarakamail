@@ -20,12 +20,14 @@ function fresh_require(name) {
   return require(id)
 }
 
-api.load = (name) => {
-  return fresh_require(name)
+api.load = (name, context) => {
+  const loaded = fresh_require(name)
+  return typeof loaded === 'function' ? loaded(context) : loaded
 }
 
-api.loadPromise = async (name) => {
-  return fresh_require(name)
+api.loadPromise = async (name, context) => {
+  const loaded = fresh_require(name)
+  return typeof loaded === 'function' ? loaded(context) : loaded
 }
 
 api.empty = () => {

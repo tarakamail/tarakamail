@@ -1,6 +1,7 @@
 import { beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 const testState = {}
 const require = createRequire(import.meta.url)
@@ -21,7 +22,7 @@ describe('yaml', function () {
   })
 
   it('loads the test yaml file', function () {
-    const result = testState.yaml.load('test/config/test.yaml', 'yaml')
+    const result = testState.yaml.load(fileURLToPath(new URL('../config/test.yaml', import.meta.url)), 'yaml')
     assert.strictEqual(result.main.bool_true, true)
     assert.equal(result.matt, 'waz here')
     assert.ok(result.array.length)

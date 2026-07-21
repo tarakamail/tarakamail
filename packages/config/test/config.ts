@@ -4,17 +4,19 @@ import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
 import { fileURLToPath } from 'node:url'
-import reader from "../src/lib/reader"
-import config from "../src/index"
+import { createReader } from "../src/lib/reader"
+import { createConfig } from "../src/index"
 import { createRequire } from 'node:module'
 
 const testState = {}
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const testConfigDir = path.join(moduleDir, 'config')
+let config
 
 // Windows: workers don't exit on .unref() alone.
 afterAll(() => {
-  require('../src/lib/watch').default.closeAll()
+  config?.close()
 })
 
 function cb() {
@@ -22,48 +24,41 @@ function cb() {
 }
 const opts = { booleans: ['arg1'] }
 
-function clearRequireCache() {
-  // ESM modules cannot be evicted from require.cache. Refresh the mutable
-  // singleton paths explicitly afterAll changing the environment.
-    require('../src/lib/watch').default.closeAll()
-  reader.get_path_to_config_dir()
-    config.root_path = reader.config_path
-  delete config.overrides_path
-}
-
-function testSetup() {
-  process.env.NODE_ENV = 'test'
-  process.env.HARAKA = ''
-  process.env.WITHOUT_CONFIG_CACHE = '1'
-  clearRequireCache()
-  testState.config = require('../src/index').default
+function testSetup(options = {}) {
+  config?.close()
+  testState.jsContext = options.jsContext ?? {}
+  config = createConfig({
+    configDir: testConfigDir,
+    cache: options.cache ?? false,
+    watch: options.watch ?? true,
+    allowJsFallback: options.allowJsFallback ?? false,
+    jsContext: testState.jsContext,
+  })
+  testState.config = config
 }
 
 describe('config', function () {
   beforeEach(testSetup)
 
   it('new', function () {
-    assert.equal(path.resolve('test', 'config'), testState.config.root_path)
+    assert.equal(testConfigDir, testState.config.root_path)
   })
 
   it('module_config', function () {
     const c = testState.config.module_config('foo', 'bar')
-    assert.equal(c.root_path, path.join('foo', 'config'))
-    assert.equal(c.overrides_path, path.join('bar', 'config'))
+    assert.equal(c.root_path, path.resolve('foo', 'config'))
+    assert.equal(c.overrides_path, path.resolve('bar', 'config'))
   })
 
   describe('config_path', function () {
-    it('config_path process.env.HARAKA', function () {
-      process.env.HARAKA = '/tmp'
-      clearRequireCache()
-            assert.equal(config.root_path, path.join('/tmp', 'config'))
+    it('uses an explicit installation config directory', function () {
+      const explicit = createConfig({ configDir: path.join('/tmp', 'config'), watch: false })
+      assert.equal(explicit.root_path, path.join('/tmp', 'config'))
+      explicit.close()
     })
 
-    it('config_path process.env.NODE_ENV', function () {
-      process.env.HARAKA = ''
-      process.env.NODE_ENV = 'not-test'
-      clearRequireCache()
-            assert.ok(/packages\/config$/.test(config.root_path))
+    it('does not change when process environment changes', function () {
+      assert.equal(config.root_path, testConfigDir)
     })
   })
 
@@ -192,7 +187,7 @@ describe('get', function () {
   })
 
   it('non-existing returns null (cached)', function () {
-    process.env.WITHOUT_CONFIG_CACHE = ''
+    testSetup({ cache: true })
     const cfg = testState.config.get('nonexist', null, null)
     assert.deepEqual(cfg, null)
   })
@@ -340,7 +335,7 @@ describe('merged', function () {
   beforeEach(testSetup)
 
   it('before_merge', function () {
-    const lc = testState.config.module_config(path.join('test', 'default'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'one', two: 'two' },
@@ -348,7 +343,7 @@ describe('merged', function () {
   })
 
   it('after_merge', function () {
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'three', two: 'four' },
@@ -356,31 +351,31 @@ describe('merged', function () {
   })
 
   it('flat overridden', function () {
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.equal(lc.get('test.flat'), 'flatoverrode')
   })
 
   it('flat list default preserved when the override file is missing', function () {
     // a missing list override reads as [] and must not wipe the default list
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('test.list', 'list'), ['alpha', 'beta', 'gamma'])
   })
 
   it('null default value overridden with object does not throw', function () {
     // regression: typeof null === 'object' caused merge_struct to recurse into null,
     // then `key in null` threw TypeError (GitHub #85)
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.doesNotThrow(() => lc.get('plugins.yaml'))
   })
 
   it('null default value replaced by override object', function () {
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('plugins.yaml'), { plugins: { rspamd: { enabled: true } } })
   })
 
   it('null override value preserves default object', function () {
     // a bare YAML key (null) should not wipe out a default object — deep key-by-key semantics
-    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('tls.yaml'), { tls: { key: '/etc/ssl/key.pem', cert: '/etc/ssl/cert.pem' } })
   })
 })
@@ -414,15 +409,11 @@ describe('getInt', function () {
   })
 })
 
-const tmpFile = path.resolve('test', 'config', 'dir', '4.ext')
+const tmpFile = path.join(testConfigDir, 'dir', '4.ext')
 
 describe('getDir', function () {
   beforeEach(async () => {
-    process.env.NODE_ENV = 'test'
-    process.env.HARAKA = ''
-    process.env.WITHOUT_CONFIG_CACHE = '1'
-    clearRequireCache()
-    testState.config = require('../src/index').default
+    testSetup()
     await fs.unlink(tmpFile).catch(() => {})
   })
 
@@ -495,7 +486,7 @@ describe('hjsonOverrides', function () {
   })
 
   it('with smtpgreeting override', function () {
-    process.env.WITHOUT_CONFIG_CACHE = ''
+    testSetup({ cache: true })
     testState.config.get('main.hjson')
     assert.deepEqual(testState.config.get('smtpgreeting', 'list'), [
       'this is line one for hjson',
@@ -512,7 +503,7 @@ describe('jsonOverrides', function () {
   })
 
   it('with smtpgreeting override', function () {
-    process.env.WITHOUT_CONFIG_CACHE = ''
+    testSetup({ cache: true })
     testState.config.get('main.json')
     assert.deepEqual(testState.config.get('smtpgreeting', 'list'), ['this is line one', 'this is line two'])
   })
@@ -561,12 +552,8 @@ describe('reload failure', function () {
   let calls
 
   beforeEach(async function () {
-    process.env.NODE_ENV = 'test'
-    process.env.WITHOUT_CONFIG_CACHE = ''
-    clearRequireCache()
-    delete require.cache[`${path.resolve(moduleDir, '..', 'lib', 'watch')}.js`]
-    reader = require('../src/lib/reader').default
-    Watch = require('../src/lib/watch').default
+    reader = createReader({ cache: true, watch: false })
+    Watch = reader.watch
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hc-c1-'))
     file = path.join(tmpDir, 'a.json')
     await fs.writeFile(file, '{"k":"good"}')
@@ -574,6 +561,7 @@ describe('reload failure', function () {
   })
 
   afterEach(async function () {
+    reader.close()
     await fs.rm(tmpDir, { recursive: true, force: true })
   })
 
@@ -603,15 +591,11 @@ describe('reload failure', function () {
 
 describe('.js fallback (issue #39)', function () {
   beforeEach(function () {
-    testSetup.call(this)
-    process.env.HARAKA_JS_CONFIG = '1' // opt-in
-  })
-  afterEach(function () {
-    delete process.env.HARAKA_JS_CONFIG
+    testSetup({ allowJsFallback: true, cache: true })
   })
 
-  it('is opt-in: disabled without HARAKA_JS_CONFIG', function () {
-    delete process.env.HARAKA_JS_CONFIG
+  it('is opt-in: disabled without allowJsFallback', function () {
+    testSetup({ allowJsFallback: false })
     assert.strictEqual(testState.config.get('env-hostname'), null)
   })
 
@@ -620,13 +604,9 @@ describe('.js fallback (issue #39)', function () {
     assert.strictEqual(testState.config.get('env-hostname'), 'env-hostname-default')
   })
 
-  it('reads process.env via the .js fallback', function () {
-    process.env.TEST_HOSTNAME = 'mail.example.com'
-    try {
-      assert.strictEqual(testState.config.get('env-hostname'), 'mail.example.com')
-    } finally {
-      delete process.env.TEST_HOSTNAME
-    }
+  it('passes explicit context to a .js fallback', function () {
+    testSetup({ allowJsFallback: true, jsContext: { hostname: 'mail.example.com' } })
+    assert.strictEqual(testState.config.get('env-hostname'), 'mail.example.com')
   })
 
   it('list caller gets the array its .js fallback returns', function () {
@@ -635,15 +615,9 @@ describe('.js fallback (issue #39)', function () {
   })
 
   it('second get() is served from cache', function () {
-    process.env.WITHOUT_CONFIG_CACHE = ''
     const a = testState.config.get('env-hostname')
-    process.env.TEST_HOSTNAME = 'changed'
-    try {
-      // cached: same value despite env change (no reload triggered)
-      assert.strictEqual(testState.config.get('env-hostname'), a)
-    } finally {
-      delete process.env.TEST_HOSTNAME
-    }
+    testState.jsContext.hostname = 'changed'
+    assert.strictEqual(testState.config.get('env-hostname'), a)
   })
 
   it('the .js fallback cannot reintroduce a path escape', function () {

@@ -1,5 +1,5 @@
 import * as path from "node:path"
-import reader from "./lib/reader"
+import defaultReader, { createReader } from "./lib/reader"
 
 // Resolve a caller-supplied config name against `base`.
 // Absolute paths are an explicit, documented opt-in (e.g. /etc/services).
@@ -15,18 +15,21 @@ function safe_resolve(base, name) {
   return resolved
 }
 
-class Config {
-  constructor(root_path, no_overrides) {
-    this.root_path = root_path || reader.config_path
-
-    if (process.env.HARAKA_TEST_DIR) {
-      this.root_path = path.join(process.env.HARAKA_TEST_DIR, 'config')
-      return
-    }
-    if (process.env.HARAKA && !no_overrides) {
-      this.overrides_path = root_path || reader.config_path
-      this.root_path = path.join(process.env.HARAKA, 'config')
-    }
+export class Config {
+  constructor(options = {}) {
+    if (typeof options === 'string') options = { configDir: options }
+    this.reader =
+      options.reader ??
+      createReader({
+        configDir: options.configDir,
+        cache: options.cache,
+        watch: options.watch,
+        allowJsFallback: options.allowJsFallback,
+        jsContext: options.jsContext,
+        scheduler: options.scheduler,
+      })
+    this.root_path = this.reader.config_path
+    this.overrides_path = options.overridesDir ? path.resolve(options.overridesDir) : undefined
   }
 
   get(...args) {
@@ -36,12 +39,12 @@ class Config {
 
     const full_path = safe_resolve(this.root_path, name)
 
-    let results = reader.read_config(full_path, type, cb, options)
+    let results = this.reader.read_config(full_path, type, cb, options)
 
     if (this.overrides_path) {
       const overrides_path = safe_resolve(this.overrides_path, name)
 
-      const overrides = reader.read_config(overrides_path, type, cb, options)
+      const overrides = this.reader.read_config(overrides_path, type, cb, options)
 
       results = merge_config(results, overrides, type)
     }
@@ -56,7 +59,7 @@ class Config {
     if (!filename) return NaN
 
     const full_path = safe_resolve(this.root_path, filename)
-    const r = parseInt(reader.read_config(full_path, 'value', null, null), 10)
+    const r = parseInt(this.reader.read_config(full_path, 'value', null, null), 10)
 
     if (!isNaN(r)) return r
     return parseInt(default_value, 10)
@@ -66,9 +69,9 @@ class Config {
     const dir = safe_resolve(this.root_path, name)
 
     // no callback, return promise
-    if (arguments.length < 3) return reader.read_dir(dir, opts)
+    if (arguments.length < 3) return this.reader.read_dir(dir, opts)
 
-    reader
+    this.reader
       .read_dir(dir, opts)
       .then((files) => {
         done(null, files) // keep the API consistent
@@ -112,7 +115,7 @@ class Config {
       // console.log(`unknown arg: ${arg}, typeof: ${typeof arg}`);
     }
 
-    if (!fs_type) fs_type = reader.getType(fs_name)
+    if (!fs_type) fs_type = this.reader.getType(fs_name)
 
     return [fs_name, fs_type, cb, options]
   }
@@ -121,20 +124,30 @@ class Config {
   stop_watching(name) {
     const full_path = safe_resolve(this.root_path, name)
     // close both the path itself (getDir target) and its parent (get target)
-    reader.stop_watching(full_path)
-    reader.stop_watching(path.dirname(full_path))
+    this.reader.stop_watching(full_path)
+    this.reader.stop_watching(path.dirname(full_path))
   }
 
   module_config(defaults_path, overrides_path) {
-    const cfg = new Config(path.join(defaults_path, 'config'), true)
-    if (overrides_path) {
-      cfg.overrides_path = path.join(overrides_path, 'config')
-    }
-    return cfg
+    return createConfig({
+      configDir: path.join(defaults_path, 'config'),
+      overridesDir: overrides_path ? path.join(overrides_path, 'config') : undefined,
+      cache: this.reader.cache_enabled,
+      watch: this.reader.watch_files,
+      allowJsFallback: this.reader.allow_js_fallback,
+      jsContext: this.reader.js_context,
+      scheduler: this.reader.watch.scheduler,
+    })
+  }
+
+  close() {
+    this.reader.close()
   }
 }
 
-const api = new Config()
+export const createConfig = (options) => new Config(options)
+
+const api = createConfig({ reader: defaultReader, configDir: defaultReader.config_path })
 
 function merge_config(defaults, overrides, type) {
   switch (type) {
@@ -182,4 +195,4 @@ function merge_struct(defaults, overrides) {
 api.get('smtp.json')
 
 export default api
-export const get = api.get
+export const get = api.get.bind(api)

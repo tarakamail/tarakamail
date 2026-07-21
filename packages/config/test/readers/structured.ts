@@ -9,8 +9,8 @@ const require = createRequire(import.meta.url)
 
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 const readerPath = path.resolve(moduleDir, '../../src/lib/readers/structured')
-const testJson = path.join('test', 'config', 'test.json')
-const testHjson = path.join('test', 'config', 'test.hjson')
+const testJson = fileURLToPath(new URL('../config/test.json', import.meta.url))
+const testHjson = fileURLToPath(new URL('../config/test.hjson', import.meta.url))
 
 const loadReader = () => require(readerPath)
 const clearReaderCache = () => delete require.cache[readerPath]
