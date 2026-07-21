@@ -12,12 +12,16 @@ import transactionModule from '../../src/transaction'
 import email_addressModule from '@tarakamail/email-address'
 import pluginsModule from '../../src/plugins'
 import utilsModule from '@tarakamail/utils'
+import osModule from 'node:os'
+import { fileURLToPath } from 'node:url'
 
 
 const { describe, it, beforeEach, afterEach } = testModule
 const assert = assertModule
 const fs = fsModule
 const path = pathModule
+const os = osModule
+const testRoot = fileURLToPath(new URL('..', import.meta.url))
 
 const constants = constantsModule
 
@@ -93,28 +97,22 @@ describe('outbound', () => {
         let outbound, obtls
 
         beforeEach(async () => {
-            process.env.HARAKA_TEST_DIR = path.resolve('test')
             outbound = outboundModule
             obtls = tlsModule
             const tls_socket = tls_socketModule
 
-            const testDir = path.resolve('test')
-            outbound.config = outbound.config.module_config(testDir)
-            obtls.test_config(tls_socket.config.module_config(testDir), outbound.config)
+            outbound.config = outbound.config.module_config(testRoot)
+            obtls.test_config(tls_socket.config.module_config(testRoot), outbound.config)
             await new Promise((resolve) => obtls.init(resolve))
-        })
-
-        afterEach(() => {
-            delete process.env.HARAKA_TEST_DIR
         })
 
         it('gets TLS properties from tls.ini.outbound', () => {
             const tls_config = obtls.get_tls_options({ exchange: 'mail.example.com' })
             assert.deepEqual(tls_config, {
                 servername: 'mail.example.com',
-                key: fs.readFileSync(path.resolve('test', 'config', 'outbound_tls_key.pem')),
-                cert: fs.readFileSync(path.resolve('test', 'config', 'outbound_tls_cert.pem')),
-                dhparam: fs.readFileSync(path.resolve('test', 'config', 'dhparams.pem')),
+                key: fs.readFileSync(path.join(testRoot, 'config', 'outbound_tls_key.pem')),
+                cert: fs.readFileSync(path.join(testRoot, 'config', 'outbound_tls_cert.pem')),
+                dhparam: fs.readFileSync(path.join(testRoot, 'config', 'dhparams.pem')),
                 ciphers: 'ECDHE-RSA-AES256-GCM-SHA384',
                 minVersion: 'TLSv1',
                 rejectUnauthorized: false,
@@ -129,21 +127,24 @@ describe('outbound', () => {
 
     describe('build_todo', () => {
         let outbound
+        let queueDir
 
         beforeEach(() => {
             outbound = outboundModule
-            try {
-                fs.unlinkSync('test/queue/multibyte')
-                fs.unlinkSync('test/queue/plain')
-            } catch (ignore) {}
+            queueDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tarakamail-outbound-todo-'))
+        })
+
+        afterEach(() => {
+            fs.rmSync(queueDir, { recursive: true, force: true })
         })
 
         it('saves a plain queue file', () => {
             const todo = JSON.parse(
                 '{"queue_time":1507509981169,"domain":"redacteed.com","rcpt_to":[{"original":"<postmaster@redacteed.com>","original_host":"redacteed.com","host":"redacteed.com","user":"postmaster"}],"mail_from":{"original":"<matt@tnpi.net>","original_host":"tnpi.net","host":"tnpi.net","user":"matt"},"notes":{"authentication_results":["spf=pass smtp.mailfrom=tnpi.net"],"spf_mail_result":"Pass","spf_mail_record":"v=spf1 a mx include:mx.theartfarm.com ?include:forwards._spf.tnpi.net include:lists._spf.tnpi.net -all","attachment_count":0,"attachments":[{"ctype":"application/pdf","filename":"FileWithoutAccent Chars.pdf","extension":".pdf","md5":"6c1d5f5c047cff3f6320b1210970bdf6"}],"attachment_ctypes":["application/pdf","multipart/mixed","text/plain","application/pdf"],"attachment_files":["FileWithoutaccent Chars.pdf"],"attachment_archive_files":[]},"uuid":"1D5483B0-3E00-4280-A961-3AFD2017B4FC.1"}',
             )
-            const fd = fs.openSync('test/queue/plain', 'w')
-            const ws = new fs.createWriteStream('test/queue/plain', { fd, flags: constants.WRITE_EXCL })
+            const target = path.join(queueDir, 'plain')
+            const fd = fs.openSync(target, 'w')
+            const ws = new fs.createWriteStream(target, { fd, flags: constants.WRITE_EXCL })
             ws.on('error', (e) => console.error(e))
             outbound.build_todo(todo, ws, () => {
                 ws.write(Buffer.from('This is the message body'))
@@ -156,8 +157,9 @@ describe('outbound', () => {
             const todo = JSON.parse(
                 '{"queue_time":1507509981169,"domain":"redacteed.com","rcpt_to":[{"original":"<postmaster@redacteed.com>","original_host":"redacteed.com","host":"redacteed.com","user":"postmaster"}],"mail_from":{"original":"<matt@tnpi.net>","original_host":"tnpi.net","host":"tnpi.net","user":"matt"},"notes":{"authentication_results":["spf=pass smtp.mailfrom=tnpi.net"],"spf_mail_result":"Pass","spf_mail_record":"v=spf1 a mx include:mx.theartfarm.com ?include:forwards._spf.tnpi.net include:lists._spf.tnpi.net -all","attachment_count":0,"attachments":[{"ctype":"application/pdf","filename":"FileW\\u00eeth\\u00c1ccent Chars.pdf","extension":".pdf","md5":"6c1d5f5c047cff3f6320b1210970bdf6"}],"attachment_ctypes":["application/pdf","multipart/mixed","text/plain","application/pdf"],"attachment_files":["FileW\\u00eeth\\u00c1ccent Chars.pdf"],"attachment_archive_files":[]},"uuid":"1D5483B0-3E00-4280-A961-3AFD2017B4FC.1"}',
             )
-            const fd = fs.openSync('test/queue/multibyte', 'w')
-            const ws = new fs.WriteStream('test/queue/multibyte', { fd, flags: constants.WRITE_EXCL })
+            const target = path.join(queueDir, 'multibyte')
+            const fd = fs.openSync(target, 'w')
+            const ws = new fs.WriteStream(target, { fd, flags: constants.WRITE_EXCL })
             ws.on('error', (e) => console.error(e))
             outbound.build_todo(todo, ws, () => {
                 ws.write(Buffer.from('This is the message body'))
@@ -199,20 +201,14 @@ describe('outbound', () => {
     })
 
     describe('send_trans_email', () => {
-        const queueDir = path.resolve('test', 'test-queue')
+        let queueDir
 
         beforeEach(() => {
-            process.env.HARAKA_TEST_DIR = path.resolve('test')
-            fs.mkdirSync(queueDir, { recursive: true })
+            queueDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tarakamail-send-trans-'))
         })
 
         afterEach(() => {
-            delete process.env.HARAKA_TEST_DIR
-            try {
-                for (const f of fs.readdirSync(queueDir)) {
-                    fs.unlinkSync(path.join(queueDir, f))
-                }
-            } catch (ignore) {}
+            fs.rmSync(queueDir, { recursive: true, force: true })
         })
 
         // Regression test for haraka/Haraka#3551:
@@ -230,7 +226,11 @@ describe('outbound', () => {
 
             const txn = Transaction.createTransaction()
             const origRunHooks = plugins.run_hooks
+            const origProcessDelivery = outbound.process_delivery
+            const origPush = outbound.delivery_queue.push
             try {
+                outbound.process_delivery = async (_okPaths, _todo, hmails) => hmails.push({ queued: true })
+                outbound.delivery_queue.push = () => {}
                 txn.mail_from = new Address('<from@example.com>')
                 txn.rcpt_to = [new Address('<to@example.com>')]
                 txn.message_stream.add_line(Buffer.from('From: from@example.com\r\n'))
@@ -278,12 +278,13 @@ describe('outbound', () => {
                 })
             } finally {
                 plugins.run_hooks = origRunHooks
+                outbound.process_delivery = origProcessDelivery
+                outbound.delivery_queue.push = origPush
                 txn.message_stream.destroy()
             }
         })
 
         it('adds missing Message-Id/Date and prepends Received beforeAll queueing', async () => {
-            process.env.HARAKA_TEST_DIR = path.resolve('test')
             const Address = email_addressModule.Address
             const outbound = outboundModule
             const plugins = pluginsModule
@@ -351,7 +352,6 @@ describe('outbound', () => {
                 plugins.run_hooks = originalRunHooks
                 outbound.process_delivery = originalProcessDelivery
                 outbound.delivery_queue.push = originalPush
-                delete process.env.HARAKA_TEST_DIR
             }
         })
     })
@@ -360,14 +360,12 @@ describe('outbound', () => {
         let ob_timer_queue
 
         beforeEach(() => {
-            process.env.HARAKA_TEST_DIR = path.resolve('test')
             outboundModule
             const { TimerQueue } = utilsModule
             ob_timer_queue = new TimerQueue(500)
         })
 
         afterEach(() => {
-            delete process.env.HARAKA_TEST_DIR
             ob_timer_queue.shutdown()
         })
 
