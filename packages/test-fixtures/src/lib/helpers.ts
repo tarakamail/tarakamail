@@ -63,9 +63,12 @@ api.callHook = (plugin, method, connection, ...args) => invoke(plugin, method, [
  *                                          *before* register() runs
  * @returns {Plugin}
  */
-api.makePlugin = (name, { register = true, configDir } = {}) => {
-  const plugin = new Plugin(name)
-  if (configDir) plugin.config = plugin.config.module_config(path.resolve(configDir))
+api.makePlugin = (name, { register = true, configDir, manager } = {}) => {
+  const plugin = new Plugin(name, { manager })
+  if (configDir) {
+    const resolved = path.isAbsolute(configDir) ? configDir : path.resolve(plugin.manager.root, configDir)
+    plugin.config = plugin.config.module_config(resolved)
+  }
   if (register) plugin.register()
   return plugin
 }
