@@ -21,6 +21,7 @@ import dns from 'node:dns'
 import fsSync from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import os from 'node:os'
 
 import utils from '@tarakamail/utils'
 
@@ -42,7 +43,7 @@ let connection
 
 beforeEach(() => {
   plugin = makePlugin('dkim', { register: false })
-  plugin.config.root_path = path.resolve('test', 'config')
+  plugin.config.root_path = path.resolve(moduleDir, 'config')
   delete plugin.config.overrides_path
 
   connection = makeConnection({ withTxn: true })
@@ -214,12 +215,6 @@ describe('get_sender_domain', () => {
 // ─── get_key_dir ─────────────────────────────────────────────────────────────
 
 describe('get_key_dir', () => {
-  beforeEach(async () => {
-    await fs.mkdir(path.resolve('test', 'config', 'dkim', 'example.com'), {
-      recursive: true,
-    })
-  })
-
   it('empty domain returns undefined dir', async () => {
     assert.equal(await plugin.get_key_dir(connection, ''), undefined)
   })
@@ -232,26 +227,26 @@ describe('get_key_dir', () => {
     )
   })
 
-  it('resolves example.com key dir when HARAKA env is set', async () => {
-    process.env.HARAKA = path.resolve('test')
+  it('resolves example.com key dir from the explicit config root', async () => {
     connection.transaction.mail_from = new Address('<matt@example.com>')
-    const expected = path.resolve('test', 'config', 'dkim', 'example.com')
+    const expected = path.resolve(moduleDir, 'config', 'dkim', 'example.com')
     assert.equal(await plugin.get_key_dir(connection, 'example.com'), expected)
   })
 
   it('does not walk into a single-label TLD directory', async () => {
     // Create config/dkim/com/ to simulate the audit's worst case: a stray
     // single-label dir that the old walk would have matched for any *.com.
-    process.env.HARAKA = path.resolve('test')
-    const tldDir = path.resolve('test', 'config', 'dkim', 'com')
-    await fs.mkdir(tldDir, { recursive: true })
+    const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'tarakamail-dkim-root-'))
+    const tldDir = path.join(tempRoot, 'com')
+    plugin.dkim_key_dir = tempRoot
+    await fs.mkdir(tldDir)
     try {
       assert.equal(
         await plugin.get_key_dir(connection, 'unmatched.com'),
         undefined,
       )
     } finally {
-      await fs.rm(tldDir, { recursive: true, force: true })
+      await fs.rm(tempRoot, { recursive: true, force: true })
     }
   })
 })
@@ -280,11 +275,9 @@ describe('get_headers_to_sign', () => {
 describe('get_sign_properties', () => {
   beforeEach(() => {
     // root_path must point to test/config so load_key can find dkim/example.com/private
-    plugin.config.root_path = path.resolve('test', 'config')
+    plugin.config.root_path = path.resolve(moduleDir, 'config')
     plugin.load_dkim_ini()
     plugin.load_dkim_default_key()
-    // HARAKA must be set so get_key_dir resolves the test/config/dkim/ directory
-    process.env.HARAKA = path.resolve('test')
   })
 
   it('example.com domain resolves to per-domain key', async () => {
@@ -352,7 +345,7 @@ describe('has_key_data', () => {
 describe('load_key', () => {
   it('loads example.com test key from config directory', () => {
     const testKey = path.resolve(
-      'test',
+      moduleDir,
       'config',
       'dkim',
       'example.com',
@@ -399,11 +392,11 @@ function buildSignedEmail(headerLines, body) {
 // Uses an invalid HARAKA path so get_key_dir falls back to the default key.
 function makeSignPlugin() {
   const p = makePlugin('dkim', { register: false })
-  p.config.root_path = path.resolve('test', 'config')
+  p.config.root_path = path.resolve(moduleDir, 'config')
   delete p.config.overrides_path
   p.register()
   p.private_key = rsa1024PrivateKey // override 512-bit key with usable key
-  process.env.HARAKA = path.join(moduleDir, 'fixtures') // no dkim/ subdir here → falls back
+  p.dkim_key_dir = path.join(moduleDir, 'fixtures') // no domain key dir here → falls back
   return p
 }
 
@@ -472,8 +465,7 @@ describe('hook_pre_send_trans_email', () => {
     plugin.cfg.sign.domain = undefined
     plugin.cfg.sign.selector = undefined
     plugin.private_key = undefined
-    // No per-domain key dir (HARAKA points to fixtures, no dkim/ dir)
-    process.env.HARAKA = path.join(moduleDir, 'fixtures')
+    plugin.dkim_key_dir = path.join(moduleDir, 'fixtures')
 
     connection.transaction.mail_from = new Address('<test@example.com>')
     plugin.hook_pre_send_trans_email(() => {

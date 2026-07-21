@@ -772,11 +772,9 @@ describe('DKIMVerifyStream', () => {
 describe('MAX_HEADER_SIZE', () => {
   it('rejects headers exceeding MAX_HEADER_SIZE', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    process.env.MAX_HEADER_SIZE = '100'
-    const verifier = new DKIMVerifyStream({}, (err) => {
+    const verifier = new DKIMVerifyStream({ maxHeaderSize: 100 }, (err) => {
       assert.ok(err)
       assert.equal(err.message, 'maximum header size exceeded')
-      delete process.env.MAX_HEADER_SIZE
       done()
     })
 

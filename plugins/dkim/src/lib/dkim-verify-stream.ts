@@ -52,7 +52,7 @@ class DKIMVerifyStream extends Stream {
     this.writable = true
     this.opts = opts
     this.header_size = 0
-    this.max_header_size = Number(process.env.MAX_HEADER_SIZE) || 1024 * 1024 // Default 1MB
+    this.max_header_size = Number(opts.maxHeaderSize) || 1024 * 1024 // Default 1MB
   }
 
   debug(str) {
