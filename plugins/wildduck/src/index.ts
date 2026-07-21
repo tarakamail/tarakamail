@@ -21,11 +21,7 @@ import wdErrors from '@zone-eu/wildduck/lib/errors.js'
 import Gelf from 'gelf'
 import addressparser from 'nodemailer/lib/addressparser/index.js'
 import libmime from 'libmime'
-
-import plugins from '@zone-eu/wildduck/lib/plugins.js'
-
-// disable config loading by WildDuck
-process.env.DISABLE_WILD_CONFIG = 'true';
+import { createWildDuckPluginHandler } from './lib/plugins'
 
 
 
@@ -154,12 +150,18 @@ function open_database(next, server) {
             });
 
             if (plugin.cfg.plugins && plugin.cfg.plugins.pluginsPath && plugin.cfg.plugins.conf) {
-                const config = plugin.cfg;
-                config.log = plugin.cfg.gelf; // plugins handler expects gelf as the `log` config option
-
-                plugins.init({ context: 'receiver', config });
-                plugins.handler.load(() => {
-                    plugins.handler.runHooks('init', [], () => {});
+                plugin.wildduckPlugins = createWildDuckPluginHandler({
+                    config: plugin.cfg,
+                    db,
+                    logger: {
+                        info: (...args) => plugin.loginfo(args.join(' ')),
+                        error: (...args) => plugin.logerror(args.join(' ')),
+                        warn: (...args) => plugin.logwarn(args.join(' ')),
+                        verbose: (...args) => plugin.logdebug(args.join(' ')),
+                    },
+                });
+                plugin.wildduckPlugins.load(() => {
+                    plugin.wildduckPlugins.runHooks('init', [], () => {});
                 });
             }
 

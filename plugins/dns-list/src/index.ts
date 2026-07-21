@@ -2,7 +2,7 @@ import { promises as dnsPromises } from 'node:dns'
 import net from 'node:net'
 import net_utils from '@tarakamail/net-utils'
 
-  import redis from 'redis'
+  import * as redis from 'redis'
 // dns-lists plugin
 
 const dns = new dnsPromises.Resolver({ timeout: 25000, tries: 1 })
@@ -15,8 +15,6 @@ function normalizeIP(ip) {
   const m = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip)
   return m && net.isIPv4(m[1]) ? m[1] : ip
 }
-
-let redis_client
 
 function register() {
   this.load_config()
@@ -321,19 +319,19 @@ function stats_incr_zone(err, zone, start) {
 
   const rkey = `dns-list-stat:${zone}`
   const elapsed = new Date().getTime() - start
-  redis_client.hIncrBy(rkey, 'TOTAL', 1)
+  this.redis_client.hIncrBy(rkey, 'TOTAL', 1)
   const foo = err ? err.code : 'LISTED'
-  redis_client.hIncrBy(rkey, foo, 1)
-  redis_client.hGet(rkey, 'AVG_RT').then((rt) => {
+  this.redis_client.hIncrBy(rkey, foo, 1)
+  this.redis_client.hGet(rkey, 'AVG_RT').then((rt) => {
     const avg = parseInt(rt)
       ? (parseInt(elapsed) + parseInt(rt)) / 2
       : parseInt(elapsed)
-    redis_client.hSet(rkey, 'AVG_RT', avg)
+    this.redis_client.hSet(rkey, 'AVG_RT', avg)
   })
 }
 
 function init_redis() {
-  if (redis_client) return
+  if (this.redis_client) return
 
   const ep = net_utils.endpoint(this.cfg.stats.redis_host || '127.0.0.1', 6379)
   if (ep instanceof Error) {
@@ -341,12 +339,12 @@ function init_redis() {
     return
   }
 
-  redis_client = redis.createClient(ep.port, ep.host)
-  redis_client.connect().then(() => {
-    redis_client.on('error', (err) => {
+  this.redis_client = redis.createClient(ep.port, ep.host)
+  this.redis_client.connect().then(() => {
+    this.redis_client.on('error', (err) => {
       this.logerror(`Redis error: ${err}`)
-      redis_client.quit()
-      redis_client = null // should force a reconnect
+      this.redis_client.quit()
+      this.redis_client = null // should force a reconnect
       // not sure if that's the right thing but better than nothing...
     })
   })
@@ -446,7 +444,7 @@ async function check_zones(interval) {
 
 function shutdown() {
   clearInterval(this._interval)
-  if (redis_client) redis_client.quit()
+  if (this.redis_client) this.redis_client.quit()
 }
 
 function enable_zone(zone) {

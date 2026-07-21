@@ -1,16 +1,12 @@
 import { SettingsHandler } from '@zone-eu/wildduck/lib/settings-handler.js'
 
-import mongodb from 'mongodb'
+import { MongoClient } from 'mongodb'
 import Redis from 'ioredis'
 import UserHandler from '@zone-eu/wildduck/lib/user-handler.js'
 import MessageHandler from '@zone-eu/wildduck/lib/message-handler.js'
 
 import counters from '@zone-eu/wildduck/lib/counters.js'
 import tools from '@zone-eu/wildduck/lib/tools.js'
-
-
-const MongoClient = mongodb.MongoClient;
-
 
 
 const getDBConnection = (main, config, callback) => {
