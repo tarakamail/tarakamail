@@ -1,4 +1,5 @@
 packages:
+  - apps/*
   - packages/*
   - plugins/*
 
@@ -14,9 +15,11 @@ allowBuilds:
   msgpackr-extract: false
   protobufjs: false
   redis-memory-server: true
+  sharp: false
   sqlite3: true
   ssh2: false
   v8-profiler: false
+  workerd: true
 
 peerDependencyRules:
   allowedVersions:

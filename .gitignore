@@ -1,8 +1,10 @@
 .DS_Store
 /node_modules
+/apps/*/node_modules
 /packages/*/node_modules
 /plugins/*/node_modules
 /packages/*/dist
+/apps/*/dist
 /plugins/*/dist
 /.pnpm-store
 /http/node_modules
