@@ -1,0 +1,42 @@
+{
+  "name": "@tarakamail/email-message",
+  "version": "1.4.1",
+  "type": "module",
+  "description": "TarakaMail workspace for @tarakamail/email-message",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "config",
+    "etc",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --conditions=@tarakamail/source --test --test-concurrency=1 test/*.ts"
+  },
+  "dependencies": {
+    "@tarakamail/email-address": "workspace:^",
+    "@tarakamail/config": "workspace:^",
+    "@tarakamail/message-stream": "workspace:^",
+    "iconv-lite": "^0.7.2",
+    "libmime": "^5.3.8",
+    "libqp": "^2.1.1"
+  }
+}

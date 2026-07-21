@@ -1,0 +1,63 @@
+diff --git a/dist/rollup-plugin-dts.mjs b/dist/rollup-plugin-dts.mjs
+index 9e2991b8415eb90066dbf0d75d27e06a98f197c5..bf69ad96e88a8536cdb72a6d686201f2fd64c83f 100644
+--- a/dist/rollup-plugin-dts.mjs
++++ b/dist/rollup-plugin-dts.mjs
+@@ -31,9 +31,9 @@ function parse(fileName, code) {
+ }
+ 
+ const formatHost = {
+-    getCurrentDirectory: () => ts.sys.getCurrentDirectory(),
+-    getNewLine: () => ts.sys.newLine,
+-    getCanonicalFileName: ts.sys.useCaseSensitiveFileNames ? (f) => f : (f) => f.toLowerCase(),
++    getCurrentDirectory: () => ts.sys?.getCurrentDirectory?.() ?? process.cwd(),
++    getNewLine: () => ts.sys?.newLine ?? "\n",
++    getCanonicalFileName: ts.sys?.useCaseSensitiveFileNames === false ? (f) => f.toLowerCase() : (f) => f,
+ };
+ const DEFAULT_OPTIONS = {
+     // Ensure ".d.ts" modules are generated
+@@ -50,7 +50,7 @@ const DEFAULT_OPTIONS = {
+     // Ensure TS2742 errors are visible
+     preserveSymlinks: true,
+     // Ensure we can parse the latest code
+-    target: ts.ScriptTarget.ESNext,
++    target: ts.ScriptTarget?.ESNext,
+     // Allows importing `*.json`
+     resolveJsonModule: true,
+ };
+@@ -1439,21 +1439,21 @@ function newlineAt(node, idx) {
+ }
+ 
+ const IGNORE_TYPENODES = new Set([
+-    ts.SyntaxKind.LiteralType,
+-    ts.SyntaxKind.VoidKeyword,
+-    ts.SyntaxKind.UnknownKeyword,
+-    ts.SyntaxKind.AnyKeyword,
+-    ts.SyntaxKind.BooleanKeyword,
+-    ts.SyntaxKind.NumberKeyword,
+-    ts.SyntaxKind.StringKeyword,
+-    ts.SyntaxKind.ObjectKeyword,
+-    ts.SyntaxKind.NullKeyword,
+-    ts.SyntaxKind.UndefinedKeyword,
+-    ts.SyntaxKind.SymbolKeyword,
+-    ts.SyntaxKind.NeverKeyword,
+-    ts.SyntaxKind.ThisKeyword,
+-    ts.SyntaxKind.ThisType,
+-    ts.SyntaxKind.BigIntKeyword,
++    ts.SyntaxKind?.LiteralType,
++    ts.SyntaxKind?.VoidKeyword,
++    ts.SyntaxKind?.UnknownKeyword,
++    ts.SyntaxKind?.AnyKeyword,
++    ts.SyntaxKind?.BooleanKeyword,
++    ts.SyntaxKind?.NumberKeyword,
++    ts.SyntaxKind?.StringKeyword,
++    ts.SyntaxKind?.ObjectKeyword,
++    ts.SyntaxKind?.NullKeyword,
++    ts.SyntaxKind?.UndefinedKeyword,
++    ts.SyntaxKind?.SymbolKeyword,
++    ts.SyntaxKind?.NeverKeyword,
++    ts.SyntaxKind?.ThisKeyword,
++    ts.SyntaxKind?.ThisType,
++    ts.SyntaxKind?.BigIntKeyword,
+ ]);
+ class DeclarationScope {
+     constructor({ id, range }) {

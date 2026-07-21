@@ -1,0 +1,17 @@
+packages:
+  - packages/*
+  - plugins/*
+
+autoInstallPeers: false
+
+allowBuilds:
+  esbuild: true
+  v8-profiler: false
+
+peerDependencyRules:
+  allowedVersions:
+    "unbuild>typescript": "7"
+    "rollup-plugin-dts>typescript": "7"
+
+patchedDependencies:
+  "rollup-plugin-dts@6.4.1": "patches/rollup-plugin-dts@6.4.1.patch"

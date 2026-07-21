@@ -1,0 +1,69 @@
+{
+  "name": "@tarakamail/core",
+  "version": "3.3.2",
+  "type": "module",
+  "description": "TarakaMail SMTP server core",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "config",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./outbound": {
+      "@tarakamail/source": "./src/outbound/index.ts",
+      "types": "./dist/outbound/index.d.ts",
+      "import": "./dist/outbound/index.js",
+      "default": "./dist/outbound/index.js"
+    },
+    "./*": {
+      "@tarakamail/source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --conditions=@tarakamail/source --test --test-concurrency=1 test/*.ts test/outbound/*.ts"
+  },
+  "dependencies": {
+    "@tarakamail/config": "workspace:^",
+    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/dsn": "workspace:^",
+    "@tarakamail/email-address": "workspace:^",
+    "@tarakamail/email-message": "workspace:^",
+    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/notes": "workspace:^",
+    "@tarakamail/plugin-redis": "workspace:^",
+    "@tarakamail/results": "workspace:^",
+    "@tarakamail/utils": "workspace:^",
+    "ipaddr.js": "~2.4.0",
+    "semver": "~7.8.5"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^",
+    "@tarakamail/plugin-auth-flat-file": "workspace:^",
+    "@tarakamail/plugin-auth-base": "workspace:^",
+    "@tarakamail/plugin-queue-discard": "workspace:^",
+    "@tarakamail/plugin-rcpt-to-in-host-list": "workspace:^",
+    "@tarakamail/plugin-rcpt-to-host-list-base": "workspace:^",
+    "@tarakamail/plugin-tls": "workspace:^",
+    "mock-require": "~3.0.3",
+    "toobusy-js": "^0.5.1"
+  }
+}
