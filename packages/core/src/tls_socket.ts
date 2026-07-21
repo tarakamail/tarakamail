@@ -1,4 +1,3 @@
-const api = {}
 import clusterModule from 'node:cluster'
 import { createRequire } from 'node:module'
 import netModule from 'node:net'
@@ -21,11 +20,21 @@ const stream = streamModule
 const tls = tlsModule
 const util = utilModule
 
+export function createTlsContext(options = {}) {
+const api = {}
+const cluster = options.cluster ?? clusterModule
+const net = options.net ?? netModule
+const path = pathModule
+const spawn = options.spawn ?? child_processModule.spawn
+const stream = streamModule
+const tls = options.tls ?? tlsModule
+const util = utilModule
+
 // npm packages
-api.config = configModule // exported for tests
+api.config = options.config ?? configModule // exported for tests
 const Notes = notesModule
 
-const log = loggerModule
+const log = options.logger ?? loggerModule
 
 const certsByHost = new Notes()
 const ctxByHost = {}
@@ -641,6 +650,7 @@ api.addOCSP = (server) => {
 api.shutdown = () => {
     if (ocsp) cleanOcspCache()
 }
+api.close = api.shutdown
 
 function cleanOcspCache() {
     log.debug(`Cleaning ocspCache. How many keys? ${Object.keys(ocspCache.cache).length}`)
@@ -783,6 +793,10 @@ api.createConnection = connect
 api.Server = createServer
 api.createServer = createServer
 
+return api
+}
+
+const api = createTlsContext()
 export default api
 const exported_config = api.config
 export { exported_config as config }

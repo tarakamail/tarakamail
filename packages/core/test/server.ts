@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
@@ -9,13 +10,15 @@ import netModule from 'node:net'
 import eventsModule from 'node:events'
 import pathModule from 'node:path'
 import tlsModule from 'node:tls'
+import fs from 'node:fs/promises'
+import os from 'node:os'
 import constantsModule from '@tarakamail/constants'
 import net_utilsModule from '@tarakamail/net-utils'
 import email_messageModule from '@tarakamail/email-message'
 import smtp_clientModule from '../src/smtp_client'
-import tlsSocketModule from '../src/tls_socket'
 import configModule from '@tarakamail/config'
 import serverModule from '../src/server'
+import { createRuntime } from '../src/runtime'
 import moduleModule from 'node:module'
 import clusterModule from 'node:cluster'
 import authBasePlugin from '@tarakamail/plugin-auth-base'
@@ -43,11 +46,9 @@ const net_utils = net_utilsModule
 const { endpoint } = net_utilsModule
 const message = email_messageModule
 const { get_client } = smtp_clientModule
-const tlsSocket = tlsSocketModule
 
 function fixtureConfig(name) {
-    const testRoot = path.resolve('test')
-    return configModule.module_config(testRoot, path.resolve('test/fixtures', name))
+    return configModule.module_config(__dirname, path.resolve(__dirname, 'fixtures', name))
 }
 
 function useHaproxyFixture(server, name) {
@@ -73,70 +74,67 @@ const cramMd5Response = (user, pass, challenge) => {
 
 // ─── Server lifecycle helpers ─────────────────────────────────────────────────
 
-const setupServer = ({ smtps = false } = {}) =>
-    new Promise((resolve, reject) => {
-        process.env.YES_REALLY_DO_DISCARD = '1'
-        process.env.HARAKA_TEST_DIR = path.resolve('test')
-        const test_cfg_path = path.resolve('test')
+const setupServer = async ({ smtps = false } = {}) => {
+    const testConfigDir = path.join(__dirname, 'config')
+    state.tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'tarakamail-server-'))
+    const queueDir = path.join(state.tempRoot, 'queue')
+    await fs.mkdir(queueDir)
+    state.runtime = createRuntime({
+        installRoot: path.resolve(__dirname, '..'),
+        configDir: path.resolve(__dirname, '..', 'config'),
+        configOverridesDir: testConfigDir,
+        overridesDir: __dirname,
+        queueDir,
+        pluginSearchRoots: [],
+        serviceFactories: {},
+        config: { cache: false, watch: false },
+    })
+    state.server = state.runtime.server
+    state.config = state.runtime.config
+    state.tls = state.runtime.tls
+    state.server.logger.loglevel = 6
+    state.server.plugins.set_builtin_plugins({
+        tls: async () => tlsPlugin,
+        'auth/auth_base': async () => authBasePlugin,
+        'auth/flat_file': async () => authFlatFilePlugin,
+        'rcpt_to.host_list_base': async () => rcptHostListBasePlugin,
+        'rcpt_to.in_host_list': async () => rcptInHostListPlugin,
+        'queue/discard': async () => ({ ...queueDiscardPlugin, allowDiscard: true }),
+    })
 
-        state.server = serverModule
-        state.config = configModule.module_config(test_cfg_path)
-        state.server.logger.loglevel = 6
-        state.server.config = state.config.module_config(test_cfg_path)
-        state.server.plugins.config = state.config.module_config(test_cfg_path)
-        delete tlsSocket.certsByHost['*']
-        state.server.plugins.set_builtin_plugins({
-            tls: async () => tlsPlugin,
-            'auth/auth_base': async () => authBasePlugin,
-            'auth/flat_file': async () => authFlatFilePlugin,
-            'rcpt_to.host_list_base': async () => rcptHostListBasePlugin,
-            'rcpt_to.in_host_list': async () => rcptInHostListPlugin,
-            'queue/discard': async () => queueDiscardPlugin,
-        })
+    state.server.load_config()
+    state.server.cfg.main.listen = '127.0.0.1:0'
+    state.server.cfg.main.smtps_port = smtps ? 0 : -1
+    state.getRejectUnauthorized = state.tls.get_rejectUnauthorized
+    state.tls.get_rejectUnauthorized = (rejectUnauthorized, port, configuredPorts) =>
+        port === 0 || port === state.port
+            ? true
+            : state.getRejectUnauthorized(rejectUnauthorized, port, configuredPorts)
 
-        state.server.load_smtp_ini()
-        // Let the OS choose a port. This suite can then run beside any other
-        // integration suite without claiming a shared SMTP/SMTPS port.
-        state.server.cfg.main.listen = '127.0.0.1:0'
-        state.server.cfg.main.smtps_port = smtps ? 0 : -1
-        state.getRejectUnauthorized = tlsSocket.get_rejectUnauthorized
-        tlsSocket.get_rejectUnauthorized = (rejectUnauthorized, port, configuredPorts) =>
-            port === 0 || port === state.port
-                ? true
-                : state.getRejectUnauthorized(rejectUnauthorized, port, configuredPorts)
-
-        state.server.load_default_tls_config(async () => {
-            await state.server.createServer({})
-
-            const startedAt = Date.now()
-            const waitForListener = () => {
-                const listener = state.server.listeners.at(-1)
-                if (listener?.listening) {
-                    state.port = listener.address().port
-                    if (!smtps) tlsSocket.cfg.main.requireAuthorized = [state.port]
-                    resolve()
-                    return
-                }
-                if (Date.now() - startedAt > 5_000) {
-                    reject(new Error('SMTP test server did not start'))
-                    return
-                }
-                setTimeout(waitForListener, 25)
+    await new Promise((resolve) => state.server.load_default_tls_config(resolve))
+    await state.server.createServer({})
+    await new Promise((resolve, reject) => {
+        const startedAt = Date.now()
+        const waitForListener = () => {
+            const listener = state.server.listeners.at(-1)
+            if (listener?.listening) {
+                state.port = listener.address().port
+                if (!smtps) state.tls.cfg.main.requireAuthorized = [state.port]
+                resolve()
+                return
             }
-            waitForListener()
-        })
+            if (Date.now() - startedAt > 5_000) return reject(new Error('SMTP test server did not start'))
+            setTimeout(waitForListener, 25)
+        }
+        waitForListener()
     })
+}
 
-const tearDownServer = () =>
-    new Promise((resolve) => {
-        delete process.env.YES_REALLY_DO_DISCARD
-        delete process.env.HARAKA_TEST_DIR
-        state.server.stopListeners()
-        state.server.plugins.registered_hooks = {}
-        state.server.plugins.set_builtin_plugins({})
-        tlsSocket.get_rejectUnauthorized = state.getRejectUnauthorized
-        setTimeout(resolve, 200)
-    })
+const tearDownServer = async () => {
+    state.tls.get_rejectUnauthorized = state.getRejectUnauthorized
+    await state.runtime.close()
+    await fs.rm(state.tempRoot, { recursive: true, force: true })
+}
 
 // ─── SMTP session helper ──────────────────────────────────────────────────────
 
@@ -321,7 +319,7 @@ describe('server', () => {
     // ── get_smtp_server ───────────────────────────────────────────────────────
     describe('get_smtp_server', () => {
         beforeEach(async () => {
-            state.config = configModule.module_config(path.resolve('test'))
+            state.config = configModule.module_config(__dirname)
             state.server = serverModule
             state.server.config = state.config
             state.server.plugins.config = state.config
@@ -331,11 +329,7 @@ describe('server', () => {
         })
 
         it('gets a net server object', async () => {
-            const server = await state.server.get_smtp_server(endpoint('0.0.0.0:2501'), 10)
-            if (!server) {
-                if (process.env.CI) return
-                assert.fail('unable to bind to 0.0.0.0:2501')
-            }
+            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
             assert.ok(server)
             assert.equal(server.has_tls, false)
             const count = await new Promise((res) => server.getConnections((err, n) => res(n)))
@@ -343,12 +337,8 @@ describe('server', () => {
         })
 
         it('gets a TLS net server object', async () => {
-            state.server.cfg.main.smtps_port = 2502
-            const server = await state.server.get_smtp_server(endpoint('0.0.0.0:2502'), 10)
-            if (!server) {
-                if (process.env.CI) return
-                assert.fail('unable to bind to 0.0.0.0:2502')
-            }
+            state.server.cfg.main.smtps_port = 0
+            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
             assert.ok(server)
             assert.equal(server.has_tls, true)
             const count = await new Promise((res) => server.getConnections((err, n) => res(n)))
@@ -766,7 +756,8 @@ describe('server', () => {
         })
 
         it('init_child_respond error path kills master and exits', () => {
-            process.env.CLUSTER_MASTER_PID = '12345'
+            const originalMasterPid = state.server.clusterMasterPid
+            state.server.clusterMasterPid = '12345'
             const originalKill = process.kill
             const originalDump = state.server.logger.dump_and_exit
             let killed = null
@@ -784,7 +775,7 @@ describe('server', () => {
             } finally {
                 process.kill = originalKill
                 state.server.logger.dump_and_exit = originalDump
-                delete process.env.CLUSTER_MASTER_PID
+                state.server.clusterMasterPid = originalMasterPid
             }
         })
 

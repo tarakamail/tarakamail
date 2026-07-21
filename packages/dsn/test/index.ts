@@ -5,9 +5,6 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 
 const api = {}
-
-constants.import(global)
-
 describe('@tarakamail/dsn', () => {
   let DSN
 

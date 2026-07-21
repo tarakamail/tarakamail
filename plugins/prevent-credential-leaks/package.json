@@ -31,5 +31,8 @@
     "@tarakamail/test-fixtures": "workspace:^",
     "@tarakamail/constants": "workspace:^",
     "@tarakamail/email-address": "workspace:^"
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^"
   }
 }

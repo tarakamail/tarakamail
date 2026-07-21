@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import { EventEmitter } from 'node:events'
 import { describe, it } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
@@ -6,9 +7,6 @@ import WebSocket from 'ws'
 import assert from 'node:assert/strict'
 
 import watch from '../src/index'
-
-globalThis.DENY ??= 902
-globalThis.DENYSOFT ??= 901
 
 // Install a websocket server whose broadcasts are captured into `sent`. The
 // plugin's hooks broadcast through the module-scoped wss, so this also routes

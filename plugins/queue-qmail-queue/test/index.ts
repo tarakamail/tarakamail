@@ -6,9 +6,6 @@ import constants from '@tarakamail/constants'
 'use strict'
 
 
-beforeAll(() => {
-    constants.import(global)
-})
 
 describe('queue/qmail-queue', () => {
     describe('register', () => {

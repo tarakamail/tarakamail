@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import fs from 'node:fs'
@@ -10,10 +11,6 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 'use strict'
-
-
-constants.import(global)
-
 // block_me appends to <config>/mail_from.blocklist when a sender is blocked;
 // remove the artifact the 'sets block_me note' test produces.
 afterAll(() => {

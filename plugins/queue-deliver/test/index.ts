@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import assert from 'node:assert'
 import mockOutbound from '@tarakamail/core/outbound'
 import { describe, it, beforeEach, beforeAll } from 'vitest'
@@ -8,8 +9,6 @@ import constants from '@tarakamail/constants'
 
 
 beforeAll(() => {
-    constants.import(global)
-
 })
 
 function buildConnection(opts = {}) {

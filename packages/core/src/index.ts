@@ -7,6 +7,8 @@ export { default as smtpClient } from './smtp_client'
 export { default as tlsSocket } from './tls_socket'
 export { default as transaction } from './transaction'
 export { default as outbound } from './outbound/index'
+export { createRuntime } from './runtime'
+export { createTlsContext } from './tls_socket'
 
 export * from './connection'
 export * from './plugins'

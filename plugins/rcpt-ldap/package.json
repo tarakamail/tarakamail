@@ -29,6 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts test"
   },
   "dependencies": {
+    "@tarakamail/constants": "workspace:^",
     "ldapjs": "^2.3.3"
   },
   "devDependencies": {

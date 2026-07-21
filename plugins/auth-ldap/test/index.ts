@@ -1,8 +1,9 @@
 import assert from 'assert'
-import path from 'path'
+import { fileURLToPath } from 'url'
 import fixtures from '@tarakamail/test-fixtures'
 
 const testState = {}
+const testDir = fileURLToPath(new URL('.', import.meta.url))
 
 // node.js built-in modules
 
@@ -16,7 +17,7 @@ const testState = {}
 beforeEach(() => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     testState.plugin = new fixtures.plugin('auth-ldap');
-    testState.plugin.config = testState.plugin.config.module_config(path.resolve('test'));
+    testState.plugin.config = testState.plugin.config.module_config(testDir);
     done();  // if a test hangs, assure you called done()
 
 }))
@@ -74,7 +75,7 @@ const users = [
 const _set_up = () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     testState.plugin = new fixtures.plugin('auth-ldap');
-    testState.plugin.config = testState.plugin.config.module_config(path.resolve('test'));
+    testState.plugin.config = testState.plugin.config.module_config(testDir);
     testState.plugin.load_auth_ldap_ini()
     testState.connection = fixtures.connection.createConnection();
     testState.connection.server = { notes: {}};

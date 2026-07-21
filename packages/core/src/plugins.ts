@@ -43,6 +43,7 @@ api._builtinPluginModules = new Map()
 class Plugin {
     constructor(name, manager = api) {
         this.manager = manager
+        this.server = manager.server
         this.name = name
         this.base = {}
         this.timeout = get_timeout(name, manager)

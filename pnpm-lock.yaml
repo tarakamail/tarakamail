@@ -122,7 +122,11 @@ importers:
         specifier: workspace:^
         version: link:../constants
 
-  packages/email-address: {}
+  packages/email-address:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../constants
 
   packages/email-message:
     dependencies:
@@ -475,6 +479,9 @@ importers:
 
   plugins/access:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -530,6 +537,9 @@ importers:
 
   plugins/auth-base:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/tld':
         specifier: workspace:^
         version: link:../../packages/tld
@@ -537,9 +547,6 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -628,10 +635,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/auth-vpopmaild:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -647,6 +655,9 @@ importers:
       '@tarakamail/config':
         specifier: workspace:^
         version: link:../../packages/config
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/net-utils':
         specifier: workspace:^
         version: link:../../packages/net-utils
@@ -657,13 +668,13 @@ importers:
 
   plugins/block-me:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/utils':
         specifier: workspace:^
         version: link:../../packages/utils
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -673,6 +684,9 @@ importers:
 
   plugins/bounce:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -689,6 +703,9 @@ importers:
 
   plugins/clamd:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/net-utils':
         specifier: workspace:^
         version: link:../../packages/net-utils
@@ -701,10 +718,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/data-signatures:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -713,16 +731,21 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/dcc:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
         version: link:../../packages/test-fixtures
 
   plugins/delay-deny:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -732,6 +755,9 @@ importers:
 
   plugins/dkim:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -770,6 +796,9 @@ importers:
 
   plugins/dns-list:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/net-utils':
         specifier: workspace:^
         version: link:../../packages/net-utils
@@ -782,6 +811,10 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/dovecot:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
@@ -789,6 +822,9 @@ importers:
 
   plugins/early-talker:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       ipaddr.js:
         specifier: ^2.4.0
         version: 2.4.0
@@ -811,6 +847,10 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/esets:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
@@ -863,6 +903,9 @@ importers:
 
   plugins/greylist:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -882,9 +925,6 @@ importers:
         specifier: ^2.4.0
         version: 2.4.0
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/test-fixtures':
         specifier: workspace:^
         version: link:../../packages/test-fixtures
@@ -894,6 +934,9 @@ importers:
 
   plugins/headers:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -904,15 +947,15 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/test-fixtures':
         specifier: workspace:^
         version: link:../../packages/test-fixtures
 
   plugins/helo-checks:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1001,6 +1044,10 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/log-reader:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
@@ -1008,6 +1055,9 @@ importers:
 
   plugins/mail-from-is-resolvable:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1033,6 +1083,10 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/messagesniffer:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
@@ -1062,6 +1116,9 @@ importers:
 
   plugins/p0f:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       ipaddr.js:
         specifier: ^2.4.0
         version: 2.4.0
@@ -1074,10 +1131,11 @@ importers:
         version: 21.1.2
 
   plugins/prevent-credential-leaks:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1117,6 +1175,10 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/qmail-deliverable:
+    dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
     devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
@@ -1127,13 +1189,13 @@ importers:
 
   plugins/queue-deliver:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/core':
         specifier: workspace:^
         version: link:../../packages/core
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1155,10 +1217,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/queue-lmtp:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1167,10 +1230,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/queue-qmail-queue:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1192,6 +1256,9 @@ importers:
 
   plugins/queue-rabbitmq:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       amqp:
         specifier: ^0.2.7
         version: 0.2.7
@@ -1199,18 +1266,16 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/test-fixtures':
         specifier: workspace:^
         version: link:../../packages/test-fixtures
 
   plugins/queue-smtp-bridge:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1220,6 +1285,9 @@ importers:
 
   plugins/queue-smtp-forward:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/core':
         specifier: workspace:^
         version: link:../../packages/core
@@ -1227,9 +1295,6 @@ importers:
       '@tarakamail/config':
         specifier: workspace:^
         version: link:../../packages/config
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1242,6 +1307,9 @@ importers:
 
   plugins/queue-smtp-proxy:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/core':
         specifier: workspace:^
         version: link:../../packages/core
@@ -1249,9 +1317,6 @@ importers:
       '@tarakamail/config':
         specifier: workspace:^
         version: link:../../packages/config
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1260,10 +1325,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/queue-test:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1273,6 +1339,9 @@ importers:
 
   plugins/rcpt-ldap:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       ldapjs:
         specifier: ^2.3.3
         version: 2.3.3
@@ -1304,10 +1373,11 @@ importers:
         version: 11.7.6
 
   plugins/rcpt-to-host-list-base:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1316,10 +1386,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/rcpt-to-in-host-list:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1345,6 +1416,9 @@ importers:
 
   plugins/recipient-routes:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/plugin-redis':
         specifier: workspace:^
         version: link:../redis
@@ -1380,6 +1454,9 @@ importers:
 
   plugins/relay:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       ipaddr.js:
         specifier: ^2.4.0
         version: 2.4.0
@@ -1402,6 +1479,9 @@ importers:
 
   plugins/rspamd:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1415,6 +1495,9 @@ importers:
 
   plugins/spamassassin:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/net-utils':
         specifier: workspace:^
         version: link:../../packages/net-utils
@@ -1431,6 +1514,9 @@ importers:
 
   plugins/spf:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1444,9 +1530,6 @@ importers:
         specifier: ^10.0.0
         version: 10.0.1
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1456,13 +1539,13 @@ importers:
 
   plugins/status:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/core':
         specifier: workspace:^
         version: link:../../packages/core
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1506,6 +1589,9 @@ importers:
 
   plugins/tls:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/core':
         specifier: workspace:^
         version: link:../../packages/core
@@ -1513,9 +1599,6 @@ importers:
         specifier: workspace:^
         version: link:../../packages/net-utils
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1524,10 +1607,11 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/toobusy:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
+    devDependencies:
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1540,6 +1624,9 @@ importers:
 
   plugins/uribl:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
@@ -1575,6 +1662,9 @@ importers:
 
   plugins/watch:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/plugin-redis':
         specifier: workspace:^
         version: link:../redis
@@ -1591,6 +1681,9 @@ importers:
 
   plugins/wildduck:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1628,6 +1721,9 @@ importers:
 
   plugins/xclient:
     dependencies:
+      '@tarakamail/constants':
+        specifier: workspace:^
+        version: link:../../packages/constants
       '@tarakamail/dsn':
         specifier: workspace:^
         version: link:../../packages/dsn
@@ -1635,9 +1731,6 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
     devDependencies:
-      '@tarakamail/constants':
-        specifier: workspace:^
-        version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address

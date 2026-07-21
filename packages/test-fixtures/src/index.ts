@@ -1,5 +1,4 @@
 import stubMod from "./lib/stub"
-import constants from '@tarakamail/constants'
 import results from '@tarakamail/results'
 import connection from './lib/connection'
 import dns from './lib/dns'
@@ -15,11 +14,6 @@ import util_hmailitem from './lib/util_hmailitem'
 import redis from './lib/redis'
 
 const api = {}
-
-// install @tarakamail/constants globals (OK, DENY, DENYSOFT, ...) on require so
-// test files can reference them at module top-level (e.g. inside a `cases`
-// table) without first constructing a Plugin.
-constants.import(global)
 
 api.results = results
 api.result_store = api.results

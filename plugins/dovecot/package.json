@@ -30,5 +30,8 @@
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^"
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^"
   }
 }

@@ -13,9 +13,6 @@ const __dirname = dirname(__filename)
 'use strict'
 
 
-beforeAll(() => {
-    constants.import(global)
-})
 
 describe('queue/smtp_proxy', () => {
     let plugin, conn

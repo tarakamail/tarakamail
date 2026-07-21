@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import assert from 'node:assert/strict'
 import fixtures from '@tarakamail/test-fixtures'
 import { describe, it, beforeEach } from 'vitest'
@@ -9,8 +10,6 @@ const state = {}
 
 
 const { assertResult, makeConnection, makePlugin } = fixtures
-constants.import(global)
-
 const _set_up = () => {
     state.plugin = makePlugin('rcpt_to.in_host_list', { register: false })
     state.plugin.inherits('rcpt_to.host_list_base')

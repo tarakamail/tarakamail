@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'

@@ -30,6 +30,7 @@
     "test": "vitest run --config ../../vitest.config.ts test"
   },
   "dependencies": {
+    "@tarakamail/constants": "workspace:^",
     "@zone-eu/wildduck": "1.46.25",
     "gelf": "2.0.1",
     "@tarakamail/dsn": "workspace:^",

@@ -28,5 +28,8 @@
     "clean": "node ../../tools/clean.mjs dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config ../../vitest.config.ts test"
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^"
   }
 }
