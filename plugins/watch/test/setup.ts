@@ -1,6 +1,6 @@
 import fixtures from '@tarakamail/test-fixtures'
 import * as currentPlugin from '../src/index'
-import * as redisPlugin from '@tarakamail/plugin-redis'
+import * as redisPlugin from '../../redis/src/index'
 
 for (const name of ["watch","watch","watch","index","../index","../src/index"]) {
   fixtures.setPluginModule(name, currentPlugin)

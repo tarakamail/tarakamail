@@ -1,32 +1,15 @@
-import { describe, it } from 'vitest'
-import { makePlugin } from '@tarakamail/test-fixtures'
+import { afterAll, beforeAll, describe, it } from 'vitest'
+import { createRedisTestServer, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 
-import redis from 'redis'
+import * as redis from 'redis'
 
-async function hasRedis() {
-  const client = redis.createClient({
-    socket: {
-      host: '127.0.0.1',
-      port: 6379,
-      connectTimeout: 200,
-      reconnectStrategy: () => false,
-    },
-  })
-  client.on('error', () => {})
-  try {
-    await client.connect()
-    await client.ping()
-    await client.quit()
-    return true
-  } catch {
-    if (client.isOpen) await client.quit()
-    return false
-  }
-}
-
-const redisAvailable = await hasRedis()
+let redisServer
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
+afterAll(async () => redisServer.close())
 
 function waitFor(condition, timeoutMs = 2000, intervalMs = 20) {
   const started = Date.now()
@@ -50,6 +33,9 @@ async function createSubscribedWatchPlugin() {
   plugin.server = { notes: {} }
   plugin.register()
   plugin.load_redis_ini()
+  for (const endpoint of [plugin.redisCfg.server, plugin.redisCfg.pubsub]) {
+    endpoint.socket = { ...endpoint.socket, host: redisServer.host, port: redisServer.port }
+  }
 
   const messages = []
   const fakeWss = {
@@ -81,7 +67,7 @@ async function createSubscribedWatchPlugin() {
   return { plugin, publisher, messages, cleanup }
 }
 
-describe('watch redis integration', { skip: !redisAvailable }, function () {
+describe('watch redis integration', function () {
   it('broadcasts remote host updates', async function () {
     const { publisher, messages, cleanup } = await createSubscribedWatchPlugin()
     try {

@@ -1,5 +1,5 @@
 import constants from '@tarakamail/constants'
-import redis from 'redis'
+import * as redis from 'redis'
 
 // karma - reward good and penalize bad mail senders
 

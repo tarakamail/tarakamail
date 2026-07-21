@@ -1,7 +1,7 @@
-import { describe, it, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
-import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import { createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 
 import tlds from '@tarakamail/tld'
@@ -12,6 +12,16 @@ import tlds from '@tarakamail/tld'
 beforeAll(async () => {
   await tlds.ready
 })
+
+let redisServer
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
+afterAll(async () => redisServer.close())
+
+function useIsolatedRedis(plugin) {
+  plugin.cfg.redis.socket = { host: redisServer.host, port: redisServer.port }
+}
 
 describe('register', () => {
   it('registers', () => {
@@ -190,6 +200,7 @@ describe('update_sender', () => {
     plugin.inherits('@tarakamail/plugin-redis')
     plugin.load_sender_ini()
     plugin.cfg.redis.database = 12
+    useIsolatedRedis(plugin)
     await new Promise((resolve) => {
       plugin.init_redis_plugin(resolve)
     })
@@ -328,6 +339,7 @@ describe('is_dkim_authenticated', () => {
 
     plugin = makePlugin('known-senders')
     plugin.cfg.redis.database = 12
+    useIsolatedRedis(plugin)
     await new Promise((resolve) => {
       plugin.init_redis_plugin(resolve)
     })
