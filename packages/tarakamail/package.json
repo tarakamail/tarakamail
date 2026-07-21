@@ -41,7 +41,7 @@
     "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist && node ../../tools/make-executable.mjs dist/cli.js",
     "clean": "node ../../tools/clean.mjs dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --config ../../vitest.config.ts test"
+    "test": "vitest run --config ../../vitest.config.ts --project tarakamail"
   },
   "dependencies": {
     "@tarakamail/core": "workspace:^",
