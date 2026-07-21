@@ -1,20 +1,15 @@
-import { beforeEach, describe, it } from "vitest"
+import { describe, it } from "vitest"
 import * as assert from "node:assert"
 import nu2 from "../src/index"
 import hMx from "../src/lib/HarakaMx"
 
-process.env.NODE_ENV = 'test'
+const makeMx = (value, domain) => new nu2.HarakaMx(value, domain, { resolveBindHelo: false })
 
 describe('HarakaMx', () => {
-  let nu
-  beforeEach(() => {
-    nu = nu2
-  })
-
   describe('fromObject', () => {
     it('accepts an object', () => {
       assert.deepEqual(
-        new nu.HarakaMx({
+        makeMx({
           from_dns: 'example.com',
           exchange: '.',
           priority: 0,
@@ -24,14 +19,14 @@ describe('HarakaMx', () => {
     })
 
     it('sets default priority to 0', () => {
-      assert.deepEqual(new nu.HarakaMx({ exchange: '.' }), {
+      assert.deepEqual(makeMx({ exchange: '.' }), {
         exchange: '.',
         priority: 0,
       })
     })
 
     it('if optional domain provided, sets from_dns', () => {
-      assert.deepEqual(new nu.HarakaMx({ exchange: '.' }, 'example.com'), {
+      assert.deepEqual(makeMx({ exchange: '.' }, 'example.com'), {
         from_dns: 'example.com',
         exchange: '.',
         priority: 0,
@@ -41,14 +36,14 @@ describe('HarakaMx', () => {
 
   describe('fromString', () => {
     it('parses a hostname', () => {
-      assert.deepEqual(new nu.HarakaMx('mail.example.com'), {
+      assert.deepEqual(makeMx('mail.example.com'), {
         exchange: 'mail.example.com',
         priority: 0,
       })
     })
 
     it('parses a hostname:port', () => {
-      assert.deepEqual(new nu.HarakaMx('mail.example.com:25'), {
+      assert.deepEqual(makeMx('mail.example.com:25'), {
         exchange: 'mail.example.com',
         port: 25,
         priority: 0,
@@ -56,14 +51,14 @@ describe('HarakaMx', () => {
     })
 
     it('parses an IPv4', () => {
-      assert.deepEqual(new nu.HarakaMx('192.0.2.1'), {
+      assert.deepEqual(makeMx('192.0.2.1'), {
         exchange: '192.0.2.1',
         priority: 0,
       })
     })
 
     it('parses an IPv4:port', () => {
-      assert.deepEqual(new nu.HarakaMx('192.0.2.1:25'), {
+      assert.deepEqual(makeMx('192.0.2.1:25'), {
         exchange: '192.0.2.1',
         port: 25,
         priority: 0,
@@ -71,7 +66,7 @@ describe('HarakaMx', () => {
     })
 
     it('parses an IPv6', () => {
-      assert.deepEqual(new nu.HarakaMx('2001:db8::1'), {
+      assert.deepEqual(makeMx('2001:db8::1'), {
         exchange: '2001:db8::1',
         priority: 0,
       })
@@ -79,14 +74,14 @@ describe('HarakaMx', () => {
 
     it('treats an unbracketed IPv6 as the full host', () => {
       // '2001:db8::1:25' is itself a valid IPv6 address; use [..]:port to set a port
-      assert.deepEqual(new nu.HarakaMx('2001:db8::1:25'), {
+      assert.deepEqual(makeMx('2001:db8::1:25'), {
         exchange: '2001:db8::1:25',
         priority: 0,
       })
     })
 
     it('parses an [IPv6]:port', () => {
-      assert.deepEqual(new nu.HarakaMx('[2001:db8::1]:25'), {
+      assert.deepEqual(makeMx('[2001:db8::1]:25'), {
         exchange: '2001:db8::1',
         port: 25,
         priority: 0,
@@ -94,7 +89,7 @@ describe('HarakaMx', () => {
     })
 
     it('parses a hostname with a non-default port', () => {
-      assert.deepEqual(new nu.HarakaMx('mail.example.com:80'), {
+      assert.deepEqual(makeMx('mail.example.com:80'), {
         exchange: 'mail.example.com',
         port: 80,
         priority: 0,
@@ -102,11 +97,11 @@ describe('HarakaMx', () => {
     })
 
     it('rejects out-of-range ports', () => {
-      assert.deepEqual(new nu.HarakaMx('mail.example.com:0'), {
+      assert.deepEqual(makeMx('mail.example.com:0'), {
         exchange: 'mail.example.com:0',
         priority: 0,
       })
-      assert.deepEqual(new nu.HarakaMx('mail.example.com:99999'), {
+      assert.deepEqual(makeMx('mail.example.com:99999'), {
         exchange: 'mail.example.com:99999',
         priority: 0,
       })
@@ -115,12 +110,12 @@ describe('HarakaMx', () => {
 
   describe('fromUrl', () => {
     it('parses simple URIs', () => {
-      assert.deepEqual(new nu.HarakaMx('smtp://192.0.2.2'), {
+      assert.deepEqual(makeMx('smtp://192.0.2.2'), {
         exchange: '192.0.2.2',
         priority: 0,
       })
 
-      assert.deepEqual(new nu.HarakaMx('smtp://[2001:db8::1]:25'), {
+      assert.deepEqual(makeMx('smtp://[2001:db8::1]:25'), {
         exchange: '[2001:db8::1]',
         port: 25,
         priority: 0,
@@ -128,14 +123,14 @@ describe('HarakaMx', () => {
     })
 
     it('parses more complex URIs', () => {
-      assert.deepEqual(new nu.HarakaMx('smtp://authUser:sekretPass@[2001:db8::1]'), {
+      assert.deepEqual(makeMx('smtp://authUser:sekretPass@[2001:db8::1]'), {
         exchange: '[2001:db8::1]',
         priority: 0,
         auth_pass: 'sekretPass',
         auth_user: 'authUser',
       })
 
-      assert.deepEqual(new nu.HarakaMx('lmtp://authUser:sekretPass@[2001:db8::1]:25'), {
+      assert.deepEqual(makeMx('lmtp://authUser:sekretPass@[2001:db8::1]:25'), {
         exchange: '[2001:db8::1]',
         port: 25,
         priority: 0,
@@ -182,7 +177,7 @@ describe('HarakaMx', () => {
   describe('toUrl', () => {
     for (const c of testCases) {
       it(`${JSON.stringify(c.in)} -> ${c.url}`, () => {
-        assert.equal(new nu.HarakaMx(c.in).toUrl(), c.url)
+        assert.equal(makeMx(c.in).toUrl(), c.url)
       })
     }
   })
@@ -190,7 +185,7 @@ describe('HarakaMx', () => {
   describe('toString', () => {
     for (const c of testCases) {
       it(`${JSON.stringify(c.in)} -> ${c.str}`, () => {
-        assert.equal(new nu.HarakaMx(c.in).toString(), c.str)
+        assert.equal(makeMx(c.in).toString(), c.str)
       })
     }
   })
@@ -204,18 +199,18 @@ describe('HarakaMx', () => {
   })
 
   it('constructor passes through an existing HarakaMx instance', () => {
-    const a = new nu.HarakaMx({ exchange: 'mx.example.com', priority: 10 })
-    const b = new nu.HarakaMx(a)
+    const a = makeMx({ exchange: 'mx.example.com', priority: 10 })
+    const b = makeMx(a)
     assert.equal(a, b)
   })
 
   it('toUrl wraps IPv6 exchange in brackets', () => {
-    const mx = new nu.HarakaMx({ exchange: '2001:db8::1', port: 25 })
+    const mx = makeMx({ exchange: '2001:db8::1', port: 25 })
     assert.match(mx.toUrl(), /\[2001:db8::1\]/)
   })
 
   it('toUrl uses lmtp:// when using_lmtp is set', () => {
-    const mx = new nu.HarakaMx({
+    const mx = makeMx({
       exchange: 'mx.example.com',
       port: 24,
       using_lmtp: true,

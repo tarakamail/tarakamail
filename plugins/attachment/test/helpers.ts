@@ -6,8 +6,9 @@ import assert from 'node:assert'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
-
+const testDir = fileURLToPath(new URL('.', import.meta.url))
 
 
 describe('internal helper functions', () => {
@@ -45,7 +46,7 @@ describe('internal helper functions', () => {
       connection,
       process.execPath,
       ['-e', 'console.log("hello")'],
-      { cwd: process.cwd(), env: process.env },
+      { cwd: testDir, env: {} },
       null,
       ctx,
     )
@@ -60,7 +61,7 @@ describe('internal helper functions', () => {
         connection,
         process.execPath,
         ['-e', 'setTimeout(() => {}, 1000)'],
-        { cwd: process.cwd(), env: process.env },
+        { cwd: testDir, env: {} },
         null,
         ctx2,
       )

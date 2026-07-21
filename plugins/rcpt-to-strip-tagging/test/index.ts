@@ -3,9 +3,6 @@ import { Address as Address } from 'address-rfc2821'
 import assert from 'assert'
 import fixtures from '@tarakamail/test-fixtures'
 
-process.env.NODE_ENV = 'test';
-
-
 const strip_tag = new fixtures.plugin('index');
 
 describe('strip_tagging', () => {

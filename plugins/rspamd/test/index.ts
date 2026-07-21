@@ -522,17 +522,13 @@ describe('get_options', () => {
   })
 
   it('sets header auth from env var', () => {
-    process.env.RSPAMD_AUTH = 'Bearer abc123'
-    try {
-      testState.plugin.cfg.auth = {
-        header: 'Authorization',
-        value_env: 'RSPAMD_AUTH',
-      }
-      const opts = testState.plugin.get_options(testState.connection)
-      assert.equal(opts.headers.Authorization, 'Bearer abc123')
-    } finally {
-      delete process.env.RSPAMD_AUTH
+    testState.plugin.environment = { RSPAMD_AUTH: 'Bearer abc123' }
+    testState.plugin.cfg.auth = {
+      header: 'Authorization',
+      value_env: 'RSPAMD_AUTH',
     }
+    const opts = testState.plugin.get_options(testState.connection)
+    assert.equal(opts.headers.Authorization, 'Bearer abc123')
   })
 
   it('sets request_headers from config', () => {

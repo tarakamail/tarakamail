@@ -3,17 +3,9 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 import url from 'node:url'
 // validate an email address is local, using qmail-deliverabled
 
-let outbound
-
 function register() {
   this.load_qmd_ini()
-
-  if (process.env.HARAKA) {
-    // permit testing outside of Haraka
-    outbound = this.haraka_require('outbound')
-  } else {
-    outbound = undefined
-  }
+  this.outbound ??= this.server?.outbound
 
   if (this.cfg.main.check_mail_from) {
     this.register_hook('mail', 'check_mail_from')
@@ -289,13 +281,13 @@ function hook_queue(next, connection) {
   switch (qw) {
     case 'lmtp':
     case 'outbound':
-      if (!outbound?.send_trans_email) {
+      if (!this.outbound?.send_trans_email) {
         this.logerror('outbound is unavailable')
         return next(DENYSOFT, 'outbound is unavailable')
       }
 
       this.logdebug(`routing to outbound: queue.wants=${qw}`)
-      outbound.send_trans_email(connection.transaction, next)
+      this.outbound.send_trans_email(connection.transaction, next)
       break
     default:
       next() // do nothing

@@ -2,54 +2,45 @@ import { afterEach, beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import fs from "node:fs"
 import * as path from "node:path"
-import watch from "../src/lib/watch"
-import { createRequire } from 'node:module'
+import { fileURLToPath } from "node:url"
+import { createWatchRegistry } from "../src/lib/watch"
 
 const testState = {}
-
-const require = createRequire(import.meta.url)
+const testConfigDir = fileURLToPath(new URL('./config', import.meta.url))
 
 function loadWatch() {
-  delete require.cache[require.resolve('../src/lib/watch')]
-    watch.closeAll()
-  return watch
+  testState.watch?.closeAll()
+  testState.watch = createWatchRegistry({ fs: testState.fs, scheduler: testState.scheduler })
+  return testState.watch
 }
 
 describe('watch', function () {
-  let fsWatch
-  let fsStat
-  let setTimeoutFn
-  let clearTimeoutFn
-  let setIntervalFn
   let consoleError
   let consoleLog
 
   beforeEach(function () {
-    fsWatch = fs.watch
-    fsStat = fs.stat
-    setTimeoutFn = global.setTimeout
-    clearTimeoutFn = global.clearTimeout
-    setIntervalFn = global.setInterval
+    testState.fs = { ...fs }
+    testState.scheduler = {
+      setTimeout: (...args) => setTimeout(...args),
+      clearTimeout: (timer) => clearTimeout(timer),
+      setInterval: (...args) => setInterval(...args),
+      clearInterval: (timer) => clearInterval(timer),
+    }
     consoleError = console.error
     consoleLog = console.log
   })
 
   afterEach(function () {
-    fs.watch = fsWatch
-    fs.stat = fsStat
-    global.setTimeout = setTimeoutFn
-    global.clearTimeout = clearTimeoutFn
-    global.setInterval = setIntervalFn
+    testState.watch?.closeAll()
     console.error = consoleError
     console.log = consoleLog
-    delete require.cache[require.resolve('../src/lib/watch')]
   })
 
   it('file skips no_watch and avoids duplicate watchers', function () {
     const Watch = loadWatch()
     let watchCalls = 0
 
-    fs.watch = () => {
+    testState.fs.watch = () => {
       watchCalls++
       return { close() {}, unref() {} }
     }
@@ -81,7 +72,7 @@ describe('watch', function () {
     let timerFn
     let intervalUnrefCalls = 0
 
-    fs.watch = () => {
+    testState.fs.watch = () => {
       watchCalls++
       if (watchCalls === 1) {
         const err = new Error('missing')
@@ -91,12 +82,12 @@ describe('watch', function () {
       return { close() {}, unref() {} }
     }
 
-    fs.stat = (file, cb) => {
+    testState.fs.stat = (file, cb) => {
       assert.equal(file, name)
       cb(null, {})
     }
 
-    global.setInterval = (fn) => {
+    testState.scheduler.setInterval = (fn) => {
       timerFn = fn
       return {
         unref() {
@@ -123,7 +114,7 @@ describe('watch', function () {
     const Watch = loadWatch()
     const errors = []
 
-    fs.watch = () => {
+    testState.fs.watch = () => {
       const err = new Error('denied')
       err.code = 'EACCES'
       throw err
@@ -167,17 +158,17 @@ describe('watch', function () {
     let watchCalls = 0
     let watchListener
 
-    fs.watch = (file, opts, listener) => {
+    testState.fs.watch = (file, opts, listener) => {
       watchCalls++
       watchListener = listener
       return watcher
     }
 
-    global.setTimeout = (fn) => {
+    testState.scheduler.setTimeout = (fn) => {
       fn()
       return 1
     }
-    global.clearTimeout = () => {}
+    testState.scheduler.clearTimeout = () => {}
     console.log = () => {}
 
     Watch.file(reader, name, 'ini', args.cb.bind(args), args.options)
@@ -191,8 +182,8 @@ describe('watch', function () {
 
   it('dir watches a caller-supplied path (not just reader.config_path)', function () {
     const Watch = loadWatch()
-    const cfgPath = path.resolve('test/config')
-    const otherDir = path.resolve('test/config/dir')
+    const cfgPath = testConfigDir
+    const otherDir = path.join(testConfigDir, 'dir')
     const filename = 'test.ini'
     const fullPathInOther = path.join(otherDir, filename)
 
@@ -219,17 +210,17 @@ describe('watch', function () {
 
     let watchTarget
     let watchListener
-    fs.watch = (target, opts, listener) => {
+    testState.fs.watch = (target, opts, listener) => {
       watchTarget = target
       watchListener = listener
       return { close() {}, unref() {} }
     }
 
-    global.setTimeout = (fn) => {
+    testState.scheduler.setTimeout = (fn) => {
       fn()
       return 1
     }
-    global.clearTimeout = () => {}
+    testState.scheduler.clearTimeout = () => {}
     console.log = () => {}
 
     Watch.dir(reader, otherDir)
@@ -242,7 +233,7 @@ describe('watch', function () {
 
   it('dir skips getDir slots so it cannot load_config a directory (EISDIR)', function () {
     const Watch = loadWatch()
-    const cfgPath = path.resolve('test/config')
+    const cfgPath = testConfigDir
     const subDir = 'tls'
     const subDirPath = path.join(cfgPath, subDir)
 
@@ -262,16 +253,16 @@ describe('watch', function () {
     }
 
     let watchListener
-    fs.watch = (target, opts, listener) => {
+    testState.fs.watch = (target, opts, listener) => {
       watchListener = listener
       return { close() {}, unref() {} }
     }
 
-    global.setTimeout = (fn) => {
+    testState.scheduler.setTimeout = (fn) => {
       fn()
       return 1
     }
-    global.clearTimeout = () => {}
+    testState.scheduler.clearTimeout = () => {}
     console.log = () => {}
 
     Watch.dir(reader, cfgPath)
@@ -282,9 +273,9 @@ describe('watch', function () {
 
   it('dir handles ENOENT and recovers via stat timer', function () {
     const Watch = loadWatch()
-    const dirPath = path.resolve('test/config/missing-watch-dir')
+    const dirPath = path.join(testConfigDir, 'missing-watch-dir')
     const reader = {
-      config_path: path.resolve('test/config'),
+      config_path: testConfigDir,
       _read_args: {},
     }
 
@@ -294,7 +285,7 @@ describe('watch', function () {
     let intervalUnrefCalls = 0
     const errors = []
 
-    fs.watch = (target) => {
+    testState.fs.watch = (target) => {
       watchCalls++
       watchTargets.push(target)
       if (watchCalls === 1) {
@@ -305,12 +296,12 @@ describe('watch', function () {
       return { close() {}, unref() {} }
     }
 
-    fs.stat = (target, cb) => {
+    testState.fs.stat = (target, cb) => {
       assert.equal(target, dirPath)
       cb(null, {})
     }
 
-    global.setInterval = (fn) => {
+    testState.scheduler.setInterval = (fn) => {
       timerFn = fn
       return {
         unref() {
@@ -338,7 +329,7 @@ describe('watch', function () {
     const Watch = loadWatch()
     const errors = []
 
-    fs.watch = () => {
+    testState.fs.watch = () => {
       const err = new Error('denied')
       err.code = 'EACCES'
       throw err
@@ -353,7 +344,7 @@ describe('watch', function () {
 
   it('dir2 tolerates a stale watchCb (post-teardown race)', function () {
     const Watch = loadWatch()
-    const dirPath = path.resolve('test/config/dir2-stale')
+    const dirPath = path.join(testConfigDir, 'dir2-stale')
     const reader = {
       _read_args: {
         [dirPath]: { opts: { watchCb: undefined } },
@@ -361,16 +352,16 @@ describe('watch', function () {
     }
 
     let watchListener
-    fs.watch = (target, opts, listener) => {
+    testState.fs.watch = (target, opts, listener) => {
       watchListener = listener
       return { close() {}, unref() {} }
     }
 
-    global.setTimeout = (fn) => {
+    testState.scheduler.setTimeout = (fn) => {
       assert.doesNotThrow(fn, 'sedation callback must not throw on stale watchCb')
       return { unref() {} }
     }
-    global.clearTimeout = () => {}
+    testState.scheduler.clearTimeout = () => {}
 
     Watch.dir2(reader, dirPath)
     watchListener('change', 'host.pem')
@@ -378,12 +369,12 @@ describe('watch', function () {
 
   it('close() shuts the watcher, clears pending sedation timers, and is idempotent', function () {
     const Watch = loadWatch()
-    const dirPath = path.resolve('test/config/close-me')
+    const dirPath = path.join(testConfigDir, 'close-me')
     const childFile = path.join(dirPath, 'a.ini')
 
     let closeCalls = 0
     let listener
-    fs.watch = (target, opts, l) => {
+    testState.fs.watch = (target, opts, l) => {
       listener = l
       return {
         close() {
@@ -395,11 +386,11 @@ describe('watch', function () {
 
     let pendingTimer = false
     let clearedTimers = 0
-    global.setTimeout = () => {
+    testState.scheduler.setTimeout = () => {
       pendingTimer = true
       return { unref() {} }
     }
-    global.clearTimeout = () => {
+    testState.scheduler.clearTimeout = () => {
       if (pendingTimer) {
         clearedTimers++
         pendingTimer = false
@@ -431,8 +422,8 @@ describe('watch', function () {
 
   it('dir and dir2 callbacks reload and invoke watchCb', function () {
     const Watch = loadWatch()
-    const cfgPath = path.resolve('test/config')
-    const dirPath = path.resolve('test/config/dir')
+    const cfgPath = testConfigDir
+    const dirPath = path.join(testConfigDir, 'dir')
     const filename = 'test.ini'
     const fullPath = path.join(cfgPath, filename)
 
@@ -468,7 +459,7 @@ describe('watch', function () {
     const watchCalls = []
     const watchers = []
 
-    fs.watch = (target, opts, listener) => {
+    testState.fs.watch = (target, opts, listener) => {
       watchCalls.push({ target, opts, listener })
       const w = {
         unref_calls: 0,
@@ -481,11 +472,11 @@ describe('watch', function () {
       return w
     }
 
-    global.setTimeout = (fn) => {
+    testState.scheduler.setTimeout = (fn) => {
       fn()
       return 1
     }
-    global.clearTimeout = () => {}
+    testState.scheduler.clearTimeout = () => {}
     console.log = () => {}
 
     Watch.dir(reader)

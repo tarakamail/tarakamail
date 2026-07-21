@@ -433,6 +433,9 @@ importers:
       '@tarakamail/plugin-xclient':
         specifier: workspace:^
         version: link:../../plugins/xclient
+      '@tarakamail/tld':
+        specifier: workspace:^
+        version: link:../tld
       '@tarakamail/utils':
         specifier: workspace:^
         version: link:../utils

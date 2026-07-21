@@ -4,7 +4,7 @@ import * as url from "node:url"
 import config from "@tarakamail/config"
 
 class HarakaMx {
-  constructor(obj = {}, domain) {
+  constructor(obj = {}, domain, options = {}) {
     if (obj instanceof HarakaMx) return obj
 
     switch (typeof obj) {
@@ -22,9 +22,9 @@ class HarakaMx {
       this.from_dns = domain.toLowerCase()
     }
 
-    if (process.env.NODE_ENV !== 'test') {
+    if (options.resolveBindHelo !== false) {
       if (this.bind_helo === undefined) {
-        this.bind_helo = config.get('me') || os.hostname()
+        this.bind_helo = (options.config ?? config).get('me') || (options.hostname ?? os.hostname())
       }
     }
   }

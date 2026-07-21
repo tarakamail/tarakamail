@@ -86,7 +86,7 @@ function hook_data_post(next, connection) {
       {
         encoding: 'utf8',
         timeout: ESETS_TIMEOUT_MS,
-        env: { ...process.env, LANG: 'C' },
+        env: { ...plugin.environment, LANG: 'C' },
       },
       (error, stdout, stderr) => {
         const elapsed = Date.now() - start_time

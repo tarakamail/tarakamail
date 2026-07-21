@@ -3,12 +3,11 @@ import { builtinPlugins } from './registry'
 import * as child from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
-import Module from 'node:module'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import configModule from '@tarakamail/config'
+import configModule, { createConfig } from '@tarakamail/config'
 import constants from '@tarakamail/constants'
 import { Address } from '@tarakamail/email-address'
 import Notes from '@tarakamail/notes'
@@ -168,11 +167,15 @@ function setupBaseConfig(confPath) {
   utils.copyFile(path.join(base, 'config', 'plugins'), path.join(confPath, 'plugins'))
 }
 
-function setupRequire() {
-  process.env.HARAKA = parsed.configs
-  const localModules = path.join(process.env.HARAKA, 'node_modules')
-  process.env.NODE_PATH = process.env.NODE_PATH ? `${process.env.NODE_PATH}:${localModules}` : localModules
-  Module._initPaths()
+function configurePlugins(pluginManager) {
+  pluginManager.installRoot = parsed.configs
+  pluginManager.overridesDir = parsed.configs
+  pluginManager.pluginSearchRoots = [
+    path.join(parsed.configs, 'plugins'),
+    path.join(parsed.configs, 'node_modules'),
+  ]
+  pluginManager.config = config
+  pluginManager.environment = { ...process.env }
 }
 
 function noop() {}
@@ -180,6 +183,14 @@ function noop() {}
 async function importDefault(specifier) {
   const loaded = await import(specifier)
   return loaded.default ?? loaded
+}
+
+async function createCliOutbound() {
+  const { createOutboundRuntime } = await import('@tarakamail/core/outbound')
+  return createOutboundRuntime({
+    queueDir: path.join(parsed.configs, 'queue'),
+    platform: process,
+  })
 }
 
 function tryCreateFile(filePath, data, info = {}, force = false) {
@@ -267,7 +278,9 @@ function getHooks() {
     .map((a) => a.replace(/^-\s+/u, '')) // strip list prefix
 }
 
-const config = configModule
+const config = parsed.configs
+  ? createConfig({ configDir: path.join(parsed.configs, 'config') })
+  : configModule
 let logger
 let outbound
 let plugins
@@ -330,10 +343,9 @@ if (parsed.version) {
   console.log(`And edit documentation in: ${doc_path}`)
 } else if (parsed.qlist) {
   if (!parsed.configs) fail('qlist option requires config path')
-  process.env.HARAKA = parsed.configs
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
-  outbound = await importDefault('@tarakamail/core/outbound')
+  outbound = await createCliOutbound()
   ;(async () => {
     const qlist = await outbound.list_queue()
     for (const todo of qlist) {
@@ -344,10 +356,9 @@ if (parsed.version) {
 } else if (parsed.qstat) {
   if (!parsed.configs) fail('qstat option requires config path')
 
-  process.env.HARAKA = parsed.configs
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
-  outbound = await importDefault('@tarakamail/core/outbound')
+  outbound = await createCliOutbound()
   ;(async () => {
     const stats = await outbound.stat_queue()
     console.log(stats)
@@ -356,7 +367,6 @@ if (parsed.version) {
 } else if (parsed.qunstick) {
   if (!parsed.configs) fail('qunstick option requires config path')
   const domain = parsed.qunstick.toLowerCase()
-  process.env.HARAKA = parsed.configs
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
   const cb = function () {
@@ -370,7 +380,6 @@ if (parsed.version) {
 } else if (parsed.graceful) {
   if (!parsed.configs) fail('graceful option requires config path')
 
-  process.env.HARAKA = parsed.configs
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
   if (!config.get('smtp.ini').main.nodes) {
@@ -386,10 +395,10 @@ if (parsed.version) {
   fail('qempty is unimplemented')
 } else if (parsed.order) {
   if (!parsed.configs) fail('order option requires config path')
-  setupRequire()
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
   plugins = await importDefault('@tarakamail/core/plugins')
+  configurePlugins(plugins)
   await plugins.load_plugins()
   console.log('')
   for (const hook of getHooks()) {
@@ -409,8 +418,6 @@ if (parsed.version) {
 } else if (parsed.test) {
   if (!parsed.configs) fail('test option requires config path')
 
-  setupRequire()
-
   logger = await importDefault('@tarakamail/core/logger')
   logger.loglevel = logger.levels.PROTOCOL
 
@@ -426,6 +433,7 @@ if (parsed.version) {
   }
 
   plugins = await importDefault('@tarakamail/core/plugins')
+  configurePlugins(plugins)
   plugins.server = { notes: {} }
   await plugins.load_plugins(parsed.test && parsed.test[0] !== 'all' ? parsed.test : null)
   const Connection = await importDefault('@tarakamail/core/connection')

@@ -1,5 +1,5 @@
 import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
-import { beforeEach, afterEach, describe, it } from 'vitest'
+import { afterEach, beforeEach, describe, it } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
@@ -80,27 +80,17 @@ describe('get_qmd_response resilient failures', function () {
 describe('hook_queue outbound integration', function () {
   beforeEach(function () {
     _set_up.call(this)
-    delete process.env.HARAKA
     testState.plugin.register()
-  })
-
-  afterEach(function () {
-    delete process.env.HARAKA
   })
 
   it('routes to outbound sender when queue.wants=outbound', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    process.env.HARAKA = '1'
-    testState.plugin.haraka_require = (mod) => {
-      assert.equal(mod, 'outbound')
-      return {
-        send_trans_email: (txn, next) => {
-          assert.equal(txn, testState.connection.transaction)
-          next(OK)
-        },
-      }
+    testState.plugin.outbound = {
+      send_trans_email: (txn, next) => {
+        assert.equal(txn, testState.connection.transaction)
+        next(OK)
+      },
     }
-    testState.plugin.register()
 
     testState.connection.transaction.notes.set('queue.wants', 'outbound')
 

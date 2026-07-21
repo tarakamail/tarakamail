@@ -857,11 +857,7 @@ describe('hook_get_mx', function () {
 describe('hook_queue (no transaction)', function () {
   beforeEach(function () {
     _set_up_no_txn.call(this)
-    delete process.env.HARAKA
     testState.plugin.register()
-  })
-  afterEach(function () {
-    delete process.env.HARAKA
   })
 
   it('returns next() without crashing when transaction is absent', function () {
@@ -879,11 +875,7 @@ describe('hook_queue (no transaction)', function () {
 describe('hook_queue', function () {
   beforeEach(function () {
     _set_up.call(this)
-    delete process.env.HARAKA
     testState.plugin.register()
-  })
-  afterEach(function () {
-    delete process.env.HARAKA
   })
 
   it('does nothing for non-outbound queue values', function () {
@@ -898,17 +890,12 @@ describe('hook_queue', function () {
   })
 
   it('routes to outbound sender for lmtp queue', function () {
-    process.env.HARAKA = '1'
-    testState.plugin.haraka_require = (mod) => {
-      assert.equal(mod, 'outbound')
-      return {
-        send_trans_email: (txn, next) => {
-          assert.equal(txn, testState.connection.transaction)
-          next(OK)
-        },
-      }
+    testState.plugin.outbound = {
+      send_trans_email: (txn, next) => {
+        assert.equal(txn, testState.connection.transaction)
+        next(OK)
+      },
     }
-    testState.plugin.register()
 
     testState.connection.transaction.notes.set('queue.wants', 'lmtp')
     let nextCode
