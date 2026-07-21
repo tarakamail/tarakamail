@@ -197,17 +197,12 @@ async function get_sign_properties(connection) {
 async function get_key_dir(connection, domain) {
   if (!domain) return
 
-  const haraka_dir = process.env.HARAKA || ''
+  const dkimDir = this.dkim_key_dir ?? path.resolve(this.config.root_path, 'dkim')
   const labels = domain.split('.')
 
   // i <= labels.length - 2 keeps at least 2 labels in the candidate.
   for (let i = 0; i <= labels.length - 2; i++) {
-    const filePath = path.resolve(
-      haraka_dir,
-      'config',
-      'dkim',
-      labels.slice(i).join('.'),
-    )
+    const filePath = path.resolve(dkimDir, labels.slice(i).join('.'))
     try {
       const stats = await fs.stat(filePath)
       if (stats.isDirectory()) {

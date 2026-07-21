@@ -17,7 +17,6 @@ describe('queue/discard', () => {
         beforeEach(() => {
             plugin = makePlugin('queue/discard')
             conn = makeConnection({ withTxn: true })
-            delete process.env.YES_REALLY_DO_DISCARD
         })
 
         it('calls next() when queue.wants is set to another plugin', () => new Promise((resolve, reject) => {
@@ -60,9 +59,9 @@ describe('queue/discard', () => {
 
 }))
 
-        it('calls next(OK) when YES_REALLY_DO_DISCARD env var is set', () => new Promise((resolve, reject) => {
+        it('calls next(OK) when allowDiscard is enabled explicitly', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            process.env.YES_REALLY_DO_DISCARD = '1'
+            plugin.allowDiscard = true
             plugin.discard((rc) => {
                 assert.equal(rc, OK)
                 done()

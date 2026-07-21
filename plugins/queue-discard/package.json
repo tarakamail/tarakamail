@@ -27,9 +27,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config ../../vitest.config.ts test"
   },
-  "devDependencies": {
-    "@tarakamail/test-fixtures": "workspace:^",
+  "dependencies": {
     "@tarakamail/constants": "workspace:^",
     "@tarakamail/email-address": "workspace:^"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
   }
 }

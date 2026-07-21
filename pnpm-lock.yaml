@@ -1142,13 +1142,14 @@ importers:
         version: link:../../packages/test-fixtures
 
   plugins/queue-discard:
-    devDependencies:
+    dependencies:
       '@tarakamail/constants':
         specifier: workspace:^
         version: link:../../packages/constants
       '@tarakamail/email-address':
         specifier: workspace:^
         version: link:../../packages/email-address
+    devDependencies:
       '@tarakamail/test-fixtures':
         specifier: workspace:^
         version: link:../../packages/test-fixtures
