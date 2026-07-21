@@ -1,0 +1,15 @@
+{
+  "template": {
+    "mappings": {
+      "properties": {
+        "p.asn.asn": {
+          "type": "double"
+        },
+        "p.asn.org": {
+          "type": "keyword"
+        }
+      }
+    }
+  },
+  "version": 1
+}

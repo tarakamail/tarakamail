@@ -1,70 +1,50 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from './outbound'
-import * as __cjsImport2 from './plugins'
-import * as __cjsImport4 from './transaction'
-import * as __cjsImport5 from '@tarakamail/config'
-import * as __cjsImport6 from '@tarakamail/constants'
-import * as __cjsImport7 from '@tarakamail/email-address'
-import * as __cjsImport8 from '@tarakamail/net-utils'
-import * as __cjsImport9 from '@tarakamail/notes'
-import * as __cjsImport10 from '@tarakamail/results'
-import * as __cjsImport11 from '@tarakamail/utils'
+const api = {}
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+import dnsModule from 'node:dns'
+import osModule from 'node:os'
+import pathModule from 'node:path'
+import ipaddr_jsModule from 'ipaddr.js'
+import configModule from '@tarakamail/config'
+import constantsModule from '@tarakamail/constants'
+import net_utilsModule from '@tarakamail/net-utils'
+import notesModule from '@tarakamail/notes'
+import utilsModule from '@tarakamail/utils'
+import email_addressModule from '@tarakamail/email-address'
+import resultsModule from '@tarakamail/results'
+import loggerModule from './logger'
+import transactionModule from './transaction'
+import pluginsModule from './plugins'
+import outboundModule from './outbound'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case './outbound': return __cjsImport1.default ?? __cjsImport1
-    case './plugins': return __cjsImport2.default ?? __cjsImport2
-    case './transaction': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/config': return __cjsImport5.default ?? __cjsImport5
-    case '@tarakamail/constants': return __cjsImport6.default ?? __cjsImport6
-    case '@tarakamail/email-address': return __cjsImport7.default ?? __cjsImport7
-    case '@tarakamail/net-utils': return __cjsImport8.default ?? __cjsImport8
-    case '@tarakamail/notes': return __cjsImport9.default ?? __cjsImport9
-    case '@tarakamail/results': return __cjsImport10.default ?? __cjsImport10
-    case '@tarakamail/utils': return __cjsImport11.default ?? __cjsImport11
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+
+
+
 // a single connection
 
-const dns = require('node:dns')
-const os = require('node:os')
-const path = require('node:path')
+const dns = dnsModule
+const os = osModule
+const path = pathModule
 const packageRoot = path.resolve(__dirname, '..')
 
 // npm libs
-const ipaddr = require('ipaddr.js')
-const config = require('@tarakamail/config').module_config(packageRoot, process.env.HARAKA)
-const constants = require('@tarakamail/constants')
-const net_utils = require('@tarakamail/net-utils')
-const Notes = require('@tarakamail/notes')
-const utils = require('@tarakamail/utils')
-const { Address } = require('@tarakamail/email-address')
-const ResultStore = require('@tarakamail/results')
+const ipaddr = ipaddr_jsModule
+const config = configModule.module_config(packageRoot, process.env.HARAKA)
+const constants = constantsModule
+const net_utils = net_utilsModule
+const Notes = notesModule
+const utils = utilsModule
+const { Address } = email_addressModule
+const ResultStore = resultsModule
 
 // Haraka libs
-const logger = require('./logger')
-const trans = require('./transaction')
-const plugins = require('./plugins')
+const logger = loggerModule
+const trans = transactionModule
+const plugins = pluginsModule
 const rfc1869 = utils.rfc1869
-const outbound = require('./outbound')
+const outbound = outboundModule
 
 const states = constants.connection.state
 let serverApi
@@ -1900,27 +1880,25 @@ class Connection {
     }
 }
 
-exports.Connection = Connection
+api.Connection = Connection
 
-exports.cfg = cfg
+api.cfg = cfg
 
-exports.createConnection = (client, server, cfg) => {
+api.createConnection = (client, server, cfg) => {
     return new Connection(client, server, cfg)
 }
-exports.set_server = (api) => {
+api.set_server = (api) => {
     serverApi = api
 }
 
 logger.add_log_methods(Connection)
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Connection
-export { __cjsNamed0 as Connection }
-const __cjsNamed1 = __cjsDefault.cfg
-export { __cjsNamed1 as cfg }
-const __cjsNamed2 = __cjsDefault.createConnection
-export { __cjsNamed2 as createConnection }
-const __cjsNamed3 = __cjsDefault.set_server
-export { __cjsNamed3 as set_server }
+export default api
+const exported_Connection = api.Connection
+export { exported_Connection as Connection }
+const exported_cfg = api.cfg
+export { exported_cfg as cfg }
+const exported_createConnection = api.createConnection
+export { exported_createConnection as createConnection }
+const exported_set_server = api.set_server
+export { exported_set_server as set_server }

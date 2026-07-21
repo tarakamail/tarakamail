@@ -2,7 +2,7 @@
   "name": "@tarakamail/net-utils",
   "version": "1.9.2",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/net-utils",
+  "description": "DNS, IP address, endpoint, MX, and host-pool utilities for TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {
@@ -22,6 +20,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./dns-config": {
+      "@tarakamail/source": "./src/lib/dns_config.ts",
+      "types": "./dist/lib/dns_config.d.ts",
+      "import": "./dist/lib/dns_config.js",
+      "default": "./dist/lib/dns_config.js"
     },
     "./package.json": "./package.json"
   },

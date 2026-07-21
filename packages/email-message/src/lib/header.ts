@@ -1,43 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './encoding'
-import * as __cjsImport1 from './logger'
-import * as __cjsImport2 from './rfc2047'
-import * as __cjsImport3 from './rfc2231'
-import * as __cjsImport4 from '@tarakamail/email-address'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './encoding': return __cjsImport0.default ?? __cjsImport0
-    case './logger': return __cjsImport1.default ?? __cjsImport1
-    case './rfc2047': return __cjsImport2.default ?? __cjsImport2
-    case './rfc2231': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/email-address': return __cjsImport4.default ?? __cjsImport4
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const libmime = require('libmime')
-const libqp = require('libqp')
-const { parseHeader } = require('@tarakamail/email-address')
-const logger = require('./logger')
-const { try_convert } = require('./encoding')
-const { tokenize } = require('./rfc2231')
-const { decode: decode2047 } = require('./rfc2047')
+import { parseHeader } from "@tarakamail/email-address"
+import { try_convert } from "./encoding"
+import { tokenize } from "./rfc2231"
+import { decode as decode2047 } from "./rfc2047"
+import libmime from "libmime"
+import libqp from "libqp"
+import logger from "./logger"
 
 /* eslint no-control-regex: 0 */
 
@@ -268,8 +235,6 @@ function trimNewlines(value) {
   return value
 }
 
-module.exports = Header
+const api = Header
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

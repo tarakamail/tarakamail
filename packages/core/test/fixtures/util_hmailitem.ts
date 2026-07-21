@@ -1,34 +1,13 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/email-address'
-import * as __cjsImport1 from '@tarakamail/test-fixtures'
+const fixture = {}
+import assertModule from 'node:assert'
+import email_addressModule from '@tarakamail/email-address'
+import test_fixturesModule from '@tarakamail/test-fixtures'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/email-address': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/test-fixtures': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const assert = require('node:assert')
+const assert = assertModule
 
-const { Address } = require('@tarakamail/email-address')
-const fixtures = require('@tarakamail/test-fixtures')
+const { Address } = email_addressModule
+const fixtures = test_fixturesModule
 
 /**
  * Creates a HMailItem instance, which is passed to callback. Reports error on test param if creation fails.
@@ -37,9 +16,9 @@ const fixtures = require('@tarakamail/test-fixtures')
  * @param options
  * @param callback
  */
-exports.newMockHMailItem = (outbound_context, done, options, callback) => {
+fixture.newMockHMailItem = (outbound_context, done, options, callback) => {
     const opts = options || {}
-    exports.createHMailItem(outbound_context, opts, (err, hmail) => {
+    fixture.createHMailItem(outbound_context, opts, (err, hmail) => {
         if (err) {
             assert.ok(false, `Could not create HMailItem: ${err}`)
             done()
@@ -60,11 +39,11 @@ exports.newMockHMailItem = (outbound_context, done, options, callback) => {
 /**
  * Creates a HMailItem instance for testing purpose
  *
- * @param outbound_context: The context of outbound, e.g. from require('outbound/index.js')
+ * @param outbound_context: The context of outbound, e.g. from outbound/index.js
  * @param options
  * @param callback(err, hmail)
  */
-exports.createHMailItem = (outbound_context, options, callback) => {
+fixture.createHMailItem = (outbound_context, options, callback) => {
     const mail_from = options.mail_from || 'sender@domain'
     const delivery_domain = options.delivery_domain || 'domain'
     const mail_recipients = options.mail_recipients || [new Address('recipient@domain')]
@@ -123,7 +102,7 @@ exports.createHMailItem = (outbound_context, options, callback) => {
  * @param test
  * @param playbook
  */
-exports.playTestSmtpConversation = (hmail, socket, done, playbook, callback) => {
+fixture.playTestSmtpConversation = (hmail, socket, done, playbook, callback) => {
     const testmx = {
         bind_helo: 'haraka.test',
         exchange: 'remote.testhost',
@@ -180,12 +159,4 @@ function getNextEntryFromPlaybook(ofType, playbook) {
     return false
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.createHMailItem
-export { __cjsNamed0 as createHMailItem }
-const __cjsNamed1 = __cjsDefault.newMockHMailItem
-export { __cjsNamed1 as newMockHMailItem }
-const __cjsNamed2 = __cjsDefault.playTestSmtpConversation
-export { __cjsNamed2 as playTestSmtpConversation }
+export default fixture

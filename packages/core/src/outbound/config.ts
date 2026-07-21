@@ -1,37 +1,15 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../logger'
-import * as __cjsImport1 from '@tarakamail/config'
+const api = {}
+import configModule from '@tarakamail/config'
+import loggerModule from '../logger'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../logger': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const config = require('@tarakamail/config')
-const logger = require('../logger')
+const config = configModule
+const logger = loggerModule
 
-exports.name = 'outbound/config'
+api.name = 'outbound/config'
 
 function load_config() {
-    const cfg = (exports.cfg = config.get(
+    const cfg = (api.cfg = config.get(
         'outbound.ini',
         {
             booleans: ['-disabled', '-always_split', '+enable_tls', '-local_mx_ok'],
@@ -43,7 +21,7 @@ function load_config() {
 
     if (!cfg.inet_prefer) cfg.inet_prefer = 'default'
     if (!cfg.inet_prefer.match(/^(v4|v6|default)$/)) {
-        logger.warn(exports, `inet_prefer is set to an invalid value: ${cfg.inet_prefer}`)
+        logger.warn(api, `inet_prefer is set to an invalid value: ${cfg.inet_prefer}`)
         cfg.inet_prefer = 'default'
     }
 
@@ -70,10 +48,10 @@ function load_config() {
         cfg.received_header = config.get('outbound.received_header') || 'Haraka outbound'
     }
 
-    exports.set_temp_fail_intervals()
+    api.set_temp_fail_intervals()
 }
 
-exports.set_temp_fail_intervals = function () {
+api.set_temp_fail_intervals = function () {
     // Set the outbound temp fail intervals (retry times) using the following rules:
     //   1) temp_fail_intervals takes precedence over maxTempFailures if both are specified
     //   2) if temp_fail_intervals is not specified or is illegally specified, then initialize
@@ -92,8 +70,8 @@ exports.set_temp_fail_intervals = function () {
 
     // Helpful error function in case of parsing failure
     function error(i, msg) {
-        logger.error(exports, `temp_fail_intervals syntax error parsing element ${i}: ${msg}`)
-        logger.warn(exports, 'Setting outbound temp_fail_intervals to old defaults')
+        logger.error(api, `temp_fail_intervals syntax error parsing element ${i}: ${msg}`)
+        logger.warn(api, 'Setting outbound temp_fail_intervals to old defaults')
         set_old_defaults()
     }
 
@@ -158,12 +136,10 @@ exports.set_temp_fail_intervals = function () {
 
 load_config()
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.cfg
-export { __cjsNamed0 as cfg }
-const __cjsNamed1 = __cjsDefault.name
-export { __cjsNamed1 as name }
-const __cjsNamed2 = __cjsDefault.set_temp_fail_intervals
-export { __cjsNamed2 as set_temp_fail_intervals }
+export default api
+const exported_name = api.name
+export { exported_name as name }
+const exported_cfg = api.cfg
+export { exported_cfg as cfg }
+const exported_set_temp_fail_intervals = api.set_temp_fail_intervals
+export { exported_set_temp_fail_intervals as set_temp_fail_intervals }

@@ -1,48 +1,25 @@
 #!/usr/bin/env node
 import { builtinPlugins } from './registry'
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-import * as __cjsImport1 from '@tarakamail/constants'
-import * as __cjsImport2 from '@tarakamail/email-address'
-import * as __cjsImport3 from '@tarakamail/notes'
-import * as __cjsImport4 from '@tarakamail/utils'
+import * as child from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import fs from 'node:fs'
+import Module from 'node:module'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import configModule from '@tarakamail/config'
+import constants from '@tarakamail/constants'
+import { Address } from '@tarakamail/email-address'
+import Notes from '@tarakamail/notes'
+import utils from '@tarakamail/utils'
+import nopt from 'nopt'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/constants': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/email-address': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/notes': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/utils': return __cjsImport4.default ?? __cjsImport4
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 async function main() {
 // this script takes inspiration from:
 // https://github.com/tnantoka/LooseLeaf/blob/master/bin/looseleaf
-
-const child = require('node:child_process')
-const fs = require('node:fs')
-const net = require('node:net')
-const path = require('node:path')
-const os = require('node:os')
-
-const nopt = require('nopt')
-const utils = require('@tarakamail/utils')
 const base = path.join(__dirname, '..')
 const ver = utils.getVersion(base)
 const knownOpts = {
@@ -193,14 +170,9 @@ function setupBaseConfig(confPath) {
 
 function setupRequire() {
   process.env.HARAKA = parsed.configs
-  try {
-    require.paths.push(path.join(process.env.HARAKA, 'node_modules'))
-  } catch (e) {
-    process.env.NODE_PATH = process.env.NODE_PATH
-      ? `${process.env.NODE_PATH}:${path.join(process.env.HARAKA, 'node_modules')}`
-      : path.join(process.env.HARAKA, 'node_modules')
-    require('module')._initPaths() // Horrible hack
-  }
+  const localModules = path.join(process.env.HARAKA, 'node_modules')
+  process.env.NODE_PATH = process.env.NODE_PATH ? `${process.env.NODE_PATH}:${localModules}` : localModules
+  Module._initPaths()
 }
 
 function noop() {}
@@ -295,7 +267,7 @@ function getHooks() {
     .map((a) => a.replace(/^-\s+/u, '')) // strip list prefix
 }
 
-let config
+const config = configModule
 let logger
 let outbound
 let plugins
@@ -401,7 +373,6 @@ if (parsed.version) {
   process.env.HARAKA = parsed.configs
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
-  config = require('@tarakamail/config')
   if (!config.get('smtp.ini').main.nodes) {
     console.log('Graceful restart not possible without `nodes` value in smtp.ini')
     process.exit()
@@ -458,10 +429,6 @@ if (parsed.version) {
   plugins.server = { notes: {} }
   await plugins.load_plugins(parsed.test && parsed.test[0] !== 'all' ? parsed.test : null)
   const Connection = await importDefault('@tarakamail/core/connection')
-  // var Transaction = require(path.join(base, "transaction"));
-  const Address = require('@tarakamail/email-address').Address
-  const Notes = require('@tarakamail/notes')
-  const constants = require('@tarakamail/constants')
   const client = {
     remote: {
       address: parsed.ip ? parsed.ip : '1.2.3.4',
@@ -480,7 +447,7 @@ if (parsed.version) {
     address() {
       return { port: 25, family: 'ipv4', address: '127.0.0.1' }
     },
-    cfg: require('@tarakamail/config').get('smtp.ini'),
+    cfg: config.get('smtp.ini'),
     notes: new Notes(),
   }
   const connection = Connection.createConnection(client, server, server.cfg)
@@ -607,7 +574,7 @@ if (parsed.version) {
   if (fs.existsSync(pluginDocs)) utils.copyFile(pluginDocs, path.join(pa, 'docs', 'Plugins.md'))
   tryCreateFile(path.join(pa, 'README'), readme, {}, parsed.force)
   tryCreateFile(path.join(pa, 'package.json'), packageJson, {}, parsed.force)
-  const bytes = require('crypto').randomBytes(32)
+  const bytes = randomBytes(32)
   tryCreateFile(path.join(pa, 'config', 'internalcmd_key'), bytes.toString('hex'), {}, parsed.force)
   setupHostname(path.join(pa, 'config'))
   setupBaseConfig(path.join(pa, 'config'))
@@ -617,7 +584,6 @@ if (parsed.version) {
 }
 
 async function send_internal_command(cmd, done) {
-  config = require('@tarakamail/config')
   const key = config.get('internalcmd_key')
   const smtp_ini = config.get('smtp.ini')
   const coreServer = await importDefault('@tarakamail/core/server')
@@ -644,7 +610,3 @@ async function send_internal_command(cmd, done) {
 }
 
 await main()
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

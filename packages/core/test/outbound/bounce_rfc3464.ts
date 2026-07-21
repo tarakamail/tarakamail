@@ -1,53 +1,36 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../../src/outbound'
-import * as __cjsImport1 from '../../src/outbound/config'
-import * as __cjsImport2 from '../../src/outbound/todo'
-import * as __cjsImport3 from '../fixtures/line_socket'
-import * as __cjsImport4 from '../fixtures/util_hmailitem'
+const fixture = {}
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+import testModule from 'node:test'
+import assertModule from 'node:assert'
+import fsModule from 'node:fs'
+import pathModule from 'node:path'
+import outboundModule from '../../src/outbound'
+import todoModule from '../../src/outbound/todo'
+import configModule from '../../src/outbound/config'
+import util_hmailitemModule from '../fixtures/util_hmailitem'
+import line_socketModule from '../fixtures/line_socket'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../../src/outbound': return __cjsImport0.default ?? __cjsImport0
-    case '../../src/outbound/config': return __cjsImport1.default ?? __cjsImport1
-    case '../../src/outbound/todo': return __cjsImport2.default ?? __cjsImport2
-    case '../fixtures/line_socket': return __cjsImport3.default ?? __cjsImport3
-    case '../fixtures/util_hmailitem': return __cjsImport4.default ?? __cjsImport4
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
 // Testing bounce email contents related to errors occurring during SMTP dialog.
 // These tests simulate a remote SMTP server responding with various error codes
 // and verify that Haraka generates correctly formatted RFC 3464 DSN bounce messages.
 
-const { describe, it, beforeEach, afterEach } = require('node:test')
-const assert = require('node:assert')
-const fs = require('node:fs')
-const path = require('node:path')
+const { describe, it, beforeEach, afterEach } = testModule
+const assert = assertModule
+const fs = fsModule
+const path = pathModule
 
 // Load outbound/index FIRST to avoid the circular-dependency boot-order issue.
-const outbound = require('../../src/outbound')
+const outbound = outboundModule
 const HMailItem = outbound.HMailItem
-const TODOItem = require('../../src/outbound/todo')
-const obc = require('../../src/outbound/config')
+const TODOItem = todoModule
+const obc = configModule
 
-const util_hmailitem = require('../fixtures/util_hmailitem')
-const mock_sock = require('../fixtures/line_socket')
+const util_hmailitem = util_hmailitemModule
+const mock_sock = line_socketModule
 
 obc.cfg.pool_concurrency_max = 0
 
@@ -256,6 +239,4 @@ describe('outbound_bounce_rfc3464', () => {
     })
 })
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default fixture

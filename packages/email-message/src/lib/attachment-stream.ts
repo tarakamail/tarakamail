@@ -1,30 +1,5 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const { Stream } = require('node:stream')
-const config = require('@tarakamail/config')
+import { Stream } from "node:stream"
+import config from "@tarakamail/config"
 
 // Cap on bytes held in the pause buffer before we give up. When a consumer
 // pauses, .pause() also calls connection?.pause() — so the buffer only grows
@@ -141,8 +116,6 @@ class AttachmentStream extends Stream {
   destroy() {}
 }
 
-module.exports = AttachmentStream
+const api = AttachmentStream
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

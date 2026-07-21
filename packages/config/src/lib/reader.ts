@@ -1,40 +1,19 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './watch'
+import * as fs from "node:fs"
+import * as fsp from "node:fs/promises"
+import * as path from "node:path"
+import { fileURLToPath } from 'node:url'
+import watch from "./watch"
 import binaryReader from './readers/binary'
 import flatReader from './readers/flat'
 import iniReader from './readers/ini'
 import jsReader from './readers/js'
 import structuredReader from './readers/structured'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './watch': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const fs = require('node:fs')
-const fsp = require('node:fs/promises')
-const path = require('node:path')
-
-const watch = require('./watch')
-
-const packageRoot = path.resolve(__dirname, '..', '..')
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const packageRoot = path.resolve(moduleDir, '..', '..')
 let config_dir_candidates = [path.join(packageRoot, 'config'), packageRoot]
 
 class Reader {
@@ -62,10 +41,10 @@ class Reader {
     }
 
     // when loaded with require('@tarakamail/config')
-    if (__dirname.split(path.sep).slice(-3).toString() === 'node_modules,@tarakamail/config,lib') {
+    if (moduleDir.split(path.sep).slice(-3).toString() === 'node_modules,@tarakamail/config,lib') {
       config_dir_candidates = [
-        path.join(__dirname, '..', '..', '..', 'config'), // haraka/Haraka/*
-        path.join(__dirname, '..', '..', '..'), // npm packaged modules
+        path.join(moduleDir, '..', '..', '..', 'config'), // haraka/Haraka/*
+        path.join(moduleDir, '..', '..', '..'), // npm packaged modules
       ]
     }
 
@@ -321,8 +300,6 @@ class Reader {
   }
 }
 
-module.exports = new Reader()
+const api = new Reader()
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

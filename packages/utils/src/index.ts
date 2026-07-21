@@ -1,52 +1,29 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './lib/fsync_writestream'
-import * as __cjsImport1 from './lib/rfc1869'
-import * as __cjsImport2 from './lib/timer_queue'
+import * as child from "node:child_process"
+import * as crypto from "node:crypto"
+import * as fs from "node:fs"
+import * as path from "node:path"
+import FsyncWriteStreamModule from './lib/fsync_writestream'
+import rfc1869Module from './lib/rfc1869'
+import TimerQueueModule from './lib/timer_queue'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './lib/fsync_writestream': return __cjsImport0.default ?? __cjsImport0
-    case './lib/rfc1869': return __cjsImport1.default ?? __cjsImport1
-    case './lib/timer_queue': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
 
-const child = require('node:child_process')
-const crypto = require('node:crypto')
-const fs = require('node:fs')
-const path = require('node:path')
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
-exports.rfc1869 = require('./lib/rfc1869')
-exports.FsyncWriteStream = require('./lib/fsync_writestream')
-exports.TimerQueue = require('./lib/timer_queue')
+api.rfc1869 = rfc1869Module
+api.FsyncWriteStream = FsyncWriteStreamModule
+api.TimerQueue = TimerQueueModule
 
-exports.uuid = () => crypto.randomUUID().toUpperCase()
+api.uuid = () => crypto.randomUUID().toUpperCase()
 
-exports.in_array = function (item, array) {
+api.in_array = function (item, array) {
   if (!array) return false
   if (!Array.isArray(array)) return false
   return array.includes(item)
 }
 
-exports.to_object = function (array) {
+api.to_object = function (array) {
   if (typeof array === 'string') {
     array = array.split(/[\s,;]+/)
   }
@@ -63,11 +40,11 @@ exports.to_object = function (array) {
   return rv
 }
 
-exports.sort_keys = function (obj) {
+api.sort_keys = function (obj) {
   return Object.keys(obj).sort()
 }
 
-exports.uniq = function (arr) {
+api.uniq = function (arr) {
   const out = []
   for (const i of arr) {
     if (out.includes(i)) continue
@@ -76,7 +53,7 @@ exports.uniq = function (arr) {
   return out
 }
 
-exports.extend = function (target, ...sources) {
+api.extend = function (target, ...sources) {
   for (const source of sources) {
     if (!source) continue
     for (const [key, val] of Object.entries(source)) {
@@ -87,7 +64,7 @@ exports.extend = function (target, ...sources) {
   return target
 }
 
-exports.ISODate = function (d) {
+api.ISODate = function (d) {
   function pad(n) {
     return n < 10 ? `0${n}` : n
   }
@@ -119,9 +96,9 @@ function _pad(num, n, p) {
   return num.toString().padStart(n, p || '0')
 }
 
-exports.pad = _pad
+api.pad = _pad
 
-exports.date_to_str = function (d) {
+api.date_to_str = function (d) {
   // https://www.rfc-editor.org/rfc/rfc2822#section-3.3
   return `${_daynames[d.getDay()]}, ${_pad(d.getDate(), 2)} \
 ${_monnames[d.getMonth()]} ${d.getFullYear()} \
@@ -130,7 +107,7 @@ ${_pad(d.getSeconds(), 2)} \
 ${d.toString().match(/\sGMT([+-]\d+)/)[1]}`
 }
 
-exports.node_min = function (min, cur) {
+api.node_min = function (min, cur) {
   const wants = min.split('.')
   const has = (cur || process.version.substring(1)).split('.')
 
@@ -144,9 +121,9 @@ exports.node_min = function (min, cur) {
   return true
 }
 
-exports.existsSync = fs.existsSync
+api.existsSync = fs.existsSync
 
-exports.indexOfLF = function (buf, maxlength) {
+api.indexOfLF = function (buf, maxlength) {
   for (let i = 0; i < buf.length; i++) {
     if (maxlength && i === maxlength) break
     if (buf[i] === 0x0a) return i
@@ -154,7 +131,7 @@ exports.indexOfLF = function (buf, maxlength) {
   return -1
 }
 
-exports.prettySize = function (size) {
+api.prettySize = function (size) {
   if (size === 0 || !size) return 0
   const i = Math.floor(Math.log(size) / Math.log(1024))
   // https://wikipedia.org/wiki/Binary_prefix units with 1024 base
@@ -163,7 +140,7 @@ exports.prettySize = function (size) {
   return `${(size / Math.pow(1024, i)).toFixed(2) * 1}${units[i]}`
 }
 
-exports.valid_regexes = function (list, file) {
+api.valid_regexes = function (list, file) {
   // list: an array of regexes. file: the file name containing the regex list
   const valid = []
   for (let i = 0; i < list.length; i++) {
@@ -178,7 +155,7 @@ exports.valid_regexes = function (list, file) {
   return valid // returns a list of valid regexes
 }
 
-exports.regexp_escape = function (text) {
+api.regexp_escape = function (text) {
   return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')
 }
 
@@ -187,33 +164,33 @@ exports.regexp_escape = function (text) {
 // or log lines. `replacement` defaults to removal; pass ' ' or '?' to keep the
 // surrounding text legible. `keepTab` preserves HT (\x09), which RFC 5424
 // permits in syslog message text.
-exports.sanitize = function (str, { replacement = '', keepTab = false } = {}) {
+api.sanitize = function (str, { replacement = '', keepTab = false } = {}) {
   // eslint-disable-next-line no-control-regex
   const re = keepTab ? /[\x00-\x08\x0a-\x1f\x7f]/g : /[\x00-\x1f\x7f]/g
   return String(str ?? '').replace(re, replacement)
 }
 
-exports.base64 = function (str) {
+api.base64 = function (str) {
   return Buffer.from(str, 'UTF-8').toString('base64')
 }
 
-exports.unbase64 = function (str) {
+api.unbase64 = function (str) {
   return Buffer.from(str, 'base64').toString('UTF-8')
 }
 
 // SMTP AUTH CRAM-MD5 challenge-response. challenge is base64-encoded per RFC 2195.
-exports.cram_md5_response = function (username, password, challenge) {
-  const decoded = exports.unbase64(challenge)
+api.cram_md5_response = function (username, password, challenge) {
+  const decoded = api.unbase64(challenge)
   const digest = crypto
     .createHmac('md5', password)
     .update(decoded)
     .digest('hex')
-  return exports.base64(`${username} ${digest}`)
+  return api.base64(`${username} ${digest}`)
 }
 
 // Fisher-Yates shuffle
 // http://bost.ocks.org/mike/shuffle/
-exports.shuffle = function (array) {
+api.shuffle = function (array) {
   let m = array.length
   let t
   let i
@@ -232,7 +209,7 @@ exports.shuffle = function (array) {
   return array
 }
 
-exports.elapsed = function (start, decimal_places) {
+api.elapsed = function (start, decimal_places) {
   const diff = (Date.now() - start) / 1000 // in seconds
 
   if (decimal_places === undefined) {
@@ -246,17 +223,17 @@ exports.elapsed = function (start, decimal_places) {
   return diff.toFixed(decimal_places)
 }
 
-exports.wildcard_to_regexp = function (str) {
+api.wildcard_to_regexp = function (str) {
   return `${str
     .replace(/[-[\]/{}()*+?.,\\^$|#\s]/g, '\\$&')
     .replaceAll('\\*', '.*')
     .replaceAll('\\?', '.')}$`
 }
 
-exports.line_regexp = /^([^\n]*\n)/
+api.line_regexp = /^([^\n]*\n)/
 
-exports.copyDir = function (srcPath, dstPath) {
-  exports.mkDir(dstPath)
+api.copyDir = function (srcPath, dstPath) {
+  api.mkDir(dstPath)
 
   for (const file of fs.readdirSync(srcPath)) {
     // Ignore ".*"
@@ -274,14 +251,14 @@ exports.copyDir = function (srcPath, dstPath) {
       continue
     }
     if (srcStat.isDirectory()) {
-      exports.copyDir(srcFile, dstFile)
+      api.copyDir(srcFile, dstFile)
     } else if (srcStat.isFile()) {
-      exports.copyFile(srcFile, dstFile)
+      api.copyFile(srcFile, dstFile)
     }
   }
 }
 
-exports.copyFile = function (srcFile, dstFile) {
+api.copyFile = function (srcFile, dstFile) {
   if (fs.existsSync(dstFile)) {
     if (fs.lstatSync(dstFile).isFile()) {
       warningMsg(`EEXIST, File exists '${dstFile}'`)
@@ -289,16 +266,16 @@ exports.copyFile = function (srcFile, dstFile) {
     }
     throw new Error(`EEXIST but not a file: '${dstFile}'`)
   }
-  exports.mkDir(path.dirname(dstFile))
+  api.mkDir(path.dirname(dstFile))
   fs.writeFileSync(dstFile, fs.readFileSync(srcFile))
   createMsg(dstFile)
 }
 
-exports.createFile = function (filePath, data, info = {}, force = false) {
+api.createFile = function (filePath, data, info = {}, force = false) {
   if (fs.existsSync(filePath) && !force) {
     throw new Error(`${filePath} already exists`)
   }
-  exports.mkDir(path.dirname(filePath))
+  api.mkDir(path.dirname(filePath))
   const output = data.replace(/%(\w+)%/g, (_, m1) => info[m1])
   fs.writeFileSync(filePath, output)
 }
@@ -311,7 +288,7 @@ function warningMsg(msg) {
   console.error(`\x1b[31mwarning\x1b[0m: ${msg}`)
 }
 
-exports.mkDir = function (dstPath) {
+api.mkDir = function (dstPath) {
   if (fs.existsSync(dstPath)) {
     if (fs.lstatSync(dstPath).isDirectory()) return
     throw new Error(`EEXIST but not a directory: '${dstPath}'`)
@@ -320,88 +297,54 @@ exports.mkDir = function (dstPath) {
   createMsg(dstPath)
 }
 
-exports.getGitCommitId = (dir) =>
+api.getGitCommitId = (dir) =>
   child
     .spawnSync('git', ['-C', dir, 'show', '--format=%h', '--no-patch'])
     .stdout?.toString()
     ?.trim()
 
-exports.getVersion = function (pkgDir) {
+api.getVersion = function (pkgDir) {
   const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json')))
   let version = pkg.version
 
   if (fs.existsSync(path.join(pkgDir, '.git'))) {
-    const commitId = exports.getGitCommitId(pkgDir)
+    const commitId = api.getGitCommitId(pkgDir)
     if (commitId) version += `/${commitId}`
   }
 
   return version
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.FsyncWriteStream
-export { __cjsNamed0 as FsyncWriteStream }
-const __cjsNamed1 = __cjsDefault.ISODate
-export { __cjsNamed1 as ISODate }
-const __cjsNamed2 = __cjsDefault.TimerQueue
-export { __cjsNamed2 as TimerQueue }
-const __cjsNamed3 = __cjsDefault.base64
-export { __cjsNamed3 as base64 }
-const __cjsNamed4 = __cjsDefault.copyDir
-export { __cjsNamed4 as copyDir }
-const __cjsNamed5 = __cjsDefault.copyFile
-export { __cjsNamed5 as copyFile }
-const __cjsNamed6 = __cjsDefault.cram_md5_response
-export { __cjsNamed6 as cram_md5_response }
-const __cjsNamed7 = __cjsDefault.createFile
-export { __cjsNamed7 as createFile }
-const __cjsNamed8 = __cjsDefault.date_to_str
-export { __cjsNamed8 as date_to_str }
-const __cjsNamed9 = __cjsDefault.elapsed
-export { __cjsNamed9 as elapsed }
-const __cjsNamed10 = __cjsDefault.existsSync
-export { __cjsNamed10 as existsSync }
-const __cjsNamed11 = __cjsDefault.extend
-export { __cjsNamed11 as extend }
-const __cjsNamed12 = __cjsDefault.getGitCommitId
-export { __cjsNamed12 as getGitCommitId }
-const __cjsNamed13 = __cjsDefault.getVersion
-export { __cjsNamed13 as getVersion }
-const __cjsNamed14 = __cjsDefault.in_array
-export { __cjsNamed14 as in_array }
-const __cjsNamed15 = __cjsDefault.indexOfLF
-export { __cjsNamed15 as indexOfLF }
-const __cjsNamed16 = __cjsDefault.line_regexp
-export { __cjsNamed16 as line_regexp }
-const __cjsNamed17 = __cjsDefault.mkDir
-export { __cjsNamed17 as mkDir }
-const __cjsNamed18 = __cjsDefault.node_min
-export { __cjsNamed18 as node_min }
-const __cjsNamed19 = __cjsDefault.pad
-export { __cjsNamed19 as pad }
-const __cjsNamed20 = __cjsDefault.prettySize
-export { __cjsNamed20 as prettySize }
-const __cjsNamed21 = __cjsDefault.regexp_escape
-export { __cjsNamed21 as regexp_escape }
-const __cjsNamed22 = __cjsDefault.rfc1869
-export { __cjsNamed22 as rfc1869 }
-const __cjsNamed23 = __cjsDefault.sanitize
-export { __cjsNamed23 as sanitize }
-const __cjsNamed24 = __cjsDefault.shuffle
-export { __cjsNamed24 as shuffle }
-const __cjsNamed25 = __cjsDefault.sort_keys
-export { __cjsNamed25 as sort_keys }
-const __cjsNamed26 = __cjsDefault.to_object
-export { __cjsNamed26 as to_object }
-const __cjsNamed27 = __cjsDefault.unbase64
-export { __cjsNamed27 as unbase64 }
-const __cjsNamed28 = __cjsDefault.uniq
-export { __cjsNamed28 as uniq }
-const __cjsNamed29 = __cjsDefault.uuid
-export { __cjsNamed29 as uuid }
-const __cjsNamed30 = __cjsDefault.valid_regexes
-export { __cjsNamed30 as valid_regexes }
-const __cjsNamed31 = __cjsDefault.wildcard_to_regexp
-export { __cjsNamed31 as wildcard_to_regexp }
+export default api
+export const FsyncWriteStream = api.FsyncWriteStream
+export const ISODate = api.ISODate
+export const TimerQueue = api.TimerQueue
+export const base64 = api.base64
+export const copyDir = api.copyDir
+export const copyFile = api.copyFile
+export const cram_md5_response = api.cram_md5_response
+export const createFile = api.createFile
+export const date_to_str = api.date_to_str
+export const elapsed = api.elapsed
+export const existsSync = api.existsSync
+export const extend = api.extend
+export const getGitCommitId = api.getGitCommitId
+export const getVersion = api.getVersion
+export const in_array = api.in_array
+export const indexOfLF = api.indexOfLF
+export const line_regexp = api.line_regexp
+export const mkDir = api.mkDir
+export const node_min = api.node_min
+export const pad = api.pad
+export const prettySize = api.prettySize
+export const regexp_escape = api.regexp_escape
+export const rfc1869 = api.rfc1869
+export const sanitize = api.sanitize
+export const shuffle = api.shuffle
+export const sort_keys = api.sort_keys
+export const to_object = api.to_object
+export const unbase64 = api.unbase64
+export const uniq = api.uniq
+export const uuid = api.uuid
+export const valid_regexes = api.valid_regexes
+export const wildcard_to_regexp = api.wildcard_to_regexp

@@ -1,39 +1,18 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '../src/lib/reader'
-import * as __cjsImport2 from '../src/lib/watch'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/reader': return __cjsImport1.default ?? __cjsImport1
-    case '../src/lib/watch': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert')
-const { after, afterEach, beforeEach, describe, it } = require('node:test')
-const fs = require('node:fs/promises')
-const os = require('node:os')
-const path = require('node:path')
+import { after, afterEach, beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import * as fs from "node:fs/promises"
+import * as os from "node:os"
+import * as path from "node:path"
+import { fileURLToPath } from 'node:url'
+import reader from "../src/lib/reader"
+import config from "../src/index"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
 // Windows: workers don't exit on .unref() alone.
 after(() => {
-  require('../src/lib/watch').closeAll()
+  require('../src/lib/watch').default.closeAll()
 })
 
 function cb() {
@@ -44,11 +23,9 @@ const opts = { booleans: ['arg1'] }
 function clearRequireCache() {
   // ESM modules cannot be evicted from require.cache. Refresh the mutable
   // singleton paths explicitly after changing the environment.
-  const reader = require('../src/lib/reader')
-  require('../src/lib/watch').closeAll()
+    require('../src/lib/watch').default.closeAll()
   reader.get_path_to_config_dir()
-  const config = require('../src/index')
-  config.root_path = reader.config_path
+    config.root_path = reader.config_path
   delete config.overrides_path
 }
 
@@ -57,7 +34,7 @@ function testSetup() {
   process.env.HARAKA = ''
   process.env.WITHOUT_CONFIG_CACHE = '1'
   clearRequireCache()
-  this.config = require('../src/index')
+  this.config = require('../src/index').default
 }
 
 describe('config', function () {
@@ -77,16 +54,14 @@ describe('config', function () {
     it('config_path process.env.HARAKA', function () {
       process.env.HARAKA = '/tmp'
       clearRequireCache()
-      const config = require('../src/index')
-      assert.equal(config.root_path, path.join('/tmp', 'config'))
+            assert.equal(config.root_path, path.join('/tmp', 'config'))
     })
 
     it('config_path process.env.NODE_ENV', function () {
       process.env.HARAKA = ''
       process.env.NODE_ENV = 'not-test'
       clearRequireCache()
-      const config = require('../src/index')
-      assert.ok(/packages\/config$/.test(config.root_path))
+            assert.ok(/packages\/config$/.test(config.root_path))
     })
   })
 
@@ -193,14 +168,12 @@ const yamlRes = {
 }
 
 function _test_get(name, type, callback, options, expected) {
-  const config = require('../src/index')
-  const cfg = config.get(name, type, callback, options)
+    const cfg = config.get(name, type, callback, options)
   assert.deepEqual(cfg, expected)
 }
 
 function _test_int(name, default_value, expected) {
-  const config = require('../src/index')
-  const result = config.getInt(name, default_value)
+    const result = config.getInt(name, default_value)
   if (result) assert.equal(typeof result, 'number')
   assert.deepEqual(result, expected)
 }
@@ -447,7 +420,7 @@ describe('getDir', function () {
     process.env.HARAKA = ''
     process.env.WITHOUT_CONFIG_CACHE = '1'
     clearRequireCache()
-    this.config = require('../src/index')
+    this.config = require('../src/index').default
     await fs.unlink(tmpFile).catch(() => {})
   })
 
@@ -592,9 +565,9 @@ describe('reload failure', function () {
     process.env.NODE_ENV = 'test'
     process.env.WITHOUT_CONFIG_CACHE = ''
     clearRequireCache()
-    delete require.cache[`${path.resolve(__dirname, '..', 'lib', 'watch')}.js`]
-    reader = require('../src/lib/reader')
-    Watch = require('../src/lib/watch')
+    delete require.cache[`${path.resolve(moduleDir, '..', 'lib', 'watch')}.js`]
+    reader = require('../src/lib/reader').default
+    Watch = require('../src/lib/watch').default
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hc-c1-'))
     file = path.join(tmpDir, 'a.json')
     await fs.writeFile(file, '{"k":"good"}')
@@ -704,13 +677,3 @@ describe('.js fallback (issue #39)', function () {
     })
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.a
-export { __cjsNamed0 as a }
-const __cjsNamed1 = __cjsDefault.b
-export { __cjsNamed1 as b }
-const __cjsNamed2 = __cjsDefault.c
-export { __cjsNamed2 as c }

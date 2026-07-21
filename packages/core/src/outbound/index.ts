@@ -1,75 +1,43 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../logger'
-import * as __cjsImport1 from '../plugins'
-import * as __cjsImport2 from '../transaction'
-import * as __cjsImport3 from './config'
-import * as __cjsImport4 from './hmail'
-import * as __cjsImport5 from './qfile'
-import * as __cjsImport6 from './queue'
-import * as __cjsImport7 from './todo'
-import * as __cjsImport8 from '@tarakamail/config'
-import * as __cjsImport9 from '@tarakamail/constants'
-import * as __cjsImport10 from '@tarakamail/email-address'
-import * as __cjsImport11 from '@tarakamail/net-utils'
-import * as __cjsImport12 from '@tarakamail/results'
-import * as __cjsImport13 from '@tarakamail/utils'
+const api = {}
+import promisesModule from 'node:fs/promises'
+import pathModule from 'node:path'
+import email_addressModule from '@tarakamail/email-address'
+import configModule from '@tarakamail/config'
+import constantsModule from '@tarakamail/constants'
+import net_utilsModule from '@tarakamail/net-utils'
+import utilsModule from '@tarakamail/utils'
+import resultsModule from '@tarakamail/results'
+import loggerModule from '../logger'
+import transactionModule from '../transaction'
+import pluginsModule from '../plugins'
+import configModule2 from './config'
+import queueModule from './queue'
+import hmailModule from './hmail'
+import todoModule from './todo'
+import qfileModule from './qfile'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../logger': return __cjsImport0.default ?? __cjsImport0
-    case '../plugins': return __cjsImport1.default ?? __cjsImport1
-    case '../transaction': return __cjsImport2.default ?? __cjsImport2
-    case './config': return __cjsImport3.default ?? __cjsImport3
-    case './hmail': return __cjsImport4.default ?? __cjsImport4
-    case './qfile': return __cjsImport5.default ?? __cjsImport5
-    case './queue': return __cjsImport6.default ?? __cjsImport6
-    case './todo': return __cjsImport7.default ?? __cjsImport7
-    case '@tarakamail/config': return __cjsImport8.default ?? __cjsImport8
-    case '@tarakamail/constants': return __cjsImport9.default ?? __cjsImport9
-    case '@tarakamail/email-address': return __cjsImport10.default ?? __cjsImport10
-    case '@tarakamail/net-utils': return __cjsImport11.default ?? __cjsImport11
-    case '@tarakamail/results': return __cjsImport12.default ?? __cjsImport12
-    case '@tarakamail/utils': return __cjsImport13.default ?? __cjsImport13
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const fs = require('node:fs/promises')
-const path = require('node:path')
+const fs = promisesModule
+const path = pathModule
 
-const { Address } = require('@tarakamail/email-address')
-const config = require('@tarakamail/config')
-const constants = require('@tarakamail/constants')
-const net_utils = require('@tarakamail/net-utils')
-const utils = require('@tarakamail/utils')
-const ResultStore = require('@tarakamail/results')
+const { Address } = email_addressModule
+const config = configModule
+const constants = constantsModule
+const net_utils = net_utilsModule
+const utils = utilsModule
+const ResultStore = resultsModule
 
-const logger = require('../logger')
-const trans = require('../transaction')
-const plugins = require('../plugins')
+const logger = loggerModule
+const trans = transactionModule
+const plugins = pluginsModule
 const FsyncWriteStream = utils.FsyncWriteStream
 
-const obc = require('./config')
-const queuelib = require('./queue')
-const HMailItem = require('./hmail')
-HMailItem.set_outbound(exports)
-const TODOItem = require('./todo')
-const _qfile = (exports.qfile = require('./qfile'))
+const obc = configModule2
+const queuelib = queueModule
+const HMailItem = hmailModule
+HMailItem.set_outbound(api)
+const TODOItem = todoModule
+const _qfile = (api.qfile = qfileModule)
 
 const { queue_dir, temp_fail_queue, delivery_queue } = queuelib
 
@@ -77,12 +45,12 @@ const smtp_ini = config.get('smtp.ini', {
     booleans: ['+headers.add_received'],
 })
 
-exports.temp_fail_queue = temp_fail_queue
-exports.delivery_queue = delivery_queue
+api.temp_fail_queue = temp_fail_queue
+api.delivery_queue = delivery_queue
 
-exports.name = 'outbound'
-exports.net_utils = net_utils
-exports.config = config
+api.name = 'outbound'
+api.net_utils = net_utils
+api.config = config
 
 const qlfns = [
     'get_stats',
@@ -96,7 +64,7 @@ const qlfns = [
     'stats',
 ]
 for (const n of qlfns) {
-    exports[n] = queuelib[n]
+    api[n] = queuelib[n]
 }
 
 process.on('message', async (msg) => {
@@ -104,29 +72,29 @@ process.on('message', async (msg) => {
 
     try {
         if (msg.event === 'outbound.load_pid_queue') {
-            await exports.load_pid_queue(msg.data)
+            await api.load_pid_queue(msg.data)
             return
         }
         if (msg.event === 'outbound.flush_queue') {
-            await exports.flush_queue(msg.domain, process.pid)
+            await api.flush_queue(msg.domain, process.pid)
             return
         }
         if (msg.event === 'outbound.shutdown') {
-            logger.info(exports, 'Shutting down temp fail queue')
+            logger.info(api, 'Shutting down temp fail queue')
             temp_fail_queue.shutdown()
             return
         }
         // ignores the message
     } catch (err) {
-        logger.error(exports, err)
+        logger.error(api, err)
         return
     }
 })
 
-exports.send_email = function (from, to, contents, next, options = {}) {
+api.send_email = function (from, to, contents, next, options = {}) {
     const dot_stuffed = options.dot_stuffed ?? false
     const notes = options.notes ?? null
-    const origin = options.origin ?? exports
+    const origin = options.origin ?? api
 
     logger.info('Sending email via params', origin)
 
@@ -190,7 +158,7 @@ exports.send_email = function (from, to, contents, next, options = {}) {
             if (err) {
                 return next(constants.denysoft, `Error from stream line reader: ${err}`)
             }
-            exports.send_trans_email(transaction, next)
+            api.send_trans_email(transaction, next)
         })
     }
 
@@ -241,7 +209,7 @@ function get_deliveries(transaction) {
     const deliveries = []
 
     if (obc.cfg.always_split) {
-        logger.debug(exports, 'always split')
+        logger.debug(api, 'always split')
         for (const rcpt of transaction.rcpt_to) {
             deliveries.push({ domain: rcpt.host, rcpts: [rcpt] })
         }
@@ -263,19 +231,19 @@ function get_deliveries(transaction) {
     return deliveries
 }
 
-exports.send_trans_email = function (transaction, next) {
+api.send_trans_email = function (transaction, next) {
     // add potentially missing headers
     if (!transaction.header.get_all('Message-Id').length) {
-        logger.info(exports, 'Adding missing Message-Id header')
+        logger.info(api, 'Adding missing Message-Id header')
         transaction.add_header('Message-Id', `<${transaction.uuid}@${net_utils.get_primary_host_name()}>`)
     }
     if (transaction.header.get('Message-Id') === '<>') {
-        logger.info(exports, 'Replacing empty Message-Id header')
+        logger.info(api, 'Replacing empty Message-Id header')
         transaction.remove_header('Message-Id')
         transaction.add_header('Message-Id', `<${transaction.uuid}@${net_utils.get_primary_host_name()}>`)
     }
     if (!transaction.header.get_all('Date').length) {
-        logger.info(exports, 'Adding missing Date header')
+        logger.info(api, 'Adding missing Date header')
         transaction.add_header('Date', utils.date_to_str(new Date()))
     }
 
@@ -287,7 +255,7 @@ exports.send_trans_email = function (transaction, next) {
 
     logger.add_log_methods(connection)
     if (!transaction.results) {
-        logger.debug(exports, 'adding results store')
+        logger.debug(api, 'adding results store')
         transaction.results = new ResultStore(connection)
     }
 
@@ -328,9 +296,9 @@ exports.send_trans_email = function (transaction, next) {
     plugins.run_hooks('pre_send_trans_email', connection)
 }
 
-exports.process_delivery = function (ok_paths, todo, hmails) {
+api.process_delivery = function (ok_paths, todo, hmails) {
     return new Promise((resolve, reject) => {
-        logger.info(exports, `Transaction delivery for domain: ${todo.domain}`)
+        logger.info(api, `Transaction delivery for domain: ${todo.domain}`)
         const fname = _qfile.name()
         const tmp_path = path.join(queue_dir, `${_qfile.platformDOT}${fname}`)
         const ws = new FsyncWriteStream(tmp_path, {
@@ -345,14 +313,14 @@ exports.process_delivery = function (ok_paths, todo, hmails) {
                 ok_paths.push(dest_path)
                 resolve()
             } catch (err) {
-                logger.error(exports, `Unable to rename tmp file: ${err}`)
+                logger.error(api, `Unable to rename tmp file: ${err}`)
                 await fs.unlink(tmp_path).catch(() => {})
                 reject('Queue error')
             }
         })
 
         ws.on('error', async (err) => {
-            logger.error(exports, `Unable to write queue file (${fname}): ${err}`)
+            logger.error(api, `Unable to write queue file (${fname}): ${err}`)
             ws.destroy()
             await fs.unlink(tmp_path).catch(() => {})
             reject('Queueing failed')
@@ -366,7 +334,7 @@ exports.process_delivery = function (ok_paths, todo, hmails) {
     })
 }
 
-exports.build_todo = (todo, ws, write_more) => {
+api.build_todo = (todo, ws, write_more) => {
     const todo_str = `\n${JSON.stringify(todo, exclude_from_json, '\t')}\n`
     const todo_len = Buffer.byteLength(todo_str)
 
@@ -394,38 +362,32 @@ function exclude_from_json(key, value) {
 }
 
 // exported for testability
-exports.TODOItem = TODOItem
+api.TODOItem = TODOItem
 
-exports.HMailItem = HMailItem
+api.HMailItem = HMailItem
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.HMailItem
-export { __cjsNamed0 as HMailItem }
-const __cjsNamed1 = __cjsDefault.TODOItem
-export { __cjsNamed1 as TODOItem }
-const __cjsNamed2 = __cjsDefault.build_todo
-export { __cjsNamed2 as build_todo }
-const __cjsNamed3 = __cjsDefault.config
-export { __cjsNamed3 as config }
-const __cjsNamed4 = __cjsDefault.delivery_queue
-export { __cjsNamed4 as delivery_queue }
-const __cjsNamed5 = __cjsDefault.flush_queue
-export { __cjsNamed5 as flush_queue }
-const __cjsNamed6 = __cjsDefault.load_pid_queue
-export { __cjsNamed6 as load_pid_queue }
-const __cjsNamed7 = __cjsDefault.name
-export { __cjsNamed7 as name }
-const __cjsNamed8 = __cjsDefault.net_utils
-export { __cjsNamed8 as net_utils }
-const __cjsNamed9 = __cjsDefault.process_delivery
-export { __cjsNamed9 as process_delivery }
-const __cjsNamed10 = __cjsDefault.qfile
-export { __cjsNamed10 as qfile }
-const __cjsNamed11 = __cjsDefault.send_email
-export { __cjsNamed11 as send_email }
-const __cjsNamed12 = __cjsDefault.send_trans_email
-export { __cjsNamed12 as send_trans_email }
-const __cjsNamed13 = __cjsDefault.temp_fail_queue
-export { __cjsNamed13 as temp_fail_queue }
+export default api
+const exported_temp_fail_queue = api.temp_fail_queue
+export { exported_temp_fail_queue as temp_fail_queue }
+const exported_delivery_queue = api.delivery_queue
+export { exported_delivery_queue as delivery_queue }
+const exported_name = api.name
+export { exported_name as name }
+const exported_net_utils = api.net_utils
+export { exported_net_utils as net_utils }
+const exported_config = api.config
+export { exported_config as config }
+const exported_qfile = api.qfile
+export { exported_qfile as qfile }
+const exported_send_email = api.send_email
+export { exported_send_email as send_email }
+const exported_send_trans_email = api.send_trans_email
+export { exported_send_trans_email as send_trans_email }
+const exported_process_delivery = api.process_delivery
+export { exported_process_delivery as process_delivery }
+const exported_build_todo = api.build_todo
+export { exported_build_todo as build_todo }
+const exported_TODOItem = api.TODOItem
+export { exported_TODOItem as TODOItem }
+const exported_HMailItem = api.HMailItem
+export { exported_HMailItem as HMailItem }

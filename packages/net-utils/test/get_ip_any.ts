@@ -1,29 +1,8 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert')
-const net = require('node:net')
-const { describe, it } = require('node:test')
+import { describe, it } from "node:test"
+import * as assert from "node:assert"
+import * as net from "node:net"
+import net_utils from "../src/index"
+const api = {}
 
 const ip_fixtures = [
   [false, ' 2001:0000:1234:0000:0000:C1C0:ABCD:0876  '],
@@ -518,9 +497,7 @@ const ip_fixtures = [
 ]
 
 describe('get_ipany_re', function () {
-  const net_utils = require('../src/index')
-
-  it('IPv6, Prefix', function () {
+    it('IPv6, Prefix', function () {
     // for x-*-ip headers
     // it must fail as of not valide
     assert.ok(!net.isIPv6('IPv6:2001:db8:85a3::8a2e:370:7334'))
@@ -624,7 +601,3 @@ describe('get_ipany_re', function () {
     assert.equal(is_bogus, true)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

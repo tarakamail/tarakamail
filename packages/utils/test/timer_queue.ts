@@ -1,32 +1,6 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/timer_queue'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/timer_queue': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const { describe, it, afterEach, beforeEach } = require('node:test')
-const assert = require('node:assert/strict')
-
-const TimerQueue = require('../src/lib/timer_queue')
+import { describe, it, afterEach, beforeEach } from "node:test"
+import * as assert from "node:assert/strict"
+import TimerQueue from "../src/lib/timer_queue"
 
 describe('TimerQueue', () => {
   let tq
@@ -117,7 +91,3 @@ describe('TimerQueue', () => {
     assert.equal(tq.length(), 1)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

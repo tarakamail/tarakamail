@@ -1,29 +1,4 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/utils'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/utils': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const utils = require('@tarakamail/utils')
+import utils from "@tarakamail/utils"
 
 // Enhanced Status Codes, see RFCs in README#References
 const enum_status_codes = [
@@ -241,8 +216,6 @@ class DSN {
   static sec_multi_auth_fail (msg, code) {          return new DSN(code, msg, 550, 7, 26); }
 }
 
-module.exports = DSN
+const api = DSN
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

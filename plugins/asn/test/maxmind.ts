@@ -1,0 +1,51 @@
+import { beforeEach, describe, it } from 'node:test'
+
+import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+
+import assert from 'node:assert/strict'
+
+describe('maxmind geoip db', () => {
+  let plugin
+  beforeEach(async () => {
+    plugin = makePlugin('asn', { configDir: 'test' })
+    plugin.load_asn_ini()
+    plugin.cfg.protocols.geoip = true
+    await plugin.test_and_register_geoip()
+  })
+
+  it('loads maxmind module', () => {
+    assert.ok(plugin.maxmind)
+  })
+
+  it('lookup_via_maxmind skips when asn already set', async () => {
+    if (!plugin.dbsLoaded) return // no DB on this host, skip
+    const connection = makeConnection({ ip: '8.8.8.8' })
+    connection.results.add(plugin, { asn: '99999' })
+    await callHook(plugin, 'lookup_via_maxmind', connection)
+    assert.equal(connection.results.get(plugin).asn, '99999')
+  })
+
+  it('lookup_via_maxmind IPv4 8.8.8.8 → AS15169 GOOGLE', async () => {
+    if (!plugin.dbsLoaded) {
+      console.error('no GeoIP DB found, skipping')
+      return
+    }
+    const connection = makeConnection({ ip: '8.8.8.8' })
+    await callHook(plugin, 'lookup_via_maxmind', connection)
+    const res = connection.results.get(plugin)
+    assert.equal(res.asn, 15169)
+    assert.equal(res.org, 'GOOGLE')
+  })
+
+  it('lookup_via_maxmind IPv4 1.1.1.1 → AS13335 CLOUDFLARENET', async () => {
+    if (!plugin.dbsLoaded) {
+      console.error('no GeoIP DB found, skipping')
+      return
+    }
+    const connection = makeConnection({ ip: '1.1.1.1' })
+    await callHook(plugin, 'lookup_via_maxmind', connection)
+    const res = connection.results.get(plugin)
+    assert.equal(res.asn, 13335)
+    assert.equal(res.org, 'CLOUDFLARENET')
+  })
+})

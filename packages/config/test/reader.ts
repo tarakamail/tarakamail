@@ -1,45 +1,21 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/reader'
-import * as __cjsImport1 from '../src/lib/watch'
+import { after, afterEach, beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import * as fs from "node:fs"
+import * as os from "node:os"
+import * as path from "node:path"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/reader': return __cjsImport0.default ?? __cjsImport0
-    case '../src/lib/watch': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert')
-const { after, afterEach, beforeEach, describe, it } = require('node:test')
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
 
 // Windows: workers don't exit on .unref() alone.
 after(() => {
-  require('../src/lib/watch').closeAll()
+  require('../src/lib/watch').default.closeAll()
 })
 
 describe('reader', function () {
   beforeEach(function () {
     process.env.NODE_ENV === 'test'
-    this.cfreader = require('../src/lib/reader')
+    this.cfreader = require('../src/lib/reader').default
     this.opts = { booleans: ['main.bool_true', 'main.bool_false'] }
   })
 
@@ -449,7 +425,3 @@ describe('reader', function () {
     })
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

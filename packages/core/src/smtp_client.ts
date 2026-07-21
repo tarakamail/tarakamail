@@ -1,33 +1,11 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from './tls_socket'
-import * as __cjsImport2 from '@tarakamail/net-utils'
-import * as __cjsImport3 from '@tarakamail/utils'
+const api = {}
+import eventsModule from 'node:events'
+import ipaddr_jsModule from 'ipaddr.js'
+import net_utilsModule from '@tarakamail/net-utils'
+import utilsModule from '@tarakamail/utils'
+import tls_socketModule from './tls_socket'
+import loggerModule from './logger'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case './tls_socket': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/net-utils': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/utils': return __cjsImport3.default ?? __cjsImport3
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 // SMTP client object and class. This allows every part of the client
 // protocol to be hooked for different levels of control, such as
 // smtp_forward and smtp_proxy queue plugins.
@@ -36,14 +14,14 @@ const __dirname = __pathDirname(__filename)
 // than a bunch of connections to a single host from the configuration values
 // in "host" and "port" (see host_pool.js).
 
-const events = require('node:events')
+const events = eventsModule
 
-const ipaddr = require('ipaddr.js')
-const net_utils = require('@tarakamail/net-utils')
-const utils = require('@tarakamail/utils')
+const ipaddr = ipaddr_jsModule
+const net_utils = net_utilsModule
+const utils = utilsModule
 
-const tls_socket = require('./tls_socket')
-const logger = require('./logger')
+const tls_socket = tls_socketModule
+const logger = loggerModule
 const HostPool = net_utils.HostPool
 
 const smtp_regexp = /^(\d{3})([ -])(.*)/
@@ -311,17 +289,17 @@ class SMTPClient extends events.EventEmitter {
     }
 }
 
-exports.smtp_client = SMTPClient
+api.smtp_client = SMTPClient
 
 // Get a smtp_client for the given attributes.
 // used only in testing
-exports.get_client = (server, callback, opts = {}) => {
+api.get_client = (server, callback, opts = {}) => {
     const smtp_client = new SMTPClient(opts)
     logger.debug(`[smtp_client] uuid=${smtp_client.uuid} host=${opts.host} port=${opts.port} created`)
     callback(smtp_client)
 }
 
-exports.onCapabilitiesOutbound = (smtp_client, secured, connection, config, on_secured) => {
+api.onCapabilitiesOutbound = (smtp_client, secured, connection, config, on_secured) => {
     for (const line in smtp_client.response) {
         if (/^XCLIENT/.test(smtp_client.response[line])) {
             if (!smtp_client.xclient) {
@@ -367,7 +345,7 @@ exports.onCapabilitiesOutbound = (smtp_client, secured, connection, config, on_s
 // Get a smtp_client for the given attributes and set up the common
 // config and listeners for plugins. This is what smtp_proxy and
 // smtp_forward have in common.
-exports.get_client_plugin = (plugin, connection, c, callback) => {
+api.get_client_plugin = (plugin, connection, c, callback) => {
     // c = config
     // Merge in authentication settings from smtp_forward/proxy.ini if present
     // FIXME: config.auth could be changed when API isn't frozen
@@ -426,7 +404,7 @@ exports.get_client_plugin = (plugin, connection, c, callback) => {
     }
 
     smtp_client.on('capabilities', () => {
-        exports.onCapabilitiesOutbound(smtp_client, secured, connection, c, on_secured)
+        api.onCapabilitiesOutbound(smtp_client, secured, connection, c, on_secured)
     })
 
     smtp_client.on('helo', () => {
@@ -532,14 +510,12 @@ function get_hostport(connection, cfg) {
     throw new Error('You must specify either forwarding_host_pool or host and port')
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.get_client
-export { __cjsNamed0 as get_client }
-const __cjsNamed1 = __cjsDefault.get_client_plugin
-export { __cjsNamed1 as get_client_plugin }
-const __cjsNamed2 = __cjsDefault.onCapabilitiesOutbound
-export { __cjsNamed2 as onCapabilitiesOutbound }
-const __cjsNamed3 = __cjsDefault.smtp_client
-export { __cjsNamed3 as smtp_client }
+export default api
+const exported_smtp_client = api.smtp_client
+export { exported_smtp_client as smtp_client }
+const exported_get_client = api.get_client
+export { exported_get_client as get_client }
+const exported_onCapabilitiesOutbound = api.onCapabilitiesOutbound
+export { exported_onCapabilitiesOutbound as onCapabilitiesOutbound }
+const exported_get_client_plugin = api.get_client_plugin
+export { exported_get_client_plugin as get_client_plugin }

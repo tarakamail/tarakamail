@@ -1,25 +1,3 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
 // Single-pass tokenizer for RFC 2231 §3/§4 extended and continued header
 // parameters: `attribute*=value`, `attribute*N=value` and `attribute*N*=value`.
@@ -117,10 +95,7 @@ function* tokenize(str) {
   }
 }
 
-module.exports = { tokenize }
+const api = { tokenize }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.tokenize
-export { __cjsNamed0 as tokenize }
+export default api
+export { tokenize }

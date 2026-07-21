@@ -1,77 +1,48 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../logger'
-import * as __cjsImport1 from '../plugins'
-import * as __cjsImport2 from './client_pool'
-import * as __cjsImport3 from './config'
-import * as __cjsImport5 from './qfile'
-import * as __cjsImport7 from './tls'
-import * as __cjsImport8 from '@tarakamail/config'
-import * as __cjsImport9 from '@tarakamail/constants'
-import * as __cjsImport10 from '@tarakamail/dsn'
-import * as __cjsImport11 from '@tarakamail/email-address'
-import * as __cjsImport12 from '@tarakamail/email-message'
-import * as __cjsImport13 from '@tarakamail/net-utils'
-import * as __cjsImport14 from '@tarakamail/notes'
-import * as __cjsImport15 from '@tarakamail/utils'
+import eventsModule from 'node:events'
+import promisesModule from 'node:fs/promises'
+import fsModule from 'node:fs'
+import dnsModule from 'node:dns'
+import netModule from 'node:net'
+import pathModule from 'node:path'
+import email_addressModule from '@tarakamail/email-address'
+import configModule from '@tarakamail/config'
+import constantsModule from '@tarakamail/constants'
+import dsnModule from '@tarakamail/dsn'
+import email_messageModule from '@tarakamail/email-message'
+import net_utilsModule from '@tarakamail/net-utils'
+import notesModule from '@tarakamail/notes'
+import utilsModule from '@tarakamail/utils'
+import loggerModule from '../logger'
+import pluginsModule from '../plugins'
+import client_poolModule from './client_pool'
+import qfileModule from './qfile'
+import tlsModule from './tls'
+import configModule2 from './config'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../logger': return __cjsImport0.default ?? __cjsImport0
-    case '../plugins': return __cjsImport1.default ?? __cjsImport1
-    case './client_pool': return __cjsImport2.default ?? __cjsImport2
-    case './config': return __cjsImport3.default ?? __cjsImport3
-    case './qfile': return __cjsImport5.default ?? __cjsImport5
-    case './tls': return __cjsImport7.default ?? __cjsImport7
-    case '@tarakamail/config': return __cjsImport8.default ?? __cjsImport8
-    case '@tarakamail/constants': return __cjsImport9.default ?? __cjsImport9
-    case '@tarakamail/dsn': return __cjsImport10.default ?? __cjsImport10
-    case '@tarakamail/email-address': return __cjsImport11.default ?? __cjsImport11
-    case '@tarakamail/email-message': return __cjsImport12.default ?? __cjsImport12
-    case '@tarakamail/net-utils': return __cjsImport13.default ?? __cjsImport13
-    case '@tarakamail/notes': return __cjsImport14.default ?? __cjsImport14
-    case '@tarakamail/utils': return __cjsImport15.default ?? __cjsImport15
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const events = require('node:events')
-const fs = require('node:fs/promises')
-const { createReadStream } = require('node:fs')
-const dns = require('node:dns')
-const net = require('node:net')
-const path = require('node:path')
+const events = eventsModule
+const fs = promisesModule
+const { createReadStream } = fsModule
+const dns = dnsModule
+const net = netModule
+const path = pathModule
 
-const { Address } = require('@tarakamail/email-address')
-const config = require('@tarakamail/config')
-const constants = require('@tarakamail/constants')
-const DSN = require('@tarakamail/dsn')
-const message = require('@tarakamail/email-message')
-const net_utils = require('@tarakamail/net-utils')
-const Notes = require('@tarakamail/notes')
-const utils = require('@tarakamail/utils')
+const { Address } = email_addressModule
+const config = configModule
+const constants = constantsModule
+const DSN = dsnModule
+const message = email_messageModule
+const net_utils = net_utilsModule
+const Notes = notesModule
+const utils = utilsModule
 
-const logger = require('../logger')
-const plugins = require('../plugins')
+const logger = loggerModule
+const plugins = pluginsModule
 
-const client_pool = require('./client_pool')
-const _qfile = require('./qfile')
+const client_pool = client_poolModule
+const _qfile = qfileModule
 let outbound
-const obtls = require('./tls')
+const obtls = tlsModule
 
 const FsyncWriteStream = utils.FsyncWriteStream
 
@@ -79,7 +50,7 @@ let queue_dir
 let temp_fail_queue
 let delivery_queue
 
-const obc = require('./config')
+const obc = configModule2
 
 /////////////////////////////////////////////////////////////////////////////
 // HMailItem - encapsulates an individual outbound mail item
@@ -1539,12 +1510,12 @@ class HMailItem extends events.EventEmitter {
     }
 }
 
-module.exports = HMailItem
-module.exports.obtls = obtls
-module.exports.set_outbound = (api) => {
+
+HMailItem.obtls = obtls
+HMailItem.set_outbound = (api) => {
     outbound = api
 }
-module.exports.set_queue = (api) => {
+HMailItem.set_queue = (api) => {
     queue_dir = api.queue_dir
     temp_fail_queue = api.temp_fail_queue
     delivery_queue = api.delivery_queue
@@ -1554,12 +1525,7 @@ logger.add_log_methods(HMailItem)
 
 const smtp_regexp = /^([2345]\d\d)([ -])#?(?:(\d\.\d\.\d)\s)?(.*)/
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.obtls
-export { __cjsNamed0 as obtls }
-const __cjsNamed1 = __cjsDefault.set_outbound
-export { __cjsNamed1 as set_outbound }
-const __cjsNamed2 = __cjsDefault.set_queue
-export { __cjsNamed2 as set_queue }
+export default HMailItem
+export { obtls }
+export const set_outbound = HMailItem.set_outbound
+export const set_queue = HMailItem.set_queue

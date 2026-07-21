@@ -1,47 +1,26 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './comment-stripper'
+import { Readable } from "node:stream"
+import { pipeline } from "node:stream/promises"
+import * as fs from "node:fs"
+import * as fsp from "node:fs/promises"
+import * as path from "node:path"
+import { fileURLToPath } from 'node:url'
+import CommentStripper from "./comment-stripper"
+const api = {}
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './comment-stripper': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const fs = require('node:fs')
-const fsp = require('node:fs/promises')
-const path = require('node:path')
-const { Readable } = require('node:stream')
-const { pipeline } = require('node:stream/promises')
-
-const CommentStripper = require('./comment-stripper')
-
-const packageRoot = path.resolve(__dirname, '..', '..')
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const packageRoot = path.resolve(moduleDir, '..', '..')
 const pslFile = path.resolve(packageRoot, 'etc', 'public-suffix-list')
 const PSL_URL = 'https://publicsuffix.org/list/effective_tld_names.dat'
 const UA_HEADER = { 'User-Agent': 'Haraka-TLD' }
 
-exports.updatePSLfile = async (opts = {}) => {
-  const isNewer = await exports.isRemoteNewer(pslFile, opts)
+api.updatePSLfile = async (opts = {}) => {
+  const isNewer = await api.isRemoteNewer(pslFile, opts)
   if (!isNewer) return false
-  await exports.download(pslFile, opts)
+  await api.download(pslFile, opts)
   return true
 }
 
-exports.getFileStats = async (filePath = pslFile) => {
+api.getFileStats = async (filePath = pslFile) => {
   try {
     const stats = await fsp.stat(filePath)
     if (stats.isFile()) return stats
@@ -57,12 +36,12 @@ exports.getFileStats = async (filePath = pslFile) => {
   }
 }
 
-exports.isRemoteNewer = async (dest, opts = {}) => {
+api.isRemoteNewer = async (dest, opts = {}) => {
   if (!dest) dest = pslFile
   const fetchImpl = opts.fetch ?? fetch
   const url = opts.url ?? PSL_URL
 
-  const stats = await exports.getFileStats(dest)
+  const stats = await api.getFileStats(dest)
   const headers = { ...UA_HEADER }
   if (stats) headers['If-Modified-Since'] = stats.mtime.toUTCString()
 
@@ -78,7 +57,7 @@ exports.isRemoteNewer = async (dest, opts = {}) => {
   }
 }
 
-exports.download = async (dest, opts = {}) => {
+api.download = async (dest, opts = {}) => {
   if (!dest) dest = pslFile
   const fetchImpl = opts.fetch ?? fetch
   const url = opts.url ?? PSL_URL
@@ -100,14 +79,8 @@ exports.download = async (dest, opts = {}) => {
   return true
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.download
-export { __cjsNamed0 as download }
-const __cjsNamed1 = __cjsDefault.getFileStats
-export { __cjsNamed1 as getFileStats }
-const __cjsNamed2 = __cjsDefault.isRemoteNewer
-export { __cjsNamed2 as isRemoteNewer }
-const __cjsNamed3 = __cjsDefault.updatePSLfile
-export { __cjsNamed3 as updatePSLfile }
+export default api
+export const download = api.download
+export const getFileStats = api.getFileStats
+export const isRemoteNewer = api.isRemoteNewer
+export const updatePSLfile = api.updatePSLfile

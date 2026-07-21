@@ -1,51 +1,31 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../regex'
+import regex from "../regex"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../regex': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
 
-const regex = require('../regex')
 
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype'])
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 
-exports.load = (...args) => {
-  return exports.parseIni(...args, require('node:fs').readFileSync(args[0], 'UTF-8'))
+api.load = (...args) => {
+  return api.parseIni(...args, require('node:fs').readFileSync(args[0], 'UTF-8'))
 }
 
-exports.loadPromise = async (...args) => {
-  return exports.parseIni(...args, await require('node:fs/promises').readFile(args[0], 'UTF-8'))
+api.loadPromise = async (...args) => {
+  return api.parseIni(...args, await require('node:fs/promises').readFile(args[0], 'UTF-8'))
 }
 
-exports.parseIni = (name, options = {}, data) => {
+api.parseIni = (name, options = {}, data) => {
   let result = { main: {} }
   let current_sect = result.main
   let current_sect_name = 'main'
-  exports.bool_matches = []
+  api.bool_matches = []
   if (options?.booleans) {
-    exports.bool_matches = options.booleans.slice()
+    api.bool_matches = options.booleans.slice()
   }
 
-  result = exports.init_booleans(options, result)
+  result = api.init_booleans(options, result)
 
   let pre = ''
 
@@ -76,7 +56,7 @@ exports.parseIni = (name, options = {}, data) => {
 
 function resolveSection(result, sect, name) {
   if (FORBIDDEN.has(sect)) {
-    exports.logger(`Ignoring unsafe section name '[${sect}]' in config file '${name}'`)
+    api.logger(`Ignoring unsafe section name '[${sect}]' in config file '${name}'`)
     return {}
   }
   if (!hasOwn(result, sect)) result[sect] = {}
@@ -86,7 +66,7 @@ function resolveSection(result, sect, name) {
 function applyParamLine(line, current_sect, current_sect_name, name) {
   const match = regex.param.exec(line)
   if (!match) {
-    exports.logger(`Invalid line in config file '${name}': ${line}`)
+    api.logger(`Invalid line in config file '${name}': ${line}`)
     return
   }
 
@@ -96,16 +76,16 @@ function applyParamLine(line, current_sect, current_sect_name, name) {
   const isArray = regex.is_array.test(keyName)
   const baseKey = isArray ? keyName.replace('[]', '') : keyName
   if (FORBIDDEN.has(baseKey)) {
-    exports.logger(`Ignoring unsafe key '${keyName}' in config file '${name}'`)
+    api.logger(`Ignoring unsafe key '${keyName}' in config file '${name}'`)
     return
   }
 
-  const setter = exports.getSetter(current_sect, isArray)
+  const setter = api.getSetter(current_sect, isArray)
   assignValue(current_sect, current_sect_name, keyName, keyVal, setter)
 }
 
 function assignValue(current_sect, current_sect_name, keyName, keyVal, setter) {
-  if (exports.isDeclaredBoolean(`${current_sect_name}.${keyName}`) || exports.isDeclaredBoolean(`*.${keyName}`)) {
+  if (api.isDeclaredBoolean(`${current_sect_name}.${keyName}`) || api.isDeclaredBoolean(`*.${keyName}`)) {
     current_sect[keyName] = regex.is_truth.test(keyVal)
   } else if (regex.is_integer.test(keyVal)) {
     setter(keyName, parseInt(keyVal, 10))
@@ -116,12 +96,12 @@ function assignValue(current_sect, current_sect_name, keyName, keyVal, setter) {
   }
 }
 
-exports.empty = (options) => {
-  exports.bool_matches = []
-  return exports.init_booleans(options, { main: {} })
+api.empty = (options) => {
+  api.bool_matches = []
+  return api.init_booleans(options, { main: {} })
 }
 
-exports.getSetter = (current_sect, isArray) => {
+api.getSetter = (current_sect, isArray) => {
   if (isArray) {
     return (key, value) => {
       key = key.replace('[]', '')
@@ -137,12 +117,12 @@ exports.getSetter = (current_sect, isArray) => {
   }
 }
 
-exports.isDeclaredBoolean = (entry) => {
-  if (exports.bool_matches.includes(entry)) return true
+api.isDeclaredBoolean = (entry) => {
+  if (api.bool_matches.includes(entry)) return true
   return false
 }
 
-exports.init_booleans = (options, result) => {
+api.init_booleans = (options, result) => {
   if (!options || !Array.isArray(options.booleans)) return result
 
   for (const decl of options.booleans) {
@@ -155,7 +135,7 @@ exports.init_booleans = (options, result) => {
 
     // so boolean detection in the next section will match
     if (options.booleans.indexOf(`${section}.${key}`) === -1) {
-      exports.bool_matches.push(`${section}.${key}`)
+      api.bool_matches.push(`${section}.${key}`)
     }
 
     if (!hasOwn(result, section)) result[section] = {}
@@ -179,28 +159,17 @@ function parseBooleanDecl(decl) {
   return { section, key, bool_default }
 }
 
-exports.logger = (msg) => {
+api.logger = (msg) => {
   console.log(msg)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.bool_matches
-export { __cjsNamed0 as bool_matches }
-const __cjsNamed1 = __cjsDefault.empty
-export { __cjsNamed1 as empty }
-const __cjsNamed2 = __cjsDefault.getSetter
-export { __cjsNamed2 as getSetter }
-const __cjsNamed3 = __cjsDefault.init_booleans
-export { __cjsNamed3 as init_booleans }
-const __cjsNamed4 = __cjsDefault.isDeclaredBoolean
-export { __cjsNamed4 as isDeclaredBoolean }
-const __cjsNamed5 = __cjsDefault.load
-export { __cjsNamed5 as load }
-const __cjsNamed6 = __cjsDefault.loadPromise
-export { __cjsNamed6 as loadPromise }
-const __cjsNamed7 = __cjsDefault.logger
-export { __cjsNamed7 as logger }
-const __cjsNamed8 = __cjsDefault.parseIni
-export { __cjsNamed8 as parseIni }
+export default api
+export const bool_matches = api.bool_matches
+export const empty = api.empty
+export const getSetter = api.getSetter
+export const init_booleans = api.init_booleans
+export const isDeclaredBoolean = api.isDeclaredBoolean
+export const load = api.load
+export const loadPromise = api.loadPromise
+export const logger = api.logger
+export const parseIni = api.parseIni

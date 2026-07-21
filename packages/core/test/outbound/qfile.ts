@@ -1,33 +1,14 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../../src/outbound/qfile'
+import testModule from 'node:test'
+import assertModule from 'node:assert'
+import osModule from 'node:os'
+import qfileModule from '../../src/outbound/qfile'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../../src/outbound/qfile': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const { describe, it } = require('node:test')
-const assert = require('node:assert')
-const os = require('node:os')
+const { describe, it } = testModule
+const assert = assertModule
+const os = osModule
 
-const qfile = require('../../src/outbound/qfile')
+const qfile = qfileModule
 
 describe('outbound/qfile', () => {
     describe('name', () => {
@@ -145,7 +126,3 @@ describe('outbound/qfile', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

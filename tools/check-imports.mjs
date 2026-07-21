@@ -21,6 +21,15 @@ for (const file of walk(root)) {
     (match) => match[2],
   )
   if (file.endsWith('.ts') && !relative.includes(`${path.sep}dist${path.sep}`)) {
+    const mechanicalCjsPatterns = [
+      /\bconst module\s*=\s*\{\s*exports:\s*\{\}\s*\}/,
+      /\bconst exports\s*=\s*module\.exports/,
+      /\b__cjs(?:Import|Default|Named)\w*/,
+      /require\.(?:resolve|cache|main|extensions)\s*=\s*__nativeRequire/,
+    ]
+    if (mechanicalCjsPatterns.some((pattern) => pattern.test(source))) {
+      errors.push(`${relative}: mechanical CommonJS compatibility shim is not allowed`)
+    }
     for (const specifier of specifiers) {
       if (/\.(?:[cm]?js|tsx?)$/.test(specifier)) errors.push(`${relative}: source import must be extensionless: ${specifier}`)
     }

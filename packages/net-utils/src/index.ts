@@ -1,60 +1,28 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './lib/HarakaMx'
-import * as __cjsImport1 from './lib/dns_config'
-import * as __cjsImport2 from './lib/endpoint'
-import * as __cjsImport3 from './lib/get_mx'
-import * as __cjsImport4 from './lib/get_public_ip'
-import * as __cjsImport5 from './lib/host_pool'
-import * as __cjsImport6 from './lib/ip'
-import * as __cjsImport7 from './lib/line_socket'
-import * as __cjsImport8 from '@tarakamail/config'
-import * as __cjsImport9 from '@tarakamail/tld'
+import { is_private_ipv4, is_local_ipv4, is_local_ipv6, is_private_ip } from "./lib/ip"
+import * as net from "node:net"
+import * as os from "node:os"
+import ipaddr from "ipaddr.js"
+import tlds from "@tarakamail/tld"
+import line_socket from "./lib/line_socket"
+import endpoint_mod from "./lib/endpoint"
+import configModule from '@tarakamail/config'
+import { getDnsResolver } from './lib/dns_config'
+import { get_mx, get_implicit_mx, resolve_mx_hosts } from './lib/get_mx'
+import { get_public_ip } from './lib/get_public_ip'
+import HarakaMx from './lib/HarakaMx'
+import HostPool from './lib/host_pool'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './lib/HarakaMx': return __cjsImport0.default ?? __cjsImport0
-    case './lib/dns_config': return __cjsImport1.default ?? __cjsImport1
-    case './lib/endpoint': return __cjsImport2.default ?? __cjsImport2
-    case './lib/get_mx': return __cjsImport3.default ?? __cjsImport3
-    case './lib/get_public_ip': return __cjsImport4.default ?? __cjsImport4
-    case './lib/host_pool': return __cjsImport5.default ?? __cjsImport5
-    case './lib/ip': return __cjsImport6.default ?? __cjsImport6
-    case './lib/line_socket': return __cjsImport7.default ?? __cjsImport7
-    case '@tarakamail/config': return __cjsImport8.default ?? __cjsImport8
-    case '@tarakamail/tld': return __cjsImport9.default ?? __cjsImport9
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+const api = {}
 
-const dns = require('./lib/dns_config').getDnsResolver()
-const net = require('node:net')
-const os = require('node:os')
 
+const dns = getDnsResolver()
 // npm modules
-const ipaddr = require('ipaddr.js')
-const tlds = require('@tarakamail/tld')
-
 const locallyBoundIPs = []
 
 // export config, so config base path can be overloaded by tests
-exports.config = require('@tarakamail/config')
+api.config = configModule
 
-exports.long_to_ip = function (n) {
+api.long_to_ip = function (n) {
   let d = n % 256
   for (let i = 3; i > 0; i--) {
     n = Math.floor(n / 256)
@@ -63,22 +31,22 @@ exports.long_to_ip = function (n) {
   return d
 }
 
-exports.dec_to_hex = function (d) {
+api.dec_to_hex = function (d) {
   return d.toString(16)
 }
 
-exports.hex_to_dec = function (h) {
+api.hex_to_dec = function (h) {
   return parseInt(h, 16)
 }
 
-exports.ip_to_long = function (ip) {
+api.ip_to_long = function (ip) {
   if (!net.isIPv4(ip)) return false
 
   const d = ip.split('.')
   return ((+d[0] * 256 + +d[1]) * 256 + +d[2]) * 256 + +d[3]
 }
 
-exports.octets_in_string = function (str, oct1, oct2) {
+api.octets_in_string = function (str, oct1, oct2) {
   let oct1_idx
   let oct2_idx
 
@@ -106,7 +74,7 @@ exports.octets_in_string = function (str, oct1, oct2) {
   return true
 }
 
-exports.is_ip_in_str = function (ip, str) {
+api.is_ip_in_str = function (ip, str) {
   if (!str) return false
   if (!ip) return false
   if (!net.isIPv4(ip)) return false // IPv4 only, for now
@@ -115,17 +83,17 @@ exports.is_ip_in_str = function (ip, str) {
   const octets = ip.split('.')
 
   // See if the 3rd and 4th octets appear in the string
-  if (exports.octets_in_string(host_part, octets[2], octets[3])) {
+  if (api.octets_in_string(host_part, octets[2], octets[3])) {
     return true
   }
   // then the 1st and 2nd octets
-  if (exports.octets_in_string(host_part, octets[0], octets[1])) {
+  if (api.octets_in_string(host_part, octets[0], octets[1])) {
     return true
   }
 
   // Whole IP in hex
   let host_part_copy = host_part
-  const ip_hex = exports.dec_to_hex(exports.ip_to_long(ip))
+  const ip_hex = api.dec_to_hex(api.ip_to_long(ip))
   for (let i = 0; i < 4; i++) {
     const part = host_part_copy.indexOf(ip_hex.substring(i * 2, i * 2 + 2))
     if (part === -1) break
@@ -136,19 +104,12 @@ exports.is_ip_in_str = function (ip, str) {
   return false
 }
 
-const {
-  is_private_ipv4,
-  is_local_ipv4,
-  is_local_ipv6,
-  is_private_ip,
-} = require('./lib/ip')
+api.is_private_ipv4 = is_private_ipv4
+api.is_local_ipv4 = is_local_ipv4
+api.is_local_ipv6 = is_local_ipv6
+api.is_private_ip = is_private_ip
 
-exports.is_private_ipv4 = is_private_ipv4
-exports.is_local_ipv4 = is_local_ipv4
-exports.is_local_ipv6 = is_local_ipv6
-exports.is_private_ip = is_private_ip
-
-exports.on_local_interface = function (ip) {
+api.on_local_interface = function (ip) {
   if (locallyBoundIPs.length === 0) {
     const ifList = os.networkInterfaces()
     for (const ifName of Object.keys(ifList)) {
@@ -161,24 +122,24 @@ exports.on_local_interface = function (ip) {
   return locallyBoundIPs.includes(ip)
 }
 
-exports.is_local_host = async function (dst_host) {
+api.is_local_host = async function (dst_host) {
   // Is the destination hostname/IP delivered to a hostname or IP
   // that's local to _this_ mail server?
   const local_ips = []
   const dest_ips = []
 
   try {
-    const public_ip = await exports.get_public_ip()
+    const public_ip = await api.get_public_ip()
     if (public_ip) local_ips.push(public_ip)
 
-    const local_hostname = exports.get_primary_host_name()
-    local_ips.push(...(await exports.get_ips_by_host(local_hostname)))
+    const local_hostname = api.get_primary_host_name()
+    local_ips.push(...(await api.get_ips_by_host(local_hostname)))
 
     if (net.isIP(dst_host)) {
       dest_ips.push(dst_host)
     } else {
       if (dst_host === local_hostname) return true
-      dest_ips.push(...(await exports.get_ips_by_host(dst_host)))
+      dest_ips.push(...(await api.get_ips_by_host(dst_host)))
     }
   } catch (ignore) {
     // console.error(ignore.message)
@@ -186,14 +147,14 @@ exports.is_local_host = async function (dst_host) {
   }
 
   for (const ip of dest_ips) {
-    if (exports.is_local_ip(ip)) return true
+    if (api.is_local_ip(ip)) return true
     if (local_ips.includes(ip)) return true
   }
   return false
 }
 
-exports.is_local_ip = function (ip) {
-  if (exports.on_local_interface(ip)) return true
+api.is_local_ip = function (ip) {
+  if (api.on_local_interface(ip)) return true
 
   if (net.isIPv4(ip)) return is_local_ipv4(ip)
   if (net.isIPv6(ip)) return is_local_ipv6(ip)
@@ -203,17 +164,17 @@ exports.is_local_ip = function (ip) {
 }
 
 // backwards compatibility for non-public modules. Sunset: v3.0
-exports.is_rfc1918 = exports.is_private_ip
+api.is_rfc1918 = api.is_private_ip
 
-exports.is_ip_literal = function (host) {
-  return exports.get_ipany_re('^\\[(IPv6:)?', '\\]$', '').test(host)
+api.is_ip_literal = function (host) {
+  return api.get_ipany_re('^\\[(IPv6:)?', '\\]$', '').test(host)
 }
 
-exports.is_ipv4_literal = function (host) {
+api.is_ipv4_literal = function (host) {
   return /^\[(\d{1,3}\.){3}\d{1,3}\]$/.test(host)
 }
 
-exports.same_ipv4_network = function (ip, ipList) {
+api.same_ipv4_network = function (ip, ipList) {
   if (!ipList || !ipList.length) {
     console.error('same_ipv4_network, no ip list!')
     return false
@@ -235,7 +196,7 @@ exports.same_ipv4_network = function (ip, ipList) {
   return false
 }
 
-exports.get_ipany_re = function (prefix = '', suffix = '', modifier = 'mg') {
+api.get_ipany_re = function (prefix = '', suffix = '', modifier = 'mg') {
   return new RegExp(
     prefix +
       `(` + // capture group
@@ -249,7 +210,7 @@ exports.get_ipany_re = function (prefix = '', suffix = '', modifier = 'mg') {
 // Resolve a hostname to its A and AAAA addresses, reporting both the
 // addresses found and any per-family lookup errors. Never throws, so callers
 // can decide what a partial or empty result means
-exports.getHostIPs = async function (hostname) {
+api.getHostIPs = async function (hostname) {
   const addrs = []
   const errors = []
 
@@ -267,14 +228,14 @@ exports.getHostIPs = async function (hostname) {
   return { addrs, errors }
 }
 
-exports.get_ips_by_host = async function (hostname, done) {
-  const { addrs, errors } = await exports.getHostIPs(hostname)
+api.get_ips_by_host = async function (hostname, done) {
+  const { addrs, errors } = await api.getHostIPs(hostname)
   const ips = [...new Set(addrs)]
   if (done) done(errors, ips) // callback form also surfaces the errors
   return ips
 }
 
-exports.ipv6_reverse = function (ipv6) {
+api.ipv6_reverse = function (ipv6) {
   ipv6 = ipaddr.parse(ipv6)
   return ipv6
     .toNormalizedString()
@@ -286,7 +247,7 @@ exports.ipv6_reverse = function (ipv6) {
     .join('.')
 }
 
-exports.ipv6_bogus = function (ipv6) {
+api.ipv6_bogus = function (ipv6) {
   try {
     return ipaddr.parse(ipv6).range() !== 'unicast'
   } catch (e) {
@@ -308,7 +269,7 @@ function cidr_contains_ip(item, ip) {
   return ipaddr.parse(ip).match(ipaddr.parse(c_net), c_mask)
 }
 
-exports.ip_in_list = function (list, ip) {
+api.ip_in_list = function (list, ip) {
   if (list === undefined) return false
 
   const isArray = Array.isArray(list)
@@ -324,35 +285,31 @@ exports.ip_in_list = function (list, ip) {
   return false
 }
 
-exports.normalize_ip = function (ip) {
+api.normalize_ip = function (ip) {
   if (!net.isIP(ip)) return null
   return ipaddr.process(ip).toString()
 }
 
-exports.get_primary_host_name = function () {
-  return exports.config.get('me') || os.hostname()
+api.get_primary_host_name = function () {
+  return api.config.get('me') || os.hostname()
 }
 
-for (const l of ['get_mx', 'get_implicit_mx', 'resolve_mx_hosts']) {
-  exports[l] = require('./lib/get_mx')[l]
-}
+api.get_mx = get_mx
+api.get_implicit_mx = get_implicit_mx
+api.resolve_mx_hosts = resolve_mx_hosts
+api.get_public_ip = get_public_ip
+api.HarakaMx = HarakaMx
 
-exports.get_public_ip = require('./lib/get_public_ip').get_public_ip
+api.LineSocket = line_socket.LineSocket
+api.add_line_processor = line_socket.add_line_processor
 
-exports.HarakaMx = require('./lib/HarakaMx')
+api.endpoint = endpoint_mod.endpoint
+api.Endpoint = endpoint_mod.Endpoint
+api.parseSockaddr = endpoint_mod.parseSockaddr
 
-const line_socket = require('./lib/line_socket')
-exports.LineSocket = line_socket.LineSocket
-exports.add_line_processor = line_socket.add_line_processor
+api.HostPool = HostPool
 
-const endpoint_mod = require('./lib/endpoint')
-exports.endpoint = endpoint_mod.endpoint
-exports.Endpoint = endpoint_mod.Endpoint
-exports.parseSockaddr = endpoint_mod.parseSockaddr
-
-exports.HostPool = require('./lib/host_pool')
-
-exports.parse_proxy_line = function (line) {
+api.parse_proxy_line = function (line) {
   const proxyLine = line?.toString().replace(/\r?\n$/, '')
   const match = /^(?:PROXY )?(TCP4|TCP6|UNKNOWN) (\S+) (\S+) (\d+) (\d+)$/.exec(proxyLine)
   if (!match) return null
@@ -374,9 +331,9 @@ exports.parse_proxy_line = function (line) {
   return null
 }
 
-exports.is_haproxy_allowed = function (ip) {
+api.is_haproxy_allowed = function (ip) {
   const haproxyConfig =
-    exports.config.get('connection.ini', {
+    api.config.get('connection.ini', {
       booleans: ['+haproxy.enabled'],
     })?.haproxy ?? {}
   const haproxyEnabled = haproxyConfig.enabled !== false
@@ -385,7 +342,7 @@ exports.is_haproxy_allowed = function (ip) {
 
   if (!haproxyEnabled) return false
 
-  const normalized_ip = exports.normalize_ip(ip)
+  const normalized_ip = api.normalize_ip(ip)
   if (!normalized_ip) return false
 
   for (const host of haproxyConfig.hosts ?? []) {
@@ -409,84 +366,39 @@ exports.is_haproxy_allowed = function (ip) {
   )
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.Endpoint
-export { __cjsNamed0 as Endpoint }
-const __cjsNamed1 = __cjsDefault.HarakaMx
-export { __cjsNamed1 as HarakaMx }
-const __cjsNamed2 = __cjsDefault.HostPool
-export { __cjsNamed2 as HostPool }
-const __cjsNamed3 = __cjsDefault.LineSocket
-export { __cjsNamed3 as LineSocket }
-const __cjsNamed4 = __cjsDefault.add_line_processor
-export { __cjsNamed4 as add_line_processor }
-const __cjsNamed5 = __cjsDefault.config
-export { __cjsNamed5 as config }
-const __cjsNamed6 = __cjsDefault.dec_to_hex
-export { __cjsNamed6 as dec_to_hex }
-const __cjsNamed7 = __cjsDefault.endpoint
-export { __cjsNamed7 as endpoint }
-const __cjsNamed8 = __cjsDefault.getHostIPs
-export { __cjsNamed8 as getHostIPs }
-const __cjsNamed9 = __cjsDefault.get_implicit_mx
-export { __cjsNamed9 as get_implicit_mx }
-const __cjsNamed10 = __cjsDefault.get_ipany_re
-export { __cjsNamed10 as get_ipany_re }
-const __cjsNamed11 = __cjsDefault.get_ips_by_host
-export { __cjsNamed11 as get_ips_by_host }
-const __cjsNamed12 = __cjsDefault.get_mx
-export { __cjsNamed12 as get_mx }
-const __cjsNamed13 = __cjsDefault.get_primary_host_name
-export { __cjsNamed13 as get_primary_host_name }
-const __cjsNamed14 = __cjsDefault.get_public_ip
-export { __cjsNamed14 as get_public_ip }
-const __cjsNamed15 = __cjsDefault.hex_to_dec
-export { __cjsNamed15 as hex_to_dec }
-const __cjsNamed16 = __cjsDefault.ip_in_list
-export { __cjsNamed16 as ip_in_list }
-const __cjsNamed17 = __cjsDefault.ip_to_long
-export { __cjsNamed17 as ip_to_long }
-const __cjsNamed18 = __cjsDefault.ipv6_bogus
-export { __cjsNamed18 as ipv6_bogus }
-const __cjsNamed19 = __cjsDefault.ipv6_reverse
-export { __cjsNamed19 as ipv6_reverse }
-const __cjsNamed20 = __cjsDefault.is_haproxy_allowed
-export { __cjsNamed20 as is_haproxy_allowed }
-const __cjsNamed21 = __cjsDefault.is_ip_in_str
-export { __cjsNamed21 as is_ip_in_str }
-const __cjsNamed22 = __cjsDefault.is_ip_literal
-export { __cjsNamed22 as is_ip_literal }
-const __cjsNamed23 = __cjsDefault.is_ipv4_literal
-export { __cjsNamed23 as is_ipv4_literal }
-const __cjsNamed24 = __cjsDefault.is_local_host
-export { __cjsNamed24 as is_local_host }
-const __cjsNamed25 = __cjsDefault.is_local_ip
-export { __cjsNamed25 as is_local_ip }
-const __cjsNamed26 = __cjsDefault.is_local_ipv4
-export { __cjsNamed26 as is_local_ipv4 }
-const __cjsNamed27 = __cjsDefault.is_local_ipv6
-export { __cjsNamed27 as is_local_ipv6 }
-const __cjsNamed28 = __cjsDefault.is_private_ip
-export { __cjsNamed28 as is_private_ip }
-const __cjsNamed29 = __cjsDefault.is_private_ipv4
-export { __cjsNamed29 as is_private_ipv4 }
-const __cjsNamed30 = __cjsDefault.is_rfc1918
-export { __cjsNamed30 as is_rfc1918 }
-const __cjsNamed31 = __cjsDefault.long_to_ip
-export { __cjsNamed31 as long_to_ip }
-const __cjsNamed32 = __cjsDefault.normalize_ip
-export { __cjsNamed32 as normalize_ip }
-const __cjsNamed33 = __cjsDefault.octets_in_string
-export { __cjsNamed33 as octets_in_string }
-const __cjsNamed34 = __cjsDefault.on_local_interface
-export { __cjsNamed34 as on_local_interface }
-const __cjsNamed35 = __cjsDefault.parseSockaddr
-export { __cjsNamed35 as parseSockaddr }
-const __cjsNamed36 = __cjsDefault.parse_proxy_line
-export { __cjsNamed36 as parse_proxy_line }
-const __cjsNamed37 = __cjsDefault.resolve_mx_hosts
-export { __cjsNamed37 as resolve_mx_hosts }
-const __cjsNamed38 = __cjsDefault.same_ipv4_network
-export { __cjsNamed38 as same_ipv4_network }
+export default api
+export const Endpoint = api.Endpoint
+export { HarakaMx, HostPool }
+export const LineSocket = api.LineSocket
+export const add_line_processor = api.add_line_processor
+export const config = api.config
+export const dec_to_hex = api.dec_to_hex
+export const endpoint = api.endpoint
+export const getHostIPs = api.getHostIPs
+export { get_implicit_mx }
+export const get_ipany_re = api.get_ipany_re
+export const get_ips_by_host = api.get_ips_by_host
+export { get_mx }
+export const get_primary_host_name = api.get_primary_host_name
+export { get_public_ip }
+export const hex_to_dec = api.hex_to_dec
+export const ip_in_list = api.ip_in_list
+export const ip_to_long = api.ip_to_long
+export const ipv6_bogus = api.ipv6_bogus
+export const ipv6_reverse = api.ipv6_reverse
+export const is_haproxy_allowed = api.is_haproxy_allowed
+export const is_ip_in_str = api.is_ip_in_str
+export const is_ip_literal = api.is_ip_literal
+export const is_ipv4_literal = api.is_ipv4_literal
+export const is_local_host = api.is_local_host
+export const is_local_ip = api.is_local_ip
+export { is_local_ipv4, is_local_ipv6, is_private_ip, is_private_ipv4 }
+export const is_rfc1918 = api.is_rfc1918
+export const long_to_ip = api.long_to_ip
+export const normalize_ip = api.normalize_ip
+export const octets_in_string = api.octets_in_string
+export const on_local_interface = api.on_local_interface
+export const parseSockaddr = api.parseSockaddr
+export const parse_proxy_line = api.parse_proxy_line
+export { resolve_mx_hosts }
+export const same_ipv4_network = api.same_ipv4_network

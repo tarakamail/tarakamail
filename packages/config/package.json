@@ -2,7 +2,7 @@
   "name": "@tarakamail/config",
   "version": "1.6.3",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/config",
+  "description": "Configuration loading, parsing, overrides, and file watching for TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

@@ -1,29 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/core/outbound'
+import outbound from '@tarakamail/core/outbound'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/core/outbound': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 // process_title
 
-const outbound = require('@tarakamail/core/outbound')
 
 function setupInterval(title, server) {
     // Set up a timer to update title
@@ -61,7 +39,7 @@ function setupInterval(title, server) {
     }, 1000)
 }
 
-exports.hook_init_master = function (next, server) {
+export function hook_init_master (next, server) {
     server.notes.pt_connections = 0
     server.notes.pt_concurrent = 0
     server.notes.pt_cps_diff = 0
@@ -143,7 +121,7 @@ exports.hook_init_master = function (next, server) {
     next()
 }
 
-exports.hook_init_child = function (next, server) {
+export function hook_init_child (next, server) {
     server.notes.pt_connections = 0
     server.notes.pt_concurrent = 0
     server.notes.pt_cps_diff = 0
@@ -159,12 +137,12 @@ exports.hook_init_child = function (next, server) {
     next()
 }
 
-exports.shutdown = function () {
+export function shutdown () {
     this.logdebug(`Shutting down interval: ${this._interval}`)
     clearInterval(this._interval)
 }
 
-exports.hook_connect_init = (next, connection) => {
+export const hook_connect_init = (next, connection) => {
     const { server } = connection
     connection.notes.pt_connect_run = true
     if (server.cluster) {
@@ -176,7 +154,7 @@ exports.hook_connect_init = (next, connection) => {
     next()
 }
 
-exports.hook_disconnect = (next, connection) => {
+export const hook_disconnect = (next, connection) => {
     const { server } = connection
     // Check that the hook above ran
     // It might not if the disconnection is immediate
@@ -199,7 +177,7 @@ exports.hook_disconnect = (next, connection) => {
     next()
 }
 
-exports.hook_rcpt = (next, connection) => {
+export const hook_rcpt = (next, connection) => {
     const { server } = connection
     if (server.cluster) {
         const { worker } = server.cluster
@@ -209,7 +187,7 @@ exports.hook_rcpt = (next, connection) => {
     next()
 }
 
-exports.hook_data = (next, connection) => {
+export const hook_data = (next, connection) => {
     const { server } = connection
     if (server.cluster) {
         const { worker } = server.cluster
@@ -219,20 +197,5 @@ exports.hook_data = (next, connection) => {
     next()
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_connect_init
-export { __cjsNamed0 as hook_connect_init }
-const __cjsNamed1 = __cjsDefault.hook_data
-export { __cjsNamed1 as hook_data }
-const __cjsNamed2 = __cjsDefault.hook_disconnect
-export { __cjsNamed2 as hook_disconnect }
-const __cjsNamed3 = __cjsDefault.hook_init_child
-export { __cjsNamed3 as hook_init_child }
-const __cjsNamed4 = __cjsDefault.hook_init_master
-export { __cjsNamed4 as hook_init_master }
-const __cjsNamed5 = __cjsDefault.hook_rcpt
-export { __cjsNamed5 as hook_rcpt }
-const __cjsNamed6 = __cjsDefault.shutdown
-export { __cjsNamed6 as shutdown }
+const plugin = { hook_connect_init, hook_data, hook_disconnect, hook_init_child, hook_init_master, hook_rcpt, shutdown }
+export default plugin

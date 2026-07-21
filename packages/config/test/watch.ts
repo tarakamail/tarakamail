@@ -1,37 +1,15 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/watch'
+import { afterEach, beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import fs from "node:fs"
+import * as path from "node:path"
+import watch from "../src/lib/watch"
+import { createRequire } from 'node:module'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/watch': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const assert = require('node:assert')
-const { afterEach, beforeEach, describe, it } = require('node:test')
-const fs = require('node:fs')
-const path = require('node:path')
+const require = createRequire(import.meta.url)
 
 function loadWatch() {
   delete require.cache[require.resolve('../src/lib/watch')]
-  const watch = require('../src/lib/watch')
-  watch.closeAll()
+    watch.closeAll()
   return watch
 }
 
@@ -524,7 +502,3 @@ describe('watch', function () {
     assert.equal(watchers[1].unref_calls, 1)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

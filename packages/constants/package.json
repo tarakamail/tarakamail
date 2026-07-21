@@ -2,7 +2,7 @@
   "name": "@tarakamail/constants",
   "version": "1.0.8",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/constants",
+  "description": "SMTP hook results and connection-state constants used by TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

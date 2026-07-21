@@ -2,7 +2,7 @@
   "name": "@tarakamail/email-message",
   "version": "1.4.1",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/email-message",
+  "description": "RFC 5322 header and MIME body parsing primitives for TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

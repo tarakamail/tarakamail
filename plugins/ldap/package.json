@@ -1,0 +1,40 @@
+{
+  "name": "@tarakamail/plugin-ldap",
+  "version": "1.2.1",
+  "type": "module",
+  "description": "Haraka plugin for LDAP",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/escape.ts",
+    "test:integration": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/aliases.ts test/authn.ts test/authz.ts test/index.ts test/pool.ts test/rcpt_to.ts"
+  },
+  "dependencies": {
+    "@tarakamail/email-address": "workspace:^",
+    "@tarakamail/constants": "workspace:^",
+    "ldapjs": "^3.0.7"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
+  }
+}

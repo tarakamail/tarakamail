@@ -1,37 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/index'
-import * as __cjsImport1 from '@tarakamail/config'
+import { beforeEach, describe, it } from "node:test"
+import * as assert from "node:assert"
+import { EventEmitter } from "node:events"
+import * as os from "node:os"
+import * as path from "node:path"
+import net_utils from "../src/index"
+import config from '@tarakamail/config'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/index': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert')
-const EventEmitter = require('node:events')
-const os = require('node:os')
-const path = require('node:path')
-const { beforeEach, describe, it } = require('node:test')
-
-require('@tarakamail/config').watch_files = false
-const net_utils = require('../src/index')
-
+config.watch_files = false
 describe('long_to_ip', () => {
   it('185999660', () => {
     assert.equal(net_utils.long_to_ip(185999660), '11.22.33.44')
@@ -264,7 +239,7 @@ describe('is_local_host', async function () {
     cases.push({ host: '0.0.0.0', expect: true })
     cases.push({ host: '127.0.0.1', expect: true })
 
-    const selfIp = await require('../src/index').get_public_ip()
+    const selfIp = await net_utils.get_public_ip()
     if (selfIp) {
       cases.push({
         host: selfIp,
@@ -273,7 +248,7 @@ describe('is_local_host', async function () {
       })
     }
 
-    const host = require('../src/index').get_primary_host_name()
+    const host = net_utils.get_primary_host_name()
     cases.push({ host, expect: true, descr: `my primary hostname: ${host}` })
   }
 
@@ -641,7 +616,7 @@ describe('normalize_ip', function () {
 describe('get_primary_host_name', () => {
   let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../src/index')
+    net_utils_mod = net_utils
     net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
   })
 
@@ -660,7 +635,7 @@ describe('get_primary_host_name', () => {
 describe('on_local_interface', () => {
   let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../src/index')
+    net_utils_mod = net_utils
     net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
   })
 
@@ -684,7 +659,7 @@ describe('add_line_processor', () => {
   let net_utils_mod
   let socket
   beforeEach(() => {
-    net_utils_mod = require('../src/index')
+    net_utils_mod = net_utils
     net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
     socket = new EventEmitter()
   })
@@ -828,7 +803,7 @@ describe('parse_proxy_line', function () {
 describe('is_haproxy_allowed', function () {
   let net_utils_mod
   beforeEach(() => {
-    net_utils_mod = require('../src/index')
+    net_utils_mod = net_utils
     net_utils_mod.config = net_utils_mod.config.module_config(path.resolve('test'))
   })
 
@@ -888,7 +863,3 @@ describe('is_haproxy_allowed', function () {
     assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

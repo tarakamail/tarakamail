@@ -1,35 +1,12 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/lib/logger'
-
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/lib/logger': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const assert = require('node:assert/strict')
-const { describe, it, beforeEach, afterEach } = require('node:test')
-
-const logger = require('../src/lib/logger')
+import { describe, it, beforeEach, afterEach } from "node:test"
+import * as assert from "node:assert/strict"
+import logger from "../src/lib/logger"
+const api = {}
 
 const plugin = { name: 'mock_plugin' }
 
 describe('logger', () => {
-  it('exports logging functions', () => {
+  it('api logging functions', () => {
     assert.equal(typeof logger.loginfo, 'function')
     assert.equal(typeof logger.logwarn, 'function')
     assert.equal(typeof logger.logerror, 'function')
@@ -131,7 +108,3 @@ describe('log_if_level', () => {
     assert.equal(fn('suppressed'), undefined)
   })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

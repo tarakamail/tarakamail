@@ -1,0 +1,47 @@
+{
+  "name": "@tarakamail/plugin-wildduck",
+  "version": "5.8.38",
+  "type": "module",
+  "description": "Haraka plugin for processing incoming messages for the WildDuck IMAP server",
+  "license": "EUPL-1.1+",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "config",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/smoke.ts"
+  },
+  "dependencies": {
+    "@zone-eu/wildduck": "1.46.25",
+    "gelf": "2.0.1",
+    "@tarakamail/dsn": "workspace:^",
+    "ioredis": "5.10.0",
+    "libmime": "5.3.7",
+    "mailauth": "4.13.1",
+    "mongodb": "4.17.0",
+    "nodemailer": "7.0.13",
+    "punycode.js": "2.3.1",
+    "srs.js": "0.1.0"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^"
+  }
+}

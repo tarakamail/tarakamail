@@ -1,40 +1,15 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/core/smtp_client'
-import * as __cjsImport1 from '@tarakamail/core/tls_socket'
+import url from 'node:url'
+import smtp_client_mod from '@tarakamail/core/smtp_client'
+import tls_socket from '@tarakamail/core/tls_socket'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/core/smtp_client': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/core/tls_socket': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 'use strict'
 // Forward to an SMTP server
 // Opens the connection to the ongoing SMTP server at queue time
 // and passes back any errors seen on the ongoing server to the
 // originating server.
 
-const url = require('node:url')
 
-const smtp_client_mod = require('@tarakamail/core/smtp_client')
-const tls_socket = require('@tarakamail/core/tls_socket')
-
-exports.register = function () {
+export function register () {
     this.load_errs = []
 
     this.load_smtp_forward_ini()
@@ -60,7 +35,7 @@ exports.register = function () {
     this.register_hook('get_mx', 'get_mx')
 }
 
-exports.load_smtp_forward_ini = function () {
+export function load_smtp_forward_ini () {
     this.cfg = this.config.get(
         'smtp_forward.ini',
         {
@@ -87,7 +62,7 @@ exports.load_smtp_forward_ini = function () {
     this.tls_options = tls_socket.load_plugin_tls_options(this.cfg.tls || {})
 }
 
-exports.get_config = function (conn) {
+export function get_config (conn) {
     if (!conn.transaction) return this.cfg.main
 
     let dom, address
@@ -107,13 +82,13 @@ exports.get_config = function (conn) {
     return this.cfg[dom]
 }
 
-exports.is_outbound_enabled = function (dom_cfg) {
+export function is_outbound_enabled (dom_cfg) {
     if ('enable_outbound' in dom_cfg) return dom_cfg.enable_outbound // per-domain flag
 
     return this.cfg.main.enable_outbound // follow the global configuration
 }
 
-exports.check_sender = function (next, connection, params) {
+export function check_sender (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -138,7 +113,7 @@ exports.check_sender = function (next, connection, params) {
     next()
 }
 
-exports.set_queue = function (connection, queue_wanted, domain) {
+export function set_queue (connection, queue_wanted, domain) {
     let dom_cfg = this.cfg[domain]
     if (dom_cfg === undefined) dom_cfg = {}
 
@@ -169,7 +144,7 @@ exports.set_queue = function (connection, queue_wanted, domain) {
     return false
 }
 
-exports.check_recipient = function (next, connection, params) {
+export function check_recipient (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -201,7 +176,7 @@ exports.check_recipient = function (next, connection, params) {
     next()
 }
 
-exports.auth = function (cfg, connection, smtp_client) {
+export function auth (cfg, connection, smtp_client) {
     connection.loginfo(this, `Configuring authentication for SMTP server ${cfg.host}:${cfg.port}`)
     smtp_client.on('capabilities', () => {
         connection.loginfo(this, 'capabilities received')
@@ -244,7 +219,7 @@ exports.auth = function (cfg, connection, smtp_client) {
     })
 }
 
-exports.forward_enabled = function (conn, dom_cfg) {
+export function forward_enabled (conn, dom_cfg) {
     const q_wants = conn.transaction.notes.get('queue.wants')
     if (q_wants && q_wants !== 'smtp_forward') {
         conn.logdebug(this, `skipping, unwanted (${q_wants})`)
@@ -259,7 +234,7 @@ exports.forward_enabled = function (conn, dom_cfg) {
     return true
 }
 
-exports.queue_forward = function (next, connection) {
+export function queue_forward (next, connection) {
     const plugin = this
     if (connection.remote.closed) return
     const txn = connection?.transaction
@@ -341,7 +316,7 @@ exports.queue_forward = function (next, connection) {
     })
 }
 
-exports.get_mx_next_hop = (next_hop) => {
+export const get_mx_next_hop = (next_hop) => {
     // queue.wants && queue.next_hop are mechanisms for fine-grained MX routing.
     // Plugins can specify a queue to perform the delivery as well as a route. A
     // plugin that uses this is qmail-deliverable, which can direct email delivery
@@ -361,7 +336,7 @@ exports.get_mx_next_hop = (next_hop) => {
     return mx
 }
 
-exports.get_mx = function (next, hmail, domain) {
+export function get_mx (next, hmail, domain) {
     const qw = hmail.todo.notes.get('queue.wants')
     if (qw && !['smtp_forward', 'outbound'].includes(qw)) return next()
 
@@ -395,30 +370,5 @@ exports.get_mx = function (next, hmail, domain) {
     next(OK, mx)
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.auth
-export { __cjsNamed0 as auth }
-const __cjsNamed1 = __cjsDefault.check_recipient
-export { __cjsNamed1 as check_recipient }
-const __cjsNamed2 = __cjsDefault.check_sender
-export { __cjsNamed2 as check_sender }
-const __cjsNamed3 = __cjsDefault.forward_enabled
-export { __cjsNamed3 as forward_enabled }
-const __cjsNamed4 = __cjsDefault.get_config
-export { __cjsNamed4 as get_config }
-const __cjsNamed5 = __cjsDefault.get_mx
-export { __cjsNamed5 as get_mx }
-const __cjsNamed6 = __cjsDefault.get_mx_next_hop
-export { __cjsNamed6 as get_mx_next_hop }
-const __cjsNamed7 = __cjsDefault.is_outbound_enabled
-export { __cjsNamed7 as is_outbound_enabled }
-const __cjsNamed8 = __cjsDefault.load_smtp_forward_ini
-export { __cjsNamed8 as load_smtp_forward_ini }
-const __cjsNamed9 = __cjsDefault.queue_forward
-export { __cjsNamed9 as queue_forward }
-const __cjsNamed10 = __cjsDefault.register
-export { __cjsNamed10 as register }
-const __cjsNamed11 = __cjsDefault.set_queue
-export { __cjsNamed11 as set_queue }
+const plugin = { auth, check_recipient, check_sender, forward_enabled, get_config, get_mx, get_mx_next_hop, is_outbound_enabled, load_smtp_forward_ini, queue_forward, register, set_queue }
+export default plugin

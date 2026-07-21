@@ -1,45 +1,31 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './logger'
-import * as __cjsImport1 from '@tarakamail/config'
-import * as __cjsImport2 from '@tarakamail/notes'
+const api = {}
+import clusterModule from 'node:cluster'
+import { createRequire } from 'node:module'
+import netModule from 'node:net'
+import pathModule from 'node:path'
+import child_processModule from 'node:child_process'
+import streamModule from 'node:stream'
+import tlsModule from 'node:tls'
+import utilModule from 'node:util'
+import configModule from '@tarakamail/config'
+import notesModule from '@tarakamail/notes'
+import loggerModule from './logger'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './logger': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/config': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/notes': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const cluster = require('node:cluster')
-const net = require('node:net')
-const path = require('node:path')
-const { spawn } = require('node:child_process')
-const stream = require('node:stream')
-const tls = require('node:tls')
-const util = require('node:util')
+const cluster = clusterModule
+const net = netModule
+const path = pathModule
+const { spawn } = child_processModule
+const stream = streamModule
+const tls = tlsModule
+const util = utilModule
 
 // npm packages
-exports.config = require('@tarakamail/config') // exported for tests
-const Notes = require('@tarakamail/notes')
+api.config = configModule // exported for tests
+const Notes = notesModule
 
-const log = require('./logger')
+const log = loggerModule
 
 const certsByHost = new Notes()
 const ctxByHost = {}
@@ -182,7 +168,7 @@ class pluggableStream extends stream.Stream {
     }
 }
 
-exports.parse_x509 = async (string) => {
+api.parse_x509 = async (string) => {
     const res = {}
     if (!string) return res
 
@@ -212,10 +198,10 @@ exports.parse_x509 = async (string) => {
     return res
 }
 
-exports.load_tls_ini = (opts) => {
+api.load_tls_ini = (opts) => {
     log.info('loading tls.ini')
 
-    const cfg = exports.config.get(
+    const cfg = api.config.get(
         'tls.ini',
         {
             booleans: [
@@ -237,7 +223,7 @@ exports.load_tls_ini = (opts) => {
             ],
         },
         () => {
-            exports.load_tls_ini()
+            api.load_tls_ini()
         },
     )
 
@@ -268,11 +254,11 @@ exports.load_tls_ini = (opts) => {
 
     if (!Array.isArray(cfg.main.no_starttls_ports)) cfg.main.no_starttls_ports = []
 
-    exports.cfg = cfg
+    api.cfg = cfg
 
     if (!opts || opts.role === 'server') {
-        exports.applySocketOpts('*')
-        exports.load_default_opts()
+        api.applySocketOpts('*')
+        api.load_default_opts()
     }
 
     return cfg
@@ -280,8 +266,8 @@ exports.load_tls_ini = (opts) => {
 
 // Build a client tls_options, merges a consumers own [tls] section
 // over tls.ini [main].
-exports.load_plugin_tls_options = (plugin_tls_cfg = {}) => {
-    const tls_cfg = exports.load_tls_ini({ role: 'client' })
+api.load_plugin_tls_options = (plugin_tls_cfg = {}) => {
+    const tls_cfg = api.load_tls_ini({ role: 'client' })
     const cfg = JSON.parse(JSON.stringify(plugin_tls_cfg))
 
     // Inheritance from tls.ini [main] deliberately omits no_tls_hosts: the
@@ -312,7 +298,7 @@ exports.load_plugin_tls_options = (plugin_tls_cfg = {}) => {
             continue
         }
         const ref = Array.isArray(cfg[k]) ? cfg[k][0] : cfg[k]
-        const bin = exports.config.get(ref, 'binary')
+        const bin = api.config.get(ref, 'binary')
         if (bin) cfg[k] = bin
         else delete cfg[k]
     }
@@ -328,7 +314,7 @@ exports.load_plugin_tls_options = (plugin_tls_cfg = {}) => {
     return cfg
 }
 
-exports.applySocketOpts = (name) => {
+api.applySocketOpts = (name) => {
     // https://nodejs.org/api/tls.html#tls_new_tls_tlssocket_socket_options
     const TLSSocketOptions = [
         // 'server'        // manually added
@@ -362,12 +348,12 @@ exports.applySocketOpts = (name) => {
     ]
 
     for (const opt of [...TLSSocketOptions, ...createSecureContextOptions]) {
-        if (exports.cfg[name] && exports.cfg[name][opt] !== undefined) {
+        if (api.cfg[name] && api.cfg[name][opt] !== undefined) {
             // if the setting exists in tls.ini [name]
-            certsByHost.set([name, opt], exports.cfg[name][opt])
-        } else if (exports.cfg.main[opt] !== undefined) {
+            certsByHost.set([name, opt], api.cfg[name][opt])
+        } else if (api.cfg.main[opt] !== undefined) {
             // save settings in tls.ini [main] to each CN
-            certsByHost.set([name, opt], exports.cfg.main[opt])
+            certsByHost.set([name, opt], api.cfg.main[opt])
         } else {
             // defaults
             switch (opt) {
@@ -387,24 +373,24 @@ exports.applySocketOpts = (name) => {
                     certsByHost.set([name, opt], 'dhparams.pem')
                     break
                 case 'SNICallback':
-                    certsByHost.set([name, opt], exports.SNICallback)
+                    certsByHost.set([name, opt], api.SNICallback)
                     break
             }
         }
     }
 }
 
-exports.load_default_opts = () => {
+api.load_default_opts = () => {
     const cfg = certsByHost['*']
 
     if (cfg.dhparam && typeof cfg.dhparam === 'string') {
         log.debug(`loading dhparams from ${cfg.dhparam}`)
-        certsByHost.set('*.dhparam', exports.config.get(cfg.dhparam, 'binary'))
+        certsByHost.set('*.dhparam', api.config.get(cfg.dhparam, 'binary'))
     }
 
     if (cfg.ca && typeof cfg.ca === 'string') {
         log.info(`loading CA certs from ${cfg.ca}`)
-        certsByHost.set('*.ca', exports.config.get(cfg.ca, 'binary'))
+        certsByHost.set('*.ca', api.config.get(cfg.ca, 'binary'))
     }
 
     // make non-array key/cert option into Arrays with one entry
@@ -420,9 +406,9 @@ exports.load_default_opts = () => {
         // turn key/cert file names into actual key/cert binary data
         const asArray = cfg.key.map((keyFileName) => {
             if (!keyFileName) return
-            const key = exports.config.get(keyFileName, 'binary')
+            const key = api.config.get(keyFileName, 'binary')
             if (!key) {
-                log.error(`tls key ${path.join(exports.config.root_path, keyFileName)} could not be loaded.`)
+                log.error(`tls key ${path.join(api.config.root_path, keyFileName)} could not be loaded.`)
             }
             return key
         })
@@ -432,9 +418,9 @@ exports.load_default_opts = () => {
     if (typeof cfg.cert[0] === 'string') {
         const asArray = cfg.cert.map((certFileName) => {
             if (!certFileName) return
-            const cert = exports.config.get(certFileName, 'binary')
+            const cert = api.config.get(certFileName, 'binary')
             if (!cert) {
-                log.error(`tls cert ${path.join(exports.config.root_path, certFileName)} could not be loaded.`)
+                log.error(`tls cert ${path.join(api.config.root_path, certFileName)} could not be loaded.`)
             }
             return cert
         })
@@ -442,32 +428,32 @@ exports.load_default_opts = () => {
     }
 
     if (cfg.cert[0] && cfg.key[0]) {
-        exports.tls_valid = true
+        api.tls_valid = true
 
         // now that all opts are applied, generate TLS context
-        exports.ensureDhparams(() => {
+        api.ensureDhparams(() => {
             ctxByHost['*'] = tls.createSecureContext(cfg)
         })
     }
 }
 
-exports.SNICallback = function (servername, sniDone) {
+api.SNICallback = function (servername, sniDone) {
     log.debug(`SNI servername: ${servername}`)
 
     sniDone(null, ctxByHost[servername] || ctxByHost['*'])
 }
 
-exports.get_certs_dir = async (tlsDir) => {
+api.get_certs_dir = async (tlsDir) => {
     const r = {}
     const watcher = async () => {
-        exports.get_certs_dir(tlsDir)
+        api.get_certs_dir(tlsDir)
     }
     const dirOpts = { type: 'binary', watchCb: watcher }
 
-    const files = await exports.config.getDir(tlsDir, dirOpts)
+    const files = await api.config.getDir(tlsDir, dirOpts)
     for (const file of files) {
         try {
-            r[file.path] = await exports.parse_x509(file.data.toString())
+            r[file.path] = await api.parse_x509(file.data.toString())
         } catch (err) {
             log.debug(err.message)
         }
@@ -503,7 +489,7 @@ exports.get_certs_dir = async (tlsDir) => {
             continue
         }
 
-        exports.applySocketOpts(cn) // from tls.ini
+        api.applySocketOpts(cn) // from tls.ini
         certsByHost.set([cn, 'cert'], Buffer.from(s[cn].cert))
         certsByHost.set([cn, 'key'], Buffer.from(s[cn].key))
         certsByHost.set([cn, 'dhparam'], certsByHost['*'].dhparam, true)
@@ -549,12 +535,12 @@ function openssl(crt, ...params) {
     })
 }
 
-exports.getSocketOpts = async (name) => {
+api.getSocketOpts = async (name) => {
     // startup time, load the config/tls dir
-    if (!certsByHost['*']) exports.load_tls_ini()
+    if (!certsByHost['*']) api.load_tls_ini()
 
     try {
-        await exports.get_certs_dir('tls')
+        await api.get_certs_dir('tls')
     } catch (err) {
         if (err.code !== 'ENOENT') {
             log.error(err.message)
@@ -578,7 +564,7 @@ function pipe(cleartext, socket) {
     socket.on('close', onClose)
 }
 
-exports.ensureDhparams = (done) => {
+api.ensureDhparams = (done) => {
     // empty/missing dhparams file
     if (certsByHost['*'].dhparam) {
         return done(null, certsByHost['*'].dhparam)
@@ -586,8 +572,8 @@ exports.ensureDhparams = (done) => {
 
     if (cluster.isWorker) return // only once, on the master process
 
-    const filePath = exports.cfg.main.dhparam || 'dhparams.pem'
-    const fpResolved = path.resolve(exports.config.root_path, filePath)
+    const filePath = api.cfg.main.dhparam || 'dhparams.pem'
+    const fpResolved = path.resolve(api.config.root_path, filePath)
 
     log.info(`Generating a 2048 bit dhparams file at ${fpResolved}`)
 
@@ -607,14 +593,14 @@ exports.ensureDhparams = (done) => {
         }
 
         log.info(`Saved to ${fpResolved}`)
-        const content = exports.config.get(filePath, 'binary')
+        const content = api.config.get(filePath, 'binary')
 
         certsByHost.set('*.dhparam', content)
         done(null, certsByHost['*'].dhparam)
     })
 }
 
-exports.addOCSP = (server) => {
+api.addOCSP = (server) => {
     if (!ocsp) {
         log.debug(`addOCSP: 'ocsp' not available`)
         return
@@ -652,7 +638,7 @@ exports.addOCSP = (server) => {
     })
 }
 
-exports.shutdown = () => {
+api.shutdown = () => {
     if (ocsp) cleanOcspCache()
 }
 
@@ -663,10 +649,10 @@ function cleanOcspCache() {
     }
 }
 
-exports.certsByHost = certsByHost
-exports.ocsp = ocsp
+api.certsByHost = certsByHost
+api.ocsp = ocsp
 
-exports.get_rejectUnauthorized = (rejectUnauthorized, port, port_list) => {
+api.get_rejectUnauthorized = (rejectUnauthorized, port, port_list) => {
     // console.log(`rejectUnauthorized: ${rejectUnauthorized}, port ${port}, list: ${port_list}`)
 
     if (rejectUnauthorized) return true
@@ -678,7 +664,7 @@ function createServer(cb) {
     const server = net.createServer((cryptoSocket) => {
         const socket = new pluggableStream(cryptoSocket)
 
-        exports.addOCSP(server)
+        api.addOCSP(server)
 
         socket.upgrade = (cb2) => {
             log.debug('Upgrading to TLS')
@@ -690,10 +676,10 @@ function createServer(cb) {
             const options = { ...certsByHost['*'] }
             options.server = server // TLSSocket needs server for SNI to work
 
-            options.rejectUnauthorized = exports.get_rejectUnauthorized(
+            options.rejectUnauthorized = api.get_rejectUnauthorized(
                 options.rejectUnauthorized,
                 cryptoSocket.localPort,
-                exports.cfg.main.requireAuthorized,
+                api.cfg.main.requireAuthorized,
             )
 
             const cleartext = new tls.TLSSocket(cryptoSocket, options)
@@ -747,14 +733,14 @@ function connect(conn_options = {}) {
         socket.clean()
         cryptoSocket.removeAllListeners('data')
 
-        if (exports.tls_valid) {
+        if (api.tls_valid) {
             const host = conn_options.host
-            if (exports.cfg === undefined) exports.load_tls_ini()
-            if (exports.cfg.mutual_auth_hosts[host]) {
-                options = { ...options, ...getCertFor(exports.cfg.mutual_auth_hosts[host]) }
-            } else if (exports.cfg.mutual_auth_hosts_exclude[host]) {
+            if (api.cfg === undefined) api.load_tls_ini()
+            if (api.cfg.mutual_auth_hosts[host]) {
+                options = { ...options, ...getCertFor(api.cfg.mutual_auth_hosts[host]) }
+            } else if (api.cfg.mutual_auth_hosts_exclude[host]) {
                 // send no client cert
-            } else if (exports.cfg.main.mutual_tls) {
+            } else if (api.cfg.main.mutual_tls) {
                 options = { ...options, ...getCertFor(host) }
             }
         }
@@ -792,53 +778,47 @@ function connect(conn_options = {}) {
     return socket
 }
 
-exports.connect = connect
-exports.createConnection = connect
-exports.Server = createServer
-exports.createServer = createServer
+api.connect = connect
+api.createConnection = connect
+api.Server = createServer
+api.createServer = createServer
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.SNICallback
-export { __cjsNamed0 as SNICallback }
-const __cjsNamed1 = __cjsDefault.Server
-export { __cjsNamed1 as Server }
-const __cjsNamed2 = __cjsDefault.addOCSP
-export { __cjsNamed2 as addOCSP }
-const __cjsNamed3 = __cjsDefault.applySocketOpts
-export { __cjsNamed3 as applySocketOpts }
-const __cjsNamed4 = __cjsDefault.certsByHost
-export { __cjsNamed4 as certsByHost }
-const __cjsNamed5 = __cjsDefault.cfg
-export { __cjsNamed5 as cfg }
-const __cjsNamed6 = __cjsDefault.config
-export { __cjsNamed6 as config }
-const __cjsNamed7 = __cjsDefault.connect
-export { __cjsNamed7 as connect }
-const __cjsNamed8 = __cjsDefault.createConnection
-export { __cjsNamed8 as createConnection }
-const __cjsNamed9 = __cjsDefault.createServer
-export { __cjsNamed9 as createServer }
-const __cjsNamed10 = __cjsDefault.ensureDhparams
-export { __cjsNamed10 as ensureDhparams }
-const __cjsNamed11 = __cjsDefault.getSocketOpts
-export { __cjsNamed11 as getSocketOpts }
-const __cjsNamed12 = __cjsDefault.get_certs_dir
-export { __cjsNamed12 as get_certs_dir }
-const __cjsNamed13 = __cjsDefault.get_rejectUnauthorized
-export { __cjsNamed13 as get_rejectUnauthorized }
-const __cjsNamed14 = __cjsDefault.load_default_opts
-export { __cjsNamed14 as load_default_opts }
-const __cjsNamed15 = __cjsDefault.load_plugin_tls_options
-export { __cjsNamed15 as load_plugin_tls_options }
-const __cjsNamed16 = __cjsDefault.load_tls_ini
-export { __cjsNamed16 as load_tls_ini }
-const __cjsNamed17 = __cjsDefault.ocsp
-export { __cjsNamed17 as ocsp }
-const __cjsNamed18 = __cjsDefault.parse_x509
-export { __cjsNamed18 as parse_x509 }
-const __cjsNamed19 = __cjsDefault.shutdown
-export { __cjsNamed19 as shutdown }
-const __cjsNamed20 = __cjsDefault.tls_valid
-export { __cjsNamed20 as tls_valid }
+export default api
+const exported_config = api.config
+export { exported_config as config }
+const exported_parse_x509 = api.parse_x509
+export { exported_parse_x509 as parse_x509 }
+const exported_load_tls_ini = api.load_tls_ini
+export { exported_load_tls_ini as load_tls_ini }
+const exported_load_plugin_tls_options = api.load_plugin_tls_options
+export { exported_load_plugin_tls_options as load_plugin_tls_options }
+const exported_applySocketOpts = api.applySocketOpts
+export { exported_applySocketOpts as applySocketOpts }
+const exported_load_default_opts = api.load_default_opts
+export { exported_load_default_opts as load_default_opts }
+const exported_SNICallback = api.SNICallback
+export { exported_SNICallback as SNICallback }
+const exported_get_certs_dir = api.get_certs_dir
+export { exported_get_certs_dir as get_certs_dir }
+const exported_getSocketOpts = api.getSocketOpts
+export { exported_getSocketOpts as getSocketOpts }
+const exported_ensureDhparams = api.ensureDhparams
+export { exported_ensureDhparams as ensureDhparams }
+const exported_addOCSP = api.addOCSP
+export { exported_addOCSP as addOCSP }
+const exported_shutdown = api.shutdown
+export { exported_shutdown as shutdown }
+const exported_certsByHost = api.certsByHost
+export { exported_certsByHost as certsByHost }
+const exported_ocsp = api.ocsp
+export { exported_ocsp as ocsp }
+const exported_get_rejectUnauthorized = api.get_rejectUnauthorized
+export { exported_get_rejectUnauthorized as get_rejectUnauthorized }
+const exported_connect = api.connect
+export { exported_connect as connect }
+const exported_createConnection = api.createConnection
+export { exported_createConnection as createConnection }
+const exported_Server = api.Server
+export { exported_Server as Server }
+const exported_createServer = api.createServer
+export { exported_createServer as createServer }

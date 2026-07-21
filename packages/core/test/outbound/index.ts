@@ -1,50 +1,25 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../../src/outbound'
-import * as __cjsImport1 from '../../src/outbound/config'
-import * as __cjsImport2 from '../../src/outbound/tls'
-import * as __cjsImport3 from '../../src/plugins'
-import * as __cjsImport4 from '../../src/tls_socket'
-import * as __cjsImport5 from '../../src/transaction'
-import * as __cjsImport6 from '@tarakamail/constants'
-import * as __cjsImport7 from '@tarakamail/email-address'
-import * as __cjsImport8 from '@tarakamail/utils'
+import testModule from 'node:test'
+import assertModule from 'node:assert'
+import fsModule from 'node:fs'
+import pathModule from 'node:path'
+import constantsModule from '@tarakamail/constants'
+import outboundModule from '../../src/outbound'
+import configModule from '../../src/outbound/config'
+import tlsModule from '../../src/outbound/tls'
+import tls_socketModule from '../../src/tls_socket'
+import streamModule from 'node:stream'
+import transactionModule from '../../src/transaction'
+import email_addressModule from '@tarakamail/email-address'
+import pluginsModule from '../../src/plugins'
+import utilsModule from '@tarakamail/utils'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../../src/outbound': return __cjsImport0.default ?? __cjsImport0
-    case '../../src/outbound/config': return __cjsImport1.default ?? __cjsImport1
-    case '../../src/outbound/tls': return __cjsImport2.default ?? __cjsImport2
-    case '../../src/plugins': return __cjsImport3.default ?? __cjsImport3
-    case '../../src/tls_socket': return __cjsImport4.default ?? __cjsImport4
-    case '../../src/transaction': return __cjsImport5.default ?? __cjsImport5
-    case '@tarakamail/constants': return __cjsImport6.default ?? __cjsImport6
-    case '@tarakamail/email-address': return __cjsImport7.default ?? __cjsImport7
-    case '@tarakamail/utils': return __cjsImport8.default ?? __cjsImport8
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
-const { describe, it, beforeEach, afterEach } = require('node:test')
-const assert = require('node:assert')
-const fs = require('node:fs')
-const path = require('node:path')
+const { describe, it, beforeEach, afterEach } = testModule
+const assert = assertModule
+const fs = fsModule
+const path = pathModule
 
-const constants = require('@tarakamail/constants')
+const constants = constantsModule
 
 const lines = [
     'From: John Johnson <john@example.com>',
@@ -78,14 +53,14 @@ describe('outbound', () => {
     it('log_methods added to HMailItem prototype', () => {
         const levels = ['DATA', 'PROTOCOL', 'DEBUG', 'INFO', 'NOTICE', 'WARN', 'ERROR', 'CRIT', 'ALERT', 'EMERG']
         // Load via outbound/index to avoid circular-dep boot-order issue
-        const HMailItem = require('../../src/outbound').HMailItem
+        const HMailItem = outboundModule.HMailItem
         for (const level of levels) {
             assert.ok(HMailItem.prototype[`log${level.toLowerCase()}`], `log method for ${level}`)
         }
     })
 
     it('set_temp_fail_intervals coverage', () => {
-        const config = require('../../src/outbound/config')
+        const config = configModule
         assert.deepEqual(
             config.cfg.temp_fail_intervals,
             [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072],
@@ -119,9 +94,9 @@ describe('outbound', () => {
 
         beforeEach(async () => {
             process.env.HARAKA_TEST_DIR = path.resolve('test')
-            outbound = require('../../src/outbound')
-            obtls = require('../../src/outbound/tls')
-            const tls_socket = require('../../src/tls_socket')
+            outbound = outboundModule
+            obtls = tlsModule
+            const tls_socket = tls_socketModule
 
             const testDir = path.resolve('test')
             outbound.config = outbound.config.module_config(testDir)
@@ -156,7 +131,7 @@ describe('outbound', () => {
         let outbound
 
         beforeEach(() => {
-            outbound = require('../../src/outbound')
+            outbound = outboundModule
             try {
                 fs.unlinkSync('test/queue/multibyte')
                 fs.unlinkSync('test/queue/plain')
@@ -247,11 +222,11 @@ describe('outbound', () => {
         // first pipe is still in flight. pre_send_trans_email_respond must yield
         // (via setImmediate) before opening a new pipe.
         it('yields to setImmediate before opening process_delivery pipes', async () => {
-            const stream = require('node:stream')
-            const Transaction = require('../../src/transaction')
-            const Address = require('@tarakamail/email-address').Address
-            const outbound = require('../../src/outbound')
-            const plugins = require('../../src/plugins')
+            const stream = streamModule
+            const Transaction = transactionModule
+            const Address = email_addressModule.Address
+            const outbound = outboundModule
+            const plugins = pluginsModule
 
             const txn = Transaction.createTransaction()
             const origRunHooks = plugins.run_hooks
@@ -309,9 +284,9 @@ describe('outbound', () => {
 
         it('adds missing Message-Id/Date and prepends Received before queueing', async () => {
             process.env.HARAKA_TEST_DIR = path.resolve('test')
-            const Address = require('@tarakamail/email-address').Address
-            const outbound = require('../../src/outbound')
-            const plugins = require('../../src/plugins')
+            const Address = email_addressModule.Address
+            const outbound = outboundModule
+            const plugins = pluginsModule
 
             const added = []
             const leading = []
@@ -386,8 +361,8 @@ describe('outbound', () => {
 
         beforeEach(() => {
             process.env.HARAKA_TEST_DIR = path.resolve('test')
-            require('../../src/outbound')
-            const { TimerQueue } = require('@tarakamail/utils')
+            outboundModule
+            const { TimerQueue } = utilsModule
             ob_timer_queue = new TimerQueue(500)
         })
 
@@ -422,7 +397,3 @@ describe('outbound', () => {
         })
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

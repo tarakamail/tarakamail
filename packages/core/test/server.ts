@@ -1,62 +1,49 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '../src/server'
-import * as __cjsImport1 from '../src/smtp_client'
-import * as __cjsImport2 from '@tarakamail/config'
-import * as __cjsImport3 from '@tarakamail/constants'
-import * as __cjsImport4 from '@tarakamail/email-message'
-import * as __cjsImport5 from '@tarakamail/net-utils'
-import * as tlsPlugin from '@tarakamail/plugin-tls'
-import * as authBasePlugin from '@tarakamail/plugin-auth-base'
-import * as authFlatFilePlugin from '@tarakamail/plugin-auth-flat-file'
-import * as rcptHostListBasePlugin from '@tarakamail/plugin-rcpt-to-host-list-base'
-import * as rcptInHostListPlugin from '@tarakamail/plugin-rcpt-to-in-host-list'
-import * as queueDiscardPlugin from '@tarakamail/plugin-queue-discard'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+import testModule from 'node:test'
+import strictModule from 'node:assert/strict'
+import cryptoModule from 'node:crypto'
+import netModule from 'node:net'
+import eventsModule from 'node:events'
+import pathModule from 'node:path'
+import tlsModule from 'node:tls'
+import constantsModule from '@tarakamail/constants'
+import net_utilsModule from '@tarakamail/net-utils'
+import email_messageModule from '@tarakamail/email-message'
+import smtp_clientModule from '../src/smtp_client'
+import configModule from '@tarakamail/config'
+import serverModule from '../src/server'
+import moduleModule from 'node:module'
+import clusterModule from 'node:cluster'
+import authBasePlugin from '@tarakamail/plugin-auth-base'
+import authFlatFilePlugin from '@tarakamail/plugin-auth-flat-file'
+import queueDiscardPlugin from '@tarakamail/plugin-queue-discard'
+import rcptHostListBasePlugin from '@tarakamail/plugin-rcpt-to-host-list-base'
+import rcptInHostListPlugin from '@tarakamail/plugin-rcpt-to-in-host-list'
+import tlsPlugin from '@tarakamail/plugin-tls'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '../src/server': return __cjsImport0.default ?? __cjsImport0
-    case '../src/smtp_client': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/config': return __cjsImport2.default ?? __cjsImport2
-    case '@tarakamail/constants': return __cjsImport3.default ?? __cjsImport3
-    case '@tarakamail/email-message': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/net-utils': return __cjsImport5.default ?? __cjsImport5
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
 const state = {}
 'use strict'
 
-const { describe, it, beforeEach, afterEach } = require('node:test')
-const assert = require('node:assert/strict')
-const { createHmac } = require('node:crypto')
-const net = require('node:net')
-const { once } = require('node:events')
-const path = require('node:path')
-const tls = require('node:tls')
-const constants = require('@tarakamail/constants')
-const net_utils = require('@tarakamail/net-utils')
+const { describe, it, beforeEach, afterEach } = testModule
+const assert = strictModule
+const { createHmac } = cryptoModule
+const net = netModule
+const { once } = eventsModule
+const path = pathModule
+const tls = tlsModule
+const constants = constantsModule
+const net_utils = net_utilsModule
 
-const { endpoint } = require('@tarakamail/net-utils')
-const message = require('@tarakamail/email-message')
-const { get_client } = require('../src/smtp_client')
+const { endpoint } = net_utilsModule
+const message = email_messageModule
+const { get_client } = smtp_clientModule
 
 function fixtureConfig(name) {
     const testRoot = path.resolve('test')
-    return require('@tarakamail/config').module_config(testRoot, path.resolve('test/fixtures', name))
+    return configModule.module_config(testRoot, path.resolve('test/fixtures', name))
 }
 
 function useHaproxyFixture(server, name) {
@@ -88,8 +75,8 @@ const setupServer = (ip_port) =>
         process.env.HARAKA_TEST_DIR = path.resolve('test')
         const test_cfg_path = path.resolve('test')
 
-        state.server = require('../src/server')
-        state.config = require('@tarakamail/config').module_config(test_cfg_path)
+        state.server = serverModule
+        state.config = configModule.module_config(test_cfg_path)
         state.server.logger.loglevel = 6
         state.server.config = state.config.module_config(test_cfg_path)
         state.server.plugins.config = state.config.module_config(test_cfg_path)
@@ -106,8 +93,8 @@ const setupServer = (ip_port) =>
         state.server.cfg.main.listen = ip_port
         state.server.cfg.main.smtps_port = 2465
 
-        state.server.load_default_tls_config(() => {
-            state.server.createServer({})
+        state.server.load_default_tls_config(async () => {
+            await state.server.createServer({})
             setTimeout(resolve, 200)
         })
     })
@@ -227,8 +214,8 @@ describe('server', () => {
     // ── get_listen_addrs ──────────────────────────────────────────────────────
     describe('get_listen_addrs', () => {
         beforeEach(() => {
-            state.config = require('@tarakamail/config')
-            state.server = require('../src/server')
+            state.config = configModule
+            state.server = serverModule
         })
 
         const cases = [
@@ -289,8 +276,8 @@ describe('server', () => {
     // ── load_smtp_ini ─────────────────────────────────────────────────────────
     describe('load_smtp_ini', () => {
         beforeEach(() => {
-            state.config = require('@tarakamail/config')
-            state.server = require('../src/server')
+            state.config = configModule
+            state.server = serverModule
         })
 
         it('saves settings to Server.cfg', () => {
@@ -305,8 +292,8 @@ describe('server', () => {
     // ── get_smtp_server ───────────────────────────────────────────────────────
     describe('get_smtp_server', () => {
         beforeEach(async () => {
-            state.config = require('@tarakamail/config').module_config(path.resolve('test'))
-            state.server = require('../src/server')
+            state.config = configModule.module_config(path.resolve('test'))
+            state.server = serverModule
             state.server.config = state.config
             state.server.plugins.config = state.config
             await new Promise((resolve) => {
@@ -719,8 +706,8 @@ describe('server', () => {
     // ── get_http_docroot ──────────────────────────────────────────────────────
     describe('get_http_docroot', () => {
         beforeEach(() => {
-            state.config = require('@tarakamail/config')
-            state.server = require('../src/server')
+            state.config = configModule
+            state.server = serverModule
         })
 
         it('gets a fs path', () => {
@@ -730,7 +717,7 @@ describe('server', () => {
 
     describe('lifecycle helpers', () => {
         beforeEach(() => {
-            state.server = require('../src/server')
+            state.server = serverModule
             state.server.cfg = state.server.cfg || { main: {} }
             state.server.cfg.main = state.server.cfg.main || {}
         })
@@ -842,7 +829,7 @@ describe('server', () => {
 
     describe('HTTP helpers', () => {
         beforeEach(() => {
-            state.server = require('../src/server')
+            state.server = serverModule
         })
 
         it('handle404 serves html/json/text based on request accepts', () => {
@@ -877,7 +864,7 @@ describe('server', () => {
         })
 
         it('init_http_respond logs and returns when ws is unavailable', () => {
-            const Module = require('node:module')
+            const Module = moduleModule
             const originalRequire = Module.prototype.require
             const originalLogError = state.server.logerror
             const errors = []
@@ -1003,8 +990,8 @@ describe('server', () => {
 
 describe('_graceful (cluster restart)', () => {
     it('actually disconnects workers (queued thunks are invoked)', async () => {
-        const cluster = require('node:cluster')
-        const Server = require('../src/server')
+        const cluster = clusterModule
+        const Server = serverModule
         Server.cfg = Server.cfg || { main: {} }
         Server.cfg.main = Server.cfg.main || {}
         Server.cfg.main.force_shutdown_timeout = 1
@@ -1059,7 +1046,3 @@ describe('_graceful (cluster restart)', () => {
         }
     })
 })
-
-
-const __cjsDefault = module.exports
-export default __cjsDefault

@@ -1,38 +1,18 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
+const api = {}
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
 
 /**
  * Dual-mode hook dispatcher.
  *
  * Haraka 3.x plugin hooks are callback-style:
  *
- *   exports.hook_mail = function (next, connection, params) {
+ *   api.hook_mail = function (next, connection, params) {
  *     next(DENY, 'no thanks')
  *   }
  *
  * Haraka 4.0 plan an async/return-value style:
  *
- *   exports.hook_mail = async function (connection, params) {
+ *   api.hook_mail = async function (connection, params) {
  *     return [DENY, 'no thanks']        // or { rc: DENY, msg: '...' } or just DENY
  *   }
  *
@@ -42,7 +22,7 @@ const __dirname = __pathDirname(__filename)
  * genuine 4.0 hook from a 3.x callback hook that happens to be declared
  * `async` so it can `await` internally before invoking `next`.
  */
-exports.invoke = function invoke(plugin, method, callArgs, opts = {}) {
+api.invoke = function invoke(plugin, method, callArgs, opts = {}) {
   const fn = plugin[method]
   if (typeof fn !== 'function') {
     return Promise.reject(new Error(`plugin '${plugin.name}' has no method '${method}'`))
@@ -77,14 +57,9 @@ function normalize(value) {
   return { rc: value, msg: undefined }
 }
 
-exports.normalize = normalize
+api.normalize = normalize
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.hook_mail
-export { __cjsNamed0 as hook_mail }
-const __cjsNamed1 = __cjsDefault.invoke
-export { __cjsNamed1 as invoke }
-const __cjsNamed2 = __cjsDefault.normalize
-export { __cjsNamed2 as normalize }
+export default api
+export const hook_mail = api.hook_mail
+export const invoke = api.invoke
+export { normalize }

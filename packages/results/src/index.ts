@@ -1,33 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from '@tarakamail/config'
+import { types } from "node:util"
+import config from "@tarakamail/config"
+import * as path from "node:path"
+import { fileURLToPath } from 'node:url'
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case '@tarakamail/config': return __cjsImport0.default ?? __cjsImport0
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-// results - programmatic handling of plugin results
-'use strict'
-
-const config = require('@tarakamail/config')
-const path = require('node:path')
-const { types } = require('node:util')
-const packageConfig = config.module_config(path.resolve(__dirname, '..'))
+const moduleDir = fileURLToPath(new URL('.', import.meta.url))
+const packageConfig = config.module_config(path.resolve(moduleDir, '..'))
 
 // see docs in docs/Results.md
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -288,8 +265,6 @@ function default_result() {
   return { pass: [], fail: [], msg: [], err: [], skip: [] }
 }
 
-module.exports = ResultStore
+const api = ResultStore
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default api

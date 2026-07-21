@@ -1,33 +1,7 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './invoke'
-import * as __cjsImport1 from '@tarakamail/email-address'
+import { Address } from "@tarakamail/email-address"
+import { invoke } from "./invoke"
+const api = {}
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './invoke': return __cjsImport0.default ?? __cjsImport0
-    case '@tarakamail/email-address': return __cjsImport1.default ?? __cjsImport1
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
-
-const { Address } = require('@tarakamail/email-address')
-
-const { invoke } = require('./invoke')
 
 /**
  * Typed per-hook helpers.
@@ -87,49 +61,33 @@ const addressArg = (hookName) => (plugin, conn, addr, params, method) => {
   })
 }
 
-exports.callConnect = noArg('connect')
-exports.callHelo = stringArg('helo')
-exports.callEhlo = stringArg('ehlo')
-exports.callMail = addressArg('mail')
-exports.callRcpt = addressArg('rcpt')
-exports.callRcptOk = (plugin, conn, rcpt, method) =>
+api.callConnect = noArg('connect')
+api.callHelo = stringArg('helo')
+api.callEhlo = stringArg('ehlo')
+api.callMail = addressArg('mail')
+api.callRcpt = addressArg('rcpt')
+api.callRcptOk = (plugin, conn, rcpt, method) =>
   invoke(plugin, resolveMethod(plugin, 'rcpt_ok', method), [conn, toAddress(rcpt)], { asyncArity: 2 })
-exports.callData = noArg('data')
-exports.callDataPost = noArg('data_post')
-exports.callQueue = noArg('queue')
-exports.callQueueOk = (plugin, conn, msg, method) =>
+api.callData = noArg('data')
+api.callDataPost = noArg('data_post')
+api.callQueue = noArg('queue')
+api.callQueueOk = (plugin, conn, msg, method) =>
   invoke(plugin, resolveMethod(plugin, 'queue_ok', method), [conn, msg], { asyncArity: 2 })
-exports.callDisconnect = noArg('disconnect')
+api.callDisconnect = noArg('disconnect')
 
-exports.resolveMethod = resolveMethod
-exports.toAddress = toAddress
+api.resolveMethod = resolveMethod
+api.toAddress = toAddress
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.callConnect
-export { __cjsNamed0 as callConnect }
-const __cjsNamed1 = __cjsDefault.callData
-export { __cjsNamed1 as callData }
-const __cjsNamed2 = __cjsDefault.callDataPost
-export { __cjsNamed2 as callDataPost }
-const __cjsNamed3 = __cjsDefault.callDisconnect
-export { __cjsNamed3 as callDisconnect }
-const __cjsNamed4 = __cjsDefault.callEhlo
-export { __cjsNamed4 as callEhlo }
-const __cjsNamed5 = __cjsDefault.callHelo
-export { __cjsNamed5 as callHelo }
-const __cjsNamed6 = __cjsDefault.callMail
-export { __cjsNamed6 as callMail }
-const __cjsNamed7 = __cjsDefault.callQueue
-export { __cjsNamed7 as callQueue }
-const __cjsNamed8 = __cjsDefault.callQueueOk
-export { __cjsNamed8 as callQueueOk }
-const __cjsNamed9 = __cjsDefault.callRcpt
-export { __cjsNamed9 as callRcpt }
-const __cjsNamed10 = __cjsDefault.callRcptOk
-export { __cjsNamed10 as callRcptOk }
-const __cjsNamed11 = __cjsDefault.resolveMethod
-export { __cjsNamed11 as resolveMethod }
-const __cjsNamed12 = __cjsDefault.toAddress
-export { __cjsNamed12 as toAddress }
+export default api
+export const callConnect = api.callConnect
+export const callData = api.callData
+export const callDataPost = api.callDataPost
+export const callDisconnect = api.callDisconnect
+export const callEhlo = api.callEhlo
+export const callHelo = api.callHelo
+export const callMail = api.callMail
+export const callQueue = api.callQueue
+export const callQueueOk = api.callQueueOk
+export const callRcpt = api.callRcpt
+export const callRcptOk = api.callRcptOk
+export { resolveMethod, toAddress }

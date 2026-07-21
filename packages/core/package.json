@@ -2,7 +2,7 @@
   "name": "@tarakamail/core",
   "version": "3.3.2",
   "type": "module",
-  "description": "TarakaMail SMTP server core",
+  "description": "TarakaMail SMTP server, connection, transaction, outbound, TLS, logging, and plugin runtime.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -11,7 +11,6 @@
     "dist",
     "src",
     "config",
-    "LICENSE",
     "README.md"
   ],
   "exports": {

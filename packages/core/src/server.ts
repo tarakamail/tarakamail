@@ -1,63 +1,52 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './connection'
-import * as __cjsImport1 from './logger'
-import * as __cjsImport2 from './outbound'
-import * as __cjsImport3 from './plugins'
-import * as __cjsImport4 from './tls_socket'
-import * as __cjsImport5 from '@tarakamail/config'
-import * as __cjsImport6 from '@tarakamail/constants'
-import * as __cjsImport7 from '@tarakamail/net-utils'
+import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
+import { createRequire } from 'node:module'
+import clusterModule from 'node:cluster'
+import child_processModule from 'node:child_process'
+import fsModule from 'node:fs'
+import netModule from 'node:net'
+import osModule from 'node:os'
+import pathModule from 'node:path'
+import tlsModule from 'node:tls'
+import constantsModule from '@tarakamail/constants'
+import net_utilsModule from '@tarakamail/net-utils'
+import tls_socketModule from './tls_socket'
+import connectionModule from './connection'
+import outboundModule from './outbound'
+import loggerModule from './logger'
+import configModule from '@tarakamail/config'
+import pluginsModule from './plugins'
+import httpsModule from 'node:https'
+import httpModule from 'node:http'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './connection': return __cjsImport0.default ?? __cjsImport0
-    case './logger': return __cjsImport1.default ?? __cjsImport1
-    case './outbound': return __cjsImport2.default ?? __cjsImport2
-    case './plugins': return __cjsImport3.default ?? __cjsImport3
-    case './tls_socket': return __cjsImport4.default ?? __cjsImport4
-    case '@tarakamail/config': return __cjsImport5.default ?? __cjsImport5
-    case '@tarakamail/constants': return __cjsImport6.default ?? __cjsImport6
-    case '@tarakamail/net-utils': return __cjsImport7.default ?? __cjsImport7
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-'use strict'
+
+
+
 // smtp network server
 
-const cluster = require('node:cluster')
-const { spawn } = require('node:child_process')
-const fs = require('node:fs')
-const net = require('node:net')
-const os = require('node:os')
-const path = require('node:path')
-const tls = require('node:tls')
-const constants = require('@tarakamail/constants')
-const net_utils = require('@tarakamail/net-utils')
+const cluster = clusterModule
+const { spawn } = child_processModule
+const fs = fsModule
+const net = netModule
+const os = osModule
+const path = pathModule
+const tls = tlsModule
+const constants = constantsModule
+const net_utils = net_utilsModule
 
-const { endpoint } = require('@tarakamail/net-utils')
-const tls_socket = require('./tls_socket')
-const conn = require('./connection')
-const outbound = require('./outbound')
+const { endpoint } = net_utilsModule
+const tls_socket = tls_socketModule
+const conn = connectionModule
+const outbound = outboundModule
 
-const Server = exports
+const Server = {}
 conn.set_server(Server)
-Server.logger = require('./logger')
-Server.config = require('@tarakamail/config')
-Server.plugins = require('./plugins')
+Server.logger = loggerModule
+Server.config = configModule
+Server.plugins = pluginsModule
 Server.notes = {}
 
 const { logger } = Server
@@ -677,9 +666,9 @@ Server.setup_http_listeners = async () => {
         if (443 == ep.port) {
             const tlsOpts = { ...tls_socket.certsByHost['*'] }
             tlsOpts.requestCert = false // not appropriate for HTTPS
-            Server.http.server = require('node:https').createServer(tlsOpts, app)
+            Server.http.server = httpsModule.createServer(tlsOpts, app)
         } else {
-            Server.http.server = require('node:http').createServer(app)
+            Server.http.server = httpModule.createServer(app)
         }
 
         Server.listeners.push(Server.http.server)
@@ -864,6 +853,4 @@ Server.handle404 = (req, res) => {
     res.status(404).send('Not found!')
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
+export default Server

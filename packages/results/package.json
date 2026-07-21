@@ -2,7 +2,7 @@
   "name": "@tarakamail/results",
   "version": "2.4.0",
   "type": "module",
-  "description": "TarakaMail workspace for @tarakamail/results",
+  "description": "Structured plugin result storage and querying for TarakaMail.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -12,9 +12,7 @@
     "src",
     "config",
     "etc",
-    "LICENSE",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "exports": {
     ".": {

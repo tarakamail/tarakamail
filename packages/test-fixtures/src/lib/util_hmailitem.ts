@@ -1,33 +1,10 @@
-import { createRequire as __createRequire } from 'node:module'
-import { fileURLToPath as __fileURLToPath } from 'node:url'
-import { dirname as __pathDirname } from 'node:path'
-import * as __cjsImport0 from './connection'
-import * as __cjsImport1 from './transaction'
-import * as __cjsImport2 from '@tarakamail/email-address'
+import { Address } from "@tarakamail/email-address"
+import stub_connection from "./connection"
+import transaction from "./transaction"
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
 
-const __nativeRequire = __createRequire(import.meta.url)
-const require = (specifier) => {
-  switch (specifier) {
-    case './connection': return __cjsImport0.default ?? __cjsImport0
-    case './transaction': return __cjsImport1.default ?? __cjsImport1
-    case '@tarakamail/email-address': return __cjsImport2.default ?? __cjsImport2
-    default: {
-      const loaded = __nativeRequire(specifier)
-      return loaded?.default ?? loaded
-    }
-  }
-}
-require.resolve = __nativeRequire.resolve
-require.cache = __nativeRequire.cache
-require.main = __nativeRequire.main
-require.extensions = __nativeRequire.extensions
-const module = { exports: {} }
-const exports = module.exports
-const __filename = __fileURLToPath(import.meta.url)
-const __dirname = __pathDirname(__filename)
-const { Address } = require('@tarakamail/email-address')
-const stub_connection = require('./connection')
-const transaction = require('./transaction')
+const api = {}
 
 /**
  * Creates a HMailItem instance, which is passed to callback. Reports error on test param if creation fails.
@@ -37,9 +14,9 @@ const transaction = require('./transaction')
  * @param options
  * @param callback
  */
-exports.newMockHMailItem = function (outbound_context, test, options, callback) {
+api.newMockHMailItem = function (outbound_context, test, options, callback) {
   const opts = options || {}
-  exports.createHMailItem(outbound_context, opts, function (err, hmail) {
+  api.createHMailItem(outbound_context, opts, function (err, hmail) {
     if (err) {
       test.ok(false, `Could not create HMailItem: ${err}`)
       test.done()
@@ -65,7 +42,7 @@ exports.newMockHMailItem = function (outbound_context, test, options, callback) 
  * @param options
  * @param callback(err, hmail)
  */
-exports.createHMailItem = function (outbound_context, options, callback) {
+api.createHMailItem = function (outbound_context, options, callback) {
   const mail_from = options.mail_from || 'sender@domain'
   const delivery_domain = options.delivery_domain || 'domain'
   const mail_recipients = options.mail_recipients || [new Address('recipient@domain')]
@@ -103,7 +80,7 @@ exports.createHMailItem = function (outbound_context, options, callback) {
 
   const hmails = []
   const ok_paths = []
-  outbound_context.exports.process_delivery(ok_paths, todo, hmails, function (err) {
+  outbound_context.api.process_delivery(ok_paths, todo, hmails, function (err) {
     if (err) {
       callback(`process_delivery error: ${err}`)
       return
@@ -126,7 +103,7 @@ exports.createHMailItem = function (outbound_context, options, callback) {
  * @param test
  * @param playbook
  */
-exports.playTestSmtpConversation = function (hmail, socket, test, playbook, callback) {
+api.playTestSmtpConversation = function (hmail, socket, test, playbook, callback) {
   const testmx = {
     bind_helo: 'haraka.test',
     exchange: 'remote.testhost',
@@ -176,12 +153,7 @@ function getNextEntryFromPlaybook(ofType, playbook) {
   return false
 }
 
-
-const __cjsDefault = module.exports
-export default __cjsDefault
-const __cjsNamed0 = __cjsDefault.createHMailItem
-export { __cjsNamed0 as createHMailItem }
-const __cjsNamed1 = __cjsDefault.newMockHMailItem
-export { __cjsNamed1 as newMockHMailItem }
-const __cjsNamed2 = __cjsDefault.playTestSmtpConversation
-export { __cjsNamed2 as playTestSmtpConversation }
+export default api
+export const createHMailItem = api.createHMailItem
+export const newMockHMailItem = api.newMockHMailItem
+export const playTestSmtpConversation = api.playTestSmtpConversation

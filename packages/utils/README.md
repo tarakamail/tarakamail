@@ -1,32 +1,29 @@
-[![CI][ci-img]][ci-url]
-[![Coverage Status][cov-img]][cov-url]
-[![Maintainability][qlty-img]][qlty-url]
+# @tarakamail/utils
 
-# haraka-utils
+General-purpose utilities shared by TarakaMail packages.
 
-General purpose [haraka](https://haraka.github.io) utilities.
+Install it with `pnpm add @tarakamail/utils`.
 
 ## Usage
 
-```js
-const utils = require('haraka-utils')
+```ts
+import utils from '@tarakamail/utils'
+
+const id = utils.uuid()
 ```
 
-### getVersion (dir)
+## Development
 
-Gets the version of the NPM package located at dir. If the dir is a git repo, it also appends the commit ID.
+From the repository root:
 
-```js
-utils.getVersion('.') // '1.1.2/45e3812'
+```sh
+pnpm --filter @tarakamail/utils typecheck
+pnpm --filter @tarakamail/utils test
+pnpm --filter @tarakamail/utils build
 ```
 
-## See Also
+Source lives in [`packages/utils`](../../packages/utils). Migration and compatibility notes are maintained in [`MIGRATING.md`](../../MIGRATING.md).
 
-- [haraka-net-utils](https://www.npmjs.com/package/haraka-net-utils)
+## License
 
-[ci-url]: https://github.com/haraka/haraka-utils/actions/workflows/ci.yml
-[ci-img]: https://github.com/haraka/haraka-utils/actions/workflows/ci.yml/badge.svg
-[cov-url]: https://codecov.io/github/haraka/haraka-utils?branch=master
-[cov-img]: https://codecov.io/github/haraka/haraka-utils/coverage.svg
-[qlty-img]: https://qlty.sh/gh/haraka/projects/haraka-utils/maintainability.svg
-[qlty-url]: https://qlty.sh/gh/haraka/projects/haraka-utils
+MIT. See the repository-level [`LICENSE`](../../LICENSE).
