@@ -49,7 +49,7 @@ describe('plugin_setup', () => {
   it('registers every hook when all features are enabled', () => {
     const p = makePlugin('index', { register: false })
     p.load_limit_ini = function () {
-      testState.cfg = {
+      this.cfg = {
         main: {},
         concurrency: { enabled: true },
         errors: { enabled: true },

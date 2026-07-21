@@ -2,8 +2,9 @@ import { beforeEach, describe, it } from 'vitest'
 
 import { makePlugin } from '@tarakamail/test-fixtures'
 
-import { bare, redisPlugin } from './helpers'
+import { bare, redisPlugin, useRedisServer } from './helpers'
 import assert from 'node:assert/strict'
+useRedisServer()
 
 describe('inheritance', () => {
   let plugin

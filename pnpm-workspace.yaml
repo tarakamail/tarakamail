@@ -7,11 +7,15 @@ autoInstallPeers: false
 allowBuilds:
   '@root/acme': false
   cbor-extract: false
+  cpu-features: false
   dtrace-provider: false
   esbuild: true
   modern-syslog: true
   msgpackr-extract: false
+  protobufjs: false
+  redis-memory-server: true
   sqlite3: true
+  ssh2: false
   v8-profiler: false
 
 peerDependencyRules:

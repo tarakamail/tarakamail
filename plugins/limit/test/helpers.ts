@@ -2,9 +2,20 @@ const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 
 import { Address } from '@tarakamail/email-address'
-import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import { callHook, createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
+import { afterAll, beforeAll } from 'vitest'
 
 const testState = {}
+let redisEndpoint
+
+function useRedisServer() {
+  let server
+  beforeAll(async () => {
+    server = await createRedisTestServer()
+    redisEndpoint = server
+  })
+  afterAll(async () => server.close())
+}
 // Shared test factories. This file has no tests of its own; it is required
 // by the sibling test files. (node --test runs it as a zero-test file.)
 
@@ -27,6 +38,11 @@ function bare(cfg = {}) {
 function redisPlugin(database) {
   const p = configured()
   p.cfg.redis.database = database
+  p.cfg.redis.socket = {
+    ...p.cfg.redis.socket,
+    host: redisEndpoint.host,
+    port: redisEndpoint.port,
+  }
   return new Promise((resolve) => {
     p.init_redis_plugin(() => resolve(p), { notes: {} })
   })
@@ -50,6 +66,7 @@ const moduleApi = {
   configured,
   hook,
   redisPlugin,
+  useRedisServer,
 }
 export default moduleApi
-export { Address, bare, conn, configured, hook, redisPlugin }
+export { Address, bare, conn, configured, hook, redisPlugin, useRedisServer }

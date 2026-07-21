@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import assert from 'node:assert'
 import { describe, it, beforeAll, afterAll } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
+import { createRedisTestServer } from '@tarakamail/test-fixtures'
 import { normalize_redis_ini } from '../src/index'
 
 const testState = {}
@@ -10,6 +11,20 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 'use strict'
+
+let redisServer
+
+beforeAll(async () => {
+  redisServer = await createRedisTestServer()
+})
+
+afterAll(async () => redisServer.close())
+
+function useIsolatedRedis(plugin) {
+  for (const endpoint of [plugin.redisCfg.server, plugin.redisCfg.pubsub]) {
+    endpoint.socket = { ...endpoint.socket, host: redisServer.host, port: redisServer.port }
+  }
+}
 
 
 function retry(options) {
@@ -84,6 +99,7 @@ describe('connects', () => {
   beforeAll(async () => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
   })
 
   it('loads', async () => {
@@ -93,8 +109,8 @@ describe('connects', () => {
   it('connects', async () => {
     const redis = await plugin.get_redis_client({
       socket: {
-        host: plugin.redisCfg.server.host,
-        port: plugin.redisCfg.server.port,
+        host: plugin.redisCfg.server.socket.host,
+        port: plugin.redisCfg.server.socket.port,
       },
       retry_strategy: retry,
     })
@@ -106,7 +122,7 @@ describe('connects', () => {
     assert.equal(plugin.cfg, undefined)
     plugin.merge_redis_ini()
     assert.deepEqual(plugin.cfg.redis, {
-      socket: { host: '127.0.0.1', port: '6379' },
+      socket: { host: '127.0.0.1', port: redisServer.port },
     })
   })
 
@@ -131,6 +147,7 @@ describe('init_redis_plugin', () => {
 
     plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
     plugin.merge_redis_ini()
   })
 
@@ -159,6 +176,7 @@ describe('get_redis_client dbid', () => {
   beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
     plugin.merge_redis_ini()
   })
 
@@ -215,6 +233,7 @@ describe('init_redis_plugin shared-client reuse', () => {
   beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
     // pin the shared client to DB 0 and have the plugin request the same DB
     // explicitly, so the comparison's second clause is what decides reuse.
     plugin.redisCfg.server.database = 0
@@ -342,6 +361,7 @@ describe('redis_unsubscribe uses pUnsubscribe', () => {
   it('stops receiving messages on the pattern afterAll unsubscribe', async () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
     plugin.merge_redis_ini()
 
     const publisher = await plugin.get_redis_client(plugin.cfg.redis)
@@ -420,6 +440,7 @@ describe('init_redis_shared re-entrant ping path', () => {
   beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
+    useIsolatedRedis(plugin)
     server = { notes: {} }
   })
 
