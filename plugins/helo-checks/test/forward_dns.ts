@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { setup } from './_setup'
 
@@ -13,7 +13,7 @@ const { callHook, assertCont, assertDeny, assertResult } = fixtures
 describe('forward_dns', () => {
   let plugin, connection, fakeDns, restoreDns
 
-  before(async () => {
+  beforeAll(async () => {
     fakeDns = await fixtures.dns.start({
       'b.resolvers.level3.net': { a: ['4.2.2.2'] },
       'mail.example.com': { a: ['198.51.100.10'] },
@@ -24,7 +24,7 @@ describe('forward_dns', () => {
     restoreDns = fakeDns.patch(dns_config)
   })
 
-  after(async () => {
+  afterAll(async () => {
     restoreDns()
     await fakeDns.close()
   })

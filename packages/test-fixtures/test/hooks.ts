@@ -1,9 +1,11 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import { makePlugin, makeConnection, callConnect, callHelo, callMail, callRcpt, callDataPost, callQueue } from "../src/index"
 import { resolveMethod, toAddress } from "../src/lib/hooks"
 import * as assert from "node:assert/strict"
 import * as path from "node:path"
 import constants from "@tarakamail/constants"
+
+const testState = {}
 
 const fixturePath = path.join('test', 'fixtures', 'hook-plugin')
 
@@ -71,7 +73,7 @@ describe('typed hook helpers', () => {
   })
 
   it('respects register_hook(hook, method) with a non-hook_ method name', async () => {
-    // The aliases plugin pattern: this.register_hook('rcpt', 'aliases')
+    // The aliases plugin pattern: testState.register_hook('rcpt', 'aliases')
     plugin.aliases = (next, c, params) => {
       c.notes.handled_by = 'aliases'
       c.notes.rcpt_addr = params?.[0]?.address

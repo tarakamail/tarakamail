@@ -12,7 +12,7 @@
     "build": "pnpm -r --if-present build",
     "clean": "pnpm -r --if-present run clean",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test",
+    "test": "node tools/test-all.mjs",
     "check:imports": "node tools/check-imports.mjs",
     "check": "pnpm check:imports && pnpm typecheck && pnpm test && pnpm build && pnpm check:imports"
   },
@@ -22,6 +22,7 @@
     "publint": "^0.3.12",
     "tsx": "^4.20.0",
     "typescript": "7.0.2",
-    "unbuild": "3.6.1"
+    "unbuild": "3.6.1",
+    "vitest": "^4.1.10"
   }
 }

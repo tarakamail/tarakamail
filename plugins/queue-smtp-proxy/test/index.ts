@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import assert from 'node:assert'
 import path from 'node:path'
 import tls_socket from '@tarakamail/core/tls_socket'
-import { describe, it, beforeEach, afterEach, before } from 'node:test'
+import { describe, it, beforeEach, afterEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 import config from '@tarakamail/config'
@@ -13,7 +13,7 @@ const __dirname = dirname(__filename)
 'use strict'
 
 
-before(() => {
+beforeAll(() => {
     constants.import(global)
 })
 
@@ -27,14 +27,17 @@ describe('queue/smtp_proxy', () => {
     })
 
     describe('hook_rset', () => {
-        it('calls next() when no smtp_client in notes', (t, done) => {
+        it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_rset((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('releases smtp_client and calls next() when smtp_client exists', (t, done) => {
+}))
+
+        it('releases smtp_client and calls next() when smtp_client exists', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             let released = false
             conn.notes.smtp_client = {
                 release: () => {
@@ -46,16 +49,19 @@ describe('queue/smtp_proxy', () => {
                 assert.equal(conn.notes.smtp_client, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_quit', () => {
-        it('calls next() when no smtp_client in notes', (t, done) => {
+        it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_quit((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
 
         it('is the same function as hook_rset', () => {
             assert.equal(plugin.hook_rset, plugin.hook_quit)
@@ -63,14 +69,17 @@ describe('queue/smtp_proxy', () => {
     })
 
     describe('hook_disconnect', () => {
-        it('calls next() when no smtp_client in notes', (t, done) => {
+        it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_disconnect((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('releases and calls next when smtp_client exists', (t, done) => {
+}))
+
+        it('releases and calls next when smtp_client exists', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             let released = false
             let callNextCalled = false
             conn.notes.smtp_client = {
@@ -87,24 +96,29 @@ describe('queue/smtp_proxy', () => {
                 assert.equal(conn.notes.smtp_client, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_queue', () => {
-        it('calls next() when transaction is missing', (t, done) => {
+        it('calls next() when transaction is missing', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
-        })
 
-        it('calls next() when smtp_client is not in notes', (t, done) => {
+}))
+
+        it('calls next() when smtp_client is not in notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('tls_options', () => {

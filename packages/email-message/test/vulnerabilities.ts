@@ -1,4 +1,4 @@
-import { describe, test } from "node:test"
+import { describe, test } from "vitest"
 import { Body, Header } from "../src/index"
 import * as assert from "node:assert/strict"
 
@@ -37,7 +37,7 @@ describe('Vulnerabilities', () => {
     assert.notEqual(
       {}.polluted,
       'polluted',
-      'Object prototype should not be polluted after parse',
+      'Object prototype should not be polluted afterAll parse',
     )
   })
 

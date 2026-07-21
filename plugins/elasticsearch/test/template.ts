@@ -1,7 +1,7 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -69,7 +69,8 @@ describe('templates', () => {
   it.skip(
     'saves a composable index template to ES',
     { timeout: 4000 },
-    (t, done) => {
+    () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       const filePath = path.resolve('templates', 'index', 'composable.json')
       const template = JSON.parse(fs.readFileSync(filePath))
 
@@ -91,13 +92,15 @@ describe('templates', () => {
           })
           .finally(done)
       })
-    },
+
+}),
   )
 
   it(
     'saves a legacy index template to Elasticsearch',
     { timeout: 4000 },
-    (t, done) => {
+    () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       const filePath = path.resolve('templates', 'index', 'v8.json')
 
       plugin.load_es_ini()
@@ -132,7 +135,8 @@ describe('templates', () => {
             .finally(done)
         })
       })
-    },
+
+}),
   )
 })
 
@@ -142,7 +146,8 @@ describe('log_connection', () => {
     ;({ plugin } = setup())
   })
 
-  it('saves results to Elasticsearch', { timeout: 4000 }, (t, done) => {
+  it('saves results to Elasticsearch', { timeout: 4000 }, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.load_es_ini()
     plugin.es_connect((err) => {
       assert.ifError(err)
@@ -160,5 +165,6 @@ describe('log_connection', () => {
         done()
       }, connection)
     })
-  })
+
+}))
 })

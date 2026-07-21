@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
 
@@ -40,7 +40,8 @@ const users = [
 
 let plugin, connection
 
-function _set_up(t, done) {
+const _set_up = () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
   plugin = authn
   connection = makeConnection()
   connection.server = {
@@ -57,7 +58,8 @@ function _set_up(t, done) {
   }
   connection.server.notes.ldappool.config.authn = {}
   done()
-}
+
+})
 
 ldapDescribe('_verify_user', () => {
   beforeEach(_set_up)
@@ -85,7 +87,8 @@ ldapDescribe('_verify_user', () => {
 ldapDescribe('_get_search_conf', () => {
   beforeEach(_set_up)
 
-  it('get defaults', (t, done) => {
+  it('get defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     const opts = plugin._get_search_conf('testUid', connection)
     assert.equal(opts.basedn, pool.config.basedn)
@@ -93,9 +96,11 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, pool.config.scope)
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('get userdef', (t, done) => {
+}))
+
+  it('get userdef', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.authn.basedn = 'hop around as you like'
     pool.config.authn.searchfilter = '(&(objectclass=posixAccount)(uid=%u))'
@@ -106,13 +111,16 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, 'one two three')
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('escapes %u substitutions per RFC 4515', (t, done) => {
+}))
+
+  it('escapes %u substitutions per RFC 4515', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const opts = plugin._get_search_conf('*)(uid=*', connection)
     assert.equal(opts.filter, '(&(objectclass=*)(uid=\\2a\\29\\28uid=\\2a))')
     done()
-  })
+
+}))
 })
 
 ldapDescribe('get_dn_for_uid', () => {
@@ -163,32 +171,39 @@ ldapDescribe('check_plain_passwd', () => {
   beforeEach(_set_up)
 
   for (const user of users.slice(0, 2)) {
-    it(`validates user ${user.uid}`, (t, done) => {
+    it(`validates user ${user.uid}`, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
         assert.equal(true, result)
         done()
       })
-    })
+
+}))
   }
 
   for (const user of users.slice(2)) {
-    it(`rejects user ${user.uid}`, (t, done) => {
+    it(`rejects user ${user.uid}`, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
         assert.equal(false, result)
         done()
       })
-    })
+
+}))
   }
 
-  it(`rejects invalid user`, (t, done) => {
+  it(`rejects invalid user`, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_plain_passwd(connection, 'invalid', 'invalid', (result) => {
       assert.equal(false, result)
       done()
     })
-  })
+
+}))
 
   for (const user of users) {
-    it(`dn validates user ${user.uid}`, (t, done) => {
+    it(`dn validates user ${user.uid}`, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       connection.server.notes.ldappool.config.authn.dn = [
         'uid=%u,ou=users,dc=example,dc=com',
         'uid=%u,ou=people,dc=example,dc=com',
@@ -197,10 +212,12 @@ ldapDescribe('check_plain_passwd', () => {
         assert.strictEqual(true, result)
         done()
       })
-    })
+
+}))
   }
 
-  it(`dn rejects invalid user`, (t, done) => {
+  it(`dn rejects invalid user`, () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authn.dn = [
       'uid=%u,ou=users,dc=example,dc=com',
       'uid=%u,ou=people,dc=example,dc=com',
@@ -209,5 +226,6 @@ ldapDescribe('check_plain_passwd', () => {
       assert.equal(false, result)
       done()
     })
-  })
+
+}))
 })

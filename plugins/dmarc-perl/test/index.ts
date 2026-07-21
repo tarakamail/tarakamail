@@ -3,36 +3,46 @@ import assert from 'assert'
 import fixtures from '@tarakamail/test-fixtures'
 import ResultStore from '@tarakamail/results'
 
+const testState = {}
+
 // node.js built-in modules
 
 // npm modules
 
 
-beforeEach(function (done) {
-    this.plugin = new fixtures.plugin('dmarc-perl');
-    // console.log(this.plugin.config);
+beforeEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+    testState.plugin = new fixtures.plugin('dmarc-perl');
+    // console.log(testState.plugin.config);
     done();  // if a test hangs, assure you called done()
-})
+
+}))
 
 describe('dmarc-perl', () => {
-    it('loads', function (done) {
-        assert.ok(this.plugin);
+    it('loads', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        assert.ok(testState.plugin);
         done();
-    })
+
+}))
 })
 
 describe('load_dmarc_perl_ini', () => {
-    it('loads dmarc-perl.ini from config/dmarc-perl.ini', function (done) {
-        this.plugin.load_dmarc_perl_ini();
-        assert.ok(this.plugin.cfg);
+    it('loads dmarc-perl.ini from config/dmarc-perl.ini', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.load_dmarc_perl_ini();
+        assert.ok(testState.plugin.cfg);
         done();
-    })
 
-    it('initializes port', function (done) {
-        this.plugin.load_dmarc_perl_ini();
-        assert.equal(this.plugin.cfg.main.port, '8080', this.plugin.cfg);
+}))
+
+    it('initializes port', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.load_dmarc_perl_ini();
+        assert.equal(testState.plugin.cfg.main.port, '8080', testState.plugin.cfg);
         done();
-    })
+
+}))
 })
 
 function getConnection () {
@@ -50,18 +60,22 @@ function getConnection () {
 describe('assemble_HTTP_POST', () => {
     const expected = {"source_ip":"1.2.3.4","envelope_to":"example.com","envelope_from":"example.com","header_from_raw":"Mock Sender <sender@example.com","dkim":[],"spf":[]};
 
-    before(function (done) {
-        this.connection = getConnection()
+    beforeAll(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.connection = getConnection()
         done();
-    })
 
-    it('assembles Mail::DMARC request from Haraka connection', function (done) {
-        this.plugin.assemble_HTTP_POST(this.connection).then((req) => {
+}))
+
+    it('assembles Mail::DMARC request from Haraka connection', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.assemble_HTTP_POST(testState.connection).then((req) => {
             assert.deepEqual(JSON.parse(req), expected);
             // console.log(r);
             done();
         }).catch(done);
-    })
+
+}))
 })
 
 // const plugin = this doesn't work inside a promise running as plugin
@@ -79,15 +93,19 @@ describe.skip('get_http_opts', function () {
         }
     }
 
-    before(function (done) {
-        this.connection = getConnection()
+    beforeAll(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.connection = getConnection()
         done();
-    })
 
-    it('returns a HTTP request object', function (done) {
-        this.plugin.assemble_HTTP_POST(this.connection).then(this.plugin.get_http_opts).then((r) => {
+}))
+
+    it('returns a HTTP request object', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.assemble_HTTP_POST(testState.connection).then(testState.plugin.get_http_opts).then((r) => {
             assert.deepEqual(r, expected);
             done();
         }).catch(done)
-    })
+
+}))
 })

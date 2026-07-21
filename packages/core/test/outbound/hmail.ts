@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import eventsModule from 'node:events'
 import fsModule from 'node:fs'
@@ -6,8 +6,10 @@ import pathModule from 'node:path'
 import outboundModule from '../../src/outbound'
 import client_poolModule from '../../src/outbound/client_pool'
 
+const testState = {}
 
-const { describe, it, before, beforeEach, afterEach } = testModule
+
+const { describe, it, beforeAll, beforeEach, afterEach } = testModule
 const assert = assertModule
 const { EventEmitter } = eventsModule
 const fs = fsModule
@@ -64,7 +66,7 @@ describe('outbound/hmail', () => {
             const socket = makeSocket()
             hmail.try_deliver_host_on_socket(mx, '1.2.3.4', 25, socket)
             socket.emit('error', new Error('connection refused'))
-            assert.doesNotThrow(() => socket.emit('timeout'), 'timeout after error must not crash')
+            assert.doesNotThrow(() => socket.emit('timeout'), 'timeout afterAll error must not crash')
         })
 
         it('timeout then error does not throw ERR_UNHANDLED_ERROR', () => {
@@ -73,7 +75,7 @@ describe('outbound/hmail', () => {
             socket.emit('timeout')
             assert.doesNotThrow(
                 () => socket.emit('error', new Error('late error')),
-                'error after timeout must not crash',
+                'error afterAll timeout must not crash',
             )
         })
 
@@ -117,13 +119,13 @@ const TOOLONG_FIXTURE = 'test/queue/1509000000000_1509000000000_0_99999_ToLong_1
 
 const makeToolongFixture = () => {
     const buf = Buffer.alloc(50)
-    buf.writeUInt32BE(9999, 0) // declares 9999 bytes but file has only 46 after the header
+    buf.writeUInt32BE(9999, 0) // declares 9999 bytes but file has only 46 afterAll the header
     buf.write('{"domain":"example.com"', 4)
     fs.writeFileSync(TOOLONG_FIXTURE, buf)
 }
 
 describe('outbound/hmail.HMailItem — queue file loading', () => {
-    before(makeToolongFixture)
+    beforeAll(makeToolongFixture)
 
     it('loads a valid queue file', async () => {
         const h = new Hmail(

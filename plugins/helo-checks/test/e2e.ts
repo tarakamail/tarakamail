@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { runHookChain, setup } from './_setup'
 
@@ -14,7 +14,7 @@ const { assertCont, assertDeny, assertResult, getResult } = fixtures
 describe('e2e: helo hook chain', () => {
   let plugin, connection, fakeDns, restoreDns
 
-  before(async () => {
+  beforeAll(async () => {
     fakeDns = await fixtures.dns.start({
       'mail.example.com': { a: ['208.75.199.19'] },
       'foreign.example.com': { a: ['203.0.113.50'] },
@@ -22,7 +22,7 @@ describe('e2e: helo hook chain', () => {
     restoreDns = fakeDns.patch(dns_config)
   })
 
-  after(async () => {
+  afterAll(async () => {
     restoreDns()
     await fakeDns.close()
   })
@@ -58,7 +58,7 @@ describe('e2e: helo hook chain', () => {
     assertDeny(r, /host_mismatch/, DENY)
   })
 
-  it('proto_mismatch DENYs HELO after EHLO when reject=true', async () => {
+  it('proto_mismatch DENYs HELO afterAll EHLO when reject=true', async () => {
     plugin.cfg.reject.proto_mismatch = true
     // first EHLO so esmtp gets set true and a helo_host is recorded
     connection.esmtp = true

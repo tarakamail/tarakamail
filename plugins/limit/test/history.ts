@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 
 import { bare, conn } from './helpers'
 import assert from 'node:assert/strict'

@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'

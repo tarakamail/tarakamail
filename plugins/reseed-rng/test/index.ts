@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 
 'use strict'
@@ -7,7 +7,8 @@ import { makePlugin } from '@tarakamail/test-fixtures'
 
 describe('reseed_rng', () => {
     describe('hook_init_child', () => {
-        it('calls Math.seedrandom with a hex string and calls next', (t, done) => {
+        it('calls Math.seedrandom with a hex string and calls next', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const plugin = makePlugin('reseed_rng', { register: false })
             let called = false
             let calledArg
@@ -23,7 +24,8 @@ describe('reseed_rng', () => {
                 assert.ok(calledArg.length > 0)
                 done()
             })
-        })
+
+}))
 
         it('throws when Math.seedrandom is not defined', () => {
             const plugin = makePlugin('reseed_rng', { register: false })

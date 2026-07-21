@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'

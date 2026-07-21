@@ -1,5 +1,7 @@
 import assert from 'assert'
 import fixtures from '@tarakamail/test-fixtures'
+
+const testState = {}
 // node.js built-in modules
 
 // npm modules
@@ -11,21 +13,25 @@ var default_config = {
     mta2: { ip: "2.2.2.2", host: "host2" }
 };
 
-beforeEach(function (done) {
-    this.plugin = new fixtures.plugin('index');
-    this.plugin.cfg = default_config;
+beforeEach(() => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+    testState.plugin = new fixtures.plugin('index');
+    testState.plugin.cfg = default_config;
 
-    this.connection = new fixtures.connection.createConnection();
-    this.connection.transaction = fixtures.transaction.createTransaction();
+    testState.connection = new fixtures.connection.createConnection();
+    testState.connection.transaction = fixtures.transaction.createTransaction();
 
     done();  // if a test hangs, assure you called done()
-});
+
+}));
 
 describe('VMTA plugin', function () {
-    it('load', function (done) {
-        assert.ok(this.plugin);
+    it('load', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        assert.ok(testState.plugin);
         done();
-    });
+
+}));
 });
 
 /*var next = function () {
@@ -34,25 +40,31 @@ describe('VMTA plugin', function () {
 };*/
 
 describe('VMTA config file', function () {
-    it('loads "vmta.ini" from "config/vmta.ini"', function (done) {
-        this.plugin.load_vmta_ini();
+    it('loads "vmta.ini" from "config/vmta.ini"', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.plugin.load_vmta_ini();
 
-        assert.ok(this.plugin.cfg);
+        assert.ok(testState.plugin.cfg);
 
         done();
-    });
 
-    it('Check availability of "x-vmta" inside Header', function (done) {
-        this.connection.transaction.header.add('x-vmta', "vmta_test");
+}));
 
-        assert.ok( this.connection.transaction.header.headers['x-vmta'] );
+    it('Check availability of "x-vmta" inside Header', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        testState.connection.transaction.header.add('x-vmta', "vmta_test");
+
+        assert.ok( testState.connection.transaction.header.headers['x-vmta'] );
         done();
-    });
 
-    it('Check availability of "mta1" inside Config file', function (done) {
-        assert.ok(this.plugin.cfg.mta1);
+}));
+
+    it('Check availability of "mta1" inside Config file', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
+        assert.ok(testState.plugin.cfg.mta1);
         done();
-    });
-    //console.log(this.plugin.localAddresses());
+
+}));
+    //console.log(testState.plugin.localAddresses());
 
 });

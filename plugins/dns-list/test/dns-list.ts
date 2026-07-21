@@ -1,4 +1,4 @@
-import { before, describe, it, beforeEach } from 'node:test'
+import { beforeAll, describe, it, beforeEach } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 // node.js built-in modules
@@ -19,7 +19,7 @@ let connection
 let spamhausReachable = false
 let spamhausRateLimited = false
 
-before(async () => {
+beforeAll(async () => {
   const probe = makePlugin('index', { register: false })
   probe.load_config()
   const result = await probe.lookup('127.0.0.2', 'xbl.spamhaus.org')
@@ -33,17 +33,7 @@ beforeEach(() => {
   // plugin.register()
 })
 
-// node:test's t.skip() marks the test as skipped but doesn't halt execution,
-// so each caller must `if (skipUnlessSpamhaus(t)) return`.
-const skipUnlessSpamhaus = (t) => {
-  if (spamhausReachable) return false
-  t.skip(
-    spamhausRateLimited
-      ? 'Spamhaus rate-limits this network'
-      : 'Spamhaus not reachable',
-  )
-  return true
-}
+const skipUnlessSpamhaus = () => !spamhausReachable
 
 describe('dns-list', () => {
   it('plugin loads', () => {
@@ -92,8 +82,8 @@ describe('lookup', () => {
     assert.deepStrictEqual(undefined, a)
   })
 
-  it('CBL', { timeout: 3000 }, async (t) => {
-    if (skipUnlessSpamhaus(t)) return
+  it('CBL', { timeout: 3000 }, async () => {
+    if (skipUnlessSpamhaus()) return
     const a = await plugin.lookup('127.0.0.2', 'xbl.spamhaus.org')
     assert.deepStrictEqual(a, ['127.0.0.4'])
   })
@@ -105,8 +95,8 @@ describe('check_zone', () => {
     assert.deepStrictEqual(r, true)
   })
 
-  it('tests DNS list zen.spamhaus.org', { timeout: 3000 }, async (t) => {
-    if (skipUnlessSpamhaus(t)) return
+  it('tests DNS list zen.spamhaus.org', { timeout: 3000 }, async () => {
+    if (skipUnlessSpamhaus()) return
     const r = await plugin.check_zone('zen.spamhaus.org')
     assert.deepStrictEqual(r, true)
   })
@@ -153,8 +143,8 @@ describe('onConnect', () => {
     }
   })
 
-  it('Spamcop + CBL', async (t) => {
-    if (skipUnlessSpamhaus(t)) return
+  it('Spamcop + CBL', async () => {
+    if (skipUnlessSpamhaus()) return
     connection.set('remote.ip', '127.0.0.2')
     plugin.zones = new Set(['bl.spamcop.net', 'xbl.spamhaus.org'])
     const { rc: code, msg } = await callHook(plugin, 'onConnect', connection)
@@ -182,9 +172,8 @@ describe('onConnect', () => {
     })
   })
 
-  it('rate-limited Spamhaus zone records skip:rate_limited', async (t) => {
+  it('rate-limited Spamhaus zone records skip:rate_limited', async () => {
     if (!spamhausRateLimited) {
-      t.skip('only runs when Spamhaus returns a rate-limit code')
       return
     }
     connection.set('remote.ip', '127.0.0.2')
@@ -205,8 +194,8 @@ describe('first', () => {
     connection = makeConnection()
   })
 
-  it('positive result', async (t) => {
-    if (skipUnlessSpamhaus(t)) return
+  it('positive result', async () => {
+    if (skipUnlessSpamhaus()) return
     connection.set('remote.ip', '127.0.0.2')
     const { rc: code, msg } = await callHook(plugin, 'onConnect', connection)
     assert.strictEqual(code, DENY)
@@ -252,7 +241,7 @@ describe('ipQuery', () => {
     )
   })
 
-  it('normalizes IPv4-mapped IPv6 before reversing', () => {
+  it('normalizes IPv4-mapped IPv6 beforeAll reversing', () => {
     assert.strictEqual(
       plugin.ipQuery('::ffff:1.2.3.4', 'zen.spamhaus.org'),
       '4.3.2.1.zen.spamhaus.org.',

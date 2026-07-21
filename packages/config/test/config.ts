@@ -1,4 +1,4 @@
-import { after, afterEach, beforeEach, describe, it } from "node:test"
+import { afterAll, afterEach, beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url'
 import reader from "../src/lib/reader"
 import config from "../src/index"
 import { createRequire } from 'node:module'
+
+const testState = {}
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
 // Windows: workers don't exit on .unref() alone.
-after(() => {
+afterAll(() => {
   require('../src/lib/watch').default.closeAll()
 })
 
@@ -22,7 +24,7 @@ const opts = { booleans: ['arg1'] }
 
 function clearRequireCache() {
   // ESM modules cannot be evicted from require.cache. Refresh the mutable
-  // singleton paths explicitly after changing the environment.
+  // singleton paths explicitly afterAll changing the environment.
     require('../src/lib/watch').default.closeAll()
   reader.get_path_to_config_dir()
     config.root_path = reader.config_path
@@ -34,18 +36,18 @@ function testSetup() {
   process.env.HARAKA = ''
   process.env.WITHOUT_CONFIG_CACHE = '1'
   clearRequireCache()
-  this.config = require('../src/index').default
+  testState.config = require('../src/index').default
 }
 
 describe('config', function () {
   beforeEach(testSetup)
 
   it('new', function () {
-    assert.equal(path.resolve('test', 'config'), this.config.root_path)
+    assert.equal(path.resolve('test', 'config'), testState.config.root_path)
   })
 
   it('module_config', function () {
-    const c = this.config.module_config('foo', 'bar')
+    const c = testState.config.module_config('foo', 'bar')
     assert.equal(c.root_path, path.join('foo', 'config'))
     assert.equal(c.overrides_path, path.join('bar', 'config'))
   })
@@ -69,61 +71,61 @@ describe('config', function () {
     beforeEach(testSetup)
 
     it('name', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini']), ['test.ini', 'ini', undefined, undefined])
+      assert.deepEqual(testState.config.arrange_args(['test.ini']), ['test.ini', 'ini', undefined, undefined])
     })
 
     it('name, type', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'ini']), ['test.ini', 'ini', undefined, undefined])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini']), ['test.ini', 'ini', undefined, undefined])
     })
 
     it('name, callback', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', cb]), ['test.ini', 'ini', cb, undefined])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', cb]), ['test.ini', 'ini', cb, undefined])
     })
 
     it('name, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', cb, opts]), ['test.ini', 'ini', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', cb, opts]), ['test.ini', 'ini', cb, opts])
     })
 
     it('name, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', opts]), ['test.ini', 'ini', undefined, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', opts]), ['test.ini', 'ini', undefined, opts])
     })
 
     it('name, type, callback', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'ini', cb]), ['test.ini', 'ini', cb, undefined])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', cb]), ['test.ini', 'ini', cb, undefined])
     })
 
     it('name, type, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'ini', opts]), ['test.ini', 'ini', undefined, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', opts]), ['test.ini', 'ini', undefined, opts])
     })
 
     it('name, type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'ini', cb, opts]), ['test.ini', 'ini', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', cb, opts]), ['test.ini', 'ini', cb, opts])
     })
 
     it('name, list type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'list', cb, opts]), ['test.ini', 'list', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'list', cb, opts]), ['test.ini', 'list', cb, opts])
     })
 
     it('name, binary type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'binary', cb, opts]), ['test.ini', 'binary', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'binary', cb, opts]), ['test.ini', 'binary', cb, opts])
     })
 
     it('name, value type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'value', cb, opts]), ['test.ini', 'value', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'value', cb, opts]), ['test.ini', 'value', cb, opts])
     })
 
     it('name, hjson type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'hjson', cb, opts]), ['test.ini', 'hjson', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'hjson', cb, opts]), ['test.ini', 'hjson', cb, opts])
     })
 
     // config.get('name', type, cb, options);
     it('name, json type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'json', cb, opts]), ['test.ini', 'json', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'json', cb, opts]), ['test.ini', 'json', cb, opts])
     })
 
     // config.get('name', type, cb, options);
     it('name, data type, callback, options', function () {
-      assert.deepEqual(this.config.arrange_args(['test.ini', 'data', cb, opts]), ['test.ini', 'data', cb, opts])
+      assert.deepEqual(testState.config.arrange_args(['test.ini', 'data', cb, opts]), ['test.ini', 'data', cb, opts])
     })
   })
 })
@@ -191,7 +193,7 @@ describe('get', function () {
 
   it('non-existing returns null (cached)', function () {
     process.env.WITHOUT_CONFIG_CACHE = ''
-    const cfg = this.config.get('nonexist', null, null)
+    const cfg = testState.config.get('nonexist', null, null)
     assert.deepEqual(cfg, null)
   })
 
@@ -318,7 +320,7 @@ describe('get', function () {
   })
 
   it('test.bin, type=binary', function () {
-    const res = this.config.get('test.binary', 'binary')
+    const res = testState.config.get('test.binary', 'binary')
     assert.equal(res.length, 120)
     assert.ok(Buffer.isBuffer(res))
   })
@@ -326,9 +328,9 @@ describe('get', function () {
   it('fully qualified path: /etc/services', function () {
     let res
     if (/^win/.test(process.platform)) {
-      res = this.config.get('c:\\windows\\win.ini', 'list')
+      res = testState.config.get('c:\\windows\\win.ini', 'list')
     } else {
-      res = this.config.get('/etc/services', 'list')
+      res = testState.config.get('/etc/services', 'list')
     }
     assert.ok(res.length)
   })
@@ -338,7 +340,7 @@ describe('merged', function () {
   beforeEach(testSetup)
 
   it('before_merge', function () {
-    const lc = this.config.module_config(path.join('test', 'default'))
+    const lc = testState.config.module_config(path.join('test', 'default'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'one', two: 'two' },
@@ -346,7 +348,7 @@ describe('merged', function () {
   })
 
   it('after_merge', function () {
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'three', two: 'four' },
@@ -354,31 +356,31 @@ describe('merged', function () {
   })
 
   it('flat overridden', function () {
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.equal(lc.get('test.flat'), 'flatoverrode')
   })
 
   it('flat list default preserved when the override file is missing', function () {
     // a missing list override reads as [] and must not wipe the default list
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.deepEqual(lc.get('test.list', 'list'), ['alpha', 'beta', 'gamma'])
   })
 
   it('null default value overridden with object does not throw', function () {
     // regression: typeof null === 'object' caused merge_struct to recurse into null,
     // then `key in null` threw TypeError (GitHub #85)
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.doesNotThrow(() => lc.get('plugins.yaml'))
   })
 
   it('null default value replaced by override object', function () {
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.deepEqual(lc.get('plugins.yaml'), { plugins: { rspamd: { enabled: true } } })
   })
 
   it('null override value preserves default object', function () {
     // a bare YAML key (null) should not wipe out a default object — deep key-by-key semantics
-    const lc = this.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
+    const lc = testState.config.module_config(path.join('test', 'default'), path.join('test', 'override'))
     assert.deepEqual(lc.get('tls.yaml'), { tls: { key: '/etc/ssl/key.pem', cert: '/etc/ssl/cert.pem' } })
   })
 })
@@ -388,13 +390,13 @@ describe('getInt', function () {
 
   // config.get('name');
   it('empty filename is NaN', function () {
-    const result = this.config.getInt()
+    const result = testState.config.getInt()
     assert.equal(typeof result, 'number')
     assert.ok(isNaN(result))
   })
 
   it('empty/missing file contents is NaN', function () {
-    const result = this.config.getInt('test-non-exist')
+    const result = testState.config.getInt('test-non-exist')
     assert.equal(typeof result, 'number')
     assert.ok(isNaN(result))
   })
@@ -420,12 +422,12 @@ describe('getDir', function () {
     process.env.HARAKA = ''
     process.env.WITHOUT_CONFIG_CACHE = '1'
     clearRequireCache()
-    this.config = require('../src/index').default
+    testState.config = require('../src/index').default
     await fs.unlink(tmpFile).catch(() => {})
   })
 
   it('loads all files in dir', async () => {
-    const files = await this.config.getDir('dir', { type: 'binary' })
+    const files = await testState.config.getDir('dir', { type: 'binary' })
     assert.equal(files.length, 4)
     assert.equal(files[0].data, `contents1${os.EOL}`)
     assert.equal(files[2].data, `contents3${os.EOL}`)
@@ -433,27 +435,26 @@ describe('getDir', function () {
 
   it('errs on invalid dir', async () => {
     try {
-      await this.config.getDir('dirInvalid', { type: 'binary' })
+      await testState.config.getDir('dirInvalid', { type: 'binary' })
       assert.fail('expected error')
     } catch (err) {
       assert.equal(err.code, 'ENOENT')
     }
   })
 
-  it('reloads when file in dir is touched', { timeout: 5000 }, async (t) => {
+  it('reloads when file in dir is touched', { timeout: 5000 }, async () => {
     // due to differences in fs.watch, this test is unreliable on macOS with Node < 24
     const nodeMajorVersion = parseInt(process.versions.node.split('.')[0])
     if (/darwin/.test(process.platform) && nodeMajorVersion < 24) return
 
     try {
-      await t.test('waits for watch event', async (watchTest) => {
-        return new Promise((resolve, reject) => {
+      await new Promise((resolve, reject) => {
           let callCount = 0
 
           const getDir = async () => {
             try {
               const opts2 = { type: 'binary', watchCb: getDir }
-              const files = await this.config.getDir('dir', opts2)
+              const files = await testState.config.getDir('dir', opts2)
               callCount++
               if (callCount === 1) {
                 assert.equal(files.length, 4)
@@ -470,7 +471,6 @@ describe('getDir', function () {
             } catch (err) {
               await fs.unlink(tmpFile).catch(() => {})
               if (err.code === 'EMFILE') {
-                watchTest.skip('fs.watch is unavailable in this sandbox')
                 resolve()
                 return
               }
@@ -478,11 +478,10 @@ describe('getDir', function () {
             }
           }
           getDir()
-        })
       })
     } finally {
       // unlink fires fs.watch post-resolve; close the watcher so Windows can exit
-      this.config.stop_watching('dir')
+      testState.config.stop_watching('dir')
       await fs.unlink(tmpFile).catch(() => {})
     }
   })
@@ -492,13 +491,13 @@ describe('hjsonOverrides', function () {
   beforeEach(testSetup)
 
   it('no override for smtpgreeting', function () {
-    assert.deepEqual(this.config.get('smtpgreeting', 'list'), [])
+    assert.deepEqual(testState.config.get('smtpgreeting', 'list'), [])
   })
 
   it('with smtpgreeting override', function () {
     process.env.WITHOUT_CONFIG_CACHE = ''
-    this.config.get('main.hjson')
-    assert.deepEqual(this.config.get('smtpgreeting', 'list'), [
+    testState.config.get('main.hjson')
+    assert.deepEqual(testState.config.get('smtpgreeting', 'list'), [
       'this is line one for hjson',
       'this is line two for hjson',
     ])
@@ -509,13 +508,13 @@ describe('jsonOverrides', function () {
   beforeEach(testSetup)
 
   it('no override for smtpgreeting', function () {
-    assert.deepEqual(this.config.get('smtpgreeting', 'list'), [])
+    assert.deepEqual(testState.config.get('smtpgreeting', 'list'), [])
   })
 
   it('with smtpgreeting override', function () {
     process.env.WITHOUT_CONFIG_CACHE = ''
-    this.config.get('main.json')
-    assert.deepEqual(this.config.get('smtpgreeting', 'list'), ['this is line one', 'this is line two'])
+    testState.config.get('main.json')
+    assert.deepEqual(testState.config.get('smtpgreeting', 'list'), ['this is line one', 'this is line two'])
   })
 })
 
@@ -523,34 +522,34 @@ describe('path containment', function () {
   beforeEach(testSetup)
 
   it('rejects a relative name that escapes the config root', function () {
-    assert.throws(() => this.config.get('../../../../../../etc/passwd', 'list'), /escapes the config directory/)
+    assert.throws(() => testState.config.get('../../../../../../etc/passwd', 'list'), /escapes the config directory/)
   })
 
   it('rejects a .. escape in getInt', function () {
-    assert.throws(() => this.config.getInt('../../../../etc/passwd'), /escapes the config directory/)
+    assert.throws(() => testState.config.getInt('../../../../etc/passwd'), /escapes the config directory/)
   })
 
   it('rejects a .. escape in getDir', function () {
-    assert.throws(() => this.config.getDir('../../../../etc'), /escapes the config directory/)
+    assert.throws(() => testState.config.getDir('../../../../etc'), /escapes the config directory/)
   })
 
   it('still allows an explicit absolute path', function () {
     let res
     if (/^win/.test(process.platform)) {
-      res = this.config.get('c:\\windows\\win.ini', 'list')
+      res = testState.config.get('c:\\windows\\win.ini', 'list')
     } else {
-      res = this.config.get('/etc/services', 'list')
+      res = testState.config.get('/etc/services', 'list')
     }
     assert.ok(res.length)
   })
 
   it('still allows normal root-relative names', function () {
-    assert.strictEqual(this.config.get('test.ini').main.str_true, 'true')
+    assert.strictEqual(testState.config.get('test.ini').main.str_true, 'true')
   })
 
   it('allows subdir-relative names within the root', function () {
     // test/config/test/plugin.ini exists in fixtures
-    assert.ok(this.config.get(path.join('test', 'plugin.ini')))
+    assert.ok(testState.config.get(path.join('test', 'plugin.ini')))
   })
 })
 
@@ -613,18 +612,18 @@ describe('.js fallback (issue #39)', function () {
 
   it('is opt-in: disabled without HARAKA_JS_CONFIG', function () {
     delete process.env.HARAKA_JS_CONFIG
-    assert.strictEqual(this.config.get('env-hostname'), null)
+    assert.strictEqual(testState.config.get('env-hostname'), null)
   })
 
   it('no-extension name falls back to <name>.js (core-file case)', function () {
     // e.g. the `me` hostname file — env-driven without forking Haraka
-    assert.strictEqual(this.config.get('env-hostname'), 'env-hostname-default')
+    assert.strictEqual(testState.config.get('env-hostname'), 'env-hostname-default')
   })
 
   it('reads process.env via the .js fallback', function () {
     process.env.TEST_HOSTNAME = 'mail.example.com'
     try {
-      assert.strictEqual(this.config.get('env-hostname'), 'mail.example.com')
+      assert.strictEqual(testState.config.get('env-hostname'), 'mail.example.com')
     } finally {
       delete process.env.TEST_HOSTNAME
     }
@@ -632,25 +631,25 @@ describe('.js fallback (issue #39)', function () {
 
   it('list caller gets the array its .js fallback returns', function () {
     // js-list.js exports an array; documents the shape contract
-    assert.deepEqual(this.config.get('js-list', 'list'), ['a', 'b'])
+    assert.deepEqual(testState.config.get('js-list', 'list'), ['a', 'b'])
   })
 
   it('second get() is served from cache', function () {
     process.env.WITHOUT_CONFIG_CACHE = ''
-    const a = this.config.get('env-hostname')
+    const a = testState.config.get('env-hostname')
     process.env.TEST_HOSTNAME = 'changed'
     try {
       // cached: same value despite env change (no reload triggered)
-      assert.strictEqual(this.config.get('env-hostname'), a)
+      assert.strictEqual(testState.config.get('env-hostname'), a)
     } finally {
       delete process.env.TEST_HOSTNAME
     }
   })
 
   it('the .js fallback cannot reintroduce a path escape', function () {
-    // safe_resolve runs before the fallback; an escaping, extension-less
+    // safe_resolve runs beforeAll the fallback; an escaping, extension-less
     // name must still be rejected (not turned into ../evil.js)
-    assert.throws(() => this.config.get('../../../../../tmp/evil'), /escapes the config directory/)
+    assert.throws(() => testState.config.get('../../../../../tmp/evil'), /escapes the config directory/)
   })
 
   describe('override layer', function () {
@@ -672,7 +671,7 @@ describe('.js fallback (issue #39)', function () {
     })
 
     it('deep-merges a .js default with a .js override', function () {
-      const cfg = this.config.module_config(defRoot, ovrRoot)
+      const cfg = testState.config.module_config(defRoot, ovrRoot)
       assert.deepEqual(cfg.get('svc', 'js'), { a: 1, b: 2, c: 3 })
     })
   })

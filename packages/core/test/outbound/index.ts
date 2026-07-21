@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
@@ -220,8 +220,8 @@ describe('outbound', () => {
         // fires its callback early via process.nextTick (no DKIM-Signature found),
         // the chain runs synchronously into process_delivery → pipe() while the
         // first pipe is still in flight. pre_send_trans_email_respond must yield
-        // (via setImmediate) before opening a new pipe.
-        it('yields to setImmediate before opening process_delivery pipes', async () => {
+        // (via setImmediate) beforeAll opening a new pipe.
+        it('yields to setImmediate beforeAll opening process_delivery pipes', async () => {
             const stream = streamModule
             const Transaction = transactionModule
             const Address = email_addressModule.Address
@@ -240,7 +240,7 @@ describe('outbound', () => {
                 await new Promise((r) => txn.message_stream.add_line_end(r))
 
                 // Start a pipe on the message_stream and fire a synchronous callback
-                // before it drains — this models what dkim_verify does.
+                // beforeAll it drains — this models what dkim_verify does.
                 const verifierFiredCb = new Promise((resolve) => {
                     let scheduled = false
                     const verifier = new stream.Writable({
@@ -257,11 +257,11 @@ describe('outbound', () => {
                 await verifierFiredCb
 
                 // Now invoke send_trans_email — its pre_send_trans_email_respond
-                // should yield (await setImmediate) before calling process_delivery,
+                // should yield (await setImmediate) beforeAll calling process_delivery,
                 // letting the verifier pipe drain so the new pipe can succeed.
                 await new Promise((resolve, reject) => {
                     // Stub the heavy bits: we only care that the chain doesn't throw
-                    // "Cannot pipe while currently piping" before queuing happens.
+                    // "Cannot pipe while currently piping" beforeAll queuing happens.
                     plugins.run_hooks = (hook, obj) => {
                         if (hook === 'pre_send_trans_email') {
                             // Mimic empty-hook synchronous callback (no plugins)
@@ -282,7 +282,7 @@ describe('outbound', () => {
             }
         })
 
-        it('adds missing Message-Id/Date and prepends Received before queueing', async () => {
+        it('adds missing Message-Id/Date and prepends Received beforeAll queueing', async () => {
             process.env.HARAKA_TEST_DIR = path.resolve('test')
             const Address = email_addressModule.Address
             const outbound = outboundModule

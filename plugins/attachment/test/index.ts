@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makePlugin, makeConnection } from '@tarakamail/test-fixtures'
 
@@ -19,7 +19,8 @@ const attach = makePlugin('index')
 
 let plugin, connection, directory
 
-const _set_up = (t, done) => {
+const _set_up = () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
   plugin = makePlugin('attachment', { register: false })
   plugin.cfg = {}
   plugin.cfg.timeout = 10
@@ -38,7 +39,8 @@ const _set_up = (t, done) => {
   // finds bsdtar
   plugin.register()
   plugin.hook_init_master(done)
-}
+
+})
 
 describe('options_to_object', () => {
   it('converts string to object', () => {
@@ -316,7 +318,8 @@ describe('start_attachment', () => {
 describe('wait_for_attachment_hooks and start_attachment (md5 only)', () => {
   // beforeEach(_set_up)
 
-  it('wait_for_attachment_hooks sets attachment_next when count > 0', (t, done) => {
+  it('wait_for_attachment_hooks sets attachment_next when count > 0', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const plugin = makePlugin('attachment', { register: false })
     const connection = makeConnection({ withTxn: true })
     connection.transaction.notes.attachment_count = 1
@@ -331,9 +334,11 @@ describe('wait_for_attachment_hooks and start_attachment (md5 only)', () => {
       if (connection.transaction.notes.attachment_next) return done()
       done(new Error('attachment_next not set'))
     })
-  })
 
-  it('start_attachment computes md5 and records attachment when no filename', (t, done) => {
+}))
+
+  it('start_attachment computes md5 and records attachment when no filename', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const plugin = makePlugin('attachment', { register: false })
     const connection = makeConnection({ withTxn: true })
     const txn = connection.transaction
@@ -362,7 +367,8 @@ describe('wait_for_attachment_hooks and start_attachment (md5 only)', () => {
         done(e)
       }
     }, 20)
-  })
+
+}))
 })
 
 describe('check_attachments', () => {
@@ -514,7 +520,8 @@ describe('hook_data / content_type / start_attachment', () => {
 describe('start_attachment archive extraction', () => {
   beforeEach(_set_up)
 
-  it('extracts a real zip via the attachment pipeline', (t, done) => {
+  it('extracts a real zip via the attachment pipeline', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     if (!plugin.bsdtar_path) return done() // bsdtar not installed
     const txn = connection.transaction
     txn.notes.attachment_count = 0
@@ -533,9 +540,11 @@ describe('start_attachment archive extraction', () => {
     }
     const stream = fs.createReadStream(`${directory}/valid.zip`)
     plugin.start_attachment(connection, 'application/zip', 'valid.zip', null, stream)
-  })
 
-  it('DENYs when archive nesting exceeds max_depth', (t, done) => {
+}))
+
+  it('DENYs when archive nesting exceeds max_depth', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     if (!plugin.bsdtar_path) return done()
     const txn = connection.transaction
     txn.notes.attachment_count = 0
@@ -556,11 +565,13 @@ describe('start_attachment archive extraction', () => {
     }
     const stream = fs.createReadStream(`${directory}/3layer.zip`)
     plugin.start_attachment(connection, 'application/zip', '3layer.zip', null, stream)
-  })
+
+}))
 })
 
 describe('config & init branches', () => {
-  it('hook_init_master disables archives when bsdtar is absent', (t, done) => {
+  it('hook_init_master disables archives when bsdtar is absent', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const p = makePlugin('attachment', { register: false })
     p.find_bsdtar_path = async () => {
       throw new Error('nope')
@@ -569,7 +580,8 @@ describe('config & init branches', () => {
       assert.equal(p.bsdtar_path, undefined)
       done()
     })
-  })
+
+}))
 
   it('load_attachment_ini honors legacy archive_extensions config', () => {
     const p = makePlugin('attachment', { register: false })

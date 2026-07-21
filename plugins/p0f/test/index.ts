@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeEach, afterEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import { P0FClient } from '../src/index'
@@ -6,6 +6,8 @@ import { P0FClient } from '../src/index'
 import assert from 'node:assert'
 
 import sinon from 'sinon'
+
+const testState = {}
   import net from 'node:net'
 
 // npm modules
@@ -206,7 +208,7 @@ describe('add_p0f_header', () => {
     await plugin.add_p0f_header(next, conn)
 
     sinon.assert.calledOnceWithExactly(next)
-    //assert.equal(this.connection.transaction.header.headers['x-p0f-result'], undefined)
+    //assert.equal(testState.connection.transaction.header.headers['x-p0f-result'], undefined)
     assert.ok(conn.results.has(plugin, 'err', 'no p0f note'))
     assert.equal(conn.transaction.header.get('X-p0f-Result').length, 0)
   })
@@ -234,7 +236,8 @@ describe('P0FClient.decode_response', () => {
     assert.throws(() => client.decode_response(buf), /unexpected data received/)
   })
 
-  it('returns error on bad magic', (t, done) => {
+  it('returns error on bad magic', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err) => {
@@ -248,9 +251,11 @@ describe('P0FClient.decode_response', () => {
     buf.writeUInt32LE(0xdeadbeef, 0)
     buf.writeUInt32LE(0x10, 4)
     client.decode_response(buf)
-  })
 
-  it('returns error on bad query status (0x00)', (t, done) => {
+}))
+
+  it('returns error on bad query status (0x00)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err) => {
@@ -264,9 +269,11 @@ describe('P0FClient.decode_response', () => {
     buf.writeUInt32LE(0x50304602, 0)
     buf.writeUInt32LE(0x00, 4)
     client.decode_response(buf)
-  })
 
-  it('returns null on no-match status (0x20)', (t, done) => {
+}))
+
+  it('returns null on no-match status (0x20)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err, result) => {
@@ -280,9 +287,11 @@ describe('P0FClient.decode_response', () => {
     buf.writeUInt32LE(0x50304602, 0)
     buf.writeUInt32LE(0x20, 4)
     client.decode_response(buf)
-  })
 
-  it('decodes OS name and flavor on OK status (0x10)', (t, done) => {
+}))
+
+  it('decodes OS name and flavor on OK status (0x10)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err, result) => {
@@ -295,9 +304,11 @@ describe('P0FClient.decode_response', () => {
     })
 
     client.decode_response(makeOkBuffer({ os_name: 'Linux', os_flavor: '3.x' }))
-  })
 
-  it('surfaces an unknown status code to the caller', (t, done) => {
+}))
+
+  it('surfaces an unknown status code to the caller', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err) => {
@@ -310,9 +321,11 @@ describe('P0FClient.decode_response', () => {
     buf.writeUInt32LE(0x50304602, 0)
     buf.writeUInt32LE(0xff, 4)
     client.decode_response(buf)
-  })
 
-  it('reassembles a response split across two TCP chunks', (t, done) => {
+}))
+
+  it('reassembles a response split across two TCP chunks', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err, p0f) => {
@@ -325,9 +338,11 @@ describe('P0FClient.decode_response', () => {
     // simulate the kernel handing us the frame in two pieces
     client.sock.emit('data', frame.subarray(0, 100))
     client.sock.emit('data', frame.subarray(100))
-  })
 
-  it('surfaces a bad frame to the queued caller via the data handler', (t, done) => {
+}))
+
+  it('surfaces a bad frame to the queued caller via the data handler', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     client.receive_queue.push({
       ip: '1.2.3.4',
       cb: (err) => {
@@ -337,7 +352,8 @@ describe('P0FClient.decode_response', () => {
     })
     const bad = Buffer.alloc(232, 0xff) // bad response magic
     client.sock.emit('data', bad)
-  })
+
+}))
 
   it('drops an unexpected frame with no pending caller', () => {
     // empty receive_queue -> decode_response throws -> data handler swallows it
@@ -357,7 +373,8 @@ describe('P0FClient.query', () => {
     client.ready = true
   })
 
-  it('calls cb with error when socket has error', (t, done) => {
+  it('calls cb with error when socket has error', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const socketErr = new Error('broken pipe')
     client.socket_has_error = socketErr
 
@@ -365,7 +382,8 @@ describe('P0FClient.query', () => {
       assert.strictEqual(err, socketErr)
       done()
     })
-  })
+
+}))
 
   it('queues the request when not yet connected (C2)', () => {
     client.connected = false
@@ -421,7 +439,8 @@ describe('P0FClient lifecycle', () => {
     assert.equal(client.receive_queue.length, 1)
   })
 
-  it("'data' decodes a response and invokes the queued cb", (t, done) => {
+  it("'data' decodes a response and invokes the queued cb", () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     sock.emit('connect')
     client.query('8.8.8.8', (err, res) => {
       assert.ifError(err)
@@ -430,7 +449,8 @@ describe('P0FClient lifecycle', () => {
       done()
     })
     sock.emit('data', okResponse('Linux'))
-  })
+
+}))
 
   it("'data' splits multiple 232-byte records", () => {
     sock.emit('connect')
@@ -449,7 +469,8 @@ describe('P0FClient lifecycle', () => {
     assert.equal(client.ready, true)
   })
 
-  it("'error' fails queued requests and schedules a reconnect", (t, done) => {
+  it("'error' fails queued requests and schedules a reconnect", () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     sock.emit('connect')
     client.receive_queue.push({
       ip: '9.9.9.9',
@@ -462,7 +483,8 @@ describe('P0FClient lifecycle', () => {
     })
     sock.emit('error', new Error('ECONNRESET'))
     assert.equal(client.connected, false)
-  })
+
+}))
 
   it("'error' clears partial recv_buffer", () => {
     sock.emit('connect')
@@ -471,7 +493,7 @@ describe('P0FClient lifecycle', () => {
     assert.equal(client.recv_buffer.length, 0)
   })
 
-  it('queues queries while reconnecting after an error', () => {
+  it('queues queries while reconnecting afterAll an error', () => {
     sock.emit('connect')
     sock.emit('error', new Error('ECONNRESET'))
     assert.ok(client.socket_has_error) // failed, awaiting reconnect
@@ -484,7 +506,7 @@ describe('P0FClient lifecycle', () => {
     assert.equal(client.receive_queue.length, 0)
   })
 
-  it('reschedules reconnect after a successful reconnect', () => {
+  it('reschedules reconnect afterAll a successful reconnect', () => {
     sock.emit('connect')
     sock.emit('error', new Error('ECONNRESET'))
     assert.ok(client.restart_interval) // first reconnect scheduled

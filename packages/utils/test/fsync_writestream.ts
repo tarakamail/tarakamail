@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { after, before, describe, it } from 'node:test'
+import { afterAll, beforeAll, describe, it } from 'vitest'
 import FsyncWriteStream from '../src/lib/fsync_writestream'
 
 let tmpDir
 
-before(() => {
+beforeAll(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fsync-ws-'))
 })
 
-after(() => {
+afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true })
 })
 
@@ -82,7 +82,7 @@ describe('FsyncWriteStream', () => {
     assert.equal(fs.readFileSync(file, 'utf8'), 'hello\nworld\n')
   })
 
-  it('emits close exactly once after fsync', async () => {
+  it('emits close exactly once afterAll fsync', async () => {
     const file = path.join(tmpDir, 'two.txt')
     const ws = new FsyncWriteStream(file)
     let closes = 0
@@ -99,17 +99,17 @@ describe('FsyncWriteStream', () => {
     assert.equal(closes, 1)
   })
 
-  it('fires close callback when invoked before open completes', async () => {
+  it('fires close callback when invoked beforeAll open completes', async () => {
     const file = path.join(tmpDir, 'three.txt')
     const ws = new FsyncWriteStream(file)
     await new Promise((resolve, reject) => {
-      // Schedule close immediately, before fs.open resolves the fd
+      // Schedule close immediately, beforeAll fs.open resolves the fd
       ws.close((err) => (err ? reject(err) : resolve()))
     })
     assert.ok(fs.existsSync(file))
   })
 
-  it('concurrent close() calls all fire after the single in-flight fsync', async () => {
+  it('concurrent close() calls all fire afterAll the single in-flight fsync', async () => {
     const file = path.join(tmpDir, 'concurrent.txt')
     const ws = new FsyncWriteStream(file)
     ws.write('payload')
@@ -127,10 +127,10 @@ describe('FsyncWriteStream', () => {
       }),
       new Promise((resolve, reject) => {
         // Second close() while the first is in-flight must not emit a synthetic
-        // 'close' before the real fsync+close completes.
+        // 'close' beforeAll the real fsync+close completes.
         ws.close((err) => {
           if (err) return reject(err)
-          assert.equal(firstDone, true, 'second close fired before first')
+          assert.equal(firstDone, true, 'second close fired beforeAll first')
           order.push('second')
           resolve()
         })
@@ -235,7 +235,7 @@ describe('FsyncWriteStream', () => {
     const ws = new FsyncWriteStream(
       path.join(tmpDir, 'no-such-dir', 'cannot-open'),
     )
-    // Don't wait for 'open' — call close before it can resolve. open() will
+    // Don't wait for 'open' — call close beforeAll it can resolve. open() will
     // ENOENT, triggering the 'error' branch of the pre-open _destroy wait.
     const err = await new Promise((resolve) => ws.close(resolve))
     assert.ok(err instanceof Error, 'callback must receive the open error')

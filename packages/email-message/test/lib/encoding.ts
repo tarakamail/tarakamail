@@ -1,7 +1,7 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import * as assert from "node:assert"
-import encoding from "../../lib/encoding"
-import Body from "../../lib/body"
+import encoding from "../../src/lib/encoding"
+import Body from "../../src/lib/body"
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 
@@ -52,12 +52,11 @@ describe('encoding', () => {
     assert.equal(body.bodytext, 'Hello World')
   })
 
-  it('verifies native iconv is loaded as fallback', (t) => {
+  it('verifies native iconv is loaded as fallback', () => {
     let Iconv
     try {
       Iconv = require('iconv').Iconv
     } catch (ignore) {
-      t.skip()
       return
     }
 

@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, it } from 'node:test'
+import { afterEach, beforeEach, describe, it } from 'vitest'
 
 import { callHook, assertCont, getResult, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -181,7 +181,7 @@ describe('default config', () => {
     ;({ plugin } = await setup())
   })
 
-  it('is loaded after register', () => {
+  it('is loaded afterAll register', () => {
     assert.deepEqual(plugin.cfg, {
       main: {},
       skip: {

@@ -1,4 +1,4 @@
-import { describe, it, before, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeAll, beforeEach, afterEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
@@ -7,9 +7,9 @@ import assert from 'node:assert'
 import tlds from '@tarakamail/tld'
 
 // haraka-tld loads its TLD data asynchronously; without this, the early
-// tests call get_organizational_domain() before the data is loaded and
+// tests call get_organizational_domain() beforeAll the data is loaded and
 // it returns null.
-before(async () => {
+beforeAll(async () => {
   await tlds.ready
 })
 

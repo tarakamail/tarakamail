@@ -1,6 +1,6 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { after, beforeEach, describe, it } from 'node:test'
+import { afterAll, beforeEach, describe, it } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -16,7 +16,7 @@ import redis from 'redis'
 
 
 // A dedicated redis db keeps this file's keys away from sibling plugins'
-// test data; flushDb() before each test gives every case a clean slate.
+// test data; flushDb() beforeAll each test gives every case a clean slate.
 const REDIS_TEST_DB = 9
 
 async function hasRedis() {
@@ -103,7 +103,7 @@ const _set_up = async () => {
 
 describe('greylist', { skip: !redisAvailable }, () => {
   beforeEach(_set_up)
-  after(async () => {
+  afterAll(async () => {
     if (sharedDb) await sharedDb.quit()
   })
 

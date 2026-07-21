@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 'use strict'
@@ -36,15 +36,18 @@ describe('auth/flat_file', () => {
             conn.tls.enabled = false
         })
 
-        it('skips for public non-TLS connection', (t, done) => {
+        it('skips for public non-TLS connection', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             callHook(plugin, 'hook_capabilities', conn).then(({ rc }) => {
                 assert.equal(rc, undefined)
                 assert.equal(conn.capabilities.length, 0)
                 done()
             })
-        })
 
-        it('adds AUTH methods for private connection (non-TLS)', (t, done) => {
+}))
+
+        it('adds AUTH methods for private connection (non-TLS)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.remote.is_private = true
             plugin.cfg.core.methods = 'PLAIN,LOGIN'
             callHook(plugin, 'hook_capabilities', conn).then(({ rc }) => {
@@ -55,9 +58,11 @@ describe('auth/flat_file', () => {
                 )
                 done()
             })
-        })
 
-        it('adds AUTH methods when TLS is enabled', (t, done) => {
+}))
+
+        it('adds AUTH methods when TLS is enabled', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.tls.enabled = true
             plugin.cfg.core.methods = 'PLAIN,LOGIN'
             callHook(plugin, 'hook_capabilities', conn).then(({ rc }) => {
@@ -65,25 +70,30 @@ describe('auth/flat_file', () => {
                 assert.ok(conn.capabilities.some((c) => c.startsWith('AUTH ')))
                 done()
             })
-        })
 
-        it('sets allowed_auth_methods on connection notes', (t, done) => {
+}))
+
+        it('sets allowed_auth_methods on connection notes', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.tls.enabled = true
             plugin.cfg.core.methods = 'PLAIN,LOGIN'
             callHook(plugin, 'hook_capabilities', conn).then(() => {
                 assert.deepEqual(conn.notes.allowed_auth_methods, ['PLAIN', 'LOGIN'])
                 done()
             })
-        })
 
-        it('does not add AUTH when no methods configured', (t, done) => {
+}))
+
+        it('does not add AUTH when no methods configured', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.tls.enabled = true
             plugin.cfg.core.methods = null
             callHook(plugin, 'hook_capabilities', conn).then(() => {
                 assert.equal(conn.capabilities.length, 0)
                 done()
             })
-        })
+
+}))
     })
 
     describe('get_plain_passwd', () => {
@@ -91,33 +101,41 @@ describe('auth/flat_file', () => {
             plugin.cfg.users = { alice: 'secret', bob: 'hunter2' }
         })
 
-        it('returns password for known user', (t, done) => {
+        it('returns password for known user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.get_plain_passwd('alice', {}, (pw) => {
                 assert.equal(pw, 'secret')
                 done()
             })
-        })
 
-        it('calls cb with no args for unknown user', (t, done) => {
+}))
+
+        it('calls cb with no args for unknown user', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.get_plain_passwd('unknown', {}, (pw) => {
                 assert.equal(pw, undefined)
                 done()
             })
-        })
 
-        it('handles multiple users', (t, done) => {
+}))
+
+        it('handles multiple users', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.get_plain_passwd('bob', {}, (pw) => {
                 assert.equal(pw, 'hunter2')
                 done()
             })
-        })
 
-        it('coerces password to string via toString()', (t, done) => {
+}))
+
+        it('coerces password to string via toString()', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.users.numericuser = 12345
             plugin.get_plain_passwd('numericuser', {}, (pw) => {
                 assert.equal(pw, '12345')
                 done()
             })
-        })
+
+}))
     })
 })

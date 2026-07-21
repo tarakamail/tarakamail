@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import utilModule from 'node:util'
 import loggerModule from '../src/logger'

@@ -4,7 +4,7 @@
 // rejections that go away, and the carve-outs that stay rejected even
 // with postel.
 
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import assert from 'node:assert/strict'
 
 import { Group, parseHeader } from '../src/index'

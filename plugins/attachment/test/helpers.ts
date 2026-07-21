@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -70,7 +70,8 @@ describe('internal helper functions', () => {
     }
   })
 
-  it('deleteTempFiles closes and removes temp files', (t, done) => {
+  it('deleteTempFiles closes and removes temp files', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const name = path.join(os.tmpdir(), `att-test-${Date.now()}`)
     const fd = fs.openSync(name, 'w')
     fs.writeSync(fd, 'x')
@@ -83,7 +84,8 @@ describe('internal helper functions', () => {
       assert.equal(false, fs.existsSync(name))
       done()
     }, 50)
-  })
+
+}))
 
   it('listFiles honors max depth and sets depthExceeded', async () => {
     plugin.cfg.archive.max_depth = 0

@@ -1,7 +1,9 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import * as assert from "node:assert/strict"
 import HostPool from "../src/lib/host_pool"
 import * as net from "node:net"
+
+const testState = {}
 
 // Mock socket whose connect() immediately succeeds, breaking the probe loop.
 function instantConnectSocket() {
@@ -159,7 +161,7 @@ describe('HostPool', () => {
   })
 
   describe('probe_dead_host edge cases', () => {
-    it('catches synchronous errors from get_socket() and re-throws after logging', () => {
+    it('catches synchronous errors from get_socket() and re-throws afterAll logging', () => {
       const warns = []
       const infos = []
       const pool = new HostPool('a:1', 10, {

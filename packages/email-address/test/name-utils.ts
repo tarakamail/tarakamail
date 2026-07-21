@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import assert from 'node:assert/strict'
 
 import { isAllLower, isAllUpper, nameCase, extractName } from '../src/lib/name-utils'
@@ -55,7 +55,7 @@ describe('extractName — ReDoS resistance', () => {
   // These inputs exercise the regex shapes flagged by CodeQL: a lazy
   // `.*?` encoded-word matcher, a bracket-strip regex with no closer,
   // and the nested-quantifier first.last-local extractor. Each ran in
-  // O(n²) before the rewrite; the deterministic helpers keep them
+  // O(n²) beforeAll the rewrite; the deterministic helpers keep them
   // linear.
   //
   // This guards against catastrophic-backtracking regressions, which

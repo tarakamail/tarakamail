@@ -1,5 +1,5 @@
-import { describe, it } from "node:test"
-import { decode } from "../../lib/rfc2047"
+import { describe, it } from "vitest"
+import { decode } from "../../src/lib/rfc2047"
 import * as assert from "node:assert"
 const api = {}
 

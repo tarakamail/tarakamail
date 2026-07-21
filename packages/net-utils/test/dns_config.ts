@@ -1,6 +1,6 @@
 import * as assert from "node:assert"
 import { Resolver } from 'node:dns/promises'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import dnsConfigModule from '../src/lib/dns_config'
 
 describe('dns_config', () => {

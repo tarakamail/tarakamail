@@ -1,4 +1,4 @@
-import { describe, it, before, after, beforeEach } from 'node:test'
+import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 
 import { SPF as SPF } from '../src/lib/spf'
 import assert from 'node:assert'
@@ -54,14 +54,14 @@ const ZONES = {
 
 let dns, restore, spfInst
 
-before(async () => {
+beforeAll(async () => {
   dns = await fixtures.dns.start(ZONES)
   // mech_mx() resolves MX via haraka-net-utils, which uses its own shared
   // resolver -- point that at the fake server too.
   restore = dns.patch(dnsConfig)
 })
 
-after(async () => {
+afterAll(async () => {
   restore()
   await dns.close()
 })
@@ -159,7 +159,7 @@ describe('SPF', () => {
     // Bug C1: `domain.replace('.', '\\.')` only escapes the first dot.
     // For domain `example.co.uk` the buggy regex becomes
     // /example\.co.uk$/i, where `.` between `co` and `uk` matches any
-    // character. A reverse-lookup name like `evil.example.coXuk` (after
+    // character. A reverse-lookup name like `evil.example.coXuk` (afterAll
     // forward-confirmation) would then yield a false-positive MATCH.
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
@@ -207,7 +207,7 @@ describe('SPF', () => {
     assert.equal(rc, hung.SPF_TEMPERROR)
   })
 
-  it('check_host returns PermError after 3 void lookups', async () => {
+  it('check_host returns PermError afterAll 3 void lookups', async () => {
     // RFC 7208 §4.6.4: void lookups (NODATA / NXDOMAIN from a/mx/ptr/
     // exists/include/redirect) are limited to two. The third must yield
     // PermError. Without the fix, three NXDOMAIN `a:` mechanisms each
@@ -224,7 +224,7 @@ describe('SPF', () => {
 
   it('check_host returns PermError once the 10-lookup budget is exceeded', async () => {
     // Bug S1: the pre-mechanism lookup-limit check at the top of the loop
-    // honors a mechanism result before re-checking the counter. An 11th
+    // honors a mechanism result beforeAll re-checking the counter. An 11th
     // DNS-producing mechanism that yields Pass/Fail is returned even
     // though RFC 7208 §4.6.4 requires PermError once the budget is
     // exceeded. Eleven `a:` mechanisms where the 11th matches should

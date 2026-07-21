@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
@@ -24,7 +24,8 @@ describe('prevent_credential_leaks', () => {
     })
 
     describe('hook_data', () => {
-        it('does not enable parse_body when no auth credentials', (t, done) => {
+        it('does not enable parse_body when no auth credentials', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection()
             conn.transaction.parse_body = false
             plugin.hook_data((rc) => {
@@ -32,9 +33,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(conn.transaction.parse_body, false)
                 done()
             }, conn)
-        })
 
-        it('enables parse_body when both auth_user and auth_passwd are present', (t, done) => {
+}))
+
+        it('enables parse_body when both auth_user and auth_passwd are present', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com', authPasswd: 'secret' })
             conn.transaction.parse_body = false
             plugin.hook_data((rc) => {
@@ -42,9 +45,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(conn.transaction.parse_body, true)
                 done()
             }, conn)
-        })
 
-        it('does not enable parse_body when only auth_user is set', (t, done) => {
+}))
+
+        it('does not enable parse_body when only auth_user is set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com' })
             conn.transaction.parse_body = false
             plugin.hook_data((rc) => {
@@ -52,9 +57,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(conn.transaction.parse_body, false)
                 done()
             }, conn)
-        })
 
-        it('handles missing connection gracefully', (t, done) => {
+}))
+
+        it('handles missing connection gracefully', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // Simulate a null-ish connection by calling with empty notes
             const conn = makeConnection({ withTxn: true })
             conn.notes = {}
@@ -62,27 +69,33 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('hook_data_post', () => {
-        it('calls next when no auth credentials are set', (t, done) => {
+        it('calls next when no auth credentials are set', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ bodytext: 'user@example.com secret123' })
             plugin.hook_data_post((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when only auth_user is set (no password)', (t, done) => {
+}))
+
+        it('calls next when only auth_user is set (no password)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com', bodytext: 'user@example.com' })
             plugin.hook_data_post((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when body contains neither username nor password', (t, done) => {
+}))
+
+        it('calls next when body contains neither username nor password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({
                 authUser: 'alice@example.com',
                 authPasswd: 'mypassword',
@@ -92,9 +105,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when body contains username but not password', (t, done) => {
+}))
+
+        it('calls next when body contains username but not password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({
                 authUser: 'alice@example.com',
                 authPasswd: 'mypassword',
@@ -104,9 +119,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('denies when body contains both username and password', (t, done) => {
+}))
+
+        it('denies when body contains both username and password', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({
                 authUser: 'alice@example.com',
                 authPasswd: 'mypassword',
@@ -117,9 +134,11 @@ describe('prevent_credential_leaks', () => {
                 assert.ok(msg.includes('Credential leak'))
                 done()
             }, conn)
-        })
 
-        it('denies when credentials appear in a child body part', (t, done) => {
+}))
+
+        it('denies when credentials appear in a child body part', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             conn.notes.auth_user = 'bob@example.com'
             conn.notes.auth_passwd = 's3cr3t'
@@ -131,9 +150,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)
-        })
 
-        it('handles qualified username (user@domain) by making domain optional', (t, done) => {
+}))
+
+        it('handles qualified username (user@domain) by making domain optional', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({
                 authUser: 'carol@corp.example.com',
                 authPasswd: 'pass123',
@@ -143,9 +164,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)
-        })
 
-        it('unqualified username (no @) is not split into a partial match', (t, done) => {
+}))
+
+        it('unqualified username (no @) is not split into a partial match', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // Bug: `if (idx)` with idx === -1 treated 'admin' as qualified,
             // splitting it to user='admi' which then matches 'admiral'.
             const conn = buildConnection({
@@ -157,9 +180,11 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next when credentials appear in neither top nor child', (t, done) => {
+}))
+
+        it('calls next when credentials appear in neither top nor child', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
             conn.notes.auth_user = 'dave@example.com'
             conn.notes.auth_passwd = 'xyzzy'
@@ -171,6 +196,7 @@ describe('prevent_credential_leaks', () => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 })

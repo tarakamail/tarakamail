@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fixtures from '@tarakamail/test-fixtures'
 import outbound from '@tarakamail/core/outbound'
-import { describe, it, beforeEach, afterEach } from 'node:test'
+import { describe, it, beforeEach, afterEach } from 'vitest'
 import { TimerQueue } from '@tarakamail/utils'
 
 const state = {}
@@ -31,7 +31,8 @@ describe('status', () => {
     describe('access', () => {
         beforeEach(_set_up)
 
-        it('remote', (t, done) => {
+        it('remote', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.connection.remote.is_local = false
             state.plugin.hook_unrecognized_command(
                 (code) => {
@@ -41,27 +42,31 @@ describe('status', () => {
                 state.connection,
                 ['STATUS', 'POOL LIST'],
             )
-        })
+
+}))
     })
 
     describe('pools', () => {
         beforeEach(_set_up)
 
-        it('list_pools', (t, done) => {
+        it('list_pools', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             state.connection.respond = (code, message) => {
                 const data = JSON.parse(message)
                 assert.equal('object', typeof data) // there should be one pools array for noncluster and more for cluster
                 done()
             }
             state.plugin.hook_unrecognized_command(() => {}, state.connection, ['STATUS', 'POOL LIST'])
-        })
+
+}))
     })
 
     describe('queues', () => {
         beforeEach(_set_up)
         afterEach(() => outbound.temp_fail_queue?.shutdown?.())
 
-        it('inspect_queue', (t, done) => {
+        it('inspect_queue', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // should list delivery_queue and temp_fail_queue per cluster children
             outbound.temp_fail_queue = new TimerQueue(10)
             outbound.temp_fail_queue.add('file1', 100, () => {})
@@ -74,9 +79,11 @@ describe('status', () => {
                 done()
             }
             state.plugin.hook_unrecognized_command(() => {}, state.connection, ['STATUS', 'QUEUE INSPECT'])
-        })
 
-        it('stat_queue', (t, done) => {
+}))
+
+        it('stat_queue', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // should list files only
             state.connection.respond = (code, message) => {
                 const data = JSON.parse(message)
@@ -84,9 +91,11 @@ describe('status', () => {
                 done()
             }
             state.plugin.hook_unrecognized_command(() => {}, state.connection, ['STATUS', 'QUEUE STATS'])
-        })
 
-        it('list_queue', (t, done) => {
+}))
+
+        it('list_queue', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             // should list files only
             state.plugin.outbound = { ...outbound, list_queue: async () => [] }
             state.connection.respond = (code, message) => {
@@ -95,9 +104,11 @@ describe('status', () => {
                 done()
             }
             state.plugin.hook_unrecognized_command(() => {}, state.connection, ['STATUS', 'QUEUE LIST'])
-        })
 
-        it('discard_from_queue', (t, done) => {
+}))
+
+        it('discard_from_queue', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const self = state
 
             outbound.temp_fail_queue = new TimerQueue(10)
@@ -120,9 +131,11 @@ describe('status', () => {
                 state.connection,
                 ['STATUS', 'QUEUE DISCARD file1'],
             )
-        })
 
-        it('push_email_at_queue', (t, done) => {
+}))
+
+        it('push_email_at_queue', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const timeout = setTimeout(() => {
                 assert.ok(false, 'Timeout')
                 done()
@@ -136,7 +149,8 @@ describe('status', () => {
             })
 
             state.plugin.hook_unrecognized_command(() => {}, state.connection, ['STATUS', 'QUEUE PUSH file'])
-        })
+
+}))
     })
 
     describe('merge_worker_responses', () => {

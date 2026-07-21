@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import assertModule from 'node:assert'
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
@@ -98,8 +98,8 @@ describe('transaction', () => {
             assert.ok(called, 'filter was called')
         })
 
-        // Issue #2290: add_body_filter called after ensure_body() has already run must still apply.
-        it('filter applied when added after body already initialised', async () => {
+        // Issue #2290: add_body_filter called afterAll ensure_body() has already run must still apply.
+        it('filter applied when added afterAll body already initialised', async () => {
             state.transaction.attachment_hooks(() => {})
             state.transaction.add_data('Content-Type: text/plain\n')
             state.transaction.add_data('\n')
@@ -113,10 +113,10 @@ describe('transaction', () => {
             state.transaction.add_data('Hello\n')
             await endData(state.transaction)
             await getData(state.transaction.message_stream)
-            assert.ok(filter_called, 'filter called even when added after body init')
+            assert.ok(filter_called, 'filter called even when added afterAll body init')
         })
 
-        it('filter added after body init can transform content', async () => {
+        it('filter added afterAll body init can transform content', async () => {
             state.transaction.attachment_hooks(() => {})
             state.transaction.add_data('Content-Type: text/plain\n')
             state.transaction.add_data('\n')
@@ -160,7 +160,7 @@ describe('transaction', () => {
             assert.equal(state.transaction.parse_body, true)
         })
 
-        it('attachment_hooks before set_banner and add_body_filter all cooperate', async () => {
+        it('attachment_hooks beforeAll set_banner and add_body_filter all cooperate', async () => {
             state.transaction.attachment_hooks(() => {})
             state.transaction.set_banner('banner')
             let filter_called = false
@@ -299,7 +299,7 @@ describe('transaction', () => {
     })
 
     describe('boundary marker corruption (#2244)', () => {
-        it('boundary marker is intact after large folded To header', async () => {
+        it('boundary marker is intact afterAll large folded To header', async () => {
             let buf = ''
             state.transaction.add_data('Content-Type: multipart/alternative; boundary=abcd\r\n')
             buf += 'Content-Type: multipart/alternative; boundary=abcd\r\n'
@@ -376,7 +376,7 @@ describe('transaction', () => {
             { desc: 'leading dot stuffed', input: '.hello\n', expected: '..hello\r\n' },
             { desc: 'mid-line dot not stuffed', input: 'hel.lo\n', expected: 'hel.lo\r\n' },
             { desc: 'multi-line with leading dots', input: 'a\n.b\n', expected: 'a\r\n..b\r\n' },
-            { desc: 'dot after CRLF stuffed', input: 'a\r\n.b\n', expected: 'a\r\n..b\r\n' },
+            { desc: 'dot afterAll CRLF stuffed', input: 'a\r\n.b\n', expected: 'a\r\n..b\r\n' },
         ]
 
         for (const { desc, input, expected } of cases) {
@@ -418,7 +418,7 @@ describe('transaction', () => {
         })
 
         it('remove_header absent from message stream output', async () => {
-            // Keep Subject so header_list stays non-empty after removal; the
+            // Keep Subject so header_list stays non-empty afterAll removal; the
             // ctor-headers path then replaces raw headers, omitting X-Remove.
             addLines(state.transaction, ['Subject: Keep\n', 'X-Remove: gone\n', '\n', 'body\n'])
             await endData(state.transaction)
@@ -443,9 +443,9 @@ describe('transaction', () => {
     })
 
     describe('pre-data header modifications (e.g. hook_mail / hook_rcpt)', () => {
-        it('add_header before data preserves all email headers', async () => {
+        it('add_header beforeAll data preserves all email headers', async () => {
             // Simulates record_envelope_addresses which calls add_header in hook_mail/hook_rcpt
-            // before DATA is received. Must not corrupt header_pos.
+            // beforeAll DATA is received. Must not corrupt header_pos.
             state.transaction.add_header('X-Envelope-From', 'sender@example.com')
             state.transaction.add_header('X-Envelope-To', 'rcpt@example.com')
 
@@ -460,48 +460,48 @@ describe('transaction', () => {
             assert.ok(str.includes('Body line 1'), 'body present')
         })
 
-        it('add_leading_header before data does not corrupt header_pos', async () => {
+        it('add_leading_header beforeAll data does not corrupt header_pos', async () => {
             state.transaction.add_leading_header('X-Early', 'value')
 
             addLines(state.transaction, ['Subject: Check\r\n', '\r\n', 'body\r\n'])
             await endData(state.transaction)
 
             const str = (await getData(state.transaction.message_stream)).toString()
-            assert.ok(str.includes('Subject: Check'), 'Subject preserved after add_leading_header')
+            assert.ok(str.includes('Subject: Check'), 'Subject preserved afterAll add_leading_header')
             assert.ok(str.includes('X-Early: value'), 'pre-data leading header present')
         })
 
-        it('remove_header before data does not corrupt header_pos', async () => {
-            // Calling remove_header before data arrives should be a no-op for header_pos
+        it('remove_header beforeAll data does not corrupt header_pos', async () => {
+            // Calling remove_header beforeAll data arrives should be a no-op for header_pos
             state.transaction.remove_header('X-Nonexistent')
 
             addLines(state.transaction, ['Subject: Check\r\n', '\r\n', 'body\r\n'])
             await endData(state.transaction)
 
             const str = (await getData(state.transaction.message_stream)).toString()
-            assert.ok(str.includes('Subject: Check'), 'Subject preserved after pre-data remove_header')
+            assert.ok(str.includes('Subject: Check'), 'Subject preserved afterAll pre-data remove_header')
         })
     })
 
     describe('late header additions (post end_data)', () => {
-        it('late add_header to busted email appears before body', async () => {
+        it('late add_header to busted email appears beforeAll body', async () => {
             addLines(state.transaction, ['Subject: Test\r\n', 'From: user@example.com\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
             state.transaction.add_header('X-Late', 'true')
 
             const str = (await getData(state.transaction.message_stream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
-            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header before body')
+            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
 
-        it('late add_header to clean email appears before body', async () => {
+        it('late add_header to clean email appears beforeAll body', async () => {
             addLines(state.transaction, ['Subject: Clean\r\n', '\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
             state.transaction.add_header('X-Late', 'true')
 
             const str = (await getData(state.transaction.message_stream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
-            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header before body')
+            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
     })
 
@@ -542,19 +542,19 @@ describe('transaction', () => {
             assert.ok(str.includes('Body line 1'), 'Body in output')
         })
 
-        it('late add_header to busted email ends up before body in output', async () => {
+        it('late add_header to busted email ends up beforeAll body in output', async () => {
             addLines(state.transaction, ['Subject: Test\r\n', 'From: user@example.com\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
             state.transaction.add_header('X-Late', 'true')
 
             const str = (await getData(state.transaction.message_stream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
-            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header before body')
+            assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
     })
 
-    describe('parse_body enabled after separator', () => {
-        it('does not throw when parse_body set true after separator seen', async () => {
+    describe('parse_body enabled afterAll separator', () => {
+        it('does not throw when parse_body set true afterAll separator seen', async () => {
             state.transaction.add_data('Subject: test\n')
             state.transaction.add_data('\n')
             state.transaction.parse_body = true

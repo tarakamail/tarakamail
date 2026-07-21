@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 'use strict'
@@ -54,27 +54,33 @@ describe('queue/quarantine', () => {
             conn = makeConnection({ withTxn: true })
         })
 
-        it('calls next() when no quarantine conditions are met', (t, done) => {
+        it('calls next() when no quarantine conditions are met', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             plugin.quarantine((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next() when connection.notes.quarantine is falsy', (t, done) => {
+}))
+
+        it('calls next() when connection.notes.quarantine is falsy', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.notes.quarantine = false
             plugin.quarantine((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next() when queue.wants is set to something other than quarantine', (t, done) => {
+}))
+
+        it('calls next() when queue.wants is set to something other than quarantine', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'smtp_forward')
             plugin.quarantine((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 })

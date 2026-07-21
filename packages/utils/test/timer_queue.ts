@@ -1,4 +1,4 @@
-import { describe, it, afterEach, beforeEach } from "node:test"
+import { describe, it, afterEach, beforeEach } from "vitest"
 import * as assert from "node:assert/strict"
 import TimerQueue from "../src/lib/timer_queue"
 

@@ -1,4 +1,4 @@
-import { describe, it } from "node:test"
+import { describe, it } from "vitest"
 import { invoke, normalize } from "../src/lib/invoke"
 import * as assert from "node:assert/strict"
 import constants from "@tarakamail/constants"

@@ -1,9 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert'
-import { describe, it, before, after } from 'node:test'
+import { describe, it, beforeAll, afterAll } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 import { normalize_redis_ini } from '../src/index'
+
+const testState = {}
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
@@ -20,7 +22,7 @@ function retry(options) {
 describe('config', () => {
   let plugin
 
-  before(async () => {
+  beforeAll(async () => {
     plugin = makePlugin('index', {
       configDir: __dirname,
       register: false,
@@ -79,7 +81,7 @@ describe('config', () => {
 describe('connects', () => {
   let plugin
 
-  before(async () => {
+  beforeAll(async () => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
   })
@@ -124,7 +126,7 @@ describe('init_redis_plugin', () => {
   let plugin
   let server
 
-  before(() => {
+  beforeAll(() => {
     server = { notes: {} }
 
     plugin = makePlugin('index', { register: false })
@@ -132,7 +134,7 @@ describe('init_redis_plugin', () => {
     plugin.merge_redis_ini()
   })
 
-  after(() => {
+  afterAll(() => {
     plugin.db.quit()
   })
 
@@ -154,7 +156,7 @@ describe('init_redis_plugin', () => {
 describe('get_redis_client dbid', () => {
   let plugin
 
-  before(() => {
+  beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
     plugin.merge_redis_ini()
@@ -210,7 +212,7 @@ describe('init_redis_plugin shared-client reuse', () => {
   let plugin
   let server
 
-  before(() => {
+  beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
     // pin the shared client to DB 0 and have the plugin request the same DB
@@ -221,7 +223,7 @@ describe('init_redis_plugin shared-client reuse', () => {
     server = { notes: {}, loginfo: () => {} }
   })
 
-  after(async () => {
+  afterAll(async () => {
     if (plugin.db && plugin.db !== server.notes.redis) await plugin.db.quit()
     if (server.notes.redis) await server.notes.redis.quit()
   })
@@ -315,7 +317,7 @@ describe('normalize_redis_ini legacy compat', () => {
 })
 
 describe('redis_ping error paths', () => {
-  it('throws when this.db is not set', async () => {
+  it('throws when testState.db is not set', async () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
     await assert.rejects(plugin.redis_ping(), /redis not initialized/)
@@ -335,9 +337,9 @@ describe('redis_ping error paths', () => {
 // established with pSubscribe(). With the bug, the PUNSUBSCRIBE command was
 // never sent — the pattern stayed bound (the immediate quit() masked it in
 // production). This test stubs quit() so we can confirm the pattern is
-// actually unbound after redis_unsubscribe returns.
+// actually unbound afterAll redis_unsubscribe returns.
 describe('redis_unsubscribe uses pUnsubscribe', () => {
-  it('stops receiving messages on the pattern after unsubscribe', async () => {
+  it('stops receiving messages on the pattern afterAll unsubscribe', async () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
     plugin.merge_redis_ini()
@@ -415,13 +417,13 @@ describe('init_redis_shared re-entrant ping path', () => {
   let plugin
   let server
 
-  before(() => {
+  beforeAll(() => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
     server = { notes: {} }
   })
 
-  after(async () => {
+  afterAll(async () => {
     if (server.notes.redis) await server.notes.redis.quit()
   })
 

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { describe, it } from 'node:test'
+import { describe, it } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 import WebSocket from 'ws'
 
@@ -306,7 +306,7 @@ describe('watch', function () {
     it('does not repaint scored cells grey on supplementary results', function () {
       const plugin = makePlugin('watch', { register: false })
 
-      // rspamd emits {symbols} after the scored result; spamassassin emits
+      // rspamd emits {symbols} afterAll the scored result; spamassassin emits
       // skip/emit. neither carries a score, so they must be no-op cells, not
       // a grey fallback that clobbers the color
       assert.deepEqual(plugin.format_any('rspamd', { symbols: ['A', 'B'] }), {})

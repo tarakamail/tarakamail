@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, describe, it } from "node:test"
+import { afterEach, beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import fs from "node:fs"
 import * as path from "node:path"
 import watch from "../src/lib/watch"
 import { createRequire } from 'node:module'
+
+const testState = {}
 
 const require = createRequire(import.meta.url)
 
@@ -414,7 +416,7 @@ describe('watch', function () {
     Watch.dir2(reader, dirPath)
     // Trigger an event so a sedation timer gets queued under dirPath.
     listener('change', 'a.ini')
-    assert.ok(pendingTimer, 'a sedation timer should be pending before close')
+    assert.ok(pendingTimer, 'a sedation timer should be pending beforeAll close')
 
     Watch.close(reader, dirPath)
 

@@ -1,4 +1,4 @@
-import testModule from 'node:test'
+import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import constantsModule from '@tarakamail/constants'
 import dsnModule from '@tarakamail/dsn'
@@ -6,6 +6,8 @@ import email_addressModule from '@tarakamail/email-address'
 import connectionModule from '../src/connection'
 import serverModule from '../src/server'
 import pluginsModule from '../src/plugins'
+
+const testState = {}
 
 const state = {}
 'use strict'
@@ -266,7 +268,7 @@ describe('connection', () => {
             assert.equal(state.connection.proxy.allowed, true)
         })
 
-        it('has normalised connection properties after set()', () => {
+        it('has normalised connection properties afterAll set()', () => {
             state.connection.set('remote', 'ip', '172.16.15.1')
             state.connection.set('hello', 'verb', 'EHLO')
             state.connection.set('tls', 'enabled', true)

@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from "node:test"
+import { beforeEach, describe, it } from "vitest"
 import * as assert from "node:assert"
 import nu2 from "../src/index"
 import hMx from "../src/lib/HarakaMx"

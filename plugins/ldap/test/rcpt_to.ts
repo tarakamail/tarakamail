@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
 
@@ -14,7 +14,8 @@ const ldapDescribe = ldapAvailable ? describe : describe.skip
 
 let user, plugin, connection
 
-function _set_up(t, done) {
+const _set_up = () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
   user = {
     uid: 'user1',
     dn: 'uid=user1,ou=users,dc=example,dc=com',
@@ -40,7 +41,8 @@ function _set_up(t, done) {
     searchfilter: '(&(objectclass=*)(mailLocalAddress=%a))',
   }
   done()
-}
+
+})
 
 ldapDescribe('_verify_existence', () => {
   beforeEach(_set_up)
@@ -71,7 +73,8 @@ ldapDescribe('_verify_existence', () => {
 ldapDescribe('_get_search_conf', () => {
   beforeEach(_set_up)
 
-  it('get defaults', (t, done) => {
+  it('get defaults', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const opts = plugin._get_search_conf('testMail', connection)
     const pool = connection.server.notes.ldappool
     assert.equal(opts.basedn, pool.config.basedn)
@@ -79,9 +82,11 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, pool.config.scope)
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('get userdef', (t, done) => {
+}))
+
+  it('get userdef', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.rcpt_to.basedn = 'hop around as you like'
     connection.server.notes.ldappool.config.rcpt_to.searchfilter =
       '(&(objectclass=posixAccount)(mail=%a))'
@@ -92,19 +97,23 @@ ldapDescribe('_get_search_conf', () => {
     assert.equal(opts.scope, 'one two three')
     assert.equal(opts.attributes.toString(), ['dn'].toString())
     done()
-  })
 
-  it('escapes %a substitutions per RFC 4515', (t, done) => {
+}))
+
+  it('escapes %a substitutions per RFC 4515', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const opts = plugin._get_search_conf('*)(uid=*', connection)
     assert.equal(opts.filter, '(&(objectclass=*)(mailLocalAddress=\\2a\\29\\28uid=\\2a))')
     done()
-  })
+
+}))
 })
 
 ldapDescribe('check_rcpt', () => {
   beforeEach(_set_up)
 
-  it('ok', (t, done) => {
+  it('ok', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_rcpt(
       function (err) {
         assert.equal(constants.ok, err)
@@ -113,9 +122,11 @@ ldapDescribe('check_rcpt', () => {
       connection,
       [{ address: 'user1@example.com' }],
     )
-  })
 
-  it('denysoft on error', (t, done) => {
+}))
+
+  it('denysoft on error', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.rcpt_to.searchfilter = '(&(objectclass=*)(|(mail=%a'
     plugin.check_rcpt(
       function (err) {
@@ -125,9 +136,11 @@ ldapDescribe('check_rcpt', () => {
       connection,
       [{ address: 'user1@example.com' }],
     )
-  })
 
-  it('ignore if missing params[0]', (t, done) => {
+}))
+
+  it('ignore if missing params[0]', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_rcpt(
       function (err) {
         assert.equal(undefined, err)
@@ -136,9 +149,11 @@ ldapDescribe('check_rcpt', () => {
       connection,
       [],
     )
-  })
 
-  it('deny on invalid address', (t, done) => {
+}))
+
+  it('deny on invalid address', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     plugin.check_rcpt(
       function (err) {
         assert.equal(constants.deny, err)
@@ -147,5 +162,6 @@ ldapDescribe('check_rcpt', () => {
       connection,
       [{ address: 'unknown@address' }],
     )
-  })
+
+}))
 })

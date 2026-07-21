@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { describe, it, beforeEach } from 'node:test'
+import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -28,16 +28,19 @@ const _set_up = () => {
 describe('hook_capabilities', () => {
     beforeEach(_set_up)
 
-    it('no TLS', (t, done) => {
+    it('no TLS', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         state.plugin.hook_capabilities((rc, msg) => {
             assert.equal(undefined, rc)
             assert.equal(undefined, msg)
             assert.equal(null, state.connection.capabilities)
             done()
         }, state.connection)
-    })
 
-    it('with TLS', (t, done) => {
+}))
+
+    it('with TLS', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         state.connection.tls.enabled = true
         state.connection.capabilities = []
         state.plugin.hook_capabilities((rc, msg) => {
@@ -46,9 +49,11 @@ describe('hook_capabilities', () => {
             assert.ok(state.connection.capabilities.length)
             done()
         }, state.connection)
-    })
 
-    it('with TLS, sysadmin', (t, done) => {
+}))
+
+    it('with TLS, sysadmin', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         state.connection.tls.enabled = true
         state.connection.capabilities = []
         state.plugin.hook_capabilities((rc, msg) => {
@@ -57,7 +62,8 @@ describe('hook_capabilities', () => {
             assert.ok(state.connection.capabilities.length)
             done()
         }, state.connection)
-    })
+
+}))
 })
 
 describe('get_vpopmaild_socket', () => {
@@ -73,7 +79,8 @@ describe('get_vpopmaild_socket', () => {
 describe('get_plain_passwd', () => {
     beforeEach(_set_up)
 
-    it('matt@example.com', (t, done) => {
+    it('matt@example.com', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
         if (state.plugin.cfg['example.com'].sysadmin) {
             state.plugin.get_plain_passwd('matt@example.com', (pass) => {
                 assert.ok(pass)
@@ -82,5 +89,6 @@ describe('get_plain_passwd', () => {
         } else {
             done()
         }
-    })
+
+}))
 })

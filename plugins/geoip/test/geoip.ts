@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
@@ -154,13 +154,15 @@ describe('received_headers', () => {
 })
 
 describe('add_headers', () => {
-  it('calls next() when there is no transaction (C1)', (t, done) => {
+  it('calls next() when there is no transaction (C1)', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     connection.transaction = null
     plugin.add_headers((rc) => {
       assert.equal(rc, undefined)
       done()
     }, connection)
-  })
+
+}))
 })
 
 describe('ASN data flow (C2)', () => {

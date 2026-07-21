@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { describe, it, before, beforeEach } from 'node:test'
+import { describe, it, beforeAll, beforeEach } from 'vitest'
 
 import { Address } from '@tarakamail/email-address'
 
@@ -18,7 +18,7 @@ import {
 
 // haraka-tld loads its public suffix and TLD lists asynchronously; any test
 // that calls get_organizational_domain must wait for that to finish.
-before(async () => {
+beforeAll(async () => {
   await tlds.ready
 })
 

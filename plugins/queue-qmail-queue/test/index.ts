@@ -1,12 +1,12 @@
 import assert from 'node:assert'
-import { describe, it, beforeEach, before } from 'node:test'
+import { describe, it, beforeEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
 'use strict'
 
 
-before(() => {
+beforeAll(() => {
     constants.import(global)
 })
 
@@ -36,29 +36,35 @@ describe('queue/qmail-queue', () => {
             conn = makeConnection({ withTxn: true })
         })
 
-        it('calls next() when there is no transaction', (t, done) => {
+        it('calls next() when there is no transaction', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
-        })
 
-        it('calls next() when queue.wants is set to another plugin', (t, done) => {
+}))
+
+        it('calls next() when queue.wants is set to another plugin', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'smtp_forward')
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
 
-        it('calls next() when queue.wants is set to discard', (t, done) => {
+}))
+
+        it('calls next() when queue.wants is set to discard', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'discard')
             plugin.hook_queue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
-        })
+
+}))
     })
 
     describe('build_envelope', () => {

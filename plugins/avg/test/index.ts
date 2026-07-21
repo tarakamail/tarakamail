@@ -1,33 +1,35 @@
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert/strict'
 
+const testState = {}
+
 beforeEach(function () {
-  this.plugin = makePlugin('avg', { register: false })
+  testState.plugin = makePlugin('avg', { register: false })
 })
 
 describe('avg', function () {
   it('loads', function () {
-    assert.ok(this.plugin)
+    assert.ok(testState.plugin)
   })
 })
 
 describe('load_avg_ini', function () {
   it('loads avg.ini from config/avg.ini', function () {
-    this.plugin.load_avg_ini()
-    assert.ok(this.plugin.cfg)
+    testState.plugin.load_avg_ini()
+    assert.ok(testState.plugin.cfg)
   })
 })
 
 describe('uses text fixtures', function () {
   it('sets up a connection', function () {
-    this.connection = makeConnection()
-    assert.ok(this.connection.server)
+    testState.connection = makeConnection()
+    assert.ok(testState.connection.server)
   })
 
   it('sets up a transaction', function () {
-    this.connection = makeConnection({ withTxn: true })
-    assert.ok(this.connection.transaction.header)
+    testState.connection = makeConnection({ withTxn: true })
+    assert.ok(testState.connection.transaction.header)
   })
 })

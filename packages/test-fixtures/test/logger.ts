@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, afterEach } from "node:test"
+import { describe, it, beforeEach, afterEach } from "vitest"
 import * as assert from "node:assert/strict"
 import logger from "../src/lib/logger"
 const api = {}

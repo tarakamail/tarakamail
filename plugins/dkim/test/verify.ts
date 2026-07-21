@@ -1,10 +1,17 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { describe, it, mock, afterEach } from 'node:test'
+import { describe, it, vi, afterEach } from 'vitest'
 
 import { DKIMObject, DKIMSignStream, DKIMVerifyStream } from '../src/lib/dkim'
 
 import assert from 'node:assert/strict'
+
+const mock = {
+  method(object: any, method: string, implementation: any) {
+    return vi.spyOn(object, method as never).mockImplementation(implementation)
+  },
+  restoreAll: () => vi.restoreAllMocks(),
+}
 
 import crypto from 'node:crypto'
 import dns from 'node:dns'
@@ -108,7 +115,7 @@ afterEach(() => {
   mock.restoreAll()
 })
 
-// ─── DKIMObject field validation (RFC 6376 §6.1.1 — fires before DNS) ────────
+// ─── DKIMObject field validation (RFC 6376 §6.1.1 — fires beforeAll DNS) ────────
 
 describe('DKIMObject field validation', () => {
   const emptyIdx = {}
@@ -337,7 +344,7 @@ describe('DKIMObject field validation', () => {
       assert.equal(r.result, 'invalid')
     })
 
-    it('x= before t= (expiry < creation) produces invalid', () => {
+    it('x= beforeAll t= (expiry < creation) produces invalid', () => {
       const now = Math.floor(Date.now() / 1000)
       const r = validate({ t: String(now - 100), x: String(now - 200) })
       assert.ok(r)
@@ -412,7 +419,8 @@ describe('DNS record validation', () => {
       assert.equal(result.result, 'invalid')
     })
 
-    it('p= value with base64 = padding is parsed correctly', (t, done) => {
+    it('p= value with base64 = padding is parsed correctly', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       // Regression test: element.split('=') truncated base64 padding.
       assert.ok(
         rsa1280PublicKeyDer.endsWith('='),
@@ -441,7 +449,8 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
+
+}))
   })
 
   describe('v= (DNS record version)', () => {
@@ -454,7 +463,8 @@ describe('DNS record validation', () => {
   })
 
   describe('k= (key type)', () => {
-    it('k=rsa matches rsa-sha256 signature', (t, done) => {
+    it('k=rsa matches rsa-sha256 signature', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
         .then((signedEmail) => {
           mock.method(dns.promises, 'resolveTxt', async () => {
@@ -472,7 +482,8 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
+
+}))
 
     it('k= mismatch produces invalid', async () => {
       // a=rsa-sha256 but DNS says k=ec
@@ -484,7 +495,8 @@ describe('DNS record validation', () => {
   })
 
   describe('h= (acceptable hash algorithms in DNS record)', () => {
-    it('hash algorithm in single-value h= list produces pass', (t, done) => {
+    it('hash algorithm in single-value h= list produces pass', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
         .then((signedEmail) => {
           mock.method(dns.promises, 'resolveTxt', async () => {
@@ -502,9 +514,11 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
 
-    it('hash algorithm in multi-value h= list produces pass', (t, done) => {
+}))
+
+    it('hash algorithm in multi-value h= list produces pass', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       // Regression: old code checked if each h= value was a substring of a=,
       // so h=sha256:sha512 failed because 'sha512' is not in 'rsa-sha256'.
       buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
@@ -530,9 +544,11 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
 
-    it('hash algorithm not in h= list produces invalid', (t, done) => {
+}))
+
+    it('hash algorithm not in h= list produces invalid', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
         .then((signedEmail) => {
           mock.method(dns.promises, 'resolveTxt', async () => {
@@ -555,11 +571,13 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
+
+}))
   })
 
   describe('g= (granularity)', () => {
-    it('g=* (wildcard) matches any local part', (t, done) => {
+    it('g=* (wildcard) matches any local part', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
       buildSignedEmail(['From: test@example.com'], 'Hello\r\n', ['from'])
         .then((signedEmail) => {
           mock.method(dns.promises, 'resolveTxt', async () => {
@@ -577,7 +595,8 @@ describe('DNS record validation', () => {
           verifier.end()
         })
         .catch(done)
-    })
+
+}))
 
     it('g= pattern mismatch produces invalid', async () => {
       // i=@example.com (default), g=admin — '@' does not match '^admin@'
@@ -610,7 +629,7 @@ describe('DNS record validation', () => {
     })
 
     it('t=s (strict) flag: exact domain i= is accepted', async () => {
-      // i=@example.com, d=example.com → after '@' gives 'example.com' === d → passes t=s
+      // i=@example.com, d=example.com → afterAll '@' gives 'example.com' === d → passes t=s
       // Crypto verify fails (dummy b=) → 'fail', not 'invalid'
       const { result } = await runDkimObjectToDns({ i: '@example.com' }, [
         ['v=DKIM1; k=rsa; t=s; p=' + rsa1280PublicKeyDer],
@@ -627,7 +646,8 @@ describe('DNS record validation', () => {
 // ─── DKIMVerifyStream flow tests ──────────────────────────────────────────────
 
 describe('DKIMVerifyStream', () => {
-  it('email with no DKIM-Signature header produces result none', (t, done) => {
+  it('email with no DKIM-Signature header produces result none', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     const email = 'From: test@example.com\r\n\r\nHello world\r\n'
     const verifier = new DKIMVerifyStream(
       { timeout: 5 },
@@ -640,14 +660,16 @@ describe('DKIMVerifyStream', () => {
     )
     verifier.write(Buffer.from(email))
     verifier.end()
-  })
 
-  it('result aggregation: pass then fail yields overall pass', (t, done) => {
+}))
+
+  it('result aggregation: pass then fail yields overall pass', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Regression: the priority loop could overwrite 'pass' with a later 'fail'.
     // RFC 6376 §6.1: the most favorable result across all signatures must be used.
     //
     // The GOOD signature is first (testkey); the BAD signature has a wrong body
-    // hash so it fails before any DNS call.  With the bug, 'fail' would overwrite
+    // hash so it fails beforeAll any DNS call.  With the bug, 'fail' would overwrite
     // the earlier 'pass'.
     buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
       .then((signedEmail) => {
@@ -684,9 +706,11 @@ describe('DKIMVerifyStream', () => {
         verifier.end()
       })
       .catch(done)
-  })
 
-  it('result aggregation: fail then pass yields overall pass', (t, done) => {
+}))
+
+  it('result aggregation: fail then pass yields overall pass', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Complementary to the above: good signature comes SECOND.
     buildSignedEmail(['From: test@example.com'], 'Hello world\r\n', ['from'])
       .then((signedEmail) => {
@@ -720,9 +744,11 @@ describe('DKIMVerifyStream', () => {
         verifier.end()
       })
       .catch(done)
-  })
 
-  it('two signatures with wrong body hashes both produce fail overall', (t, done) => {
+}))
+
+  it('two signatures with wrong body hashes both produce fail overall', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Both signatures have bh= that does not match the actual body.
     // Body hash mismatch → 'fail' (not 'invalid'); both fail → overall 'fail'.
     const badSig1 =
@@ -733,17 +759,19 @@ describe('DKIMVerifyStream', () => {
 
     const verifier = new DKIMVerifyStream({ timeout: 5 }, (err, result) => {
       assert.ifError(err)
-      // Body hash mismatch fires before DNS → 'fail', not 'invalid'
+      // Body hash mismatch fires beforeAll DNS → 'fail', not 'invalid'
       assert.equal(result, 'fail')
       done()
     })
     verifier.write(Buffer.from(email))
     verifier.end()
-  })
+
+}))
 })
 
 describe('MAX_HEADER_SIZE', () => {
-  it('rejects headers exceeding MAX_HEADER_SIZE', (t, done) => {
+  it('rejects headers exceeding MAX_HEADER_SIZE', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     process.env.MAX_HEADER_SIZE = '100'
     const verifier = new DKIMVerifyStream({}, (err) => {
       assert.ok(err)
@@ -754,11 +782,13 @@ describe('MAX_HEADER_SIZE', () => {
 
     const largeHeader = 'X-Large: ' + 'a'.repeat(200) + '\r\n'
     verifier.write(Buffer.from(largeHeader))
-  })
+
+}))
 })
 
 describe('Ed25519 Support (RFC 8463)', () => {
-  it('verifies an Ed25519 signature', (t, done) => {
+  it('verifies an Ed25519 signature', () => new Promise((resolve, reject) => {
+  const done = (error) => (error ? reject(error) : resolve())
     // Generate Ed25519 key pair
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519')
     const pubKeyBase64 = publicKey
@@ -809,5 +839,6 @@ describe('Ed25519 Support (RFC 8463)', () => {
 
     verifier.write(Buffer.from(fullEmail))
     verifier.end()
-  })
+
+}))
 })

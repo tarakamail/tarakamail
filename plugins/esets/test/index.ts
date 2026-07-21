@@ -1,10 +1,12 @@
 import { EventEmitter } from 'node:events'
-import { beforeEach, describe, it } from 'node:test'
+import { beforeEach, describe, it } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert/strict'
 
 import child_process from 'node:child_process'
 import fs from 'node:fs'
+
+const testState = {}
 
 
 // npm modules
@@ -13,37 +15,37 @@ import fs from 'node:fs'
 //    assert: https://nodejs.org/api/assert.html
 
 beforeEach(function () {
-  this.plugin = makePlugin('esets', { register: false })
+  testState.plugin = makePlugin('esets', { register: false })
 })
 
 describe('esets', function () {
   it('loads', function () {
-    assert.ok(this.plugin)
+    assert.ok(testState.plugin)
   })
 })
 
 describe('load_esets_ini', function () {
   it('loads esets.ini from config/esets.ini', function () {
-    this.plugin.load_esets_ini()
-    assert.ok(this.plugin.cfg)
+    testState.plugin.load_esets_ini()
+    assert.ok(testState.plugin.cfg)
   })
 })
 
 describe('uses text fixtures', function () {
   it('sets up a connection', function () {
-    this.connection = makeConnection()
-    assert.ok(this.connection.server)
+    testState.connection = makeConnection()
+    assert.ok(testState.connection.server)
   })
 
   it('sets up a transaction', function () {
-    this.connection = makeConnection({ withTxn: true })
-    assert.ok(this.connection.transaction.header)
+    testState.connection = makeConnection({ withTxn: true })
+    assert.ok(testState.connection.transaction.header)
   })
 })
 
 describe('interpret_esets_exit', function () {
   it('exit 0 (clean) -> CONT', function () {
-    const r = this.plugin.interpret_esets_exit(null, '', '')
+    const r = testState.plugin.interpret_esets_exit(null, '', '')
     assert.equal(r.rc, undefined)
     assert.equal(r.exit_code, 0)
   })
@@ -51,40 +53,40 @@ describe('interpret_esets_exit', function () {
   it('exit 2 (virus found) -> DENY with virus name', function () {
     const stdout = 'name="test.eml" result="infected" virus="Eicar-Test"\n'
     const err = Object.assign(new Error('exit 2'), { code: 2 })
-    const r = this.plugin.interpret_esets_exit(err, stdout, '')
+    const r = testState.plugin.interpret_esets_exit(err, stdout, '')
     assert.equal(r.rc, DENY)
     assert.match(r.msg, /Eicar-Test/)
   })
 
   it('exit 2 with no virus= line falls back to UNKNOWN', function () {
     const err = Object.assign(new Error('exit 2'), { code: 2 })
-    const r = this.plugin.interpret_esets_exit(err, '', '')
+    const r = testState.plugin.interpret_esets_exit(err, '', '')
     assert.equal(r.rc, DENY)
     assert.match(r.msg, /UNKNOWN/)
   })
 
   it('exit 1 (scanner internal error) -> DENYSOFT', function () {
     const err = Object.assign(new Error('exit 1'), { code: 1 })
-    const r = this.plugin.interpret_esets_exit(err, '', 'fatal\n')
+    const r = testState.plugin.interpret_esets_exit(err, '', 'fatal\n')
     assert.equal(r.rc, DENYSOFT)
   })
 
   it('exit 4 (out-of-range) -> DENYSOFT', function () {
     const err = Object.assign(new Error('exit 4'), { code: 4 })
-    const r = this.plugin.interpret_esets_exit(err, '', 'wat\n')
+    const r = testState.plugin.interpret_esets_exit(err, '', 'wat\n')
     assert.equal(r.rc, DENYSOFT)
   })
 
   it('timeout / killed -> DENYSOFT (no numeric code)', function () {
     const err = Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })
-    const r = this.plugin.interpret_esets_exit(err, '', '')
+    const r = testState.plugin.interpret_esets_exit(err, '', '')
     assert.equal(r.rc, DENYSOFT)
   })
 })
 
 describe('hook_data_post', function () {
-  it('does not scan tmpfile after a write error', async function () {
-    this.plugin.load_esets_ini()
+  it('does not scan tmpfile afterAll a write error', async function () {
+    testState.plugin.load_esets_ini()
 
     let execFileCalled = 0
     const origExecFile = child_process.execFile
@@ -105,7 +107,7 @@ describe('hook_data_post', function () {
     }
 
     try {
-      await callHook(this.plugin, 'hook_data_post', conn)
+      await callHook(testState.plugin, 'hook_data_post', conn)
     } finally {
       child_process.execFile = origExecFile
       fs.createWriteStream = origCreateWriteStream
@@ -114,7 +116,7 @@ describe('hook_data_post', function () {
     assert.equal(
       execFileCalled,
       0,
-      'execFile must not be called after a write error',
+      'execFile must not be called afterAll a write error',
     )
   })
 })

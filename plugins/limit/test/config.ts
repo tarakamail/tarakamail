@@ -1,10 +1,12 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
-import { before, describe, it } from 'node:test'
+import { beforeAll, describe, it } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 
 import { bare } from './helpers'
 import assert from 'node:assert/strict'
+
+const testState = {}
 
 const default_config = {
   main: { tarpit_delay: 0 },
@@ -28,7 +30,7 @@ const default_config = {
 describe('plugin_setup', () => {
   let plugin
 
-  before(() => {
+  beforeAll(() => {
     plugin = makePlugin('index', { configDir: moduleDir, register: false })
   })
 
@@ -47,7 +49,7 @@ describe('plugin_setup', () => {
   it('registers every hook when all features are enabled', () => {
     const p = makePlugin('index', { register: false })
     p.load_limit_ini = function () {
-      this.cfg = {
+      testState.cfg = {
         main: {},
         concurrency: { enabled: true },
         errors: { enabled: true },

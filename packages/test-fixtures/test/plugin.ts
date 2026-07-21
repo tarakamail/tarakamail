@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import * as assert from "node:assert/strict"
 import * as path from "node:path"
 import Plugin from "../src/lib/plugin"
@@ -45,7 +45,7 @@ describe('plugin', () => {
       assert.ok(Object.keys(pi.base))
     })
 
-    it('plugin name remains the same after a plugin inherits', () => {
+    it('plugin name remains the same afterAll a plugin inherits', () => {
       const pi = new Plugin(path.join('test', 'fixtures', 'mock-plugin'))
       assert.equal(typeof pi.register, 'function')
       pi.register()

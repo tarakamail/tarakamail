@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test"
+import { describe, it, beforeEach } from "vitest"
 import { Address } from "@tarakamail/email-address"
 import * as assert from "node:assert/strict"
 import connection from "../src/lib/connection"
