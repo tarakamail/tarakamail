@@ -1,3 +1,5 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+
 import crypto from 'node:crypto'
 import tlds from '@tarakamail/tld'
 import utils from '@tarakamail/utils'

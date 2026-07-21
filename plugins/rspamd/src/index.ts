@@ -1,3 +1,5 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+
 import { Writable } from 'node:stream'
 import crypto from 'node:crypto'
 import fs from 'node:fs'

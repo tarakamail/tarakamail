@@ -38,15 +38,27 @@ const constants = constantsModule
 const net_utils = net_utilsModule
 
 const { endpoint } = net_utilsModule
-const tls_socket = tls_socketModule
-const conn = connectionModule
-const outbound = outboundModule
+const packageRoot = path.resolve(__dirname, '..')
 
+export function createServer(options = {}) {
+const process = options.platform ?? globalThis.process
+const scheduler = options.scheduler ?? globalThis
+const tls_socket = options.tls ?? tls_socketModule
+const conn = options.connection ?? connectionModule
+const outbound = options.outbound ?? outboundModule
+const cluster = options.cluster ?? clusterModule
 const Server = {}
-conn.set_server(Server)
-Server.logger = loggerModule
-Server.config = configModule
-Server.plugins = pluginsModule
+if (options.compatibilityFacade) conn.set_server(Server)
+Server.logger = options.logger ?? loggerModule
+Server.config = options.config ?? configModule
+Server.plugins = options.plugins ?? pluginsModule
+Server.tls = tls_socket
+Server.outbound = outbound
+Server.installRoot = options.installRoot ?? packageRoot
+Server.invocationDir = options.invocationDir ?? Server.installRoot
+Server.spawnEnvironment = options.spawnEnvironment ?? {}
+Server.daemonized = options.daemonized ?? false
+Server.clusterMasterPid = options.clusterMasterPid
 Server.notes = {}
 
 const { logger } = Server
@@ -100,26 +112,28 @@ Server.load_connection_ini = () => {
     })
 }
 
-Server.load_smtp_ini()
-Server.load_http_ini()
-Server.load_connection_ini()
+Server.load_config = () => {
+    Server.load_smtp_ini()
+    Server.load_http_ini()
+    Server.load_connection_ini()
+    Server._configLoaded = true
+}
+
+if (options.loadConfig !== false) Server.load_config()
 
 Server.daemonize = function () {
     const c = this.cfg.main
     if (!c.daemonize) return
 
-    if (!process.env.__daemon) {
-        // Remove process.on('exit') listeners otherwise
-        // we get a spurious 'Exiting' log entry.
-        process.removeAllListeners('exit')
+    if (!Server.daemonized) {
         Server.lognotice('Daemonizing...')
 
         const log_fd = fs.openSync(c.daemon_log_file, 'a')
         const child = spawn(process.execPath, process.argv.slice(1), {
             detached: true,
             stdio: ['ignore', log_fd, log_fd],
-            env: { ...process.env, __daemon: '1' },
-            cwd: process.cwd(),
+            env: { ...Server.spawnEnvironment, __daemon: '1' },
+            cwd: Server.invocationDir,
         })
         child.unref()
         process.exit(0)
@@ -186,7 +200,7 @@ Server._graceful = async (shutdown) => {
         for (const module of ['outbound', 'cfreader', 'plugins']) {
             process.emit('message', { event: `${module}.shutdown` })
         }
-        const t = setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
+        const t = scheduler.setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
         return t.unref()
     }
 
@@ -199,7 +213,10 @@ Server._graceful = async (shutdown) => {
     // TODO: Make these configurable
     const disconnect_timeout = 30
     const exit_timeout = 30
-    cluster.removeAllListeners('exit')
+    if (Server._clusterExitListenerInstalled) {
+        cluster.off('exit', cluster_exit_listener)
+        Server._clusterExitListenerInstalled = false
+    }
 
     // we reload using eachLimit where limit = num_workers - 1
     // this kills all-but-one workers in parallel, leaving one running
@@ -221,7 +238,7 @@ Server._graceful = async (shutdown) => {
                 }
                 worker.disconnect()
                 let disconnect_received = false
-                const disconnect_timer = setTimeout(() => {
+                const disconnect_timer = scheduler.setTimeout(() => {
                     if (!disconnect_received) {
                         Server.logcrit('Disconnect never received by worker. Killing.')
                         worker.kill()
@@ -229,11 +246,11 @@ Server._graceful = async (shutdown) => {
                 }, disconnect_timeout * 1000)
 
                 worker.once('disconnect', () => {
-                    clearTimeout(disconnect_timer)
+                    scheduler.clearTimeout(disconnect_timer)
                     disconnect_received = true
                     Server.lognotice('Disconnect complete')
                     let dead = false
-                    const timer = setTimeout(() => {
+                    const timer = scheduler.setTimeout(() => {
                         if (!dead) {
                             Server.logcrit(`Worker ${id} failed to shutdown. Killing.`)
                             worker.kill()
@@ -241,7 +258,7 @@ Server._graceful = async (shutdown) => {
                     }, exit_timeout * 1000)
                     worker.once('exit', () => {
                         dead = true
-                        clearTimeout(timer)
+                        scheduler.clearTimeout(timer)
                         if (shutdown) resolve()
                     })
                 })
@@ -271,7 +288,7 @@ Server._graceful = async (shutdown) => {
         for (const module of ['outbound', 'cfreader', 'plugins']) {
             process.emit('message', { event: `${module}.shutdown` })
         }
-        const t2 = setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
+        const t2 = scheduler.setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
         return t2.unref()
     }
     graceful_in_progress = false
@@ -362,6 +379,7 @@ Server.createServer = async (params = {}) => {
     } else {
         // console.log("Setting up message handler");
         cluster.on('message', messageHandler)
+        Server._clusterMessageListenerInstalled = true
     }
 
     // Cluster Master
@@ -398,7 +416,7 @@ Server.create_smtps_server = (opts, onConnect) => {
     })
 
     function close_with_proxy_error(socket, timer, msg) {
-        clearTimeout(timer)
+        scheduler.clearTimeout(timer)
         socket.removeAllListeners('data')
         socket.end(`421 ${msg}\r\n`, () => {
             socket.destroy()
@@ -445,7 +463,7 @@ Server.create_smtps_server = (opts, onConnect) => {
         // paused socket to TLS before letting it read again.
         socket.pause()
         if (data?.length) socket.unshift(data)
-        setImmediate(() => {
+        scheduler.setImmediate(() => {
             start_tls(socket, proxy, peer_allowed)
             socket.resume()
         })
@@ -460,12 +478,12 @@ Server.create_smtps_server = (opts, onConnect) => {
         }
 
         let current_data = null
-        const proxy_timer = setTimeout(() => {
+        const proxy_timer = scheduler.setTimeout(() => {
             close_with_proxy_error(socket, proxy_timer, 'PROXY timeout')
         }, 30 * 1000)
 
         function cleanup() {
-            clearTimeout(proxy_timer)
+            scheduler.clearTimeout(proxy_timer)
             // Stop flowing before removing the pre-parser listener so TLS bytes
             // cannot arrive between listener removal and TLS attachment.
             socket.pause()
@@ -556,6 +574,7 @@ Server.get_smtp_server = async (ep, inactivity_timeout) => {
         const tls_event_server = server.tlsServer || server
         tls_socket.addOCSP(tls_event_server)
         server.has_tls = true
+        server.runtime = Server
         tls_event_server.on('resumeSession', (id, rsDone) => {
             Server.loginfo('client requested TLS resumeSession')
             rsDone(null, null)
@@ -565,6 +584,7 @@ Server.get_smtp_server = async (ep, inactivity_timeout) => {
     } else {
         server = tls_socket.createServer(onConnect)
         server.has_tls = false
+        server.runtime = Server
         await tls_socket.getSocketOpts('*')
         Server.listeners.push(server)
         return server
@@ -598,6 +618,7 @@ Server.setup_smtp_listeners = async (plugins2, type, inactivity_timeout) => {
         if (!server) continue
 
         server.notes = Server.notes
+        server.runtime = Server
         if (Server.cluster) server.cluster = Server.cluster
 
         server
@@ -737,6 +758,7 @@ Server.init_master_respond = async (retval, msg) => {
             Server.lognotice(`worker ${worker.id} listening on ${endpoint(address)}`)
         })
         cluster.on('exit', cluster_exit_listener)
+        Server._clusterExitListenerInstalled = true
     } catch {
         Server.logcrit('Scanning queue failed. Shutting down.')
         logger.dump_and_exit(1)
@@ -769,7 +791,7 @@ Server.init_child_respond = (retval, msg) => {
             return
     }
 
-    const pid = process.env.CLUSTER_MASTER_PID
+    const pid = Server.clusterMasterPid
     Server.logerror(`init_child returned error ${msg ? `: ${msg}` : ''}`)
     try {
         if (pid) {
@@ -829,7 +851,7 @@ Server.init_wss_respond = () => {
 Server.get_http_docroot = () => {
     if (Server.http.cfg.docroot) return Server.http.cfg.docroot
 
-    Server.http.cfg.docroot = path.join(process.env.HARAKA || __dirname, 'http', 'html')
+    Server.http.cfg.docroot = path.join(Server.installRoot, 'http', 'html')
     Server.loginfo(`using html docroot: ${Server.http.cfg.docroot}`)
     return Server.http.cfg.docroot
 }
@@ -853,4 +875,40 @@ Server.handle404 = (req, res) => {
     res.status(404).send('Not found!')
 }
 
+Server.start = async (params = {}) => {
+    if (!Server._configLoaded) Server.load_config()
+    Server.plugins.start?.()
+    outbound.start?.()
+    await Server.createServer(params)
+    return Server
+}
+
+Server.close = async () => {
+    const listeners = Server.listeners.splice(0)
+    await Promise.all(
+        listeners.map(
+            (listener) =>
+                new Promise((resolve) => {
+                    if (!listener?.listening) return resolve()
+                    listener.close(() => resolve())
+                }),
+        ),
+    )
+    if (Server._clusterMessageListenerInstalled) {
+        cluster.off('message', messageHandler)
+        Server._clusterMessageListenerInstalled = false
+    }
+    if (Server._clusterExitListenerInstalled) {
+        cluster.off('exit', cluster_exit_listener)
+        Server._clusterExitListenerInstalled = false
+    }
+    Server.plugins.close?.()
+    outbound.close?.()
+    tls_socket.close?.()
+}
+
+return Server
+}
+
+const Server = createServer({ compatibilityFacade: true })
 export default Server

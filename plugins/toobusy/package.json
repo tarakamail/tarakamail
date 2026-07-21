@@ -40,5 +40,8 @@
     "toobusy-js": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^"
   }
 }

@@ -32,5 +32,8 @@
     "@tarakamail/constants": "workspace:^",
     "@tarakamail/email-address": "workspace:^",
     "@tarakamail/plugin-rcpt-to-host-list-base": "workspace:^"
+  },
+  "dependencies": {
+    "@tarakamail/constants": "workspace:^"
   }
 }

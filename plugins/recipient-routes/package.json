@@ -29,6 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts test"
   },
   "dependencies": {
+    "@tarakamail/constants": "workspace:^",
     "@tarakamail/plugin-redis": "workspace:^"
   },
   "devDependencies": {

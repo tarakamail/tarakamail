@@ -1,3 +1,5 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+
 import { URL } from 'node:url'
 // rcpt_to.routes - per email/domain mail routes
 //

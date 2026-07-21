@@ -216,8 +216,6 @@ class Plugin {
     return (module) => {
       if (this.hasPackageJson) {
         const mod = require(module)
-        constants.import(global)
-        global.server = this.manager.server
         return mod
       }
 

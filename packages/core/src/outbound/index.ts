@@ -77,7 +77,7 @@ async function handleProcessMessage(runtime, msg) {
             return
         }
         if (msg.event === 'outbound.flush_queue') {
-            await runtime.flush_queue(msg.domain, process.pid)
+            await runtime.flush_queue(msg.domain, runtime.platform.pid)
             return
         }
         if (msg.event === 'outbound.shutdown') {
@@ -374,6 +374,7 @@ export function createOutboundRuntime(options) {
         queue,
         queue_dir: queue.queue_dir,
         temp_fail_queue: queue.temp_fail_queue,
+        platform,
         delivery_queue: queue.delivery_queue,
         _started: false,
     })

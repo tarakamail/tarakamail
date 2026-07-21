@@ -409,13 +409,8 @@ describe('getInt', function () {
   })
 })
 
-const tmpFile = path.join(testConfigDir, 'dir', '4.ext')
-
 describe('getDir', function () {
-  beforeEach(async () => {
-    testSetup()
-    await fs.unlink(tmpFile).catch(() => {})
-  })
+  beforeEach(testSetup)
 
   it('loads all files in dir', async () => {
     const files = await testState.config.getDir('dir', { type: 'binary' })
@@ -438,6 +433,15 @@ describe('getDir', function () {
     const nodeMajorVersion = parseInt(process.versions.node.split('.')[0])
     if (/darwin/.test(process.platform) && nodeMajorVersion < 24) return
 
+    const isolatedConfigDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tarakamail-config-dir-'))
+    await fs.cp(testConfigDir, isolatedConfigDir, { recursive: true })
+    const watchedConfig = createConfig({
+      configDir: isolatedConfigDir,
+      cache: false,
+      watch: true,
+    })
+    const tmpFile = path.join(isolatedConfigDir, 'dir', '4.ext')
+
     try {
       await new Promise((resolve, reject) => {
           let callCount = 0
@@ -445,7 +449,7 @@ describe('getDir', function () {
           const getDir = async () => {
             try {
               const opts2 = { type: 'binary', watchCb: getDir }
-              const files = await testState.config.getDir('dir', opts2)
+              const files = await watchedConfig.getDir('dir', opts2)
               callCount++
               if (callCount === 1) {
                 assert.equal(files.length, 4)
@@ -472,8 +476,9 @@ describe('getDir', function () {
       })
     } finally {
       // unlink fires fs.watch post-resolve; close the watcher so Windows can exit
-      testState.config.stop_watching('dir')
-      await fs.unlink(tmpFile).catch(() => {})
+      watchedConfig.stop_watching('dir')
+      watchedConfig.close()
+      await fs.rm(isolatedConfigDir, { recursive: true, force: true })
     }
   })
 })

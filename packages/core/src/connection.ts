@@ -31,7 +31,7 @@ const packageRoot = path.resolve(__dirname, '..')
 
 // npm libs
 const ipaddr = ipaddr_jsModule
-const config = configModule.module_config(packageRoot, process.env.HARAKA)
+const config = configModule.module_config(packageRoot)
 const constants = constantsModule
 const net_utils = net_utilsModule
 const Notes = notesModule
@@ -64,6 +64,14 @@ class Connection {
     constructor(client, server) {
         this.client = client
         this.server = server
+        const listenerRuntime = server.runtime
+        this.runtime = listenerRuntime ?? serverApi
+        this.plugins = this.runtime?.plugins ?? plugins
+        this.outbound = this.runtime?.outbound ?? outbound
+        this.config = this.runtime?.config ?? config
+        this.cfg = listenerRuntime?.connection?.cfg?.headers
+            ? listenerRuntime.connection.cfg
+            : cfg
 
         this.local = {
             ip: null,
@@ -133,7 +141,7 @@ class Connection {
         this.errors = 0
         this.last_rcpt_msg = null
         this.hook = null
-        if (cfg.headers.show_version) {
+        if (this.cfg.headers.show_version) {
             this.local.info += `/${utils.getVersion(packageRoot)}`
         }
         Connection.setupClient(this)
@@ -213,7 +221,7 @@ class Connection {
         }
 
         if (smtps?.peer_allowed) {
-            plugins.run_hooks('connect_init', self)
+            self.plugins.run_hooks('connect_init', self)
             return
         }
 
@@ -226,7 +234,7 @@ class Connection {
                 })
             }, 30 * 1000)
         } else {
-            plugins.run_hooks('connect_init', self)
+            self.plugins.run_hooks('connect_init', self)
         }
     }
     setTLS(obj) {
@@ -344,7 +352,7 @@ class Connection {
             this.state = states.PAUSE_SMTP
             const matches = /^([^ ]*)( +(.*))?$/.exec(this.current_line)
             if (!matches) {
-                return plugins.run_hooks('unrecognized_command', this, [this.current_line])
+                return this.plugins.run_hooks('unrecognized_command', this, [this.current_line])
             }
             const cmd = matches[1]
             const method = `cmd_${cmd.toLowerCase()}`
@@ -365,7 +373,7 @@ class Connection {
                 }
             } else {
                 // unrecognized command
-                plugins.run_hooks('unrecognized_command', this, [cmd, remaining])
+                this.plugins.run_hooks('unrecognized_command', this, [cmd, remaining])
             }
         } else if (this.state === states.LOOP) {
             // Allow QUIT
@@ -406,9 +414,9 @@ class Connection {
 
         let maxlength
         if (this.state === states.PAUSE_DATA || this.state === states.DATA) {
-            maxlength = cfg.max.data_line_length
+            maxlength = this.cfg.max.data_line_length
         } else {
-            maxlength = cfg.max.line_length
+            maxlength = this.cfg.max.line_length
         }
 
         let offset
@@ -550,10 +558,10 @@ class Connection {
 
         if (code >= 400) {
             this.last_reject = `${code} ${messages.join(' ')}`
-            if (cfg.uuid.deny_chars) {
+            if (this.cfg.uuid.deny_chars) {
                 uuid = (this.transaction || this).uuid
-                if (cfg.uuid.deny_chars > 1) {
-                    uuid = uuid.slice(0, cfg.uuid.deny_chars)
+                if (this.cfg.uuid.deny_chars > 1) {
+                    uuid = uuid.slice(0, this.cfg.uuid.deny_chars)
                 }
             }
         }
@@ -601,7 +609,7 @@ class Connection {
         this.state = states.DISCONNECTING
         this.current_data = null // don't process any more data we have already received
         this.reset_transaction(() => {
-            plugins.run_hooks('disconnect', this)
+            this.plugins.run_hooks('disconnect', this)
         })
     }
     disconnect_respond() {
@@ -651,7 +659,7 @@ class Connection {
             // Pause connection to allow the hook to complete
             this.pause()
             this.transaction.resetting = true
-            plugins.run_hooks('reset_transaction', this, cb)
+            this.plugins.run_hooks('reset_transaction', this, cb)
         } else {
             this.transaction = null
             if (cb) cb()
@@ -706,14 +714,14 @@ class Connection {
     // SMTP Responses
     connect_init_respond() {
         this.logdebug('running connect_init_respond')
-        plugins.run_hooks('lookup_rdns', this)
+        this.plugins.run_hooks('lookup_rdns', this)
     }
     lookup_rdns_respond(retval, msg) {
         switch (retval) {
             case constants.ok:
                 this.set('remote', 'host', msg || 'Unknown')
                 this.set('remote', 'info', this.remote.info || this.remote.host)
-                plugins.run_hooks('connect', this)
+                this.plugins.run_hooks('connect', this)
                 break
             case constants.deny:
                 this.loop_respond(554, msg || 'rDNS Lookup Failed')
@@ -760,7 +768,7 @@ class Connection {
             this.results.add({ name: 'remote' }, this.remote)
         }
         this.set('remote', 'info', this.remote.info || this.remote.host)
-        plugins.run_hooks('connect', this)
+        this.plugins.run_hooks('connect', this)
     }
     unrecognized_command_respond(retval, msg) {
         switch (retval) {
@@ -768,7 +776,7 @@ class Connection {
                 // response already sent, cool...
                 break
             case constants.next_hook:
-                plugins.run_hooks(msg, this)
+                this.plugins.run_hooks(msg, this)
                 break
             case constants.deny:
                 this.respond(500, msg || 'Unrecognized command')
@@ -809,18 +817,18 @@ class Connection {
                 break
             default: {
                 let greeting
-                if (cfg.message.greeting?.length) {
+                if (this.cfg.message.greeting?.length) {
                     // RFC5321 section 4.2
                     // Hostname/domain should appear after the 220
-                    greeting = [...cfg.message.greeting]
+                    greeting = [...this.cfg.message.greeting]
                     greeting[0] = `${this.local.host} ESMTP ${greeting[0]}`
-                    if (cfg.uuid.banner_chars) {
-                        greeting[0] += ` (${this.uuid.slice(0, cfg.uuid.banner_chars)})`
+                    if (this.cfg.uuid.banner_chars) {
+                        greeting[0] += ` (${this.uuid.slice(0, this.cfg.uuid.banner_chars)})`
                     }
                 } else {
                     greeting = `${this.local.host} ESMTP ${this.local.info} ready`
-                    if (cfg.uuid.banner_chars) {
-                        greeting += ` (${this.uuid.slice(0, cfg.uuid.banner_chars)})`
+                    if (this.cfg.uuid.banner_chars) {
+                        greeting += ` (${this.uuid.slice(0, this.cfg.uuid.banner_chars)})`
                     }
                 }
                 this.respond(220, msg || greeting)
@@ -866,7 +874,7 @@ class Connection {
             default:
                 // RFC5321 section 4.1.1.1
                 // Hostname/domain should appear after 250
-                this.respond(250, `${this.local.host} Hello ${this.get_remote('host')}, ${cfg.message.helo}`)
+                this.respond(250, `${this.local.host} Hello ${this.get_remote('host')}, ${this.cfg.message.helo}`)
         }
     }
     ehlo_respond(retval, msg) {
@@ -898,18 +906,18 @@ class Connection {
                 // Hostname/domain should appear after 250
 
                 const response = [
-                    `${this.local.host} Hello ${this.get_remote('host')}, ${cfg.message.helo}`,
+                    `${this.local.host} Hello ${this.get_remote('host')}, ${this.cfg.message.helo}`,
                     'PIPELINING',
                     '8BITMIME',
                 ]
 
-                if (cfg.main.smtputf8) response.push('SMTPUTF8')
+                if (this.cfg.main.smtputf8) response.push('SMTPUTF8')
 
-                response.push(`SIZE ${cfg.max.bytes}`)
+                response.push(`SIZE ${this.cfg.max.bytes}`)
 
                 this.capabilities = response
 
-                plugins.run_hooks('capabilities', this)
+                this.plugins.run_hooks('capabilities', this)
                 this.esmtp = true
             }
         }
@@ -918,7 +926,7 @@ class Connection {
         this.respond(250, this.capabilities)
     }
     quit_respond(retval, msg) {
-        this.respond(221, msg || `${this.local.host} ${cfg.message.close}`, () => {
+        this.respond(221, msg || `${this.local.host} ${this.cfg.message.close}`, () => {
             this.disconnect()
         })
     }
@@ -1145,7 +1153,7 @@ class Connection {
             case constants.ok:
                 // Store any msg for rcpt_ok
                 this.last_rcpt_msg = msg
-                plugins.run_hooks('rcpt_ok', this, rcpt)
+                this.plugins.run_hooks('rcpt_ok', this, rcpt)
                 break
             default: {
                 if (retval !== constants.cont) {
@@ -1200,7 +1208,7 @@ class Connection {
             this.set('hello.host', null)
             this.results.add({ name: 'local' }, this.local)
             this.results.add({ name: 'remote' }, this.remote)
-            plugins.run_hooks('connect_init', this)
+            this.plugins.run_hooks('connect_init', this)
         })
     }
 
@@ -1227,12 +1235,12 @@ class Connection {
         }
         const results = String(line).split(/ +/)
         if (/key:/.test(results[0])) {
-            const internal_key = config.get('internalcmd_key')
+            const internal_key = this.config.get('internalcmd_key')
             if (results[0] != `key:${internal_key}`) {
                 return this.respond(501, 'Invalid internalcmd_key - check config')
             }
             results.shift()
-        } else if (config.get('internalcmd_key')) {
+        } else if (this.config.get('internalcmd_key')) {
             return this.respond(501, 'Missing internalcmd_key - check config')
         }
 
@@ -1242,7 +1250,7 @@ class Connection {
             return this.respond(501, 'No command given')
         }
 
-        serverApi.sendToMaster(command, results)
+        this.runtime.sendToMaster(command, results)
         return this.respond(250, 'Command sent for execution. Check Haraka logs for results.')
     }
     cmd_helo(line) {
@@ -1263,7 +1271,7 @@ class Connection {
             this.set('hello', 'verb', 'HELO')
             this.set('hello', 'host', host)
             this.results.add({ name: 'helo' }, this.hello)
-            plugins.run_hooks('helo', this, host)
+            this.plugins.run_hooks('helo', this, host)
         })
     }
     cmd_ehlo(line) {
@@ -1281,7 +1289,7 @@ class Connection {
             this.set('hello', 'verb', 'EHLO')
             this.set('hello', 'host', host)
             this.results.add({ name: 'helo' }, this.hello)
-            plugins.run_hooks('ehlo', this, host)
+            this.plugins.run_hooks('ehlo', this, host)
         })
     }
     cmd_quit(args) {
@@ -1290,7 +1298,7 @@ class Connection {
         if (args) {
             return this.respond(501, 'Syntax error')
         }
-        plugins.run_hooks('quit', this)
+        this.plugins.run_hooks('quit', this)
     }
     cmd_rset(args) {
         // RFC 5321 Section 4.3.2
@@ -1298,14 +1306,14 @@ class Connection {
         if (args) {
             return this.respond(501, 'Syntax error')
         }
-        plugins.run_hooks('rset', this)
+        this.plugins.run_hooks('rset', this)
     }
     cmd_vrfy() {
         // only supported via plugins
-        plugins.run_hooks('vrfy', this)
+        this.plugins.run_hooks('vrfy', this)
     }
     cmd_noop() {
-        plugins.run_hooks('noop', this)
+        this.plugins.run_hooks('noop', this)
     }
     cmd_help() {
         this.respond(250, 'Not implemented')
@@ -1323,7 +1331,7 @@ class Connection {
 
         let results
         try {
-            results = rfc1869.parse('mail', line, !this.relaying && cfg.main.strict_rfc1869)
+            results = rfc1869.parse('mail', line, !this.relaying && this.cfg.main.strict_rfc1869)
         } catch (err) {
             this.errors++
             if (err.stack) {
@@ -1342,7 +1350,7 @@ class Connection {
         let from
         const from_raw = results.shift()
         try {
-            from = new Address(from_raw, { postel: cfg.main.postel })
+            from = new Address(from_raw, { postel: this.cfg.main.postel })
         } catch (err) {
             const msg = `Invalid MAIL FROM address ${utils.sanitize(from_raw)}: ${err.message}`
             this.lognotice(msg)
@@ -1363,7 +1371,7 @@ class Connection {
 
         // Handle SIZE extension
         if (params?.SIZE && params.SIZE > 0) {
-            if (cfg.max.bytes > 0 && params.SIZE > cfg.max.bytes) {
+            if (this.cfg.max.bytes > 0 && params.SIZE > this.cfg.max.bytes) {
                 return this.respond(550, 'Message too big!')
             }
         }
@@ -1374,7 +1382,7 @@ class Connection {
                 this.transaction.encoding = 'binary'
                 this.encoding = 'binary'
             }
-            plugins.run_hooks('mail', this, [from, params])
+            this.plugins.run_hooks('mail', this, [from, params])
         })
     }
     cmd_rcpt(line) {
@@ -1385,7 +1393,7 @@ class Connection {
 
         let results
         try {
-            results = rfc1869.parse('rcpt', line, cfg.main.strict_rfc1869 && !this.relaying)
+            results = rfc1869.parse('rcpt', line, this.cfg.main.strict_rfc1869 && !this.relaying)
         } catch (err) {
             this.errors++
             if (err.stack) {
@@ -1404,7 +1412,7 @@ class Connection {
         let recip
         const recip_raw = results.shift()
         try {
-            recip = new Address(recip_raw, { postel: cfg.main.postel })
+            recip = new Address(recip_raw, { postel: this.cfg.main.postel })
         } catch (err) {
             const msg = `Invalid RCPT TO address ${utils.sanitize(recip_raw)}: ${err.message}`
             this.lognotice(msg)
@@ -1424,7 +1432,7 @@ class Connection {
         }
 
         this.transaction.rcpt_to.push(recip)
-        plugins.run_hooks('rcpt', this, [recip, params])
+            this.plugins.run_hooks('rcpt', this, [recip, params])
     }
     received_line() {
         let smtp = this.hello.verb === 'EHLO' ? 'ESMTP' : 'SMTP'
@@ -1519,10 +1527,10 @@ class Connection {
             return this.respond(503, 'RCPT required first')
         }
 
-        if (cfg.headers.add_received) {
+        if (this.cfg.headers.add_received) {
             this.accumulate_data(`Received: ${this.received_line()}\r\n`)
         }
-        plugins.run_hooks('data', this)
+        this.plugins.run_hooks('data', this)
     }
     data_respond(retval, msg) {
         let cont = 0
@@ -1578,11 +1586,11 @@ class Connection {
         }
 
         // Stop accumulating data as we're going to reject at dot.
-        if (cfg.max.bytes && this.transaction.data_bytes > cfg.max.bytes) {
+        if (this.cfg.max.bytes && this.transaction.data_bytes > this.cfg.max.bytes) {
             return
         }
 
-        if (this.transaction.mime_part_count >= cfg.max.mime_parts) {
+        if (this.transaction.mime_part_count >= this.cfg.max.mime_parts) {
             this.logcrit('Possible DoS attempt - too many MIME parts')
             this.respond(554, 'Transaction failed due to too many MIME parts', () => {
                 this.disconnect()
@@ -1597,13 +1605,13 @@ class Connection {
         this.totalbytes += this.transaction.data_bytes
 
         // Check message size limit
-        if (cfg.max.bytes && this.transaction.data_bytes > cfg.max.bytes) {
-            this.lognotice(`Incoming message exceeded max size of ${cfg.max.bytes}`)
-            return plugins.run_hooks('max_data_exceeded', this)
+        if (this.cfg.max.bytes && this.transaction.data_bytes > this.cfg.max.bytes) {
+            this.lognotice(`Incoming message exceeded max size of ${this.cfg.max.bytes}`)
+            return this.plugins.run_hooks('max_data_exceeded', this)
         }
 
         // Check max received headers count
-        if (this.transaction.header.get_all('received').length > cfg.headers.max_received) {
+        if (this.transaction.header.get_all('received').length > this.cfg.headers.max_received) {
             this.logerror('Incoming message had too many Received headers')
             this.respond(550, 'Too many received headers - possible mail loop', () => {
                 this.reset_transaction()
@@ -1612,11 +1620,11 @@ class Connection {
         }
 
         // Warn if we hit the maximum parsed header lines limit
-        if (this.transaction.header_lines.length >= cfg.headers.max_lines) {
-            this.logwarn(`Incoming message reached maximum parsing limit of ${cfg.headers.max_lines} header lines`)
+        if (this.transaction.header_lines.length >= this.cfg.headers.max_lines) {
+            this.logwarn(`Incoming message reached maximum parsing limit of ${this.cfg.headers.max_lines} header lines`)
         }
 
-        if (cfg.headers.clean_auth_results) {
+        if (this.cfg.headers.clean_auth_results) {
             this.auth_results_clean() // rename old A-R headers
         }
         const ar_field = this.auth_results() // assemble new one
@@ -1632,7 +1640,7 @@ class Connection {
             // as the client will typically hang up after 2 to 3 minutes
             // despite the RFC mandating that 10 minutes should be allowed.
             this.transaction.data_post_start = Date.now()
-            plugins.run_hooks('data_post', this)
+            this.plugins.run_hooks('data_post', this)
         })
     }
     data_post_respond(retval, msg) {
@@ -1683,9 +1691,9 @@ class Connection {
                 break
             default:
                 if (this.relaying) {
-                    plugins.run_hooks('queue_outbound', this)
+                    this.plugins.run_hooks('queue_outbound', this)
                 } else {
-                    plugins.run_hooks('queue', this)
+                    this.plugins.run_hooks('queue', this)
                 }
         }
     }
@@ -1750,7 +1758,7 @@ class Connection {
         }
         switch (retval) {
             case constants.ok:
-                plugins.run_hooks('queue_ok', this, msg)
+                this.plugins.run_hooks('queue_ok', this, msg)
                 break
             case constants.deny:
                 this.respond(550, msg, () => {
@@ -1781,12 +1789,12 @@ class Connection {
                 })
                 break
             default:
-                outbound.send_trans_email(this.transaction, (retval2, msg2) => {
+                this.outbound.send_trans_email(this.transaction, (retval2, msg2) => {
                     if (!msg2) msg2 = this.queue_msg(retval2, msg)
                     switch (retval2) {
                         case constants.ok:
                             if (!msg2) msg2 = this.queue_msg(retval2, msg2)
-                            plugins.run_hooks('queue_ok', this, msg2)
+                            this.plugins.run_hooks('queue_ok', this, msg2)
                             break
                         case constants.deny:
                             if (!msg2) msg2 = this.queue_msg(retval2, msg2)
@@ -1824,7 +1832,7 @@ class Connection {
         }
         switch (retval) {
             case constants.ok:
-                plugins.run_hooks('queue_ok', this, msg)
+                this.plugins.run_hooks('queue_ok', this, msg)
                 break
             case constants.deny:
                 this.respond(550, msg, () => {

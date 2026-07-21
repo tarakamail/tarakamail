@@ -1,3 +1,5 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+
 import url from 'node:url'
 import smtp_client_mod from '@tarakamail/core/smtp_client'
 import tls_socket from '@tarakamail/core/tls_socket'

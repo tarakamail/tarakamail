@@ -29,6 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts test"
   },
   "dependencies": {
+    "@tarakamail/constants": "workspace:^",
     "amqp": "^0.2.7",
     "amqplib": "^2.0.1"
   },

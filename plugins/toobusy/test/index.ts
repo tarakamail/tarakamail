@@ -4,10 +4,6 @@ import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
 
 'use strict'
-
-
-constants.import(global)
-
 describe('toobusy', () => {
     let plugin
 

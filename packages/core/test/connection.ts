@@ -1,3 +1,4 @@
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import constantsModule from '@tarakamail/constants'
@@ -21,9 +22,6 @@ const { Address } = email_addressModule
 
 const connection = connectionModule
 const Server = serverModule
-
-// Expose SMTP result constants as globals (DENY, DENYSOFT, etc.)
-constants.import(global)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
