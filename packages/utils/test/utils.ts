@@ -498,7 +498,7 @@ describe('mkDir', () => {
 
 describe('createFile', () => {
   it('creates a file', () => {
-    const tmpFile = tempPath('temp1', 'file')
+    const tmpFile = tempPath('temp1', 'created-file')
     utils.createFile(tmpFile, 'contents')
     assert.ok(fs.existsSync(tmpFile))
   })
@@ -532,15 +532,19 @@ describe('createFile', () => {
 
 describe('copyFile', () => {
   it('copies a file', () => {
-    const srcFile = tempPath('temp1', 'file')
+    const srcFile = tempPath('temp1', 'copy-source')
     const dstFile = tempPath('temp1', 'file2')
+    fs.mkdirSync(path.dirname(srcFile), { recursive: true })
+    fs.writeFileSync(srcFile, 'contents')
     utils.copyFile(srcFile, dstFile)
     assert.ok(fs.existsSync(dstFile))
   })
 
   it('warns and skips when destination already exists as a file', () => {
-    const srcFile = tempPath('temp1', 'file')
+    const srcFile = tempPath('temp1', 'copy-source')
     const dstFile = tempPath('temp1', 'file3')
+    fs.mkdirSync(path.dirname(srcFile), { recursive: true })
+    fs.writeFileSync(srcFile, 'contents')
     fs.writeFileSync(dstFile, 'pre-existing')
     // Should NOT throw and should NOT overwrite.
     const origErr = console.error
@@ -558,8 +562,10 @@ describe('copyFile', () => {
   })
 
   it('throws when destination exists but is not a regular file', () => {
-    const srcFile = tempPath('temp1', 'file')
+    const srcFile = tempPath('temp1', 'copy-source')
     const dstDir = tempPath('temp1', 'a-directory')
+    fs.mkdirSync(path.dirname(srcFile), { recursive: true })
+    fs.writeFileSync(srcFile, 'contents')
     fs.mkdirSync(dstDir, { recursive: true })
     assert.throws(
       () => utils.copyFile(srcFile, dstDir),

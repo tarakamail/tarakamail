@@ -13,7 +13,7 @@ let redisServer
 beforeAll(async () => {
   redisServer = await createRedisTestServer()
 })
-afterAll(async () => redisServer.close())
+afterAll(async () => redisServer?.close())
 
 function _set_up() {
   const plugin = makePlugin('karma', { register: false })

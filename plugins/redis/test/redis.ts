@@ -18,7 +18,7 @@ beforeAll(async () => {
   redisServer = await createRedisTestServer()
 })
 
-afterAll(async () => redisServer.close())
+afterAll(async () => redisServer?.close())
 
 function useIsolatedRedis(plugin) {
   for (const endpoint of [plugin.redisCfg.server, plugin.redisCfg.pubsub]) {
@@ -142,13 +142,14 @@ describe('init_redis_plugin', () => {
   let plugin
   let server
 
-  beforeAll(() => {
+  beforeAll(async () => {
     server = { notes: {} }
 
     plugin = makePlugin('index', { register: false })
     plugin.register()
     useIsolatedRedis(plugin)
     plugin.merge_redis_ini()
+    await new Promise((resolve) => plugin.init_redis_plugin(resolve, server))
   })
 
   afterAll(() => {
@@ -156,12 +157,7 @@ describe('init_redis_plugin', () => {
   })
 
   it('connects to redis', async () => {
-    await new Promise((resolve) => {
-      plugin.init_redis_plugin(() => {
-        assert.ok(plugin.db?.server_info)
-        resolve()
-      }, server)
-    })
+    assert.ok(plugin.db?.server_info)
   })
 
   it('pings and gets PONG answer', async () => {

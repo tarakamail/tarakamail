@@ -10,14 +10,14 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 
-let tmp
-let archives_disabled = false
-
-let re = {
-  ct: /^([^/]+\/[^;\r\n ]+)/, // content type
+function ensureState(plugin) {
+  plugin.archivesDisabled ??= false
+  plugin.re ??= {}
+  plugin.re.ct ??= /^([^/]+\/[^;\r\n ]+)/
 }
 
 function register() {
+  ensureState(this)
   this.load_tmp_module()
   this.load_attachment_ini()
 
@@ -30,11 +30,12 @@ function register() {
 }
 
 function load_tmp_module() {
+  ensureState(this)
   try {
-    tmp = require('tmp')
-    tmp.setGracefulCleanup()
+    this.tmp = require('tmp')
+    this.tmp.setGracefulCleanup()
   } catch (ignore) {
-    archives_disabled = true
+    this.archivesDisabled = true
     this.logwarn(`the 'tmp' module is required to extract filenames from archives`)
   }
 }
@@ -84,6 +85,7 @@ async function find_bsdtar_path() {
 }
 
 function hook_init_master(next) {
+  ensureState(this)
   this.find_bsdtar_path()
     .then((dir) => {
       this.logdebug(`found bsdtar in ${dir}`)
@@ -91,13 +93,14 @@ function hook_init_master(next) {
       next()
     })
     .catch(() => {
-      archives_disabled = true
+      this.archivesDisabled = true
       this.logwarn(`This plugin requires the 'bsdtar' binary to extract filenames from archive files`)
       next()
     })
 }
 
 function load_disallowed_extns() {
+  ensureState(this)
   if (!this.cfg.main.disallowed_extensions) return
 
   const extnList = this.cfg.main.disallowed_extensions
@@ -112,6 +115,7 @@ function load_disallowed_extns() {
 }
 
 function load_n_compile_re(name, file) {
+  ensureState(this)
   const valid_re = []
 
   const try_re = this.config.get(file, 'list', () => {
@@ -191,8 +195,9 @@ async function timedOutSpawn(plugin, connection, cmd_path, args, env, pipe_stdou
 }
 
 function createTmp() {
+  ensureState(this)
   return new Promise((resolve, reject) => {
-    tmp.file((err, tmpfile, fd) => {
+    this.tmp.file((err, tmpfile, fd) => {
       if (err) return reject(err)
       resolve({ name: tmpfile, fd })
     })
@@ -337,7 +342,7 @@ async function listFiles(plugin, connection, in_file, prefix, depth, ctx) {
 }
 
 async function unarchive_recursive(connection, f, archive_file_name) {
-  if (archives_disabled) {
+  if (this.archivesDisabled) {
     connection.logdebug(this, 'archive support disabled')
     return []
   }
@@ -353,12 +358,17 @@ async function unarchive_recursive(connection, f, archive_file_name) {
     totalEntries: 0,
   }
 
-  setTimeout(() => {
+  const timeout = setTimeout(() => {
     ctx.timeouted = true
   }, this.cfg.timeout)
 
-  const files = await this.listFiles(this, connection, f, archive_file_name, 0, ctx)
-  this.deleteTempFiles(this, connection, ctx)
+  let files
+  try {
+    files = await this.listFiles(this, connection, f, archive_file_name, 0, ctx)
+  } finally {
+    clearTimeout(timeout)
+    this.deleteTempFiles(this, connection, ctx)
+  }
 
   if (ctx.timeouted) {
     const err = new Error('archive extraction timeouted')
@@ -432,6 +442,7 @@ function file_extension(filename) {
 
 function content_type(connection, ctype) {
   const plugin = this
+  ensureState(plugin)
 
   const ct_match = ctype.match(plugin.re.ct)
   if (!ct_match || !ct_match[1]) return 'unknown/unknown'
@@ -473,7 +484,7 @@ function start_attachment(connection, ctype, filename, body, stream) {
 
   connection.logdebug(plugin, `found attachment file: ${filename}`)
   // See if filename extension matches archive extension list
-  if (archives_disabled || !plugin.isArchive(file_ext)) return
+  if (plugin.archivesDisabled || !plugin.isArchive(file_ext)) return
 
   connection.logdebug(plugin, `found ${file_ext} on archive list`)
   txn.notes.attachment_count++
@@ -481,7 +492,7 @@ function start_attachment(connection, ctype, filename, body, stream) {
   stream.connection = connection
   stream.pause()
 
-  tmp.file((err, fn, fd) => {
+  plugin.tmp.file((err, fn, fd) => {
     function cleanup() {
       fs.close(fd, () => {
         connection.logdebug(plugin, `closed fd: ${fd}`)
@@ -582,6 +593,7 @@ function hook_data(next, connection) {
 }
 
 function disallowed_extensions(txn) {
+  ensureState(this)
   if (!this.re.bad_extn) return false
 
   let bad = false
@@ -601,6 +613,7 @@ function disallowed_extensions(txn) {
 // Walk every node in a MIME tree and push each part's Content-Type
 // (as captured by `re.ct`) into `out`.
 function collect_ctypes(connection, body, out) {
+  ensureState(this)
   if (!body) return
   const ct = body.header && this.re.ct.exec(body.header.get('content-type'))
   if (ct) {
@@ -677,7 +690,7 @@ let wait_for_attachment_hooks = (next, connection) => {
 
 const hook_init_child = hook_init_master
 
-export { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, re, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
+export { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
 
-const plugin = { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, re, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
+const plugin = { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
 export default plugin

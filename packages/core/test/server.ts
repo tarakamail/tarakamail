@@ -243,7 +243,7 @@ describe('server', () => {
     describe('get_listen_addrs', () => {
         beforeEach(() => {
             state.config = configModule
-            state.server = serverModule
+            state.server = createServer({ config: state.config })
         })
 
         const cases = [
@@ -729,7 +729,7 @@ describe('server', () => {
     describe('get_http_docroot', () => {
         beforeEach(() => {
             state.config = configModule
-            state.server = serverModule
+            state.server = createServer({ config: state.config })
         })
 
         it('gets a fs path', () => {
@@ -852,7 +852,7 @@ describe('server', () => {
 
     describe('HTTP helpers', () => {
         beforeEach(() => {
-            state.server = serverModule
+            state.server = createServer({ config: configModule })
         })
 
         it('handle404 serves html/json/text based on request accepts', () => {
