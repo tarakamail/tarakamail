@@ -1,0 +1,457 @@
+import { createRequire as __createRequire } from 'node:module'
+import { fileURLToPath as __fileURLToPath } from 'node:url'
+import { dirname as __pathDirname } from 'node:path'
+import * as __cjsImport0 from './lib/chunk-emitter'
+import * as __cjsImport1 from './lib/header-skipper'
+import * as __cjsImport2 from './lib/line-transformer'
+
+const __nativeRequire = __createRequire(import.meta.url)
+const require = (specifier) => {
+  switch (specifier) {
+    case './lib/chunk-emitter': return __cjsImport0.default ?? __cjsImport0
+    case './lib/header-skipper': return __cjsImport1.default ?? __cjsImport1
+    case './lib/line-transformer': return __cjsImport2.default ?? __cjsImport2
+    default: {
+      const loaded = __nativeRequire(specifier)
+      return loaded?.default ?? loaded
+    }
+  }
+}
+require.resolve = __nativeRequire.resolve
+require.cache = __nativeRequire.cache
+require.main = __nativeRequire.main
+require.extensions = __nativeRequire.extensions
+const module = { exports: {} }
+const exports = module.exports
+const __filename = __fileURLToPath(import.meta.url)
+const __dirname = __pathDirname(__filename)
+'use strict'
+
+const fs = require('node:fs')
+const path = require('node:path')
+const { Stream, PassThrough, Writable } = require('node:stream')
+
+const ChunkEmitter = require('./lib/chunk-emitter')
+const HeaderSkipper = require('./lib/header-skipper')
+const LineTransformer = require('./lib/line-transformer')
+
+const STATE = { HEADERS: 1, BODY: 2 }
+const MAX_IDX_KEYS = 1000
+
+// Default spool threshold when cfg.main.spool_after is missing. Previously
+// the missing-value fallback was "never spool", which was an unbounded-memory
+// DoS for an MTA accepting attacker-controlled SMTP data. 25 MiB keeps the
+// vast majority of real-world traffic in RAM while still bounding worst case.
+const SPOOL_AFTER_DEFAULT = 25 * 1024 * 1024
+
+function resolveSpoolAfter(raw) {
+  if (raw === undefined || raw === null) return SPOOL_AFTER_DEFAULT
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  // `-1` is the documented "never spool" sentinel (see Haraka connection.ini).
+  if (n === -1) return Infinity
+  if (!Number.isFinite(n) || n < 0) {
+    console.warn(
+      `message-stream: invalid spool_after=${JSON.stringify(raw)}; using default ${SPOOL_AFTER_DEFAULT}`,
+    )
+    return SPOOL_AFTER_DEFAULT
+  }
+  return n
+}
+
+class MessageStream extends Stream {
+  // Public observable state
+  uuid
+  bytes_read = 0
+  state = STATE.HEADERS
+  // null-prototype so attacker-controlled boundary names like `__proto__` or
+  // `constructor` can't mutate Object.prototype via `idx[boundary] = ...`.
+  idx = Object.create(null)
+  spooling = false
+  buffered = 0
+  total_buffered = 0
+  max_data_inflight = 0
+  headers
+
+  // Private write-side state
+  #queue = []
+  #writeCe = null
+  #fd = null
+  #ws = null
+  #openPending = false
+  #writePending = false
+  #writeComplete = false
+  #wsEnded = false
+  #endCalled = false
+  #endCallback = null
+  #idxCount = 0
+  #destroyed = false
+
+  // Private read-side state
+  #inPipe = false
+  #currentSource = null
+  #activeCleanup = null
+
+  // Config
+  #bufferMax
+  #spoolDir
+  #filename
+
+  constructor(cfg = {}, id, headers) {
+    super()
+    if (!id) throw new Error('id required')
+    this.uuid = id
+    this.headers = headers ?? []
+    this.#bufferMax = resolveSpoolAfter(cfg?.main?.spool_after)
+    this.#spoolDir = cfg?.main?.spool_dir ?? '/tmp'
+    this.#filename = path.join(this.#spoolDir, `${path.basename(id)}.eml`)
+  }
+
+  // ── Write side ────────────────────────────────────────────────────────────
+
+  add_line(line) {
+    if (typeof line === 'string') line = Buffer.from(line)
+
+    if (!this.#writeCe) {
+      this.#writeCe = new ChunkEmitter()
+      this.#writeCe.on('data', (chunk) => this.#write(chunk))
+    }
+
+    this.bytes_read += line.length
+
+    // Build up an index of 'interesting' data on the fly
+    if (this.state === STATE.HEADERS) {
+      // Look for end of headers line
+      if (line.length === 2 && line[0] === 0x0d && line[1] === 0x0a) {
+        this.idx.headers = { start: 0, end: this.bytes_read - line.length }
+        this.#idxCount++
+        this.state = STATE.BODY
+        this.idx.body = { start: this.bytes_read }
+        this.#idxCount++
+      }
+    }
+
+    if (this.state === STATE.BODY) {
+      // Look for MIME boundaries
+      if (line.length > 4 && line[0] === 0x2d && line[1] === 0x2d) {
+        let boundary = line.slice(2).toString().trimEnd()
+        if (/--\s*$/.test(line)) {
+          boundary = boundary.slice(0, -2)
+          if (this.idx[boundary]) this.idx[boundary].end = this.bytes_read
+        } else {
+          if (!this.idx[boundary] && this.#idxCount < MAX_IDX_KEYS) {
+            this.idx[boundary] = { start: this.bytes_read - line.length }
+            this.#idxCount++
+          }
+        }
+      }
+    }
+
+    this.#writeCe.fill(line)
+  }
+
+  add_line_end(cb) {
+    if (this.idx.body) this.idx.body.end = this.bytes_read
+    this.#endCalled = true
+    if (typeof cb === 'function') this.#endCallback = cb
+    // Call _write() only if no new data was emitted This might happen if the
+    // message size matches the size of the chunk buffer.
+    if (!this.#writeCe.end()) this.#write()
+  }
+
+  #write(data) {
+    if (data) {
+      this.buffered += data.length
+      this.total_buffered += data.length
+      this.#queue.push(data)
+    }
+    if (this.buffered > this.max_data_inflight)
+      this.max_data_inflight = this.buffered
+
+    if (this.#openPending || this.#writePending) return false
+
+    if (this.total_buffered > this.#bufferMax) this.spooling = true
+
+    if (this.#endCalled && (!this.spooling || !this.#queue.length)) {
+      if (this.spooling && this.#ws && !this.#wsEnded) {
+        // SUNSET 2027 (node 20 exits LTS on 2026-04-18)
+        // see test: 'spool file is fully written before add_line_end callback fires'
+        this.#wsEnded = true
+        this.#ws.end(() => {
+          this.#endCallback?.()
+          if (!this.#writeComplete) {
+            this.#writeComplete = true
+            this.emit('_write_complete')
+          }
+        })
+      } else if (!this.#wsEnded) {
+        this.#endCallback?.()
+        if (!this.#writeComplete) {
+          this.#writeComplete = true
+          this.emit('_write_complete')
+        }
+      }
+      return true
+    }
+
+    if (this.buffered < this.#bufferMax && !this.spooling) {
+      return true
+    }
+
+    if (!this.#queue.length) return false
+
+    // Open spool file if needed
+    if (!this.#fd && !this.#openPending) {
+      this.#openPending = true
+      this.#ws = fs.createWriteStream(this.#filename, {
+        flags: 'wx+',
+        autoClose: false,
+      })
+      this.#ws.on('open', (fd) => {
+        this.#openPending = false
+        if (this.#destroyed) {
+          // destroy() ran while open was pending; clean up the fd it just
+          // handed us, and remove the spool file we asked to be created.
+          fs.close(fd, () => fs.unlink(this.#filename, () => {}))
+          return
+        }
+        this.#fd = fd
+        setImmediate(() => this.#write())
+      })
+      this.#ws.on('error', (err) => this.emit('error', err))
+    }
+
+    if (!this.#fd) return false
+
+    const toSend = this.#queue.shift()
+    this.buffered -= toSend.length
+
+    if (!this.#ws.write(toSend)) {
+      this.#writePending = true
+      this.#ws.once('drain', () => {
+        this.#writePending = false
+        setImmediate(() => this.#write())
+      })
+      return false
+    }
+
+    if (this.#endCalled && (!this.spooling || !this.#queue.length))
+      return this.#write()
+    return true
+  }
+
+  // ── Read side ─────────────────────────────────────────────────────────────
+
+  pipe(destination, options = {}) {
+    if (this.#inPipe) throw new Error('Cannot pipe while currently piping')
+
+    const lineEndings = options?.line_endings ?? '\r\n'
+    const skipHeaders = !!options?.skip_headers
+
+    this.#inPipe = true
+
+    // dot_stuffing is the legacy option name used by Haraka < 3.1 (inverse of dot_stuffed):
+    //   dot_stuffing: true  → dot_stuffed: false (preserve stored dot-stuffing for SMTP)
+    //   dot_stuffing: false → dot_stuffed: true  (unstuff for local delivery/scanning)
+    const dotStuffed =
+      options?.dot_stuffed ??
+      (options?.dot_stuffing !== undefined ? !options.dot_stuffing : true)
+
+    const transformer = new LineTransformer({
+      lineEndings,
+      dotStuffed,
+      endingDot: options?.ending_dot ?? false,
+      clamdStyle: !!options?.clamd_style,
+    })
+    const source = new PassThrough()
+    this.#currentSource = source
+
+    // Idempotent teardown — resets #inPipe so the next pipe() can proceed
+    // and removes all listeners we registered. See haraka/message-stream#22.
+    let cleanedUp = false
+    let doRead
+    const cleanup = () => {
+      if (cleanedUp) return
+      cleanedUp = true
+      this.#inPipe = false
+      this.#activeCleanup = null
+      if (doRead) this.removeListener('_write_complete', doRead)
+      destination.removeListener('error', cleanup)
+      destination.removeListener('close', cleanup)
+      // Destroy without an error to avoid spurious 'error' emissions.
+      if (!source.destroyed) source.destroy()
+      if (!transformer.destroyed) transformer.destroy()
+    }
+    this.#activeCleanup = cleanup
+
+    // Register before pipe() so these fire before the pipe's own 'end' handler,
+    // which calls destination.end() — potentially triggering a synchronous next()
+    // that would attempt a new pipe() while #inPipe is still true.
+    transformer.once('end', cleanup)
+    transformer.once('error', (err) => {
+      cleanup()
+      this.emit('error', err)
+    })
+    source.once('error', (err) => {
+      cleanup()
+      this.emit('error', err)
+    })
+
+    // Prepended so cleanup runs before any consumer error handler that calls
+    // next() synchronously. See haraka/message-stream#22.
+    destination.prependOnceListener('error', cleanup)
+    destination.prependOnceListener('close', cleanup)
+
+    source.pipe(transformer).pipe(destination, { end: options.end !== false })
+
+    // Constructor headers suppress raw-data headers; skip_headers also suppresses ctor headers
+    const emitCtorHeaders = this.headers.length > 0 && !skipHeaders
+    const skipRawHeaders = this.headers.length > 0 || skipHeaders
+
+    doRead = () => {
+      // If unpipe()/cleanup ran while we were queued on _write_complete or
+      // waiting on an async fs.open, skip the (now invalid) read.
+      if (cleanedUp) return
+      if (emitCtorHeaders) {
+        for (const h of this.headers) {
+          source.write(Buffer.from(h.replace(/\r?\n/g, lineEndings)))
+        }
+        source.write(Buffer.from(lineEndings)) // EOH marker
+      }
+
+      if (this.#queue.length > 0) {
+        // In-memory path
+        if (skipRawHeaders) {
+          const skipper = new HeaderSkipper()
+          skipper.on('error', (err) => source.destroy(err))
+          skipper.pipe(source)
+          for (const chunk of this.#queue) skipper.write(chunk.slice(0))
+          skipper.end()
+        } else {
+          for (const chunk of this.#queue) source.write(chunk.slice(0))
+          source.end()
+        }
+      } else {
+        // Disk path
+        const startRead = (fd) => {
+          const rs = fs.createReadStream(null, { fd, start: 0 })
+          // Prevent the fd from being closed so it can be reused across sequential pipes
+          rs.destroy = () => {}
+          rs.once('error', (err) => {
+            source.destroy(err)
+            this.emit('error', err)
+          })
+          if (skipRawHeaders) {
+            const skipper = new HeaderSkipper()
+            skipper.on('error', (err) => source.destroy(err))
+            rs.pipe(skipper).pipe(source)
+          } else {
+            rs.pipe(source)
+          }
+        }
+
+        if (this.#fd) {
+          startRead(this.#fd)
+        } else {
+          fs.open(this.#filename, 'r', (err, fd) => {
+            // Pipe may have been torn down while fs.open was in flight.
+            if (cleanedUp) {
+              if (fd !== undefined) fs.close(fd, () => {})
+              return
+            }
+            if (err) {
+              this.emit('error', err)
+              source.destroy(err)
+              return
+            }
+            this.#fd = fd
+            startRead(fd)
+          })
+        }
+      }
+    }
+
+    if (this.#writeComplete) {
+      doRead()
+    } else {
+      this.once('_write_complete', doRead)
+    }
+
+    return destination
+  }
+
+  // Synchronously tear down the active pipe. Consumers should call this in
+  // error/timeout handlers before destroying the destination, since
+  // destination.destroy() emits 'close' on a later tick. No-op if idle.
+  // See haraka/message-stream#22.
+  unpipe() {
+    if (this.#activeCleanup) this.#activeCleanup()
+  }
+
+  pause() {
+    this.#currentSource?.pause()
+  }
+
+  resume() {
+    this.#currentSource?.resume()
+  }
+
+  destroy() {
+    this.#destroyed = true
+    // If a spool open is in flight, the open callback handles the cleanup
+    // (it sees #destroyed and closes the fd + unlinks the file there).
+    if (this.#openPending) return
+    try {
+      if (this.#fd) {
+        const fd = this.#fd
+        this.#fd = null
+        fs.close(fd, () => fs.unlink(this.#filename, () => {}))
+      } else {
+        fs.unlink(this.#filename, () => {})
+      }
+    } catch {
+      // best-effort cleanup
+    }
+  }
+
+  get_data(options, cb) {
+    if (arguments.length === 1) {
+      cb = options
+      options = {}
+    }
+    this.pipe(new GetDataStream(cb), options)
+  }
+
+  [Symbol.asyncIterator](options = {}) {
+    const pass = new PassThrough()
+    this.pipe(pass, options)
+    return pass[Symbol.asyncIterator]()
+  }
+}
+
+module.exports = MessageStream
+
+class GetDataStream extends Writable {
+  constructor(cb) {
+    super()
+    this.cb = cb
+    this.chunks = []
+  }
+
+  _write(chunk, _enc, done) {
+    this.chunks.push(chunk)
+    done()
+  }
+
+  _final(done) {
+    this.cb(Buffer.concat(this.chunks))
+    done()
+  }
+}
+
+module.exports.ChunkEmitter = ChunkEmitter
+
+
+const __cjsDefault = module.exports
+export default __cjsDefault
+const __cjsNamed0 = __cjsDefault.ChunkEmitter
+export { __cjsNamed0 as ChunkEmitter }

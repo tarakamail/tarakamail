@@ -1,0 +1,42 @@
+{
+  "name": "@tarakamail/plugin-auth-proxy",
+  "version": "3.3.2",
+  "type": "module",
+  "description": "TarakaMail built-in auth-proxy plugin",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-concurrency=1 test/smoke.ts"
+  },
+  "dependencies": {
+    "@tarakamail/utils": "workspace:^",
+    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^",
+    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/email-address": "workspace:^",
+    "@tarakamail/plugin-auth-base": "workspace:^"
+  }
+}

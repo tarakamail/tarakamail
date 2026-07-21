@@ -1,0 +1,86 @@
+{
+  "name": "tarakamail",
+  "version": "3.3.2",
+  "type": "module",
+  "description": "TarakaMail is a TypeScript SMTP server based on Haraka",
+  "license": "MIT",
+  "homepage": "https://tarakamail.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tarakamail/tarakamail.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "config",
+    "LICENSE",
+    "README.md"
+  ],
+  "bin": {
+    "tarakamail": "dist/cli.js",
+    "haraka": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./registry": {
+      "@tarakamail/source": "./src/registry.ts",
+      "types": "./dist/registry.d.ts",
+      "import": "./dist/registry.js",
+      "default": "./dist/registry.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist && node ../../tools/make-executable.mjs dist/cli.js",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --conditions=@tarakamail/source --test --test-concurrency=1 test/*.ts"
+  },
+  "dependencies": {
+    "@tarakamail/core": "workspace:^",
+    "@tarakamail/utils": "workspace:^",
+    "@tarakamail/config": "workspace:^",
+    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/email-address": "workspace:^",
+    "@tarakamail/notes": "workspace:^",
+    "nopt": "~10.0.1",
+    "@tarakamail/plugin-auth-base": "workspace:^",
+    "@tarakamail/plugin-auth-bridge": "workspace:^",
+    "@tarakamail/plugin-auth-proxy": "workspace:^",
+    "@tarakamail/plugin-auth-vpopmaild": "workspace:^",
+    "@tarakamail/plugin-auth-flat-file": "workspace:^",
+    "@tarakamail/plugin-block-me": "workspace:^",
+    "@tarakamail/plugin-data-signatures": "workspace:^",
+    "@tarakamail/plugin-delay-deny": "workspace:^",
+    "@tarakamail/plugin-prevent-credential-leaks": "workspace:^",
+    "@tarakamail/plugin-process-title": "workspace:^",
+    "@tarakamail/plugin-profile": "workspace:^",
+    "@tarakamail/plugin-queue-deliver": "workspace:^",
+    "@tarakamail/plugin-queue-discard": "workspace:^",
+    "@tarakamail/plugin-queue-lmtp": "workspace:^",
+    "@tarakamail/plugin-queue-qmail-queue": "workspace:^",
+    "@tarakamail/plugin-queue-quarantine": "workspace:^",
+    "@tarakamail/plugin-queue-smtp-bridge": "workspace:^",
+    "@tarakamail/plugin-queue-smtp-forward": "workspace:^",
+    "@tarakamail/plugin-queue-smtp-proxy": "workspace:^",
+    "@tarakamail/plugin-queue-test": "workspace:^",
+    "@tarakamail/plugin-rcpt-to-host-list-base": "workspace:^",
+    "@tarakamail/plugin-rcpt-to-in-host-list": "workspace:^",
+    "@tarakamail/plugin-record-envelope-addresses": "workspace:^",
+    "@tarakamail/plugin-reseed-rng": "workspace:^",
+    "@tarakamail/plugin-status": "workspace:^",
+    "@tarakamail/plugin-tarpit": "workspace:^",
+    "@tarakamail/plugin-tls": "workspace:^",
+    "@tarakamail/plugin-toobusy": "workspace:^",
+    "@tarakamail/plugin-xclient": "workspace:^",
+    "@tarakamail/plugin-redis": "workspace:^"
+  }
+}

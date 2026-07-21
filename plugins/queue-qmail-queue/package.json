@@ -1,0 +1,36 @@
+{
+  "name": "@tarakamail/plugin-queue-qmail-queue",
+  "version": "3.3.2",
+  "type": "module",
+  "description": "TarakaMail built-in queue-qmail-queue plugin",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "@tarakamail/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-concurrency=1 test/index.ts"
+  },
+  "devDependencies": {
+    "@tarakamail/test-fixtures": "workspace:^",
+    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/email-address": "workspace:^"
+  }
+}
