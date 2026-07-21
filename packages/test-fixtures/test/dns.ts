@@ -1,4 +1,4 @@
-import { describe, it, beforeAll, afterAll } from "vitest"
+import { describe, it, beforeAll, beforeEach, afterAll } from "vitest"
 import * as assert from "node:assert/strict"
 import { Resolver } from 'node:dns/promises'
 import fixtures from "../src/index"
@@ -6,25 +6,31 @@ import fixtures from "../src/index"
 
 describe('dns fixture', () => {
   let server, resolver
+  const zones = {
+    'good.example': {
+      a: ['1.2.3.4', '5.6.7.8'],
+      aaaa: ['2001:db8::1'],
+      mx: [
+        { preference: 10, exchange: 'mx1.good.example' },
+        { preference: 20, exchange: 'mx2.good.example' },
+      ],
+      txt: ['v=spf1 -all'],
+    },
+    'nodata.example': { mx: [{ preference: 10, exchange: 'mx.nodata.example' }] },
+    'broken.example': { rcode: 'SERVFAIL' },
+    'refused.example': { rcode: 'REFUSED' },
+    'slow.example': { a: ['9.9.9.9'], delayMs: 40 },
+    'blackhole.example': { drop: true },
+  }
 
   beforeAll(async () => {
-    server = await fixtures.dns.start({
-      'good.example': {
-        a: ['1.2.3.4', '5.6.7.8'],
-        aaaa: ['2001:db8::1'],
-        mx: [
-          { preference: 10, exchange: 'mx1.good.example' },
-          { preference: 20, exchange: 'mx2.good.example' },
-        ],
-        txt: ['v=spf1 -all'],
-      },
-      'nodata.example': { mx: [{ preference: 10, exchange: 'mx.nodata.example' }] },
-      'broken.example': { rcode: 'SERVFAIL' },
-      'refused.example': { rcode: 'REFUSED' },
-      'slow.example': { a: ['9.9.9.9'], delayMs: 40 },
-      'blackhole.example': { drop: true },
-    })
+    server = await fixtures.dns.start(zones)
     resolver = server.resolver({ timeout: 300, tries: 1 })
+  })
+
+  beforeEach(() => {
+    server.clearZones()
+    for (const [name, zone] of Object.entries(zones)) server.setZone(name, zone)
   })
 
   afterAll(async () => {

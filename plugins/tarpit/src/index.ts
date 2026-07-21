@@ -1,7 +1,7 @@
 
 // tarpit
 
-let hooks_to_delay = [
+const default_hooks_to_delay = [
     'connect',
     'helo',
     'ehlo',
@@ -22,9 +22,9 @@ export function register () {
     // Register tarpit function last
 
     const cfg = this.config.get('tarpit.ini')
-    if (cfg?.main.hooks_to_delay) {
-        hooks_to_delay = cfg.main.hooks_to_delay.split(/[\s,;]+/)
-    }
+    const hooks_to_delay = cfg?.main.hooks_to_delay
+        ? cfg.main.hooks_to_delay.split(/[\s,;]+/)
+        : default_hooks_to_delay
 
     for (const hook of hooks_to_delay) {
         this.register_hook(hook, 'tarpit')

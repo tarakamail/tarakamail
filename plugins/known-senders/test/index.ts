@@ -17,7 +17,7 @@ let redisServer
 beforeAll(async () => {
   redisServer = await createRedisTestServer()
 })
-afterAll(async () => redisServer.close())
+afterAll(async () => redisServer?.close())
 
 function useIsolatedRedis(plugin) {
   plugin.cfg.redis.socket = { host: redisServer.host, port: redisServer.port }

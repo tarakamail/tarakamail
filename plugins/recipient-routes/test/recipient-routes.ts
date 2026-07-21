@@ -29,7 +29,7 @@ let redisServer
 beforeAll(async () => {
   redisServer = await createRedisTestServer()
 })
-afterAll(async () => redisServer.close())
+afterAll(async () => redisServer?.close())
 
 const file_setup = () => {
   server = {}

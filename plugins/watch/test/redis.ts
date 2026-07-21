@@ -9,7 +9,7 @@ let redisServer
 beforeAll(async () => {
   redisServer = await createRedisTestServer()
 })
-afterAll(async () => redisServer.close())
+afterAll(async () => redisServer?.close())
 
 function waitFor(condition, timeoutMs = 2000, intervalMs = 20) {
   const started = Date.now()
