@@ -29,15 +29,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-spf"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/dsn": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "ipaddr.js": "^2.4.0",
     "nopt": "^10.0.0"
   },
   "devDependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^"
   }
 }

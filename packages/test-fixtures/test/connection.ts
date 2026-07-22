@@ -1,5 +1,5 @@
 import { describe, it, beforeEach } from "vitest"
-import { Address } from "@tarakamail/email-address"
+import { Address } from "@tarakamail/core/address"
 import * as assert from "node:assert/strict"
 import connection from "../src/lib/connection"
 

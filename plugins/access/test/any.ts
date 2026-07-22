@@ -1,14 +1,14 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 import { describe, it, beforeAll, beforeEach } from 'vitest'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'node:assert/strict'
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
 import {
   assertResult,

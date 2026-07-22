@@ -4,8 +4,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRuntime } from '@tarakamail/core/runtime'
 import logger from '@tarakamail/core/logger'
-import utils from '@tarakamail/utils'
-import tld from '@tarakamail/tld'
+import utils from '@tarakamail/core/utils'
+import tld from '@tarakamail/core/tld'
+import { createOutboundRuntime } from '@tarakamail/outbound'
 import { builtinPlugins } from './registry'
 import { runtimeOptionsFromEnvironment } from './runtime-options'
 export { runtimeOptionsFromEnvironment } from './runtime-options'
@@ -27,6 +28,8 @@ export const runtime = createRuntime({
   platform: process,
   environment: { ...process.env },
   spawnEnvironment: { ...process.env },
+  outboundFactory: (context) =>
+    createOutboundRuntime({ ...context, queueDir: runtimeOptions.queueDir }),
 })
 const { server } = runtime
 

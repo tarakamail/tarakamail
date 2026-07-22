@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import url from 'node:url'
-import smtpClientMod from '@tarakamail/core/smtp_client'
-import tlsSocket from '@tarakamail/core/tls_socket'
+import smtpClientMod from '@tarakamail/outbound/smtp-client'
+import tlsSocket from '@tarakamail/core/tls-socket'
 
 'use strict'
 // Forward to an SMTP server

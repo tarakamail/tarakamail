@@ -1,4 +1,4 @@
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'assert'
 

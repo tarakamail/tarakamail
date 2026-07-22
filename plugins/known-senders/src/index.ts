@@ -1,4 +1,4 @@
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
 function register() {
   this.inherits('@tarakamail/plugin-redis')

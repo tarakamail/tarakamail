@@ -4,8 +4,8 @@ import { makeConnection } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert'
 
-import ldappool from '../src/lib/pool'
-import authn from '../src/lib/authn'
+import ldappool from '../src/pool'
+import authn from '../src/authn'
 import { ldapEndpoints } from './ldap-endpoints'
 
 // test user data as defined in testdata.ldif

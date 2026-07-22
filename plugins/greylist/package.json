@@ -29,16 +29,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-greylist"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/dsn": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "@tarakamail/plugin-redis": "workspace:^",
-    "@tarakamail/tld": "workspace:^",
     "ipaddr.js": "^2.4.0"
   },
   "devDependencies": {
-    "@tarakamail/constants": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^",
     "redis": "^6.0.0"
   }

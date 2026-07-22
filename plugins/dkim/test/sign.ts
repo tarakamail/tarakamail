@@ -2,7 +2,7 @@ const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 import { describe, it, vi, afterEach } from 'vitest'
 
-import { DKIMObject, DKIMSignStream, DKIMVerifyStream } from '../src/lib/dkim'
+import { DKIMObject, DKIMSignStream, DKIMVerifyStream } from '../src/dkim'
 
 import assert from 'node:assert/strict'
 
@@ -11,7 +11,7 @@ import dns from 'node:dns'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import message from '@tarakamail/email-message'
+import message from '@tarakamail/core/message'
 
 const mock = {
   method(object: any, method: string, implementation: any) {

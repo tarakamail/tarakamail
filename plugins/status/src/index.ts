@@ -1,17 +1,15 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import fs from 'node:fs'
 import path from 'node:path'
-import outbound from '@tarakamail/core/outbound'
-import outboundQueue from '@tarakamail/core/outbound/queue'
 
 'use strict'
 /* global server */
 
 
 export function register () {
-    this.outbound = outbound
-    this.queueDir = outboundQueue.queueDir
+    this.outbound = this.server?.outbound
+    this.queueDir = this.outbound?.queueDir
 }
 
 export const hookCapabilities = (next, connection) => {

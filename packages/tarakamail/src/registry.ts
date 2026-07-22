@@ -72,6 +72,7 @@ export const builtinPlugins = {
   "syslog": () => import('@tarakamail/plugin-syslog'),
   "tarpit": () => import('@tarakamail/plugin-tarpit'),
   "tls": () => import('@tarakamail/plugin-tls'),
+  "tls-cache": () => import('@tarakamail/plugin-tls-cache'),
   "toobusy": () => import('@tarakamail/plugin-toobusy'),
   "uribl": () => import('@tarakamail/plugin-uribl'),
   "vmta": () => import('@tarakamail/plugin-vmta'),

@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it } from "vitest"
 import { makeConnection, assertCont, assertOk, assertDeny, assertResult } from "../src/index"
 import * as assert from "node:assert/strict"
-import constants from "@tarakamail/constants"
+import constants from "@tarakamail/core/constants"
 
 describe('assertCont', () => {
   it('passes on undefined', () => {

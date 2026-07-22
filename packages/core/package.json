@@ -26,11 +26,113 @@
       "import": "./dist/outbound/index.js",
       "default": "./dist/outbound/index.js"
     },
-    "./*": {
-      "@tarakamail/source": "./src/*.ts",
-      "types": "./dist/*.d.ts",
-      "import": "./dist/*.js",
-      "default": "./dist/*.js"
+    "./address": {
+      "@tarakamail/source": "./src/address/index.ts",
+      "types": "./dist/address/index.d.ts",
+      "import": "./dist/address/index.js",
+      "default": "./dist/address/index.js"
+    },
+    "./constants": {
+      "@tarakamail/source": "./src/constants/index.ts",
+      "types": "./dist/constants/index.d.ts",
+      "import": "./dist/constants/index.js",
+      "default": "./dist/constants/index.js"
+    },
+    "./dsn": {
+      "@tarakamail/source": "./src/dsn/index.ts",
+      "types": "./dist/dsn/index.d.ts",
+      "import": "./dist/dsn/index.js",
+      "default": "./dist/dsn/index.js"
+    },
+    "./message": {
+      "@tarakamail/source": "./src/message/index.ts",
+      "types": "./dist/message/index.d.ts",
+      "import": "./dist/message/index.js",
+      "default": "./dist/message/index.js"
+    },
+    "./net": {
+      "@tarakamail/source": "./src/net/index.ts",
+      "types": "./dist/net/index.d.ts",
+      "import": "./dist/net/index.js",
+      "default": "./dist/net/index.js"
+    },
+    "./net/dns-config": {
+      "@tarakamail/source": "./src/net/dns-config.ts",
+      "types": "./dist/net/dns-config.d.ts",
+      "import": "./dist/net/dns-config.js",
+      "default": "./dist/net/dns-config.js"
+    },
+    "./notes": {
+      "@tarakamail/source": "./src/state/notes.ts",
+      "types": "./dist/state/notes.d.ts",
+      "import": "./dist/state/notes.js",
+      "default": "./dist/state/notes.js"
+    },
+    "./results": {
+      "@tarakamail/source": "./src/state/results.ts",
+      "types": "./dist/state/results.d.ts",
+      "import": "./dist/state/results.js",
+      "default": "./dist/state/results.js"
+    },
+    "./stream": {
+      "@tarakamail/source": "./src/stream/index.ts",
+      "types": "./dist/stream/index.d.ts",
+      "import": "./dist/stream/index.js",
+      "default": "./dist/stream/index.js"
+    },
+    "./tld": {
+      "@tarakamail/source": "./src/tld/index.ts",
+      "types": "./dist/tld/index.d.ts",
+      "import": "./dist/tld/index.js",
+      "default": "./dist/tld/index.js"
+    },
+    "./utils": {
+      "@tarakamail/source": "./src/utils/index.ts",
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js",
+      "default": "./dist/utils/index.js"
+    },
+    "./logger": {
+      "@tarakamail/source": "./src/logger.ts",
+      "types": "./dist/logger.d.ts",
+      "import": "./dist/logger.js",
+      "default": "./dist/logger.js"
+    },
+    "./plugins": {
+      "@tarakamail/source": "./src/plugins.ts",
+      "types": "./dist/plugins.d.ts",
+      "import": "./dist/plugins.js",
+      "default": "./dist/plugins.js"
+    },
+    "./transaction": {
+      "@tarakamail/source": "./src/transaction.ts",
+      "types": "./dist/transaction.d.ts",
+      "import": "./dist/transaction.js",
+      "default": "./dist/transaction.js"
+    },
+    "./tls-socket": {
+      "@tarakamail/source": "./src/tls-socket.ts",
+      "types": "./dist/tls-socket.d.ts",
+      "import": "./dist/tls-socket.js",
+      "default": "./dist/tls-socket.js"
+    },
+    "./runtime": {
+      "@tarakamail/source": "./src/runtime.ts",
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js",
+      "default": "./dist/runtime.js"
+    },
+    "./server": {
+      "@tarakamail/source": "./src/server.ts",
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js",
+      "default": "./dist/server.js"
+    },
+    "./connection": {
+      "@tarakamail/source": "./src/connection.ts",
+      "types": "./dist/connection.d.ts",
+      "import": "./dist/connection.js",
+      "default": "./dist/connection.js"
     },
     "./package.json": "./package.json"
   },
@@ -42,19 +144,14 @@
   },
   "dependencies": {
     "@tarakamail/config": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/dsn": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/email-message": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
-    "@tarakamail/notes": "workspace:^",
-    "@tarakamail/plugin-redis": "workspace:^",
-    "@tarakamail/results": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
+    "iconv-lite": "^0.7.2",
     "ipaddr.js": "~2.4.0",
+    "libmime": "^5.3.8",
+    "libqp": "^2.1.1",
     "semver": "~7.8.5"
   },
   "devDependencies": {
+    "@tarakamail/outbound": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^",
     "@tarakamail/plugin-auth-flat-file": "workspace:^",
     "@tarakamail/plugin-auth-base": "workspace:^",

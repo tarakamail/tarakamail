@@ -29,12 +29,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-spamassassin"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
-    "@tarakamail/utils": "workspace:^"
+    "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^"
   }
 }

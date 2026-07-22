@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fixtures from '@tarakamail/test-fixtures'
-import Notes from '@tarakamail/notes'
+import Notes from '@tarakamail/core/notes'
 import { describe, it, beforeEach } from 'vitest'
 
 'use strict'

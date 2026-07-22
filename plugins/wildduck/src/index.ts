@@ -1,20 +1,20 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import { promisify } from 'util'
 
-import { mail as hookMail, dataPost as hookDataPost } from './lib/hooks'
+import { mail as hookMail, dataPost as hookDataPost } from './hooks'
 import { ObjectId as ObjectId } from 'mongodb'
 
 import os from 'os'
-import db from './lib/db'
-import DSN from '@tarakamail/dsn'
+import db from './db'
+import DSN from '@tarakamail/core/dsn'
 import dns from 'dns'
 
 import punycode from 'punycode.js'
 import SRS from 'srs.js'
 import counters from '@zone-eu/wildduck/lib/counters.js'
 import tools from '@zone-eu/wildduck/lib/tools.js'
-import StreamCollect from './lib/stream-collect'
+import StreamCollect from './stream-collect'
 import Maildropper from '@zone-eu/wildduck/lib/maildropper.js'
 import FilterHandler from '@zone-eu/wildduck/lib/filter-handler.js'
 import BimiHandler from '@zone-eu/wildduck/lib/bimi-handler.js'
@@ -23,7 +23,7 @@ import wdErrors from '@zone-eu/wildduck/lib/errors.js'
 import Gelf from 'gelf'
 import addressparser from 'nodemailer/lib/addressparser/index.js'
 import libmime from 'libmime'
-import { createWildDuckPluginHandler } from './lib/plugins'
+import { createWildDuckPluginHandler } from './plugins'
 
 
 

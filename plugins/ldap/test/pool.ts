@@ -2,7 +2,7 @@ import { describe, it, beforeEach } from 'vitest'
 
 import assert from 'node:assert'
 
-import ldappool from '../src/lib/pool'
+import ldappool from '../src/pool'
 import { ldapEndpoints } from './ldap-endpoints'
 
 const testUser = {

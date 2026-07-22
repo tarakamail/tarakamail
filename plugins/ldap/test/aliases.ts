@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
@@ -6,9 +6,9 @@ import { makeConnection } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 import util from 'util'
 
-import constants from '@tarakamail/constants'
-import ldappool from '../src/lib/pool'
-import aliasesPlugin from '../src/lib/aliases'
+import constants from '@tarakamail/core/constants'
+import ldappool from '../src/pool'
+import aliasesPlugin from '../src/aliases'
 import { ldapEndpoints } from './ldap-endpoints'
 
 

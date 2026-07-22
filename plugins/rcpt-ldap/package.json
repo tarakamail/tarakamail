@@ -29,11 +29,10 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-rcpt-ldap"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "ldapjs": "^2.3.3"
   },
   "devDependencies": {
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^",
     "mocha": "^11.7.4"
   }

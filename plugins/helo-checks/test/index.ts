@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, it } from 'vitest'
 
 import { callHook, assertCont, getResult, makePlugin } from '@tarakamail/test-fixtures'
 
-import { setup } from './_setup'
+import { setup } from './helpers'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
 
 

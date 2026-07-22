@@ -1,0 +1,70 @@
+import { SPF } from '@tarakamail/plugin-spf'
+
+import netUtils from '@tarakamail/core/net'
+
+// Lazy regexp to get IPs from Received: headers in bounces
+const receivedRe = netUtils.getIpanyRe('^Received:[\\s\\S]*?[\\[\\(](?:IPv6:)?', '[\\]\\)]')
+
+// Collects public IP addresses from Received headers throughout the message body.
+function findReceivedHeaders(body, ips = new Set()) {
+  if (!body) return ips
+
+  let match
+  receivedRe.lastIndex = 0
+  while ((match = receivedRe.exec(body.bodytext))) {
+    const ip = match[1]
+    if (netUtils.isPrivateIp(ip)) continue
+    ips.add(ip)
+  }
+
+  for (const child of body.children ?? []) {
+    findReceivedHeaders(child, ips)
+  }
+
+  return ips
+}
+
+// Maps an SPF result code to a bounce_spf decision. Pure; no I/O.
+function classifyResult(spf, result) {
+  switch (result) {
+    // No SPF record, or a lookup error that every subsequent IP would repeat.
+    case spf.spfNone:
+    case spf.spfTemperror:
+    case spf.spfPermerror:
+      return { action: 'skip', msg: `SPF returned ${spf.result(result)}` }
+    case spf.spfPass:
+      return { action: 'pass' }
+    default:
+      return { action: 'continue' }
+  }
+}
+
+function defaultLookup(spf, ip, rcpt) {
+  return spf.checkHost(ip, rcpt.host, rcpt.address)
+}
+
+// Checks each IP against the recipient domain's SPF, short-circuiting on the
+// first definitive result. `lookup` is injectable so callers can avoid DNS.
+// Returns a verdict: { type: 'pass' | 'skip' | 'fail', msg?, ip? }
+async function evaluate(ips, rcpt, lookup = defaultLookup) {
+  const spf = new SPF()
+
+  for (const ip of ips) {
+    let result
+    try {
+      result = await lookup(spf, ip, rcpt)
+    } catch (err) {
+      return { type: 'skip', msg: err.message }
+    }
+
+    const decision = classifyResult(spf, result)
+    if (decision.action === 'skip') return { type: 'skip', msg: decision.msg, ip }
+    if (decision.action === 'pass') return { type: 'pass', ip }
+  }
+
+  return { type: 'fail', msg: 'invalid bounce (spoofed sender)' }
+}
+
+const moduleApi = { classifyResult, defaultLookup, evaluate, findReceivedHeaders }
+export default moduleApi
+export { classifyResult, defaultLookup, evaluate, findReceivedHeaders }

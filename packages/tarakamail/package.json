@@ -44,13 +44,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project tarakamail"
   },
   "dependencies": {
+    "@tarakamail/outbound": "workspace:^",
     "@tarakamail/core": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
     "@tarakamail/config": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/notes": "workspace:^",
-    "@tarakamail/tld": "workspace:^",
     "nopt": "~10.0.1",
     "@tarakamail/plugin-access": "workspace:^",
     "@tarakamail/plugin-aliases": "workspace:^",
@@ -125,6 +121,7 @@
     "@tarakamail/plugin-syslog": "workspace:^",
     "@tarakamail/plugin-tarpit": "workspace:^",
     "@tarakamail/plugin-tls": "workspace:^",
+    "@tarakamail/plugin-tls-cache": "workspace:^",
     "@tarakamail/plugin-toobusy": "workspace:^",
     "@tarakamail/plugin-uribl": "workspace:^",
     "@tarakamail/plugin-vmta": "workspace:^",

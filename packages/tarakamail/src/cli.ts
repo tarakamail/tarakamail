@@ -8,10 +8,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import configModule, { createConfig } from '@tarakamail/config'
-import constants from '@tarakamail/constants'
-import { Address } from '@tarakamail/email-address'
-import Notes from '@tarakamail/notes'
-import utils from '@tarakamail/utils'
+import constants from '@tarakamail/core/constants'
+import { Address } from '@tarakamail/core/address'
+import Notes from '@tarakamail/core/notes'
+import utils from '@tarakamail/core/utils'
 import nopt from 'nopt'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -186,7 +186,7 @@ async function importDefault(specifier) {
 }
 
 async function createCliOutbound() {
-  const { createOutboundRuntime } = await import('@tarakamail/core/outbound')
+  const { createOutboundRuntime } = await import('@tarakamail/outbound')
   return createOutboundRuntime({
     queueDir: path.join(parsed.configs, 'queue'),
     platform: process,

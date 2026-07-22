@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
@@ -49,10 +49,10 @@ From: https://github.com/haraka/Haraka/pull/1278#issuecomment-172134064
     * Need to test plugin existing and failing to compile
         * Create bad plugin in test/installation/plugins/bad_plugin.js
     * Need to test plugin inheritance
-        * Base plugin in test/installation/plugins/base_plugin.js
+        * Base plugin in test/installation/plugins/base-plugin.js
         * Real plugin in test/installation/plugins/inherits.js
         * Check base methods work
-        * Check plugin.base.base_plugin is set/correct
+        * Check plugin.base.base-plugin is set/correct
     * Plugin timeouts (already tested)
 
 */
@@ -182,12 +182,12 @@ describe('plugin', () => {
             }
         })
 
-        it('CORE package plugin: redis', () => {
-            const p = new plugin.Plugin('@tarakamail/plugin-redis')
+        it('CORE package plugin: tls', () => {
+            const p = new plugin.Plugin('@tarakamail/plugin-tls')
 
             assert.equal(
                 p.pluginPath,
-                path.resolve(__dirname, '..', 'node_modules', '@tarakamail/plugin-redis', 'package.json'),
+                path.resolve(__dirname, '..', 'node_modules', '@tarakamail/plugin-tls', 'package.json'),
             )
             assert.ok(p.hasPackageJson)
         })
@@ -196,9 +196,9 @@ describe('plugin', () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
-            const p = new plugin.Plugin('load_first')
+            const p = new plugin.Plugin('load-first')
 
-            assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'load_first.js'))
+            assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'load-first.js'))
             try {
                 p._compile()
                 assert.ok(true, 'compiles OK')
@@ -209,15 +209,15 @@ describe('plugin', () => {
             assert.ok(p.loadedFirst)
         })
 
-        it('INSTALLED plugins folder plugin: (folder_plugin)', () => {
+        it('INSTALLED plugins folder plugin: (folder-plugin)', () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
-            const p = new plugin.Plugin('folder_plugin')
+            const p = new plugin.Plugin('folder-plugin')
 
             assert.equal(
                 p.pluginPath,
-                path.resolve(__dirname, 'installation', 'plugins', 'folder_plugin', 'package.json'),
+                path.resolve(__dirname, 'installation', 'plugins', 'folder-plugin', 'package.json'),
             )
             assert.ok(p.hasPackageJson)
             try {

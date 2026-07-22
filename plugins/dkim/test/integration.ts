@@ -1,7 +1,7 @@
 import { describe, it, afterEach, vi } from 'vitest'
 import { spawnSync } from 'node:child_process'
 
-import { DKIMSignStream, DKIMVerifyStream } from '../src/lib/dkim'
+import { DKIMSignStream, DKIMVerifyStream } from '../src/dkim'
 
 import assert from 'node:assert/strict'
 
@@ -18,7 +18,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import message from '@tarakamail/email-message'
+import message from '@tarakamail/core/message'
 
 
 

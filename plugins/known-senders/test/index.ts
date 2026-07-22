@@ -1,10 +1,10 @@
 import { describe, it, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
 // haraka-tld loads its TLD data asynchronously; without this, the early
 // tests call get_organizational_domain() beforeAll the data is loaded and

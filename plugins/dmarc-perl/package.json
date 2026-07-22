@@ -29,11 +29,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-dmarc-perl"
   },
   "dependencies": {
+    "@tarakamail/core": "workspace:^",
     "address-rfc2821": "*",
     "address-rfc2822": "*"
   },
   "devDependencies": {
-    "@tarakamail/results": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^",
     "mocha": "^11.7.4"
   }

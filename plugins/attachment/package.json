@@ -29,9 +29,8 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-attachment"
   },
   "dependencies": {
-    "tmp": "^0.2.7",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/utils": "workspace:^"
+    "@tarakamail/core": "workspace:^",
+    "tmp": "^0.2.7"
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^"

@@ -29,10 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-dkim"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/email-message": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "nopt": "^10.0.0"
   },
   "devDependencies": {

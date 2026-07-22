@@ -1,6 +1,10 @@
 # @tarakamail/core
 
-TarakaMail SMTP server, connection, transaction, outbound, TLS, logging, and plugin runtime.
+TarakaMail SMTP server, connection, transaction, TLS, logging, and plugin runtime.
+
+Core acknowledges and discards outbound messages by default. Install
+`@tarakamail/outbound` and supply its runtime through `outboundFactory` to enable
+queued SMTP delivery.
 
 Install it with `pnpm add @tarakamail/core`.
 

@@ -30,7 +30,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-watch"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "@tarakamail/plugin-redis": "workspace:^",
     "redis": "^6.0.0",
     "ws": "^8.21.0"

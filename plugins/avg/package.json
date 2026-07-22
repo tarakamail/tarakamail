@@ -29,9 +29,8 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-avg"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/config": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^"
+    "@tarakamail/core": "workspace:^",
+    "@tarakamail/config": "workspace:^"
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^"

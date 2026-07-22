@@ -27,11 +27,10 @@
     "clean": "node ../../tools/clean.mjs dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-ldap",
-    "test:integration": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/aliases.ts test/authn.ts test/authz.ts test/index.ts test/pool.ts test/rcpt_to.ts"
+    "test:integration": "node --import tsx --import ./test/setup.ts --conditions=@tarakamail/source --test --test-force-exit --test-concurrency=1 test/aliases.ts test/authn.ts test/authz.ts test/index.ts test/pool.ts test/rcpt-to.ts"
   },
   "dependencies": {
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "ldapjs": "^3.0.7"
   },
   "devDependencies": {

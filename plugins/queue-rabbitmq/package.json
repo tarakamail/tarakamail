@@ -29,12 +29,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-queue-rabbitmq"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "amqp": "^0.2.7",
     "amqplib": "^2.0.1"
   },
   "devDependencies": {
-    "@tarakamail/constants": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^"
   }
 }

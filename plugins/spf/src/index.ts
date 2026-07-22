@@ -1,9 +1,9 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
-import { SPF } from './lib/spf'
+import { SPF } from './spf'
 
-import netUtils from '@tarakamail/net-utils'
-import DSN from '@tarakamail/dsn'
+import netUtils from '@tarakamail/core/net'
+import DSN from '@tarakamail/core/dsn'
 // spf
 
 
@@ -280,14 +280,14 @@ function returnResults(
   sender,
 ) {
   const msgpre = scope === 'helo' ? `sender ${sender}` : `sender <${sender}>`
-  const deny = connection.relaying ? 'deny_relay' : 'deny'
-  const defer = connection.relaying ? 'defer_relay' : 'defer'
+  const deny = connection.relaying ? 'denyRelay' : 'deny'
+  const defer = connection.relaying ? 'deferRelay' : 'defer'
   const senderId = scope === 'helo' ? connection.helloHost : sender
   const openspfUrl = `http://www.openspf.org/Why?s=${scope}&id=${senderId}&ip=${connection.remote.ip}`
   let text
   switch (result) {
     case spf.spfNone:
-      if (this.cfg[deny][`${scope}_none`]) {
+      if (this.cfg[deny][`${scope}None`]) {
         text = this.cfg[deny].openspfText
           ? DSN.secUnauthorized(openspfUrl)
           : `${msgpre} SPF record not found`
@@ -298,7 +298,7 @@ function returnResults(
     case spf.spfPass:
       return next()
     case spf.spfSoftfail:
-      if (this.cfg[deny][`${scope}_softfail`]) {
+      if (this.cfg[deny][`${scope}Softfail`]) {
         text = this.cfg[deny].openspfText
           ? DSN.secSpfFail(openspfUrl)
           : `${msgpre} SPF SoftFail`
@@ -306,7 +306,7 @@ function returnResults(
       }
       return next()
     case spf.spfFail:
-      if (this.cfg[deny][`${scope}_fail`]) {
+      if (this.cfg[deny][`${scope}Fail`]) {
         text = this.cfg[deny].openspfText
           ? DSN.secSpfFail(openspfUrl)
           : `${msgpre} SPF Fail`
@@ -314,7 +314,7 @@ function returnResults(
       }
       return next()
     case spf.spfTemperror:
-      if (this.cfg[defer][`${scope}_temperror`]) {
+      if (this.cfg[defer][`${scope}Temperror`]) {
         return next(
           DENYSOFT,
           DSN.secSpfError(`${msgpre} SPF Temporary Error`),
@@ -322,7 +322,7 @@ function returnResults(
       }
       return next()
     case spf.spfPermerror:
-      if (this.cfg[deny][`${scope}_permerror`]) {
+      if (this.cfg[deny][`${scope}Permerror`]) {
         return next(DENY, DSN.secSpfFail(`${msgpre} SPF Permanent Error`))
       }
       return next()

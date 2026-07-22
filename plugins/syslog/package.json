@@ -29,8 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-syslog"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "modern-syslog": "~1.2.0",
     "nan": "~2.27.0"
   },

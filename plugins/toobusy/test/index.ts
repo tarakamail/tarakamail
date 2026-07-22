@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 
 'use strict'
 describe('toobusy', () => {

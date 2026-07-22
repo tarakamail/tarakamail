@@ -3,7 +3,7 @@ import { makePlugin, makeConnection, callConnect, callHelo, callMail, callRcpt, 
 import { resolveMethod, toAddress } from "../src/lib/hooks"
 import * as assert from "node:assert/strict"
 import * as path from "node:path"
-import constants from "@tarakamail/constants"
+import constants from "@tarakamail/core/constants"
 
 const testState = {}
 

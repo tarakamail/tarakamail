@@ -1,11 +1,11 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
-import { parseHeader } from '@tarakamail/email-address'
+import { parseHeader } from '@tarakamail/core/address'
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import dkim from './lib/dkim'
+import dkim from './dkim'
 
 
 const { DKIMVerifyStream, DKIMSignStream } = dkim

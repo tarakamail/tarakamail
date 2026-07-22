@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import assert from 'node:assert'
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 import { describe, it, beforeEach } from 'vitest'
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 const state = {}

@@ -1,13 +1,13 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { beforeEach, describe, it } from 'vitest'
 import { promises as dnsPromises } from 'node:dns'
 
 import assert from 'node:assert/strict'
 import dns from 'node:dns'
 
-import constants from '@tarakamail/constants'
-import netUtils from '@tarakamail/net-utils'
-import tlds from '@tarakamail/tld'
+import constants from '@tarakamail/core/constants'
+import netUtils from '@tarakamail/core/net'
+import tlds from '@tarakamail/core/tld'
 
 
 

@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
@@ -8,8 +8,8 @@ import { createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/t
 import assert from 'node:assert/strict'
 import path from 'node:path'
 
-import constants from '@tarakamail/constants'
-import tlds from '@tarakamail/tld'
+import constants from '@tarakamail/core/constants'
+import tlds from '@tarakamail/core/tld'
 import ipaddr from 'ipaddr.js'
 let redisServer
 beforeAll(async () => {

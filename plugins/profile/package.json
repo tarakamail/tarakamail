@@ -28,9 +28,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-profile"
   },
   "devDependencies": {
-    "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^"
+    "@tarakamail/test-fixtures": "workspace:^"
   },
   "peerDependencies": {
     "v8-profiler": "*"
@@ -39,5 +37,8 @@
     "v8-profiler": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "@tarakamail/core": "workspace:^"
   }
 }

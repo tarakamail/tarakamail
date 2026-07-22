@@ -1,4 +1,4 @@
-import { Address } from "@tarakamail/email-address"
+import { Address } from "@tarakamail/core/address"
 import { invoke } from "./invoke"
 const api = {}
 const capitalize = (name) => name[0].toUpperCase() + name.slice(1)

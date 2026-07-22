@@ -1,13 +1,13 @@
 import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection } from '@tarakamail/test-fixtures'
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'node:assert'
 
-import constants from '@tarakamail/constants'
-import ldappool from '../src/lib/pool'
-import authz from '../src/lib/authz'
+import constants from '@tarakamail/core/constants'
+import ldappool from '../src/pool'
+import authz from '../src/authz'
 import { ldapEndpoints } from './ldap-endpoints'
 
 

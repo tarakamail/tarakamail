@@ -29,8 +29,9 @@
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/plugin-auth-base": "workspace:^"
+  },
+  "dependencies": {
+    "@tarakamail/core": "workspace:^"
   }
 }

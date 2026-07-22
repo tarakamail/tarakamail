@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
-import netUtils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/core/net'
 
 
 

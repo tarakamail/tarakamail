@@ -1,7 +1,7 @@
 import { Client } from '@elastic/elasticsearch'
 
 import os from 'node:os'
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 
 // log to Elasticsearch
 

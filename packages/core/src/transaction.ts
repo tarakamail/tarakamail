@@ -1,8 +1,8 @@
 const api = {}
 import utilModule from 'node:util'
-import notesModule from '@tarakamail/notes'
-import utilsModule from '@tarakamail/utils'
-import emailMessagemodule from '@tarakamail/email-message'
+import notesModule from '@tarakamail/core/notes'
+import utilsModule from '@tarakamail/core/utils'
+import emailMessagemodule from '@tarakamail/core/message'
 
 // An SMTP Transaction
 

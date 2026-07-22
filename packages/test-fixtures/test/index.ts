@@ -21,7 +21,7 @@ describe('test-fixtures', () => {
     assert.equal('function', typeof fixtures.transaction.createTransaction)
   })
 
-  it('line_socket', () => {
+  it('line-socket', () => {
     assert.equal('function', typeof fixtures.lineSocket.connect)
   })
 
@@ -36,7 +36,7 @@ describe('test-fixtures', () => {
     assert.equal('function', typeof rs.add)
   })
 
-  it('util_hmailitem', () => {
+  it('util-hmail-item', () => {
     assert.equal('function', typeof fixtures.utilHmailitem.newMockHMailItem)
   })
 })

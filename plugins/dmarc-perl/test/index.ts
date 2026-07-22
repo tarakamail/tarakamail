@@ -1,7 +1,7 @@
 import { Address as Address } from 'address-rfc2821'
 import assert from 'assert'
 import fixtures from '@tarakamail/test-fixtures'
-import ResultStore from '@tarakamail/results'
+import ResultStore from '@tarakamail/core/results'
 
 const testState = {}
 

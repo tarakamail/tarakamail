@@ -1,11 +1,11 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
-import { parseHeader } from '@tarakamail/email-address'
+import { parseHeader } from '@tarakamail/core/address'
 
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
-import netUtils from '@tarakamail/net-utils'
-import utils from '@tarakamail/utils'
+import netUtils from '@tarakamail/core/net'
+import utils from '@tarakamail/core/utils'
 // access plugin
 
 

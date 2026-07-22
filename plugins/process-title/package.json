@@ -31,9 +31,6 @@
     "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
-    "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/notes": "workspace:^"
+    "@tarakamail/test-fixtures": "workspace:^"
   }
 }

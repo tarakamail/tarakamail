@@ -3,7 +3,7 @@ import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 
-import tlds from '@tarakamail/tld'
+import tlds from '@tarakamail/core/tld'
 
 const testState = {}
 

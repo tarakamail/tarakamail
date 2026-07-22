@@ -1,10 +1,10 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 import { bare, conn, configured, hook, redisPlugin, useRedisServer } from './helpers'
 import assert from 'node:assert/strict'
 
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 
 const { DENYSOFT, DENYSOFTDISCONNECT } = constants
 useRedisServer()

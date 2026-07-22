@@ -7,7 +7,7 @@ import fsModule from 'node:fs'
 import pathModule from 'node:path'
 import vmModule from 'node:vm'
 import configModule from '@tarakamail/config'
-import constantsModule from '@tarakamail/constants'
+import constantsModule from '@tarakamail/core/constants'
 import loggerModule from './logger'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -22,7 +22,7 @@ const fs = fsModule
 const path = pathModule
 const vm = vmModule
 const packageRoot = path.resolve(__dirname, '..')
-const camelCaseMethod = (name) => name.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
+const camelCaseMethod = (name) => name.replace(/[-_]+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
 const snakeCaseHook = (name) =>
     `${name[0].toLowerCase()}${name.slice(1)}`.replace(/[A-Z]/g, (character) => `_${character.toLowerCase()}`)
 

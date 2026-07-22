@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest'
 
-import { escapeFilter, escapeDN } from '../src/lib/escape'
+import { escapeFilter, escapeDN } from '../src/escape'
 
 import assert from 'node:assert/strict'
 

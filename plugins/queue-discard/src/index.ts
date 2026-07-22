@@ -1,6 +1,6 @@
 
 // discard
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 
 export function register () {
     this.registerHook('queue', 'discard')

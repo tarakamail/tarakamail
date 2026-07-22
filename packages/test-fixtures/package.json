@@ -30,13 +30,8 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/test-fixtures"
   },
   "dependencies": {
+    "@tarakamail/core": "workspace:^",
     "@tarakamail/config": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/email-message": "workspace:^",
-    "@tarakamail/notes": "workspace:^",
-    "@tarakamail/results": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
     "ipaddr.js": "~2.4.0",
     "redis-memory-server": "^0.17.0",
     "testcontainers": "^12.0.4"

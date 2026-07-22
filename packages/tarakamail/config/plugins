@@ -30,6 +30,7 @@
 # helo.checks
 # see 'haraka -h tls' before enabling!
 # tls
+# tls-cache
 #
 # AUTH plugins require TLS before AUTH is advertised, see
 #     https://github.com/haraka/Haraka/wiki/Require-SSL-TLS

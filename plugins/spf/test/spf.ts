@@ -1,11 +1,11 @@
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 
-import { SPF as SPF } from '../src/lib/spf'
+import { SPF as SPF } from '../src/spf'
 import assert from 'node:assert'
 
 import ipaddr from 'ipaddr.js'
 import fixtures from '@tarakamail/test-fixtures'
-import dnsConfig from '@tarakamail/net-utils/dns-config'
+import dnsConfig from '@tarakamail/core/net/dns-config'
 
 
 SPF.prototype.logDebug = () => {} // noop, hush debug output

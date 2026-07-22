@@ -9,7 +9,7 @@ const api = {}
 //
 // It speaks just enough of the DNS wire protocol (RFC 1035) over UDP to
 // answer A / AAAA / MX / TXT queries and to return real failure RCODEs,
-// so plugin tests exercise the real node:dns -> @tarakamail/net-utils -> plugin
+// so plugin tests exercise the real node:dns -> @tarakamail/core/net -> plugin
 // path with real Error objects instead of mocking the resolver.
 //
 //   const dns = await fixtures.dns.start({
@@ -136,9 +136,9 @@ function buildResponse(query, qEnd, rcode, answers) {
 
 // Point an existing thing at this test server.
 //  - a node:dns promises Resolver  -> setServers()
-//  - @tarakamail/net-utils' dns_config  -> patch its cached singleton
+//  - @tarakamail/core/net' dns-config  -> patch its cached singleton
 // Returns a restore() function. Kept dependency-free: the caller passes
-// the object (e.g. require('@tarakamail/net-utils/lib/dns_config')).
+// the object (e.g. require('@tarakamail/core/net/lib/dns-config')).
 function patch(target, port) {
   const servers = [`127.0.0.1:${port}`]
   // Vite may wrap a CommonJS-compatible default export in an ESM namespace.
@@ -156,7 +156,7 @@ function patch(target, port) {
     return () => target.setServers(prev)
   }
   const shape = target == null ? String(target) : `${typeof target} keys=[${Object.keys(target).join(',')}]`
-  throw new Error(`patch(): expected a node:dns Resolver or a dns_config module; received ${shape}`)
+  throw new Error(`patch(): expected a node:dns Resolver or a dns-config module; received ${shape}`)
 }
 
 api.start = function (zones = {}, opts = {}) {
@@ -207,7 +207,7 @@ api.start = function (zones = {}, opts = {}) {
           r.setServers([`127.0.0.1:${port}`])
           return r
         },
-        // Point an existing Resolver / dns_config at this server.
+        // Point an existing Resolver / dns-config at this server.
         patch: (target) => patch(target, port),
       })
     })

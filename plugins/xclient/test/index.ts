@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/core/constants'
 import assert from 'node:assert/strict'
 import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'

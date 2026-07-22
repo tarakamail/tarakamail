@@ -1,10 +1,10 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
-import { runHookChain, setup } from './_setup'
+import { runHookChain, setup } from './helpers'
 
 import fixtures from '@tarakamail/test-fixtures'
-import * as dnsConfig from '@tarakamail/net-utils/dns-config'
+import * as dnsConfig from '@tarakamail/core/net/dns-config'
 // End-to-end coverage: drives every method registered on the helo / ehlo
 // hooks in order, simulating Haraka's hook chain. Exercises real plugin
 // composition (init runs first, host_mismatch sees prior helo, etc.).

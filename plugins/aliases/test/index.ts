@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 import { describe, it, beforeEach } from 'vitest'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'node:assert'
 

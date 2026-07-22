@@ -1,9 +1,9 @@
 import config from "@tarakamail/config"
-import constants from "@tarakamail/constants"
+import constants from "@tarakamail/core/constants"
 import ipaddr from "ipaddr.js"
-import Notes from "@tarakamail/notes"
-import ResultStore from "@tarakamail/results"
-import utils from "@tarakamail/utils"
+import Notes from "@tarakamail/core/notes"
+import ResultStore from "@tarakamail/core/results"
+import utils from "@tarakamail/core/utils"
 import logger from "./logger"
 import transaction from "./transaction"
 import { fileURLToPath } from 'node:url'

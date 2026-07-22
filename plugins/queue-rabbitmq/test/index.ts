@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
@@ -11,7 +11,7 @@ import { makePlugin as makeHarakaPlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 
 const testState = {}
 

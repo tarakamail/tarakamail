@@ -2,8 +2,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 
 import urlp from 'url'
-import utils from '@tarakamail/utils'
-import constants from '@tarakamail/constants'
+import utils from '@tarakamail/core/utils'
+import constants from '@tarakamail/core/constants'
 // log our denys
 
 

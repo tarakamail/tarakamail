@@ -1,7 +1,7 @@
 import pg from 'pg'
 import util from 'util'
 
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 /**
  * @author Thihara Neranjya
  *

@@ -29,8 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-graph"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "sqlite3": "^6.0.1"
   },
   "devDependencies": {

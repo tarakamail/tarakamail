@@ -1,4 +1,4 @@
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 // aliases
 // Do not run this plugin with the queue/smtp_proxy plugin.
 

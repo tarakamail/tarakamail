@@ -1,11 +1,11 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { beforeEach, describe, it } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 
-import constants from '@tarakamail/constants'
-import tlds from '@tarakamail/tld'
+import constants from '@tarakamail/core/constants'
+import tlds from '@tarakamail/core/tld'
 
 const testState = {}
 

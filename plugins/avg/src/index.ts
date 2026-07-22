@@ -1,10 +1,10 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
-import netUtils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/core/net'
 // avg - AVG virus scanner
 
 

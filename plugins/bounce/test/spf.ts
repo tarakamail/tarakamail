@@ -1,13 +1,13 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it, beforeEach } from 'vitest'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { SPF } from '@tarakamail/plugin-spf'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 
 import assert from 'node:assert/strict'
 
-import spfLib from '../src/lib/spf'
+import spfLib from '../src/spf'
 
 let plugin, connection
 

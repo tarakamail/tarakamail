@@ -1,9 +1,9 @@
 import path from 'node:path'
 import { createConfig } from '@tarakamail/config'
-import { createOutboundRuntime } from './outbound/index'
+import { createDiscardOutbound } from './outbound/index'
 import { createPluginManager } from './plugins'
 import { createServer } from './server'
-import { createTlsContext } from './tls_socket'
+import { createTlsContext } from './tls-socket'
 
 const requiredAbsolutePath = (options, name) => {
   const value = options?.[name]
@@ -16,7 +16,6 @@ const requiredAbsolutePath = (options, name) => {
 export function createRuntime(options = {}) {
   const installRoot = requiredAbsolutePath(options, 'installRoot')
   const configDir = requiredAbsolutePath(options, 'configDir')
-  const queueDir = requiredAbsolutePath(options, 'queueDir')
   if (!Array.isArray(options.pluginSearchRoots)) {
     throw new TypeError('createRuntime requires pluginSearchRoots')
   }
@@ -37,7 +36,6 @@ export function createRuntime(options = {}) {
     scheduler,
   })
   const tls = createTlsContext({ config, logger: options.logger })
-  const outbound = createOutboundRuntime({ queueDir, platform })
   const plugins = createPluginManager({
     installRoot,
     config,
@@ -47,6 +45,10 @@ export function createRuntime(options = {}) {
     scheduler,
     environment: options.environment ?? options.spawnEnvironment ?? {},
   })
+  const outbound =
+    options.outbound ??
+    options.outboundFactory?.({ config, tls, plugins, platform, services: options.serviceFactories }) ??
+    createDiscardOutbound()
   const server = createServer({
     installRoot,
     invocationDir: options.invocationDir ?? installRoot,

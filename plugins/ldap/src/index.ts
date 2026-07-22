@@ -1,10 +1,10 @@
-import { LdapPool } from './lib/pool'
+import { LdapPool } from './pool'
 
 import util from 'util'
-import authn from './lib/authn'
-import aliasesModule from './lib/aliases'
-import rcptTo from './lib/rcpt_to'
-import authz from './lib/authz'
+import authn from './authn'
+import aliasesModule from './aliases'
+import rcptTo from './rcpt-to'
+import authz from './authz'
 
 
 

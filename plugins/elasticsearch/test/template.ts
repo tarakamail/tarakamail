@@ -9,7 +9,7 @@ import assert from 'node:assert'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 
 
 
@@ -118,7 +118,7 @@ describe('templates', () => {
 
           plugin.es.indices
             .putTemplate({
-              name: '@tarakamail/results',
+              name: '@tarakamail/core/results',
               indexPatterns: 'smtp-*',
               mappings: JSON.parse(data),
             })

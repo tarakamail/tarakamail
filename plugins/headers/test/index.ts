@@ -1,12 +1,12 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it, beforeEach } from 'vitest'
-import * as addressParser from '@tarakamail/email-address'
-import { Address } from '@tarakamail/email-address'
+import * as addressParser from '@tarakamail/core/address'
+import { Address } from '@tarakamail/core/address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert'
 
-import constants from '@tarakamail/constants'
-import tlds from '@tarakamail/tld'
+import constants from '@tarakamail/core/constants'
+import tlds from '@tarakamail/core/tld'
 
 const testState = {}
 // node.js built-in modules

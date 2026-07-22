@@ -29,9 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-fcrdns"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
-    "@tarakamail/tld": "workspace:^"
+    "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^"

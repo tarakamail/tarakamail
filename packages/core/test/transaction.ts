@@ -277,7 +277,7 @@ describe('transaction', () => {
                 )
             })
 
-            const specimen = path.join(__dirname, 'mail_specimen', 'varied-fold-lengths-preserve-data.txt')
+            const specimen = path.join(__dirname, 'mail-specimen', 'varied-fold-lengths-preserve-data.txt')
             writeFileDataToTransaction(state.transaction, specimen)
             await Promise.all(pendingStreams)
 
@@ -292,7 +292,7 @@ describe('transaction', () => {
 
         it('base64 root HTML decodes correct byte count', () => {
             state.transaction.parseBody = true
-            const specimen = path.join(__dirname, 'mail_specimen', 'base64-root-part.txt')
+            const specimen = path.join(__dirname, 'mail-specimen', 'base64-root-part.txt')
             writeFileDataToTransaction(state.transaction, specimen)
             assert.equal(state.transaction.body.bodytext.length, 425)
         })

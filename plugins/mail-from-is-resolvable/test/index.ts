@@ -1,12 +1,12 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'node:assert/strict'
 
 import fixtures from '@tarakamail/test-fixtures'
-import netUtils from '@tarakamail/net-utils'
-import dnsConfig from '@tarakamail/net-utils/dns-config'
+import netUtils from '@tarakamail/core/net'
+import dnsConfig from '@tarakamail/core/net/dns-config'
 
 const { makeConnection, makePlugin } = fixtures
 

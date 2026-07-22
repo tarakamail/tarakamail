@@ -1,4 +1,4 @@
-import { Address } from "@tarakamail/email-address"
+import { Address } from "@tarakamail/core/address"
 import { createConnection } from "./connection"
 import { stub } from "./stub"
 import * as path from "node:path"

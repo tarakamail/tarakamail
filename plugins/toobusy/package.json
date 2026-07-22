@@ -29,8 +29,6 @@
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
     "toobusy-js": "^0.5.1"
   },
   "peerDependencies": {
@@ -42,6 +40,6 @@
     }
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^"
+    "@tarakamail/core": "workspace:^"
   }
 }

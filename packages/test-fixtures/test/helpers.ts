@@ -1,10 +1,10 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { describe, it } from "vitest"
 import { callHook, makePlugin, makeConnection, getResult } from "../src/index"
 import * as assert from "node:assert/strict"
 import * as path from "node:path"
 import { fileURLToPath } from 'node:url'
-import constants from "@tarakamail/constants"
+import constants from "@tarakamail/core/constants"
 import Plugin from '../src/lib/plugin'
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 

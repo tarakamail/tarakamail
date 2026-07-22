@@ -1,7 +1,7 @@
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { callHook, createRedisTestServer, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import { afterAll, beforeAll } from 'vitest'
 

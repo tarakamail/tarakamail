@@ -1,9 +1,9 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import net from 'node:net'
 
-import utils from '@tarakamail/utils'
-import netUtils from '@tarakamail/net-utils'
+import utils from '@tarakamail/core/utils'
+import netUtils from '@tarakamail/core/net'
 
 // Call spamassassin via spamd
 

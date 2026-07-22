@@ -30,10 +30,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-wildduck"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "@zone-eu/wildduck": "1.46.25",
     "gelf": "2.0.1",
-    "@tarakamail/dsn": "workspace:^",
     "ioredis": "5.10.0",
     "libmime": "5.3.7",
     "mailauth": "4.13.1",

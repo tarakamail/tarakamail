@@ -1,16 +1,16 @@
 import stubMod from "./lib/stub"
-import results from '@tarakamail/results'
+import results from '@tarakamail/core/results'
 import connection from './lib/connection'
 import dns from './lib/dns'
 import helpers from './lib/helpers'
 import hooks from './lib/hooks'
 import assertions from './lib/assertions'
-import lineSocket from './lib/line_socket'
+import lineSocket from './lib/line-socket'
 import logger from './lib/logger'
 import plugin from './lib/plugin'
 import { createPluginManager, createPluginTestHarness } from './lib/plugin'
 import transaction from './lib/transaction'
-import utilHmailitem from './lib/util_hmailitem'
+import utilHmailitem from './lib/util-hmail-item'
 import redis from './lib/redis'
 
 const api = {}

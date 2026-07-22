@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import fs from 'node:fs'
 import path from 'node:path'
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 
 // Plugin which registers mail received to a certain address
 // and extracts a From: address from the mail and puts that address

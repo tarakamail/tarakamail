@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
 import crypto from 'node:crypto'
-import tlds from '@tarakamail/tld'
-import utils from '@tarakamail/utils'
+import tlds from '@tarakamail/core/tld'
+import utils from '@tarakamail/core/utils'
 
 // Base authentication plugin.
 // This cannot be used on its own. You need to inherit from it.

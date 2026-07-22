@@ -2,10 +2,10 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert'
 import path from 'node:path'
-import tlsSocket from '@tarakamail/core/tls_socket'
+import tlsSocket from '@tarakamail/core/tls-socket'
 import { describe, it, beforeEach, afterEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 import config from '@tarakamail/config'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)

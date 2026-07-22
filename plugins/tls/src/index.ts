@@ -1,7 +1,7 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
-import tlsSocket from '@tarakamail/core/tls_socket'
-import netUtils from '@tarakamail/net-utils'
+import tlsSocket from '@tarakamail/core/tls-socket'
+import netUtils from '@tarakamail/core/net'
 
 'use strict'
 // TLS is built into Haraka. This plugin conditionally advertises STARTTLS.
@@ -13,8 +13,6 @@ export const netUtils = netUtils
 export function register () {
     this.tlsSocket = this.server?.tls ?? tlsSocket
     this.tlsSocket.loadTlsIni()
-
-    if (this.tlsSocket.cfg.redis.disableForFailedHosts) this.logdebug('Will disable STARTTLS for failing TLS hosts')
 
     this.registerHook('capabilities', 'advertise_starttls')
     this.registerHook('unrecognized_command', 'upgrade_connection')
@@ -51,36 +49,16 @@ export function advertiseStarttls (next, connection) {
     // exclude port 587 from NO-GO
     if (connection.local.port === 587) return enableTls()
 
-    if (!tlsContext.cfg.redis || !connection.server.notes.redis) {
-        return enableTls()
+    if (connection.notes.tlsCacheSkip) {
+        connection.results.add(this, { msg: 'tls_cache_skip' })
+        return next()
     }
 
-    const { redis } = connection.server.notes
-    const dbkey = `no_tls|${connection.remote.ip}`
-
-    redis
-        .get(dbkey)
-        .then((dbr) => {
-            if (!dbr) return enableTls()
-            connection.results.add(this, { msg: 'no_tls' })
-            next(CONT, 'STARTTLS disabled because previous attempt failed')
-        })
-        .catch((err) => {
-            connection.results.add(this, { err })
-            enableTls()
-        })
+    enableTls()
 }
 
 export function setNotls (connection) {
-    const tlsContext = this.tlsSocket ?? tlsSocket
-    if (!tlsContext.cfg.redis.disableForFailedHosts) return
-    if (!connection.server.notes.redis) return
-
-    const expiry = tlsContext.cfg.redis.disableInboundExpiry || 3600
-
-    this.lognotice(connection, `STARTTLS failed. Marking ${connection.remote.ip} as non-TLS host for ${expiry} seconds`)
-
-    connection.server.notes.redis.setEx(`no_tls|${connection.remote.ip}`, expiry, new Date().toISOString())
+    connection.notes.tlsCacheFailure = { host: connection.remote.ip, at: new Date().toISOString() }
 }
 
 export function upgradeConnection (next, connection, params) {

@@ -1,11 +1,11 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import net from 'net'
 import util from 'util'
-import DSN from '@tarakamail/dsn'
-import tlds from '@tarakamail/tld'
-import netUtils from '@tarakamail/net-utils'
+import DSN from '@tarakamail/core/dsn'
+import tlds from '@tarakamail/core/tld'
+import netUtils from '@tarakamail/core/net'
 import ipaddr from 'ipaddr.js'
 // Greylisting plugin for Haraka
 

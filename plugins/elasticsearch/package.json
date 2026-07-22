@@ -30,8 +30,8 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-elasticsearch"
   },
   "dependencies": {
-    "@elastic/elasticsearch": "^8.19.1",
-    "@tarakamail/utils": "workspace:^"
+    "@tarakamail/core": "workspace:^",
+    "@elastic/elasticsearch": "^8.19.1"
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^"

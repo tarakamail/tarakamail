@@ -1,6 +1,6 @@
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 import modernSyslog from 'modern-syslog'
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 
 
 

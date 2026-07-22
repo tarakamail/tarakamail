@@ -5,7 +5,7 @@ import ipModule from 'ip'
 
 //TODO: Uncomment this two lines in the real life-----
 //var outbound    = require('./outbound');
-//var constants = require('@tarakamail/constants');
+//var constants = require('@tarakamail/core/constants');
 //------------------------------------------------
 var ip          = ipModule.address(); //Main ip of local server
 var host        = os.hostname().replace(/\\/, '\\057').replace(/:/, '\\072'); //Server hostname

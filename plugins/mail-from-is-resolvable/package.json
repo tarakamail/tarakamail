@@ -29,12 +29,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-mail-from-is-resolvable"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/dsn": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^"
+    "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/test-fixtures": "workspace:^"
   }
 }

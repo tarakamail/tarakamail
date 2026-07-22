@@ -1,6 +1,6 @@
-import utils from '@tarakamail/utils'
-import netUtils from '@tarakamail/net-utils'
-import tlsSocket from '@tarakamail/core/tls_socket'
+import utils from '@tarakamail/core/utils'
+import netUtils from '@tarakamail/core/net'
+import tlsSocket from '@tarakamail/core/tls-socket'
 
 // Proxy AUTH requests selectively by domain
 

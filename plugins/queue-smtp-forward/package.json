@@ -28,14 +28,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-queue-smtp-forward"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/outbound": "workspace:^",
     "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
     "@tarakamail/config": "workspace:^",
-    "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
-    "@tarakamail/notes": "workspace:^"
+    "@tarakamail/test-fixtures": "workspace:^"
   }
 }

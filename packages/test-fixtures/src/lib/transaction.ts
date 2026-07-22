@@ -1,6 +1,6 @@
 import * as util from "node:util"
-import Notes from "@tarakamail/notes"
-import message from "@tarakamail/email-message"
+import Notes from "@tarakamail/core/notes"
+import message from "@tarakamail/core/message"
 import logger from "./logger"
 const api = {}
 

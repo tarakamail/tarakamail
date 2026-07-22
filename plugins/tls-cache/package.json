@@ -1,0 +1,17 @@
+{
+  "name": "@tarakamail/plugin-tls-cache",
+  "version": "3.3.2",
+  "description": "Optional Redis-backed STARTTLS failure cache for inbound and outbound TarakaMail.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": { "@tarakamail/source": "./src/index.ts", "types": "./dist/index.d.ts", "import": "./dist/index.js", "default": "./dist/index.js" }, "./package.json": "./package.json" },
+  "files": ["dist", "src", "config", "README.md"],
+  "dependencies": { "@tarakamail/plugin-redis": "workspace:^" },
+  "devDependencies": { "@tarakamail/test-fixtures": "workspace:^" },
+  "scripts": {
+    "build": "unbuild && tsc -p tsconfig.build.json && node ../../tools/rewrite-declarations.mjs dist",
+    "clean": "node ../../tools/clean.mjs dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-tls-cache"
+  }
+}

@@ -1,8 +1,8 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/core/constants'
 
 import net from 'node:net'
-import utils from '@tarakamail/utils'
-import DSN from '@tarakamail/dsn'
+import utils from '@tarakamail/core/utils'
+import DSN from '@tarakamail/core/dsn'
 
 // Implementation of XCLIENT protocol
 // See http://www.postfix.org/XCLIENT_README.html

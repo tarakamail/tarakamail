@@ -28,13 +28,11 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-queue-smtp-proxy"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/outbound": "workspace:^",
     "@tarakamail/core": "workspace:^"
   },
   "devDependencies": {
     "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^",
     "@tarakamail/config": "workspace:^"
   }
 }

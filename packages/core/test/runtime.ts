@@ -53,7 +53,8 @@ describe('createRuntime', () => {
     )
 
     assert.notEqual(a.config.rootPath, b.config.rootPath)
-    assert.notEqual(a.outbound.queueDir, b.outbound.queueDir)
+    assert.notEqual(a.outbound, b.outbound)
+    assert.equal(a.outbound.getStats(), '0/0/0')
     assert.equal(a.tls.certsByHost['*'].marker, 'a')
     assert.equal(b.tls.certsByHost['*'].marker, 'b')
     assert.deepEqual(Object.keys(a.plugins.registeredPlugins), ['onlyA'])

@@ -1,7 +1,7 @@
 import utilModule from 'node:util'
 import ttyModule from 'node:tty'
 import configModule from '@tarakamail/config'
-import constantsModule from '@tarakamail/constants'
+import constantsModule from '@tarakamail/core/constants'
 
 // Log class
 
@@ -267,7 +267,7 @@ logger.logIfLevel = (level, key, origin) =>
             } else if (logger.format === logger.formats.JSON && data.constructor === Object) {
                 logobj = { ...logobj, ...data }
             } else if (Object.hasOwn(data, 'uuid')) {
-                // outbound/client_pool
+                // outbound/client-pool
                 logobj.uuid = data.uuid
             } else if (data.constructor === Object) {
                 if (!logobj.message.endsWith(' ')) logobj.message += ' '

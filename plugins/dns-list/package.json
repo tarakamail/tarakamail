@@ -29,8 +29,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-dns-list"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/net-utils": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "redis": "^6.0.0"
   },
   "devDependencies": {

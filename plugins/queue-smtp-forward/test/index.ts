@@ -2,12 +2,12 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import Notes from '@tarakamail/notes'
-import smtpClientMod from '@tarakamail/core/smtp_client'
-import tlsSocket from '@tarakamail/core/tls_socket'
+import Notes from '@tarakamail/core/notes'
+import smtpClientMod from '@tarakamail/outbound/smtp-client'
+import tlsSocket from '@tarakamail/core/tls-socket'
 import { describe, it, beforeEach, afterEach } from 'vitest'
 import { EventEmitter } from 'node:events'
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import config from '@tarakamail/config'
 
@@ -18,7 +18,7 @@ const __dirname = dirname(__filename)
 'use strict'
 
 
-// Haraka result codes (@tarakamail/constants)
+// Haraka result codes (@tarakamail/core/constants)
 const OK = 906
 const DENY = 902
 const DENYSOFT = 903
@@ -147,7 +147,7 @@ describe('smtp_forward tls_options', () => {
     let origTlsConfig, origTlsCfg
 
     beforeEach(() => {
-        // Redirect tls_socket.config at test/config so tls.ini fixtures load.
+        // Redirect tls-socket.config at test/config so tls.ini fixtures load.
         origTlsConfig = tlsSocket.config
         origTlsCfg = tlsSocket.cfg
         tlsSocket.config = config.moduleConfig(testDir)

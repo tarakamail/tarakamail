@@ -1,4 +1,4 @@
-import constants from '@tarakamail/constants'
+import constants from '@tarakamail/core/constants'
 import ipaddr from 'ipaddr.js'
 
 

@@ -1,5 +1,3 @@
-import outbound from '@tarakamail/core/outbound'
-
 // process_title
 
 
@@ -26,7 +24,7 @@ function setupInterval(title, server) {
         // Messages per connection
         const mpc = Math.round((server.notes.ptMessages / server.notes.ptConnections) * 100) / 100 || 0
 
-        const out = server.notes.ptOutStats || outbound.getStats()
+        const out = server.notes.ptOutStats || server.outbound?.getStats?.() || '0/0/0'
         if (/\(worker\)/.test(title)) {
             process.send({ event: 'process_title.outbound_stats', data: out })
         }

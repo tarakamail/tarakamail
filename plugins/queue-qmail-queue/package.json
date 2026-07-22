@@ -28,11 +28,9 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-queue-qmail-queue"
   },
   "devDependencies": {
-    "@tarakamail/test-fixtures": "workspace:^",
-    "@tarakamail/constants": "workspace:^",
-    "@tarakamail/email-address": "workspace:^"
+    "@tarakamail/test-fixtures": "workspace:^"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^"
+    "@tarakamail/core": "workspace:^"
   }
 }

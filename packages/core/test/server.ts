@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 const __filename = fileURLToPath(import.meta.url)
@@ -12,10 +12,10 @@ import pathModule from 'node:path'
 import tlsModule from 'node:tls'
 import fs from 'node:fs/promises'
 import os from 'node:os'
-import constantsModule from '@tarakamail/constants'
-import netUtilsmodule from '@tarakamail/net-utils'
-import emailMessagemodule from '@tarakamail/email-message'
-import smtpClientmodule from '../src/smtp_client'
+import constantsModule from '@tarakamail/core/constants'
+import netUtilsmodule from '@tarakamail/core/net'
+import emailMessagemodule from '@tarakamail/core/message'
+import smtpClientmodule from '@tarakamail/outbound/smtp-client'
 import configModule from '@tarakamail/config'
 import serverModule from '../src/server'
 import { createServer } from '../src/server'
@@ -351,7 +351,7 @@ describe('server', () => {
         })
 
         it('accepts PROXY v1 before the SMTPS TLS handshake', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.server.cfg.main.smtpsPort = 0
 
             // PROXY-before-TLS takes slightly longer than the default 10 ms timeout on Windows,
@@ -409,7 +409,7 @@ describe('server', () => {
         })
 
         it('accepts direct SMTPS from a PROXY-allowed peer', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.server.cfg.main.smtpsPort = 0
 
             const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 1000)
@@ -520,7 +520,7 @@ describe('server', () => {
         })
 
         it('uses direct TLS for SMTPS when HAProxy support is disabled', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_disabled')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-disabled')
             state.server.cfg.main.smtpsPort = 0
 
             let server
@@ -557,7 +557,7 @@ describe('server', () => {
         })
 
         it('accepts direct SMTPS from an untrusted PROXY peer', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_untrusted')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-untrusted')
             state.server.cfg.main.smtpsPort = 0
 
             const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
@@ -591,7 +591,7 @@ describe('server', () => {
         })
 
         it('rejects malformed SMTPS PROXY lines before TLS', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.server.cfg.main.smtpsPort = 0
 
             const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
@@ -614,7 +614,7 @@ describe('server', () => {
         })
 
         it('rejects oversized SMTPS PROXY lines before TLS', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.server.cfg.main.smtpsPort = 0
 
             const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
@@ -637,7 +637,7 @@ describe('server', () => {
         })
 
         it('times out waiting for SMTPS PROXY from an allowed peer', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.scheduler.setTimeout = (fn, ms, ...args) => setTimeout(fn, ms === 30 * 1000 ? 20 : ms, ...args)
             state.server.cfg.main.smtpsPort = 0
 
@@ -660,7 +660,7 @@ describe('server', () => {
         })
 
         it('accepts byte-by-byte direct SMTPS from a PROXY-allowed peer', async () => {
-            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
+            const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy-allowed')
             state.server.cfg.main.smtpsPort = 0
 
             const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 1000)

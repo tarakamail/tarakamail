@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict"
-import constants from "@tarakamail/constants"
+import constants from "@tarakamail/core/constants"
 const api = {}
 
 

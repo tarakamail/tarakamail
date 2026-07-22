@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest'
 import assert from 'node:assert'
 
-import netUtils from '@tarakamail/net-utils'
-import tlds from '@tarakamail/tld'
+import netUtils from '@tarakamail/core/net'
+import tlds from '@tarakamail/core/tld'
 import uribl from '../src/index'
 
 // assert: https://nodejs.org/api/assert.html

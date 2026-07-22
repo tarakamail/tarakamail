@@ -1,12 +1,12 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/core/constants'
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { PassThrough } from 'node:stream'
 
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
-    import { DKIMSignStream } from '../src/lib/dkim'
+    import { DKIMSignStream } from '../src/dkim'
 
 import assert from 'node:assert/strict'
 
@@ -24,9 +24,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 
-import utils from '@tarakamail/utils'
+import utils from '@tarakamail/core/utils'
 
-    import message from '@tarakamail/email-message'
+    import message from '@tarakamail/core/message'
 
 
 

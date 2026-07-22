@@ -1,12 +1,12 @@
 import { describe, it, beforeEach } from 'vitest'
 
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
-import { Address } from '@tarakamail/email-address'
+import { Address } from '@tarakamail/core/address'
 
 import assert from 'node:assert'
 
-import constants from '@tarakamail/constants'
-import pool from '../src/lib/pool'
+import constants from '@tarakamail/core/constants'
+import pool from '../src/pool'
 import { ldapEndpoints } from './ldap-endpoints'
 
 const btoa = (value) => Buffer.from(value, 'binary').toString('base64')
@@ -297,11 +297,11 @@ describe('register', () => {
     assert.deepEqual(plugin.hooks, {})
     plugin.register()
     assert.deepEqual(plugin.hooks, {
-      initMaster: ['_init_ldappool'],
-      initChild: ['_init_ldappool'],
+      init_master: ['_init_ldappool'],
+      init_child: ['_init_ldappool'],
       rcpt: ['aliases', 'check_rcpt'],
       mail: ['check_authz'],
-      unrecognizedCommand: ['handle_authn'],
+      unrecognized_command: ['handle_authn'],
     })
     done()
 

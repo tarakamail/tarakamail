@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
-import tlsSocket from '@tarakamail/core/tls_socket'
+import tlsSocket from '@tarakamail/core/tls-socket'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 

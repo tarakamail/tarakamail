@@ -30,7 +30,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project @tarakamail/plugin-p0f"
   },
   "dependencies": {
-    "@tarakamail/constants": "workspace:^",
+    "@tarakamail/core": "workspace:^",
     "ipaddr.js": "^2.4.0"
   },
   "devDependencies": {
