@@ -8,24 +8,24 @@ import { bimi } from 'mailauth/lib/bimi/index.js'
 import dns from 'dns'
 
 function register() {
-    this.load_config();
+    this.loadConfig();
 
     this.resolver = async (name, rr) => await dns.promises.resolve(name, rr);
 
-    this.register_hook('helo', 'mailauth_helo');
-    this.register_hook('ehlo', 'mailauth_helo');
+    this.registerHook('helo', 'mailauth_helo');
+    this.registerHook('ehlo', 'mailauth_helo');
 };
 
-function load_config() {
-    this.cfg = this.config.get('mailauth.yaml', {}, () => this.load_config());
+function loadConfig() {
+    this.cfg = this.config.get('mailauth.yaml', {}, () => this.loadConfig());
 };
 
-function mailauth_helo(next, connection, helo) {
-    connection.notes.mailauth_helo = helo;
+function mailauthHelo(next, connection, helo) {
+    connection.notes.mailauthHelo = helo;
     next();
 };
 
-function mailauth_add_result(txn, key, domain, result) {
+function mailauthAddResult(txn, key, domain, result) {
     const resultName = `${key}[${domain}]`;
 
     switch (result) {
@@ -50,7 +50,7 @@ function mailauth_add_result(txn, key, domain, result) {
     }
 };
 
-function hook_mail(next, connection, params) {
+function hookMail(next, connection, params) {
     const plugin = this;
 
     const txn = connection?.transaction;
@@ -75,14 +75,14 @@ function hook_mail(next, connection, params) {
     })
         .then(spfResult => {
             txn.notes.mailauth.spf = spfResult;
-            plugin.mailauth_add_result(txn, 'spf', spfResult?.domain, spfResult?.status?.result);
+            plugin.mailauthAddResult(txn, 'spf', spfResult?.domain, spfResult?.status?.result);
 
             if (spfResult.header) {
-                txn.add_leading_header('Received-SPF', spfResult.header.substring(spfResult.header.indexOf(':') + 1).trim());
+                txn.addLeadingHeader('Received-SPF', spfResult.header.substring(spfResult.header.indexOf(':') + 1).trim());
             }
 
             if (spfResult.info) {
-                connection.auth_results(spfResult.info);
+                connection.authResults(spfResult.info);
             }
 
             next();
@@ -113,10 +113,10 @@ async function hookDataPostAsync(stream, plugin, connection) {
         });
         txn.notes.mailauth.dkim = dkimResult;
         for (let result of dkimResult?.results || []) {
-            plugin.mailauth_add_result(txn, 'dkim', result?.signingDomain, result?.status?.result);
+            plugin.mailauthAddResult(txn, 'dkim', result?.signingDomain, result?.status?.result);
 
             if (result.info) {
-                connection.auth_results(result.info);
+                connection.authResults(result.info);
             }
         }
     } catch (err) {
@@ -134,10 +134,10 @@ async function hookDataPostAsync(stream, plugin, connection) {
                 minBitLength: plugin.cfg.minBitLength
             });
             txn.notes.mailauth.arc = arcResult;
-            plugin.mailauth_add_result(txn, 'arc', arcResult?.signature?.signingDomain, arcResult?.status?.result);
+            plugin.mailauthAddResult(txn, 'arc', arcResult?.signature?.signingDomain, arcResult?.status?.result);
 
             if (arcResult.info) {
-                connection.auth_results(arcResult.info);
+                connection.authResults(arcResult.info);
             }
         } catch (err) {
             txn.notes.mailauth.arc = { error: err };
@@ -159,10 +159,10 @@ async function hookDataPostAsync(stream, plugin, connection) {
                 arcResult
             });
             txn.notes.mailauth.dmarc = dmarcResult;
-            plugin.mailauth_add_result(txn, 'dmarc', dmarcResult?.domain, dmarcResult?.status?.result);
+            plugin.mailauthAddResult(txn, 'dmarc', dmarcResult?.domain, dmarcResult?.status?.result);
 
             if (dmarcResult.info) {
-                connection.auth_results(dmarcResult.info);
+                connection.authResults(dmarcResult.info);
             }
         } catch (err) {
             txn.notes.mailauth.dmarc = { error: err };
@@ -181,14 +181,14 @@ async function hookDataPostAsync(stream, plugin, connection) {
                 headers: dkimResult.headers
             });
             txn.notes.mailauth.bimi = bimiResult;
-            plugin.mailauth_add_result(txn, 'bimi', bimiResult?.status?.header?.d, bimiResult?.status?.result);
+            plugin.mailauthAddResult(txn, 'bimi', bimiResult?.status?.header?.d, bimiResult?.status?.result);
 
             if (bimiResult.info) {
-                connection.auth_results(bimiResult.info);
+                connection.authResults(bimiResult.info);
             }
 
-            txn.remove_header('bimi-location');
-            txn.remove_header('bimi-indicator');
+            txn.removeHeader('bimi-location');
+            txn.removeHeader('bimi-indicator');
         } catch (err) {
             txn.notes.mailauth.bimi = { error: err };
             txn.results.add(plugin, { err: 'bimi' });
@@ -197,7 +197,7 @@ async function hookDataPostAsync(stream, plugin, connection) {
     }
 }
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
     const plugin = this;
 
     const txn = connection?.transaction;
@@ -215,10 +215,10 @@ function hook_data_post(next, connection) {
             next();
         });
 
-    txn.message_stream.pipe(stream, { line_endings: '\r\n' });
+    txn.messageStream.pipe(stream, { lineEndings: '\r\n' });
 };
 
-export { hook_data_post, hook_mail, load_config, mailauth_add_result, mailauth_helo, register }
+export { hookDataPost, hookMail, loadConfig, mailauthAddResult, mailauthHelo, register }
 
-const plugin = { hook_data_post, hook_mail, load_config, mailauth_add_result, mailauth_helo, register }
+const plugin = { hookDataPost, hookMail, loadConfig, mailauthAddResult, mailauthHelo, register }
 export default plugin

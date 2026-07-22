@@ -10,13 +10,13 @@ const WS = /\s/ // single-character test only; no quantifier, cannot backtrack
 
 // RFC 2045 `token` characters minus the RFC 2231 delimiters `*` and `=` and
 // whitespace. Indexed by char code so the hot loop branches on an array read.
-const ATTR_CHAR = new Uint8Array(128)
-for (const ch of "!#$%&'+.^_`{|}~-0123456789") ATTR_CHAR[ch.charCodeAt(0)] = 1
-for (let c = 0x41; c <= 0x5a; c++) ATTR_CHAR[c] = 1 // A-Z
-for (let c = 0x61; c <= 0x7a; c++) ATTR_CHAR[c] = 1 // a-z
+const attrChar = new Uint8Array(128)
+for (const ch of "!#$%&'+.^_`{|}~-0123456789") attrChar[ch.charCodeAt(0)] = 1
+for (let c = 0x41; c <= 0x5a; c++) attrChar[c] = 1 // A-Z
+for (let c = 0x61; c <= 0x7a; c++) attrChar[c] = 1 // a-z
 
 function isAttrChar(cc) {
-  return cc < 128 && ATTR_CHAR[cc] === 1
+  return cc < 128 && attrChar[cc] === 1
 }
 
 function isDigit(cc) {

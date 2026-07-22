@@ -3,42 +3,42 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 import net from 'node:net'
 
 import utils from '@tarakamail/utils'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 // clamd
 
 
-function load_excludes() {
+function loadExcludes() {
   this.loginfo('Loading excludes file')
   const list = this.config.get('clamd.excludes', 'list', () => {
-    this.load_excludes()
+    this.loadExcludes()
   })
 
   const exclude = []
   const skip = []
   for (const element of list) {
     try {
-      const { negated, re } = parse_exclude(element)
+      const { negated, re } = parseExclude(element)
       ;(negated ? exclude : skip).push(re)
     } catch (e) {
       this.logerror(`${e.message} (entry: ${element})`)
     }
   }
 
-  this.skip_list_exclude = exclude
-  this.skip_list = skip
+  this.skipListExclude = exclude
+  this.skipList = skip
 }
 
-function parse_exclude(element) {
+function parseExclude(element) {
   const negated = element[0] === '!'
   const body = negated ? element.slice(1) : element
   const re =
     body[0] === '/'
       ? new RegExp(body.slice(1, -1), 'i')
-      : new RegExp(utils.wildcard_to_regexp(body), 'i')
+      : new RegExp(utils.wildcardToRegexp(body), 'i')
   return { negated, re }
 }
 
-function load_clamd_ini() {
+function loadClamdIni() {
   this.cfg = this.config.get(
     'clamd.ini',
     {
@@ -66,15 +66,15 @@ function load_clamd_ini() {
       ],
     },
     () => {
-      this.load_clamd_ini()
+      this.loadClamdIni()
     },
   )
 
   const defaults = {
-    clamd_socket: 'localhost:3310',
+    clamdSocket: 'localhost:3310',
     timeout: 30,
-    connect_timeout: 10,
-    max_size: 26214400,
+    connectTimeout: 10,
+    maxSize: 26214400,
   }
 
   for (const key of Object.keys(defaults)) {
@@ -94,77 +94,77 @@ function load_clamd_ini() {
     UNOFFICIAL: '\\.UNOFFICIAL$',
   }
 
-  const all_reject_opts = []
-  const enabled_reject_opts = []
+  const allRejectOpts = []
+  const enabledRejectOpts = []
   for (const opt of Object.keys(rejectPatterns)) {
-    all_reject_opts.push(rejectPatterns[opt])
+    allRejectOpts.push(rejectPatterns[opt])
     if (!this.cfg.reject[opt]) continue
-    enabled_reject_opts.push(rejectPatterns[opt])
+    enabledRejectOpts.push(rejectPatterns[opt])
   }
 
-  if (enabled_reject_opts.length) {
-    this.allRE = new RegExp(all_reject_opts.join('|'))
-    this.rejectRE = new RegExp(enabled_reject_opts.join('|'))
+  if (enabledRejectOpts.length) {
+    this.allRE = new RegExp(allRejectOpts.join('|'))
+    this.rejectRE = new RegExp(enabledRejectOpts.join('|'))
   }
 
   // resolve mismatch between docs (...attachment) and code (...attachments)
-  if (this.cfg.main.only_with_attachment !== undefined) {
-    this.cfg.main.only_with_attachments = !!this.cfg.main.only_with_attachment
+  if (this.cfg.main.onlyWithAttachment !== undefined) {
+    this.cfg.main.onlyWithAttachments = !!this.cfg.main.onlyWithAttachment
   }
 }
 
 function register() {
-  this.load_excludes()
-  this.load_clamd_ini()
+  this.loadExcludes()
+  this.loadClamdIni()
   // explicit hooks (not magic hook_*) so the plugin can be inherited; don't
   // rename. guarded so inheritors don't re-register. haraka/Haraka#3604
   if (this.name === 'clamd') {
-    this.register_hook('data', 'clamd_data')
-    this.register_hook('data_post', 'clamd_data_post')
+    this.registerHook('data', 'clamd_data')
+    this.registerHook('data_post', 'clamd_data_post')
   }
 }
 
-function clamd_data(next, connection) {
-  if (!this.cfg.main.only_with_attachments) return next()
+function clamdData(next, connection) {
+  if (!this.cfg.main.onlyWithAttachments) return next()
 
-  if (!this.should_check(connection)) return next()
+  if (!this.shouldCheck(connection)) return next()
 
   const txn = connection.transaction
-  txn.parse_body = true
-  txn.attachment_hooks((ctype, filename) => {
+  txn.parseBody = true
+  txn.attachmentHooks((ctype, filename) => {
     connection.logdebug(this, `found ctype=${ctype}, filename=${filename}`)
-    txn.notes.clamd_found_attachment = true
+    txn.notes.clamdFoundAttachment = true
   })
 
   next()
 }
 
-async function clamd_data_post(next, connection) {
-  if (!this.should_check(connection)) return next()
+async function clamdDataPost(next, connection) {
+  if (!this.shouldCheck(connection)) return next()
 
   const txn = connection.transaction
   const { cfg } = this
 
-  if (cfg.main.only_with_attachments && !txn.notes.clamd_found_attachment) {
+  if (cfg.main.onlyWithAttachments && !txn.notes.clamdFoundAttachment) {
     connection.logdebug(this, 'skipping: no attachments found')
     txn.results.add(this, { skip: 'no attachments' })
     return next()
   }
 
-  if (txn.data_bytes > cfg.main.max_size) {
+  if (txn.dataBytes > cfg.main.maxSize) {
     txn.results.add(this, { skip: 'exceeds max size', emit: true })
     return next()
   }
 
-  const hosts = cfg.main.clamd_socket.split(/[,; ]+/).filter(Boolean)
-  if (cfg.main.randomize_host_order) utils.shuffle(hosts)
+  const hosts = cfg.main.clamdSocket.split(/[,; ]+/).filter(Boolean)
+  if (cfg.main.randomizeHostOrder) utils.shuffle(hosts)
 
   for (let i = 0; i < hosts.length; i++) {
     const host = hosts[i]
     connection.logdebug(this, `trying host: ${host}`)
 
-    const outcome = await scan_against(this, connection, txn, host)
-    const decision = classify_outcome(
+    const outcome = await scanAgainst(this, connection, txn, host)
+    const decision = classifyOutcome(
       this,
       connection,
       host,
@@ -176,13 +176,13 @@ async function clamd_data_post(next, connection) {
   }
 
   txn.results.add(this, { err: 'connecting' })
-  return next(...defer_on_error(cfg, 'Error connecting to virus scanner').next)
+  return next(...deferOnError(cfg, 'Error connecting to virus scanner').next)
 }
 
 const RETRY = { retry: true }
 const ACCEPT = { next: [] }
 
-function defer_on_error(cfg, msg) {
+function deferOnError(cfg, msg) {
   return { next: cfg.reject.error ? [DENYSOFT, msg] : [] }
 }
 
@@ -190,7 +190,7 @@ function defer_on_error(cfg, msg) {
 // the final next() arguments. The transient kinds (connect_failed, and a
 // post_connect_error or unknown result that isn't from the last host) retry;
 // everything else is terminal.
-function classify_outcome(plugin, connection, host, isLast, outcome) {
+function classifyOutcome(plugin, connection, host, isLast, outcome) {
   const { cfg } = plugin
   const txn = connection.transaction
 
@@ -210,15 +210,15 @@ function classify_outcome(plugin, connection, host, isLast, outcome) {
       return RETRY
     }
     txn.results.add(plugin, { err: `error on host ${host}: ${outcome.reason}` })
-    return defer_on_error(cfg, 'Virus scanner error')
+    return deferOnError(cfg, 'Virus scanner error')
   }
 
   if (outcome.kind === 'scan_timeout') {
     txn.results.add(plugin, { err: 'clamd timed out' })
-    return defer_on_error(cfg, 'Virus scanner timed out')
+    return deferOnError(cfg, 'Virus scanner timed out')
   }
 
-  const parsed = parse_clamd_result(outcome.line)
+  const parsed = parseClamdResult(outcome.line)
 
   if (parsed.kind === 'clean') {
     txn.results.add(plugin, { pass: 'clean', emit: true })
@@ -233,7 +233,7 @@ function classify_outcome(plugin, connection, host, isLast, outcome) {
   }
 
   if (parsed.kind === 'virus') {
-    return classify_virus(plugin, connection, parsed.virus)
+    return classifyVirus(plugin, connection, parsed.virus)
   }
 
   if (!isLast) {
@@ -246,19 +246,19 @@ function classify_outcome(plugin, connection, host, isLast, outcome) {
   txn.results.add(plugin, {
     err: `unknown result: '${outcome.line}' from host ${host}`,
   })
-  return defer_on_error(cfg, 'Error running virus scanner')
+  return deferOnError(cfg, 'Error running virus scanner')
 }
 
-function classify_virus(plugin, connection, virus) {
+function classifyVirus(plugin, connection, virus) {
   const txn = connection.transaction
   if (!txn) return ACCEPT // client disconnected while clamd was scanning
   txn.results.add(plugin, { fail: virus || 'virus', emit: true })
-  const decision = decide_virus_action(plugin, virus)
-  if (decision.matched_exclusion) {
+  const decision = decideVirusAction(plugin, virus)
+  if (decision.matchedExclusion) {
     connection.logwarn(plugin, `${virus} matches exclusion`)
   }
   if (decision.action === 'pass') {
-    if (decision.tag) txn.add_header('X-Haraka-Virus', virus)
+    if (decision.tag) txn.addHeader('X-Haraka-Virus', virus)
     return ACCEPT
   }
   return { next: [DENY, `Message is infected with ${virus || 'UNKNOWN'}`] }
@@ -266,9 +266,9 @@ function classify_virus(plugin, connection, virus) {
 
 // handle a single clamd result line (annotate + reject decision). I/O-free so
 // inheriting plugins can reuse it; returns next() args ([] = CONT). #3604
-function handle_clamd(connection, line) {
+function handleClamd(connection, line) {
   if (!connection.transaction) return []
-  const parsed = parse_clamd_result(line)
+  const parsed = parseClamdResult(line)
   if (parsed.kind === 'clean') {
     connection.transaction.results.add(this, { pass: 'clean', emit: true })
     return []
@@ -280,17 +280,17 @@ function handle_clamd(connection, line) {
     return []
   }
   if (parsed.kind === 'virus') {
-    return classify_virus(this, connection, parsed.virus).next
+    return classifyVirus(this, connection, parsed.virus).next
   }
   connection.transaction.results.add(this, { err: `unknown result: '${line}'` })
-  return defer_on_error(this.cfg, 'Error running virus scanner').next
+  return deferOnError(this.cfg, 'Error running virus scanner').next
 }
 
-function scan_against(plugin, connection, txn, host) {
+function scanAgainst(plugin, connection, txn, host) {
   return new Promise((resolve) => {
     const { cfg } = plugin
     const socket = new net.Socket()
-    net_utils.add_line_processor(socket)
+    netUtils.addLineProcessor(socket)
 
     let connected = false
     let lastLine = ''
@@ -304,7 +304,7 @@ function scan_against(plugin, connection, txn, host) {
       resolve(outcome)
     }
 
-    socket.setTimeout((cfg.main.connect_timeout || 10) * 1000)
+    socket.setTimeout((cfg.main.connectTimeout || 10) * 1000)
 
     socket.on('timeout', () => {
       // Only fires during the connection phase; we disable the socket timeout
@@ -337,8 +337,8 @@ function scan_against(plugin, connection, txn, host) {
       const hp = socket.address()
       const addressInfo = hp === null ? '' : ` ${hp.address}:${hp.port}`
       connection.logdebug(plugin, `connected to host${addressInfo}`)
-      plugin.send_clamd_predata(socket, () => {
-        txn.message_stream.pipe(socket, { clamd_style: true })
+      plugin.sendClamdPredata(socket, () => {
+        txn.messageStream.pipe(socket, { clamdStyle: true })
       })
     })
 
@@ -350,7 +350,7 @@ function scan_against(plugin, connection, txn, host) {
     socket.on('end', () => settle({ kind: 'done', line: lastLine }))
 
     try {
-      clamd_connect(socket, host)
+      clamdConnect(socket, host)
     } catch (err) {
       socket.destroy()
       settle({ kind: 'connect_failed', reason: err.message })
@@ -358,7 +358,7 @@ function scan_against(plugin, connection, txn, host) {
   })
 }
 
-function parse_clamd_result(line) {
+function parseClamdResult(line) {
   if (/^stream: OK/.test(line)) return { kind: 'clean' }
   const m = /^stream: (\S+) FOUND/.exec(line)
   if (m) return { kind: 'virus', virus: m[1] }
@@ -369,7 +369,7 @@ function parse_clamd_result(line) {
 // Decide what to do with a virus name based on plugin config:
 //   - tag: true means add the X-Haraka-Virus header alongside the action
 //   - matched_exclusion: true means the skip_list rescued the message
-function decide_virus_action(plugin, virus) {
+function decideVirusAction(plugin, virus) {
   // A virus that matches a known category whose reject flag is off → pass + tag.
   if (
     virus &&
@@ -381,17 +381,17 @@ function decide_virus_action(plugin, virus) {
   }
   if (!plugin.cfg.reject.virus) return { action: 'pass', tag: false }
   // skip_list_exclude wins over skip_list (forces a reject even if skip_list would match).
-  if (plugin.skip_list_exclude.some((re) => re.test(virus))) {
+  if (plugin.skipListExclude.some((re) => re.test(virus))) {
     return { action: 'reject' }
   }
-  for (const re of plugin.skip_list) {
+  for (const re of plugin.skipList) {
     if (re.test(virus))
-      return { action: 'pass', tag: true, matched_exclusion: true }
+      return { action: 'pass', tag: true, matchedExclusion: true }
   }
   return { action: 'reject' }
 }
 
-function should_check(connection) {
+function shouldCheck(connection) {
   if (!connection?.transaction) return false
 
   const { cfg } = this
@@ -399,16 +399,16 @@ function should_check(connection) {
   const txn = connection.transaction
 
   const reasons = []
-  if (cfg.check.authenticated === false && notes.auth_user)
+  if (cfg.check.authenticated === false && notes.authUser)
     reasons.push('authed')
   if (cfg.check.relay === false && relaying) reasons.push('relay')
-  if (cfg.check.local_ip === false && remote.is_local) reasons.push('local_ip')
+  if (cfg.check.localIp === false && remote.isLocal) reasons.push('local_ip')
   // A local IP is also a private IP. If the operator has opted into local_ip
   // checking, don't separately add a private_ip skip for the same connection.
   if (
-    cfg.check.private_ip === false &&
-    remote.is_private &&
-    !(cfg.check.local_ip === true && remote.is_local)
+    cfg.check.privateIp === false &&
+    remote.isPrivate &&
+    !(cfg.check.localIp === true && remote.isLocal)
   ) {
     reasons.push('private_ip')
   }
@@ -417,7 +417,7 @@ function should_check(connection) {
   return reasons.length === 0
 }
 
-let send_clamd_predata = (socket, cb) => {
+let sendClamdPredata = (socket, cb) => {
   socket.write('zINSTREAM\0', () => {
     const received = 'Received: from Haraka clamd plugin\r\n'
     const buf = Buffer.alloc(received.length + 4)
@@ -427,8 +427,8 @@ let send_clamd_predata = (socket, cb) => {
   })
 }
 
-function clamd_connect(socket, host) {
-  const ep = net_utils.endpoint(host, 3310)
+function clamdConnect(socket, host) {
+  const ep = netUtils.endpoint(host, 3310)
   if (ep instanceof Error) throw ep
   if (ep.path) {
     socket.connect(ep.path)
@@ -437,7 +437,7 @@ function clamd_connect(socket, host) {
   }
 }
 
-export { clamd_data, clamd_data_post, handle_clamd, load_clamd_ini, load_excludes, register, send_clamd_predata, should_check }
+export { clamdData, clamdDataPost, handleClamd, loadClamdIni, loadExcludes, register, sendClamdPredata, shouldCheck }
 
-const plugin = { clamd_data, clamd_data_post, handle_clamd, load_clamd_ini, load_excludes, register, send_clamd_predata, should_check }
+const plugin = { clamdData, clamdDataPost, handleClamd, loadClamdIni, loadExcludes, register, sendClamdPredata, shouldCheck }
 export default plugin

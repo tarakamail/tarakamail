@@ -4,28 +4,28 @@ import url from 'node:url'
 // validate an email address is local, using qmail-deliverabled
 
 function register() {
-  this.load_qmd_ini()
+  this.loadQmdIni()
   this.outbound ??= this.server?.outbound
 
-  if (this.cfg.main.check_mail_from) {
-    this.register_hook('mail', 'check_mail_from')
+  if (this.cfg.main.checkMailFrom) {
+    this.registerHook('mail', 'check_mail_from')
   }
 }
 
-function load_qmd_ini() {
+function loadQmdIni() {
   this.cfg = this.config.get(
     'qmail-deliverable.ini',
     {
       booleans: ['+main.check_mail_from', '*.check_mail_from'],
     },
     () => {
-      this.load_qmd_ini()
+      this.loadQmdIni()
     },
   )
 }
 
-async function check_mail_from(next, connection, params) {
-  if (!this.cfg.main.check_mail_from) return next()
+async function checkMailFrom(next, connection, params) {
+  if (!this.cfg.main.checkMailFrom) return next()
 
   // determine if MAIL FROM domain is local
 
@@ -37,37 +37,37 @@ async function check_mail_from(next, connection, params) {
   }
 
   try {
-    const qmd_r = await this.get_qmd_response(connection, params[0])
+    const qmdR = await this.getQmdResponse(connection, params[0])
 
-    if (!qmd_r) {
+    if (!qmdR) {
       results(connection).add(this, { err: 'mail_from.qmd_unavailable' })
       return next()
     }
 
     // the MAIL FROM sender is verified as a local address
-    if (qmd_r[0] === OK) {
-      results(connection).add(this, { pass: `mail_from.${qmd_r[1]}` })
+    if (qmdR[0] === OK) {
+      results(connection).add(this, { pass: `mail_from.${qmdR[1]}` })
       const domain = params[0]?.host?.toLowerCase()
       if (domain && connection.transaction?.notes) {
-        connection.transaction.notes.local_sender = domain
+        connection.transaction.notes.localSender = domain
       }
       return next()
     }
 
-    if (qmd_r[0] === undefined) {
-      results(connection).add(this, { err: `mail_from.${qmd_r[1]}` })
+    if (qmdR[0] === undefined) {
+      results(connection).add(this, { err: `mail_from.${qmdR[1]}` })
       return next()
     }
 
-    results(connection).add(this, { msg: `mail_from.${qmd_r[1]}` })
-    next(CONT, `mail_from.${qmd_r[1]}`)
+    results(connection).add(this, { msg: `mail_from.${qmdR[1]}` })
+    next(CONT, `mail_from.${qmdR[1]}`)
   } catch (err) {
     results(connection).add(this, { err: err.message })
     next(DENYSOFT, err?.message ? err.message : String(err))
   }
 }
 
-function do_relaying(plugin, connection, next) {
+function doRelaying(plugin, connection, next) {
   if (!connection.transaction) return next()
 
   // any RCPT is acceptable for txns with relaying privileges
@@ -75,127 +75,127 @@ function do_relaying(plugin, connection, next) {
   // otherwise not be allowed
   const txn = connection.transaction
   results(connection).add(plugin, {
-    pass: `relaying${txn?.notes?.local_sender ? ' local sender' : ''}`,
+    pass: `relaying${txn?.notes?.localSender ? ' local sender' : ''}`,
   })
   if (txn?.notes) txn.notes.set('queue.wants', 'outbound')
   next(OK)
 }
 
-async function hook_rcpt(next, connection, params) {
+async function hookRcpt(next, connection, params) {
   try {
     const rcpt = params[0]
-    const qmd_res = await this.get_qmd_response(connection, rcpt)
-    this.do_qmd_response(qmd_res, connection, rcpt, next)
+    const qmdRes = await this.getQmdResponse(connection, rcpt)
+    this.doQmdResponse(qmdRes, connection, rcpt, next)
   } catch (err) {
-    if (connection.relaying) return do_relaying(this, connection, next)
+    if (connection.relaying) return doRelaying(this, connection, next)
     const results = connection.transaction ? connection.transaction.results : connection.results
     results.add(this, { err: err.message })
     next(DENYSOFT, 'error validating email address')
   }
 }
 
-function do_qmd_response(qmd_res, connection, rcpt, next) {
+function doQmdResponse(qmdRes, connection, rcpt, next) {
   const txn = connection.transaction
   if (!txn) return next()
 
-  const [r_code, dst_type] = qmd_res
+  const [rCode, dstType] = qmdRes
 
-  if (r_code === undefined) {
-    if (connection.relaying) return do_relaying(this, connection, next)
-    results(connection).add(this, { err: `rcpt.${dst_type}` })
+  if (rCode === undefined) {
+    if (connection.relaying) return doRelaying(this, connection, next)
+    results(connection).add(this, { err: `rcpt.${dstType}` })
     return next()
   }
 
-  if (r_code !== OK) {
-    if (connection.relaying) return do_relaying(this, connection, next)
+  if (rCode !== OK) {
+    if (connection.relaying) return doRelaying(this, connection, next)
     // no need to DENY[SOFT] for invalid addresses. If no rcpt_to.* plugin
     // returns OK, then the address is not accepted.
-    results(connection).add(this, { msg: `rcpt.${dst_type}` })
-    return next(CONT, dst_type)
+    results(connection).add(this, { msg: `rcpt.${dstType}` })
+    return next(CONT, dstType)
   }
 
   const domain = rcpt?.host?.toLowerCase()
-  const dom_cfg = this.cfg[domain] || this.cfg.main
+  const domCfg = this.cfg[domain] || this.cfg.main
 
-  if (domain && txn?.notes) txn.notes.local_recipient = domain
-  results(connection).add(this, { pass: `rcpt.${dst_type}` })
+  if (domain && txn?.notes) txn.notes.localRecipient = domain
+  results(connection).add(this, { pass: `rcpt.${dstType}` })
 
-  let queue = this.get_queue(domain)
-  let next_hop = this.get_next_hop(domain, queue)
+  let queue = this.getQueue(domain)
+  let nextHop = this.getNextHop(domain, queue)
 
-  if (dst_type === 'vpopmail dir' && next_hop) {
-    if (/^lmtp/.test(next_hop)) queue = 'lmtp'
-    next_hop = this.get_next_hop(domain, queue)
+  if (dstType === 'vpopmail dir' && nextHop) {
+    if (/^lmtp/.test(nextHop)) queue = 'lmtp'
+    nextHop = this.getNextHop(domain, queue)
   }
 
-  if (this.is_split(txn, queue, next_hop)) {
-    if (dom_cfg?.split === 'defer') {
-      if (connection.relaying) return do_relaying(this, connection, next)
+  if (this.isSplit(txn, queue, nextHop)) {
+    if (domCfg?.split === 'defer') {
+      if (connection.relaying) return doRelaying(this, connection, next)
       return next(DENYSOFT, 'Split transaction, retry soon')
     }
     results(connection).add(this, { msg: `split queue.wants=outbound`, emit: true })
     txn.notes.set('queue.wants', 'outbound')
-    delete txn.notes?.queue?.next_hop
+    delete txn.notes?.queue?.nextHop
   } else {
     if (!txn.notes.get('queue.wants')) {
       results(connection).add(this, {
-        msg: `queue.wants=${queue}, next_hop=${next_hop}`,
+        msg: `queue.wants=${queue}, next_hop=${nextHop}`,
         emit: true,
       })
       txn.notes.set('queue.wants', queue)
-      txn.notes.set('queue.next_hop', next_hop)
+      txn.notes.set('queue.next_hop', nextHop)
     }
   }
 
   next(OK)
 }
 
-function is_split(txn, queue, next_hop) {
-  if (txn.rcpt_to.length > 1) {
+function isSplit(txn, queue, nextHop) {
+  if (txn.rcptTo.length > 1) {
     const qw = txn.notes.get('queue.wants')
     if (qw && qw !== queue) return true
 
     const qnh = txn.notes.get('queue.next_hop')
-    if (qnh && qnh !== next_hop) return true
+    if (qnh && qnh !== nextHop) return true
   }
 
   return false // identical destinations
 }
 
-function get_next_hop(domain, queue) {
-  const hop = this.cfg[domain]?.next_hop || this.cfg.main.next_hop
+function getNextHop(domain, queue) {
+  const hop = this.cfg[domain]?.nextHop || this.cfg.main.nextHop
   if (hop) return hop
-  return `${queue === 'lmtp' ? 'lmtp' : 'smtp'}://${this.get_host(domain)}`
+  return `${queue === 'lmtp' ? 'lmtp' : 'smtp'}://${this.getHost(domain)}`
 }
 
-function get_queue(domain) {
+function getQueue(domain) {
   // lmtp, outbound, smtp_forward, qmail-queue
   return this.cfg[domain]?.queue || this.cfg.main.queue
 }
 
-function get_host(domain) {
+function getHost(domain) {
   return this.cfg[domain]?.host || this.cfg.main.host || '127.0.0.1'
 }
 
-function get_port(domain) {
+function getPort(domain) {
   return this.cfg[domain]?.port || this.cfg.main.port || 8998
 }
 
-async function get_qmd_response(connection, addr) {
+async function getQmdResponse(connection, addr) {
   const domain = addr.host.toLowerCase()
   const email = addr.address
 
-  const fetch_url = `http://${this.get_host(domain)}:${this.get_port(domain)}/qd1/deliverable?${encodeURIComponent(email)}`
+  const fetchUrl = `http://${this.getHost(domain)}:${this.getPort(domain)}/qd1/deliverable?${encodeURIComponent(email)}`
 
   connection.logdebug(this, `checking ${email}`)
-  const fetch_impl = this.fetch || globalThis.fetch
-  if (!fetch_impl) throw new Error('fetch is unavailable')
+  const fetchImpl = this.fetch || globalThis.fetch
+  if (!fetchImpl) throw new Error('fetch is unavailable')
 
   const timeout = (this.cfg[domain]?.timeout ?? this.cfg.main.timeout ?? 27) * 1000
 
   let response
   try {
-    response = await fetch_impl(fetch_url, {
+    response = await fetchImpl(fetchUrl, {
       method: 'GET',
       headers: { Connection: 'close' },
       signal: AbortSignal.timeout(timeout),
@@ -226,10 +226,10 @@ async function get_qmd_response(connection, addr) {
     return
   }
 
-  return this.decode_qmd_response(connection, num.toString(16))
+  return this.decodeQmdResponse(connection, num.toString(16))
 }
 
-function decode_qmd_response(connection, hexnum) {
+function decodeQmdResponse(connection, hexnum) {
   connection.logprotocol(this, `HEXRV: ${hexnum}`)
 
   switch (hexnum) {
@@ -240,7 +240,7 @@ function decode_qmd_response(connection, hexnum) {
     case '13':
       return [OK, 'bouncesaying with program']
     case '14': {
-      const from = connection.transaction?.mail_from?.address
+      const from = connection.transaction?.mailFrom?.address
       if (!from || from === '<>') {
         return [DENY, 'mailing lists do not accept null senders']
       }
@@ -275,33 +275,33 @@ function decode_qmd_response(connection, hexnum) {
   }
 }
 
-function hook_queue(next, connection) {
+function hookQueue(next, connection) {
   if (!connection.transaction) return next()
   const qw = connection.transaction.notes.get('queue.wants')
   switch (qw) {
     case 'lmtp':
     case 'outbound':
-      if (!this.outbound?.send_trans_email) {
+      if (!this.outbound?.sendTransEmail) {
         this.logerror('outbound is unavailable')
         return next(DENYSOFT, 'outbound is unavailable')
       }
 
       this.logdebug(`routing to outbound: queue.wants=${qw}`)
-      this.outbound.send_trans_email(connection.transaction, next)
+      this.outbound.sendTransEmail(connection.transaction, next)
       break
     default:
       next() // do nothing
   }
 }
 
-function hook_get_mx(next, hmail, domain) {
+function hookGetMx(next, hmail, domain) {
   if (hmail.todo.notes.get('queue.wants') !== 'lmtp') return next()
 
   const mx = {
-    using_lmtp: true,
+    usingLmtp: true,
     priority: 0,
     port: 24,
-    exchange: this.get_host(domain.toLowerCase()),
+    exchange: this.getHost(domain.toLowerCase()),
   }
 
   const nh = hmail.todo.notes.get('queue.next_hop')
@@ -310,9 +310,9 @@ function hook_get_mx(next, hmail, domain) {
     if (dest.hostname) mx.exchange = dest.hostname
     if (dest.port) mx.port = dest.port
     if (dest.username || dest.password) {
-      mx.auth_type = 'plain'
-      mx.auth_user = decodeURIComponent(dest.username)
-      mx.auth_pass = decodeURIComponent(dest.password)
+      mx.authType = 'plain'
+      mx.authUser = decodeURIComponent(dest.username)
+      mx.authPass = decodeURIComponent(dest.password)
     }
   }
 
@@ -324,7 +324,7 @@ function results(connection) {
   return connection.transaction ? connection.transaction.results : connection.results
 }
 
-export { check_mail_from, decode_qmd_response, do_qmd_response, get_host, get_next_hop, get_port, get_qmd_response, get_queue, hook_get_mx, hook_queue, hook_rcpt, is_split, load_qmd_ini, register }
+export { checkMailFrom, decodeQmdResponse, doQmdResponse, getHost, getNextHop, getPort, getQmdResponse, getQueue, hookGetMx, hookQueue, hookRcpt, isSplit, loadQmdIni, register }
 
-const plugin = { check_mail_from, decode_qmd_response, do_qmd_response, get_host, get_next_hop, get_port, get_qmd_response, get_queue, hook_get_mx, hook_queue, hook_rcpt, is_split, load_qmd_ini, register }
+const plugin = { checkMailFrom, decodeQmdResponse, doQmdResponse, getHost, getNextHop, getPort, getQmdResponse, getQueue, hookGetMx, hookQueue, hookRcpt, isSplit, loadQmdIni, register }
 export default plugin

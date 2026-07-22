@@ -16,10 +16,10 @@ describe('data.signatures', () => {
         it('enables body parsing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            conn.transaction.parse_body = false
-            plugin.hook_data((rc) => {
+            conn.transaction.parseBody = false
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.parse_body, true)
+                assert.equal(conn.transaction.parseBody, true)
                 done()
             }, conn)
 
@@ -29,7 +29,7 @@ describe('data.signatures', () => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection()
             conn.transaction = null
-            plugin.hook_data((rc) => {
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -42,7 +42,7 @@ describe('data.signatures', () => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection()
             conn.transaction = null
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -54,7 +54,7 @@ describe('data.signatures', () => {
             plugin.config.get = (name, type) => (type === 'list' ? [] : {})
             const conn = makeConnection({ withTxn: true })
             conn.transaction.body = { bodytext: 'This is some email body text', children: [] }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -66,7 +66,7 @@ describe('data.signatures', () => {
             plugin.config.get = (name, type) => (type === 'list' ? ['spam_signature_text'] : {})
             const conn = makeConnection({ withTxn: true })
             conn.transaction.body = { bodytext: 'Buy cheap meds! spam_signature_text here', children: [] }
-            plugin.hook_data_post((rc, msg) => {
+            plugin.hookDataPost((rc, msg) => {
                 assert.equal(rc, DENY)
                 assert.ok(msg.includes('spam'))
                 done()
@@ -79,7 +79,7 @@ describe('data.signatures', () => {
             plugin.config.get = (name, type) => (type === 'list' ? ['bad_pattern'] : {})
             const conn = makeConnection({ withTxn: true })
             conn.transaction.body = { bodytext: 'Totally normal email body', children: [] }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -94,7 +94,7 @@ describe('data.signatures', () => {
                 bodytext: 'clean parent text',
                 children: [{ bodytext: 'spam_in_child content here', children: [] }],
             }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)
@@ -106,7 +106,7 @@ describe('data.signatures', () => {
             plugin.config.get = (name, type) => (type === 'list' ? ['sig_one', 'sig_two', 'sig_three'] : {})
             const conn = makeConnection({ withTxn: true })
             conn.transaction.body = { bodytext: 'No matching signatures here at all', children: [] }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -118,7 +118,7 @@ describe('data.signatures', () => {
             plugin.config.get = (name, type) => (type === 'list' ? ['no_match', 'buy_cheap_pills'] : {})
             const conn = makeConnection({ withTxn: true })
             conn.transaction.body = { bodytext: 'This message has buy_cheap_pills for you', children: [] }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)

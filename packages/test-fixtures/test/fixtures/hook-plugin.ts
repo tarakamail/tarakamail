@@ -2,44 +2,44 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 const api = {}
 
 api.register = function () {
-  this.register_hook('rcpt', 'hook_rcpt_echo')
-  this.register_hook('connect', 'connect_echo')
-  this.register_hook('helo', 'helo_echo')
-  this.register_hook('mail', 'mail_echo')
-  this.register_hook('data_post', 'data_post_async')
-  this.register_hook('queue', 'queue_returns_array')
+  this.registerHook('rcpt', 'hook_rcpt_echo')
+  this.registerHook('connect', 'connect_echo')
+  this.registerHook('helo', 'helo_echo')
+  this.registerHook('mail', 'mail_echo')
+  this.registerHook('data_post', 'data_post_async')
+  this.registerHook('queue', 'queue_returns_array')
 }
 
 // 3.x callback-style: echoes params back via next(rc, msg).
-api.hook_rcpt_echo = function (next, connection, params) {
+api.hookRcptEcho = function (next, connection, params) {
   const [rc, msg] = params ?? []
   next(rc, msg)
 }
 
-api.connect_echo = function (next, connection) {
-  connection.notes.last_connect = true
+api.connectEcho = function (next, connection) {
+  connection.notes.lastConnect = true
   next()
 }
 
-api.helo_echo = function (next, connection, host) {
-  connection.notes.last_helo = host
+api.heloEcho = function (next, connection, host) {
+  connection.notes.lastHelo = host
   next()
 }
 
-api.mail_echo = function (next, connection, params) {
+api.mailEcho = function (next, connection, params) {
   const [addr] = params
-  connection.notes.last_mail_from = addr?.address
+  connection.notes.lastMailFrom = addr?.address
   next()
 }
 
 // 4.0-style async returning an object.
-api.data_post_async = async function (connection) {
-  connection.notes.last_data_post = true
+api.dataPostAsync = async function (connection) {
+  connection.notes.lastDataPost = true
   return { rc: 902 /* DENY */, msg: 'no thanks' }
 }
 
 // 4.0-style async returning an [rc, msg] tuple.
-api.queue_returns_array = async function (connection) {
-  connection.notes.last_queue = true
+api.queueReturnsArray = async function (connection) {
+  connection.notes.lastQueue = true
   return [903 /* DENYSOFT */, 'try later']
 }

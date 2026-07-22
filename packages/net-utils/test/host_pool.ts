@@ -26,16 +26,16 @@ function instantConnectSocket() {
 describe('HostPool', () => {
   it('returns hosts that look like ip + port', () => {
     const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222')
-    const host = pool.get_host()
+    const host = pool.getHost()
     assert.ok(/\d\.\d\.\d\.\d/.test(host.host), `'${host.host}' looks like an IP`)
     assert.ok(/\d{4}/.test(host.port), `'${host.port}' looks like a port`)
   })
 
   it('rotates through the full list and wraps', () => {
     const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222')
-    const a = pool.get_host()
-    const b = pool.get_host()
-    const c = pool.get_host()
+    const a = pool.getHost()
+    const b = pool.getHost()
+    const c = pool.getHost()
     assert.notEqual(a.host, b.host)
     assert.notEqual(c.host, b.host)
     assert.equal(c.host, a.host)
@@ -43,8 +43,8 @@ describe('HostPool', () => {
 
   it('defaults port to 25 when omitted', () => {
     const pool = new HostPool('1.1.1.1, 2.2.2.2')
-    assert.equal(pool.get_host().port, 25)
-    assert.equal(pool.get_host().port, 25)
+    assert.equal(pool.getHost().port, 25)
+    assert.equal(pool.getHost().port, 25)
   })
 
   it('returns numeric ports (not strings) for consistency', () => {
@@ -63,25 +63,25 @@ describe('HostPool', () => {
 
   it('skips a host marked dead', () => {
     const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222', 0.001)
-    pool.get_socket = instantConnectSocket
+    pool.getSocket = instantConnectSocket
     pool.failed('1.1.1.1', '1111')
     for (let i = 0; i < 3; i++) {
-      assert.equal(pool.get_host().host, '2.2.2.2', 'dead host is not returned')
+      assert.equal(pool.getHost().host, '2.2.2.2', 'dead host is not returned')
     }
   })
 
   it('falls back to a dead host when every host is dead', () => {
     const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222', 0.001)
-    pool.get_socket = instantConnectSocket
-    const first = pool.get_host()
+    pool.getSocket = instantConnectSocket
+    const first = pool.getHost()
     pool.failed('1.1.1.1', '1111')
     pool.failed('2.2.2.2', '2222')
-    const second = pool.get_host()
+    const second = pool.getHost()
     assert.ok(second, "if they're all dead, return one anyway")
     assert.notEqual(first.host, second.host, 'rotation continues')
   })
 
-  it('probe_dead_host: retries until success, then un-deads', async () => {
+  it('probeDeadHost: retries until success, then un-deads', async () => {
     let attempt = 0
     function MockSocket() {
       this.pretendTimeout = () => {}
@@ -111,27 +111,27 @@ describe('HostPool', () => {
       this.destroy = () => {}
     }
 
-    const retry_secs = 0.001
-    const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222', retry_secs)
-    pool.get_socket = () => new MockSocket()
+    const retrySecs = 0.001
+    const pool = new HostPool('1.1.1.1:1111, 2.2.2.2:2222', retrySecs)
+    pool.getSocket = () => new MockSocket()
 
     pool.failed('1.1.1.1', '1111')
-    assert.ok(pool.dead_hosts['1.1.1.1:1111'])
+    assert.ok(pool.deadHosts['1.1.1.1:1111'])
 
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         clearInterval(interval)
-        reject(new Error('probe_dead_host failed'))
+        reject(new Error('probeDeadHost failed'))
       }, 10_000)
       const interval = setInterval(
         () => {
-          if (!pool.dead_hosts['1.1.1.1:1111']) {
+          if (!pool.deadHosts['1.1.1.1:1111']) {
             clearTimeout(timer)
             clearInterval(interval)
             resolve()
           }
         },
-        retry_secs * 1000 * 3,
+        retrySecs * 1000 * 3,
       )
     })
   })
@@ -141,9 +141,9 @@ describe('HostPool', () => {
       const pool = new HostPool('a:1, b:2')
       assert.doesNotThrow(() => {
         // Force the all-dead fallback to exercise the warn path
-        pool.dead_hosts['a:1'] = true
-        pool.dead_hosts['b:2'] = true
-        pool.get_host()
+        pool.deadHosts['a:1'] = true
+        pool.deadHosts['b:2'] = true
+        pool.getHost()
       })
     })
 
@@ -152,16 +152,16 @@ describe('HostPool', () => {
       const pool = new HostPool('a:1, b:2', 10, {
         logger: { warn: (m) => warns.push(m) },
       })
-      pool.dead_hosts['a:1'] = true
-      pool.dead_hosts['b:2'] = true
-      pool.get_host()
+      pool.deadHosts['a:1'] = true
+      pool.deadHosts['b:2'] = true
+      pool.getHost()
       assert.equal(warns.length, 1)
       assert.match(warns[0], /no working hosts/)
     })
   })
 
-  describe('probe_dead_host edge cases', () => {
-    it('catches synchronous errors from get_socket() and re-throws afterAll logging', () => {
+  describe('probeDeadHost edge cases', () => {
+    it('catches synchronous errors from getSocket() and re-throws afterAll logging', () => {
       const warns = []
       const infos = []
       const pool = new HostPool('a:1', 10, {
@@ -170,27 +170,27 @@ describe('HostPool', () => {
           info: (m) => infos.push(m),
         },
       })
-      pool.get_socket = () => {
-        throw new Error('synthetic get_socket failure')
+      pool.getSocket = () => {
+        throw new Error('synthetic getSocket failure')
       }
       assert.throws(
         () =>
-          pool.probe_dead_host(
+          pool.probeDeadHost(
             'a',
             '1',
             () => {},
             () => {},
           ),
-        /synthetic get_socket failure/,
+        /synthetic getSocket failure/,
       )
       assert.equal(warns.length, 1)
-      assert.match(warns[0], /ERROR in probe_dead_host/)
+      assert.match(warns[0], /ERROR in probeDeadHost/)
       assert.match(infos[0], /probing dead host/)
     })
 
-    it('default get_socket returns a real net.Socket', () => {
+    it('default getSocket returns a real net.Socket', () => {
             const pool = new HostPool('a:1')
-      const s = pool.get_socket()
+      const s = pool.getSocket()
       assert.ok(s instanceof net.Socket)
       s.destroy()
     })
@@ -201,7 +201,7 @@ describe('HostPool', () => {
       const pool = new HostPool('a:1', 0.001, {
         logger: { warn: (m) => warns.push(m) },
       })
-      pool.get_socket = () => {
+      pool.getSocket = () => {
         socketCalls += 1
         const handlers = {}
         return {

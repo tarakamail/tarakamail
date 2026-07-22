@@ -26,11 +26,11 @@ const assertNext = ([code, msg]) => {
 
 describe('reject_all', () => {
   beforeEach(() => {
-    plugin.cfg.reject.all_bounces = true
+    plugin.cfg.reject.allBounces = true
   })
 
   it('will allow bounces', async () => {
-    plugin.cfg.reject.all_bounces = false
+    plugin.cfg.reject.allBounces = false
     const [code, msg] = await call('reject_all')
     assert.ok(!connection.transaction.results.has(plugin, 'fail', 'bounces_accepted'))
     assertNext([code, msg])
@@ -51,7 +51,7 @@ describe('reject_all', () => {
   })
 
   it('will ignore non-bounce mail', async () => {
-    connection.transaction.mail_from = new Address('<test@example.com>')
+    connection.transaction.mailFrom = new Address('<test@example.com>')
     connection.transaction.results.add(plugin, { isa: false })
     const [code, msg] = await call('reject_all')
     assert.ok(!connection.transaction.results.has(plugin, 'fail', 'bounces_accepted'))
@@ -69,8 +69,8 @@ describe('reject_all', () => {
 
 describe('empty_return_path', () => {
   beforeEach(() => {
-    plugin.cfg.check.empty_return_path = true
-    plugin.cfg.reject.empty_return_path = true
+    plugin.cfg.check.emptyReturnPath = true
+    plugin.cfg.reject.emptyReturnPath = true
   })
 
   it('empty_return_path - missing transaction', async () => {
@@ -81,7 +81,7 @@ describe('empty_return_path', () => {
   })
 
   it('should ignore empty_return_path', async () => {
-    plugin.cfg.check.empty_return_path = false
+    plugin.cfg.check.emptyReturnPath = false
 
     const [code, msg] = await call('empty_return_path')
     assert.ok(!connection.transaction.results.has(plugin, 'pass', 'empty_return_path'))
@@ -96,16 +96,16 @@ describe('empty_return_path', () => {
   })
 
   it('has empty Return-Path header', async () => {
-    connection.transaction.add_header('Return-Path', '')
+    connection.transaction.addHeader('Return-Path', '')
     const [code, msg] = await call('empty_return_path')
     assert.ok(connection.transaction.results.has(plugin, 'pass', 'empty_return_path'))
     assertNext([code, msg])
   })
 
   it('will allow non-empty Return-Path header', async () => {
-    connection.transaction.add_header('Return-Path', 'Hello World!')
+    connection.transaction.addHeader('Return-Path', 'Hello World!')
 
-    plugin.cfg.reject.empty_return_path = false
+    plugin.cfg.reject.emptyReturnPath = false
 
     const [code, msg] = await call('empty_return_path')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'empty_return_path'))
@@ -114,7 +114,7 @@ describe('empty_return_path', () => {
   })
 
   it('will reject non-empty Return-Path header', async () => {
-    connection.transaction.add_header('Return-Path', 'Hello World!')
+    connection.transaction.addHeader('Return-Path', 'Hello World!')
 
     const [code, msg] = await call('empty_return_path')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'empty_return_path'))
@@ -132,7 +132,7 @@ describe('single_recipient', () => {
   })
 
   it('will not check for single recipient', async () => {
-    plugin.cfg.check.single_recipient = false
+    plugin.cfg.check.singleRecipient = false
     const [code, msg] = await call('single_recipient')
     assert.ok(!connection.transaction.results.has(plugin, 'pass', 'single_recipient'))
     assert.ok(!connection.transaction.results.has(plugin, 'fail', 'single_recipient'))
@@ -146,15 +146,15 @@ describe('single_recipient', () => {
   })
 
   it('will allow multiple recipients', async () => {
-    plugin.cfg.reject.single_recipient = false
-    connection.transaction.rcpt_to.push(new Address('test2@example.com'))
+    plugin.cfg.reject.singleRecipient = false
+    connection.transaction.rcptTo.push(new Address('test2@example.com'))
     const [code, msg] = await call('single_recipient')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'single_recipient'))
     assertNext([code, msg])
   })
 
   it('will reject multiple recipients', async () => {
-    connection.transaction.rcpt_to.push(new Address('test2@example.com'))
+    connection.transaction.rcptTo.push(new Address('test2@example.com'))
     const [code, msg] = await call('single_recipient')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'single_recipient'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'too many recipients'))
@@ -163,8 +163,8 @@ describe('single_recipient', () => {
   })
 
   it('will not reject multiple recipients when not a bounce', async () => {
-    connection.transaction.mail_from = new Address('<sender@example.com>')
-    connection.transaction.rcpt_to.push(new Address('test2@example.com'))
+    connection.transaction.mailFrom = new Address('<sender@example.com>')
+    connection.transaction.rcptTo.push(new Address('test2@example.com'))
     await call('check_null_sender')
 
     const [code, msg] = await call('single_recipient')
@@ -175,11 +175,11 @@ describe('single_recipient', () => {
 
 describe('bad_rcpt', () => {
   beforeEach(() => {
-    plugin.cfg.invalid_addrs = ['bad1@example.com', 'bad2@example.com']
+    plugin.cfg.invalidAddrs = ['bad1@example.com', 'bad2@example.com']
   })
 
   it('will not check for bad recipient', async () => {
-    plugin.cfg.reject.bad_rcpt = false
+    plugin.cfg.reject.badRcpt = false
     const rcpt = new Address('bad1@example.com')
 
     const [code, msg] = await call('bad_rcpt', rcpt)
@@ -195,7 +195,7 @@ describe('bad_rcpt', () => {
   })
 
   it('will check for valid recipient', async () => {
-    plugin.cfg.invalid_addrs = []
+    plugin.cfg.invalidAddrs = []
     const rcpt = new Address('test@example.com')
     const [code, msg] = await call('bad_rcpt', rcpt)
     assert.ok(connection.transaction.results.has(plugin, 'pass', 'bad_rcpt'))

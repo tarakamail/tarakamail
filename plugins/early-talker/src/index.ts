@@ -6,39 +6,39 @@ import ipaddr from 'ipaddr.js'
 // This plugin checks for clients that talk before we sent a response
 
 function register() {
-  this.load_config()
-  this.register_hook('connect_init', 'early_talker')
-  this.register_hook('data', 'early_talker')
+  this.loadConfig()
+  this.registerHook('connect_init', 'early_talker')
+  this.registerHook('data', 'early_talker')
 }
 
-function load_config() {
+function loadConfig() {
   this.cfg = this.config.get(
     'early_talker.ini',
     {
       booleans: ['+main.reject'],
     },
     () => {
-      this.load_config()
+      this.loadConfig()
     },
   )
 
   // Generate a white list of IP addresses. The [ip_whitelist] section is
   // optional; default to {} so Object.keys() never throws.
-  this.whitelist = this.load_ip_list(Object.keys(this.cfg.ip_whitelist ?? {}))
+  this.whitelist = this.loadIpList(Object.keys(this.cfg.ipWhitelist ?? {}))
 
   // Always reset pause so a hot-reload that drops main.pause re-disables the
   // delay rather than retaining the prior value.
   this.pause = this.cfg.main?.pause ? this.cfg.main.pause * 1000 : undefined
 }
 
-function early_talker(next, connection) {
+function earlyTalker(next, connection) {
   const plugin = this
   if (!plugin.pause) return next()
-  if (!plugin.should_check(connection)) return next()
+  if (!plugin.shouldCheck(connection)) return next()
 
   function check() {
     if (!connection) return next()
-    if (!connection.early_talker) {
+    if (!connection.earlyTalker) {
       connection.results.add(plugin, { pass: 'early' })
       return next()
     }
@@ -49,7 +49,7 @@ function early_talker(next, connection) {
 
   let { pause } = plugin
   if (plugin.hook === 'connect_init') {
-    const elapsed = Date.now() - connection.start_time
+    const elapsed = Date.now() - connection.startTime
     if (elapsed > plugin.pause) {
       // Something else already waited
       return check()
@@ -68,7 +68,7 @@ function early_talker(next, connection) {
  * @param  {String} ip       The remote IP to verify
  * @return {Boolean}         True if is whitelisted
  */
-function ip_in_list(ip) {
+function ipInList(ip) {
   if (!this.whitelist) return false
 
   const ipobj = ipaddr.parse(ip)
@@ -87,7 +87,7 @@ function ip_in_list(ip) {
  * @param  {Array} list A list of IP addresses / subnets
  * @return {Array}      The converted array
  */
-let load_ip_list = (list) => {
+let loadIpList = (list) => {
   const whitelist = []
 
   for (const element of list) {
@@ -105,10 +105,10 @@ let load_ip_list = (list) => {
   return whitelist
 }
 
-function should_check(connection) {
+function shouldCheck(connection) {
   // Skip delays for privileged senders
 
-  if (connection.notes.auth_user) {
+  if (connection.notes.authUser) {
     connection.results.add(this, { skip: 'authed' })
     return false
   }
@@ -118,7 +118,7 @@ function should_check(connection) {
     return false
   }
 
-  if (this.ip_in_list(connection.remote.ip)) {
+  if (this.ipInList(connection.remote.ip)) {
     connection.results.add(this, { skip: 'whitelist' })
     return false
   }
@@ -129,12 +129,12 @@ function should_check(connection) {
     return false
   }
 
-  if (connection.remote.is_local) {
+  if (connection.remote.isLocal) {
     connection.results.add(this, { skip: 'local_ip' })
     return false
   }
 
-  if (connection.remote.is_private) {
+  if (connection.remote.isPrivate) {
     connection.results.add(this, { skip: 'private_ip' })
     return false
   }
@@ -142,7 +142,7 @@ function should_check(connection) {
   return true
 }
 
-export { early_talker, ip_in_list, load_config, load_ip_list, register, should_check }
+export { earlyTalker, ipInList, loadConfig, loadIpList, register, shouldCheck }
 
-const plugin = { early_talker, ip_in_list, load_config, load_ip_list, register, should_check }
+const plugin = { earlyTalker, ipInList, loadConfig, loadIpList, register, shouldCheck }
 export default plugin

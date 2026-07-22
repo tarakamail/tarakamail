@@ -1,6 +1,7 @@
 import { Address } from "@tarakamail/email-address"
 import { invoke } from "./invoke"
 const api = {}
+const capitalize = (name) => name[0].toUpperCase() + name.slice(1)
 
 
 /**
@@ -28,7 +29,7 @@ const resolveMethod = (plugin, hookName, explicit) => {
   if (explicit) return explicit
   const registered = plugin.hooks?.[hookName]
   if (registered && registered.length) return registered[0]
-  for (const name of [`hook_${hookName}`, hookName]) {
+  for (const name of [`hook${capitalize(hookName)}`, hookName]) {
     if (typeof plugin[name] === 'function') return name
   }
   throw new Error(

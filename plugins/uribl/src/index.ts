@@ -6,7 +6,7 @@ import dns from 'node:dns/promises'
 import net from 'node:net'
 
 import tlds from '@tarakamail/tld'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import utils from '@tarakamail/utils'
 // Look up URLs in SURBL
 
@@ -18,7 +18,7 @@ import utils from '@tarakamail/utils'
 // transaction (the hook timeout is the overall budget, this caps each lookup).
 const resolver = new dns.Resolver({ tries: 2, timeout: 1500 })
 // Regexps to extract URIs from the message.
-const numeric_ip =
+const numericIp =
   /\w{3,16}:\/{1,3}(?:[^\s/@]{1,64}@)?(\d+|0[xX][0-9A-Fa-f]+)\.(\d+|0[xX][0-9A-Fa-f]+)\.(\d+|0[xX][0-9A-Fa-f]+)\.(\d+|0[xX][0-9A-Fa-f]+)/gi
 let schemeless =
   /(?:%(?:25)?(?:2F|3D|40))?((?:www\.)?[a-zA-Z0-9][a-zA-Z0-9\-.]{0,250}\.(?:aero|arpa|asia|biz|cat|com|coop|edu|gov|info|int|jobs|mil|mobi|museum|name|net|org|pro|tel|travel|xxx|[a-zA-Z]{2}))(?!\w)/gi
@@ -33,27 +33,27 @@ function register() {
     tlds.ready.then(() => this.buildExtractRegexps())
   }
 
-  this.load_uribl_ini()
-  this.load_uribl_exludes()
+  this.loadUriblIni()
+  this.loadUriblExludes()
 
   if (this.zones.length === 0) {
     this.logerror('aborting: no zones configured')
   } else {
-    this.register_hook('lookup_rdns', 'lookup_remote_ip')
-    this.register_hook('helo', 'lookup_ehlo')
-    this.register_hook('ehlo', 'lookup_ehlo')
-    this.register_hook('mail', 'lookup_mailfrom')
-    this.register_hook('data', 'enable_body_parsing')
-    this.register_hook('data_post', 'lookup_header_zones')
+    this.registerHook('lookup_rdns', 'lookup_remote_ip')
+    this.registerHook('helo', 'lookup_ehlo')
+    this.registerHook('ehlo', 'lookup_ehlo')
+    this.registerHook('mail', 'lookup_mailfrom')
+    this.registerHook('data', 'enable_body_parsing')
+    this.registerHook('data_post', 'lookup_header_zones')
   }
 }
 
 // Widen the body URL extractors to every known TLD. Without this they only
 // match the ~25 hardcoded TLDs plus any 2-letter ccTLD, missing modern gTLDs.
 function buildExtractRegexps() {
-  if (!tlds.top_level_tlds?.size) return
+  if (!tlds.topLevelTlds?.size) return
   this.logdebug('Building new regexps from TLD file')
-  const alt = [...tlds.top_level_tlds].join('|')
+  const alt = [...tlds.topLevelTlds].join('|')
   schemeless = new RegExp(
     `(?:%(?:25)?(?:2F|3D|40))?((?:www\\.)?[a-zA-Z0-9][a-zA-Z0-9\\-.]{0,250}\\.(?:${alt}))(?!\\w)`,
     'gi',
@@ -64,23 +64,23 @@ function buildExtractRegexps() {
   )
 }
 
-function load_uribl_ini() {
+function loadUriblIni() {
   this.cfg = this.config.get('uribl.ini', () => {
-    this.load_uribl_ini()
+    this.loadUriblIni()
   })
 
   this.zones = Object.keys(this.cfg).filter((a) => a !== 'main')
 
   // defaults
-  if (!this.cfg.main.max_uris_per_list) {
-    this.cfg.main.max_uris_per_list = 20
+  if (!this.cfg.main.maxUrisPerList) {
+    this.cfg.main.maxUrisPerList = 20
   }
 }
 
-function load_uribl_exludes() {
+function loadUriblExludes() {
   const newExcludes = new Set()
   const rawDomains = this.config.get('uribl.excludes', 'list', () => {
-    this.load_uribl_exludes()
+    this.loadUriblExludes()
   })
   for (const d of rawDomains) {
     newExcludes.add(d.toLowerCase())
@@ -100,20 +100,20 @@ function isExcluded(host) {
 function isValidTLD(host) {
   if (net.isIPv4(host) || net.isIPv6(host)) return false
   // Lists load asynchronously; until they are ready, don't filter by TLD.
-  if (!tlds.top_level_tlds.size) return true
+  if (!tlds.topLevelTlds.size) return true
   const tld = host.split('.').slice(-1)[0].toLowerCase()
-  return tlds.top_level_tlds.has(tld)
+  return tlds.topLevelTlds.has(tld)
 }
 
 let inAddrArpaToIP = (host) => {
   const strippedHost = host.replace(/^\d+(?:\.\d+)?\//, '')
   const arpa = strippedHost.split(/\./).reverse()
   if (arpa.shift() !== 'arpa') return host
-  const ip_format = arpa.shift()
-  if (ip_format === 'in-addr') {
+  const ipFormat = arpa.shift()
+  if (ipFormat === 'in-addr') {
     if (arpa.length < 4) return host // Only full IP addresses
     host = arpa.join('.')
-  } else if (ip_format === 'ip6') {
+  } else if (ipFormat === 'ip6') {
     if (arpa.length < 32) return host // Only full IP addresses
     host = arpa.join('.')
   }
@@ -121,14 +121,14 @@ let inAddrArpaToIP = (host) => {
 }
 
 function getIPv4Lookup(host, zone, results) {
-  if (isTruthy(this.cfg[zone].no_ip_lookups)) {
+  if (isTruthy(this.cfg[zone].noIpLookups)) {
     results.add(this, {
       skip: `IP (${host}) disabled for ${zone}`,
     })
     return
   }
 
-  if (net_utils.is_private_ip(host)) {
+  if (netUtils.isPrivateIp(host)) {
     results.add(this, { skip: 'private IP' })
     return
   }
@@ -138,8 +138,8 @@ function getIPv4Lookup(host, zone, results) {
 
 function getIPv6Lookup(host, zone, results) {
   if (
-    isTruthy(this.cfg[zone].not_ipv6_compatible) ||
-    isTruthy(this.cfg[zone].no_ip_lookups)
+    isTruthy(this.cfg[zone].notIpv6Compatible) ||
+    isTruthy(this.cfg[zone].noIpLookups)
   ) {
     results.add(this, {
       skip: `IP (${host}) disabled for ${zone}`,
@@ -147,17 +147,17 @@ function getIPv6Lookup(host, zone, results) {
     return
   }
 
-  if (net_utils.is_private_ip(host)) {
+  if (netUtils.isPrivateIp(host)) {
     results.add(this, { skip: 'private IP' })
     return
   }
 
-  return net_utils.ipv6_reverse(host)
+  return netUtils.ipv6Reverse(host)
 }
 
 // Resolves to { code, msg } when a host is listed (the caller should DENY),
 // or undefined when nothing matched.
-async function do_lookups(connection, hosts, type) {
+async function doLookups(connection, hosts, type) {
   const results = connection?.transaction?.results || connection?.results
   if (!results) return
 
@@ -171,14 +171,14 @@ async function do_lookups(connection, hosts, type) {
 
   connection.logdebug(this, `(${type}) found ${hosts.length} items for lookup`)
 
-  const queries_to_run = this.collectQueries(connection, hosts, type, results)
+  const queriesToRun = this.collectQueries(connection, hosts, type, results)
 
-  if (!queries_to_run.length) {
+  if (!queriesToRun.length) {
     results.add(this, { skip: `${type} (no queries)` })
     return
   }
 
-  return this.runQueries(connection, queries_to_run, type, results)
+  return this.runQueries(connection, queriesToRun, type, results)
 }
 
 // Turn the candidate hosts into a flat [lookup, zone] worklist, recording a
@@ -210,7 +210,7 @@ function collectQueries(connection, hosts, type, results) {
 
       if (!queries[zone]) queries[zone] = {}
       if (
-        Object.keys(queries[zone]).length >= this.cfg.main.max_uris_per_list
+        Object.keys(queries[zone]).length >= this.cfg.main.maxUrisPerList
       ) {
         connection.logwarn(
           this,
@@ -223,13 +223,13 @@ function collectQueries(connection, hosts, type, results) {
     }
   }
 
-  const queries_to_run = []
+  const queriesToRun = []
   for (const zone of Object.keys(queries)) {
     for (const lookup of Object.keys(queries[zone])) {
-      queries_to_run.push([lookup, zone])
+      queriesToRun.push([lookup, zone])
     }
   }
-  return queries_to_run
+  return queriesToRun
 }
 
 // Derive the name to look up for one host in one zone, or undefined when the
@@ -242,14 +242,14 @@ function buildLookup(host, zone, results) {
     lookup = this.getIPv4Lookup(host, zone, results)
   } else if (net.isIPv6(host)) {
     lookup = this.getIPv6Lookup(host, zone, results)
-  } else if (isTruthy(this.cfg[zone].strip_to_domain)) {
-    lookup = tlds.split_hostname(host, 3)[1]
+  } else if (isTruthy(this.cfg[zone].stripToDomain)) {
+    lookup = tlds.splitHostname(host, 3)[1]
   } else {
     lookup = host
   }
 
   if (!lookup) return
-  if (this.cfg[zone].dqs_key) lookup = `${lookup}.${this.cfg[zone].dqs_key}`
+  if (this.cfg[zone].dqsKey) lookup = `${lookup}.${this.cfg[zone].dqsKey}`
   return lookup
 }
 
@@ -263,8 +263,8 @@ function classifyResult(zoneCfg = {}, addrs) {
   // A bitmask zone returns a single result; we only support a bitmask of up
   // to 128 in a single octet.
   if (zoneCfg.bitmask) {
-    const last_octet = Number(addrs[0].split('.')[3])
-    return (last_octet & Number(zoneCfg.bitmask)) > 0
+    const lastOctet = Number(addrs[0].split('.')[3])
+    return (lastOctet & Number(zoneCfg.bitmask)) > 0
       ? 'listed'
       : 'bitmask-miss'
   }
@@ -273,9 +273,9 @@ function classifyResult(zoneCfg = {}, addrs) {
 }
 
 function formatRejectMessage(zone, uri) {
-  const custom_msg = this.cfg[zone]?.custom_msg
-  if (custom_msg) {
-    return custom_msg.replace(/\{uri\}/g, uri).replace(/\{zone\}/g, zone)
+  const customMsg = this.cfg[zone]?.customMsg
+  if (customMsg) {
+    return customMsg.replace(/\{uri\}/g, uri).replace(/\{zone\}/g, zone)
   }
   return `${uri} blacklisted in ${zone}`
 }
@@ -318,15 +318,15 @@ async function checkQuery(connection, uri, zone) {
 
 async function runQueries(
   connection,
-  queries_to_run,
+  queriesToRun,
   type,
   results,
 ) {
-  utils.shuffle(queries_to_run)
+  utils.shuffle(queriesToRun)
 
   try {
     const { uri, zone } = await Promise.any(
-      queries_to_run.map(([uri, zone]) =>
+      queriesToRun.map(([uri, zone]) =>
         this.checkQuery(connection, uri, zone),
       ),
     )
@@ -362,7 +362,7 @@ function withTimeout(plugin, connection, type, work) {
   return Promise.race([lookup, timeout]).finally(() => clearTimeout(timer))
 }
 
-async function lookup_remote_ip(next, connection) {
+async function lookupRemoteIp(next, connection) {
   const result = await withTimeout(this, connection, 'rdns', async () => {
     let rdns
     try {
@@ -375,38 +375,38 @@ async function lookup_remote_ip(next, connection) {
     this.logdebug(
       `lookup_remote_ip, ${connection.remote.ip} resolves to ${rdns}`,
     )
-    return this.do_lookups(connection, rdns, 'rdns')
+    return this.doLookups(connection, rdns, 'rdns')
   })
   next(result?.code, result?.msg)
 }
 
-async function lookup_ehlo(next, connection, helo) {
-  const literal = net_utils
-    .get_ipany_re('^\\[(?:IPv6:)?', '\\]$', '')
+async function lookupEhlo(next, connection, helo) {
+  const literal = netUtils
+    .getIpanyRe('^\\[(?:IPv6:)?', '\\]$', '')
     .exec(helo)
   const host = literal ? literal[1] : helo
   const result = await withTimeout(this, connection, 'helo', () =>
-    this.do_lookups(connection, host, 'helo'),
+    this.doLookups(connection, host, 'helo'),
   )
   next(result?.code, result?.msg)
 }
 
-async function lookup_mailfrom(next, connection, params) {
+async function lookupMailfrom(next, connection, params) {
   const result = await withTimeout(this, connection, 'envfrom', () =>
-    this.do_lookups(connection, params[0].host, 'envfrom'),
+    this.doLookups(connection, params[0].host, 'envfrom'),
   )
   next(result?.code, result?.msg)
 }
 
-let enable_body_parsing = (next, connection) => {
-  if (connection?.transaction) connection.transaction.parse_body = true
+let enableBodyParsing = (next, connection) => {
+  if (connection?.transaction) connection.transaction.parseBody = true
   next()
 }
 
-async function lookup_header_zones(next, connection) {
+async function lookupHeaderZones(next, connection) {
   const trans = connection.transaction
 
-  const header_hosts = (parse, value) => {
+  const headerHosts = (parse, value) => {
     if (!value) return []
     try {
       return parse(value)
@@ -418,26 +418,26 @@ async function lookup_header_zones(next, connection) {
   }
 
   const tasks = []
-  const from = header_hosts(parseFrom, trans.header.get_decoded('from'))
+  const from = headerHosts(parseFrom, trans.header.getDecoded('from'))
   if (from.length) tasks.push([from, 'from'])
-  const reply = header_hosts(parseReplyTo, trans.header.get_decoded('reply-to'))
+  const reply = headerHosts(parseReplyTo, trans.header.getDecoded('reply-to'))
   if (reply.length) tasks.push([reply, 'replyto'])
   const msgid = /@([^@>\s]+)>/.exec(trans.header.get('message-id'))
   if (msgid) tasks.push([[msgid[1]], 'msgid'])
   const urls = {}
-  extract_urls(urls, trans.body, connection, this)
+  extractUrls(urls, trans.body, connection, this)
   tasks.push([Object.keys(urls), 'body'])
 
   const result = await withTimeout(this, connection, 'data', async () => {
     for (const [hosts, type] of tasks) {
-      const hit = await this.do_lookups(connection, hosts, type)
+      const hit = await this.doLookups(connection, hosts, type)
       if (hit) return hit
     }
   })
   next(result?.code, result?.msg)
 }
 
-function extract_urls(urls, body, connection, self) {
+function extractUrls(urls, body, connection, self) {
   // extract from body.bodytext
   let match
   if (!body || !body.bodytext) {
@@ -446,7 +446,7 @@ function extract_urls(urls, body, connection, self) {
 
   let uri
   // extract numeric URIs
-  while ((match = numeric_ip.exec(body.bodytext))) {
+  while ((match = numericIp.exec(body.bodytext))) {
     try {
       // Don't reverse the IPs here; we do it in the lookup
       uri = new URL(match[0])
@@ -480,11 +480,11 @@ function extract_urls(urls, body, connection, self) {
   // TODO: MAILHASH
 
   for (let i = 0, l = body.children.length; i < l; i++) {
-    extract_urls(urls, body.children[i], connection, self)
+    extractUrls(urls, body.children[i], connection, self)
   }
 }
 
-export { buildExtractRegexps, buildLookup, checkQuery, classifyResult, collectQueries, do_lookups, enable_body_parsing, formatRejectMessage, getIPv4Lookup, getIPv6Lookup, inAddrArpaToIP, isExcluded, isValidTLD, load_uribl_exludes, load_uribl_ini, lookup_ehlo, lookup_header_zones, lookup_mailfrom, lookup_remote_ip, register, resolver, runQueries }
+export { buildExtractRegexps, buildLookup, checkQuery, classifyResult, collectQueries, doLookups, enableBodyParsing, formatRejectMessage, getIPv4Lookup, getIPv6Lookup, inAddrArpaToIP, isExcluded, isValidTLD, loadUriblExludes, loadUriblIni, lookupEhlo, lookupHeaderZones, lookupMailfrom, lookupRemoteIp, register, resolver, runQueries }
 
-const plugin = { buildExtractRegexps, buildLookup, checkQuery, classifyResult, collectQueries, do_lookups, enable_body_parsing, formatRejectMessage, getIPv4Lookup, getIPv6Lookup, inAddrArpaToIP, isExcluded, isValidTLD, load_uribl_exludes, load_uribl_ini, lookup_ehlo, lookup_header_zones, lookup_mailfrom, lookup_remote_ip, register, resolver, runQueries }
+const plugin = { buildExtractRegexps, buildLookup, checkQuery, classifyResult, collectQueries, doLookups, enableBodyParsing, formatRejectMessage, getIPv4Lookup, getIPv6Lookup, inAddrArpaToIP, isExcluded, isValidTLD, loadUriblExludes, loadUriblIni, lookupEhlo, lookupHeaderZones, lookupMailfrom, lookupRemoteIp, register, resolver, runQueries }
 export default plugin

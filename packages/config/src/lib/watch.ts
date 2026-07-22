@@ -14,7 +14,7 @@ export class WatchRegistry {
     this.scheduler = options.scheduler ?? systemScheduler
     this.enoent = { timer: false, files: new Set(), dirs: new Set() }
     this.watchers = {}
-    this.sedation_timers = {}
+    this.sedationTimers = {}
   }
 
 // Reload a watched config file. Used by every watch path so they behave
@@ -23,9 +23,9 @@ export class WatchRegistry {
 // callback. The caller's fs.watch stays active, so once the file is
 // corrected the next event reloads the now-valid config.
   reload(reader, name, args) {
-  reader.load_config(name, args.type, args.options)
+  reader.loadConfig(name, args.type, args.options)
   const err =
-    typeof reader.last_load_error === 'function' ? reader.last_load_error(name, args.type, args.options) : undefined
+    typeof reader.lastLoadError === 'function' ? reader.lastLoadError(name, args.type, args.options) : undefined
   if (err) {
     console.error(`Reload of ${name} failed; keeping previous config (watching for a fix): ${err.message}`)
   } else {
@@ -35,7 +35,7 @@ export class WatchRegistry {
   return err
   }
 
-  ensure_enoent_timer(reader) {
+  ensureEnoentTimer(reader) {
   if (this.enoent.timer) return
   const registry = this
   // Create timer
@@ -45,7 +45,7 @@ export class WatchRegistry {
         if (err) return
         // File now exists
         registry.enoent.files.delete(file)
-        const args = reader._read_args[file]
+        const args = reader._readArgs[file]
         registry.reload(reader, file, args)
         registry.watchers[file] = registry.fs.watch(
           file,
@@ -72,7 +72,7 @@ export class WatchRegistry {
   // NOTE: we need a fs.watch per file. It's impossible to watch non-existent
   // files. Instead, note which files we attempted
   // to watch that returned ENOENT and fs.stat each periodically
-  if (this.watchers[name] || (options && options.no_watch)) return
+  if (this.watchers[name] || (options && options.noWatch)) return
 
   try {
     this.watchers[name] = this.fs.watch(
@@ -84,7 +84,7 @@ export class WatchRegistry {
     if (e.code === 'ENOENT') {
       // ignore error when ENOENT
       this.enoent.files.add(name)
-      this.ensure_enoent_timer(reader)
+      this.ensureEnoentTimer(reader)
     } else {
       console.error(`Error watching config file: ${name} : ${e}`)
     }
@@ -93,28 +93,28 @@ export class WatchRegistry {
 
 // Watch a directory; reload any tracked file inside it on change.
 // https://nodejs.org/api/fs.html#fs_fs_watch_filename_options_listener
-  dir(reader, dir_path) {
-  const cp = dir_path || reader.config_path
+  dir(reader, dirPath) {
+  const cp = dirPath || reader.configPath
   if (this.watchers[cp]) return
   const registry = this
 
   try {
     this.watchers[cp] = this.fs.watch(cp, { persistent: false }, (fse, filename) => {
       if (!filename) return
-      const full_path = path.join(cp, filename)
-      const args = reader._read_args[full_path]
+      const fullPath = path.join(cp, filename)
+      const args = reader._readArgs[fullPath]
       if (!args) return
       // getDir() registers the directory path itself in _read_args (as { opts });
       // its own recursive watcher (watch.dir2) handles reloads. Reloading it here
       // would call load_config() on a directory and throw EISDIR.
       if (args.opts) return
-      if (args.options?.no_watch) return
-      if (registry.sedation_timers[full_path]) {
-        registry.scheduler.clearTimeout(registry.sedation_timers[full_path])
+      if (args.options?.noWatch) return
+      if (registry.sedationTimers[fullPath]) {
+        registry.scheduler.clearTimeout(registry.sedationTimers[fullPath])
       }
-      registry.sedation_timers[full_path] = registry.scheduler.setTimeout(() => {
-        delete registry.sedation_timers[full_path]
-        registry.reload(reader, full_path, args)
+      registry.sedationTimers[fullPath] = registry.scheduler.setTimeout(() => {
+        delete registry.sedationTimers[fullPath]
+        registry.reload(reader, fullPath, args)
       }, 5 * 1000)
     })
     this.watchers[cp].unref?.()
@@ -123,7 +123,7 @@ export class WatchRegistry {
       // callers may track files under dirs that don't exist yet. Poll
       // quietly and attach the watcher once the dir is created.
       this.enoent.dirs.add(cp)
-      this.ensure_enoent_timer(reader)
+      this.ensureEnoentTimer(reader)
     } else {
       console.error(`Error watching directory ${cp}(${e})`)
     }
@@ -142,14 +142,14 @@ export class WatchRegistry {
   this.watchers[dirPath] = this.fs.watch(dirPath, watchOpts, (fse, filename) => {
     // console.log(`event: ${fse}, ${filename}`);
     if (!filename) return
-    const full_path = path.join(dirPath, filename)
-    const args = reader._read_args[dirPath]
+    const fullPath = path.join(dirPath, filename)
+    const args = reader._readArgs[dirPath]
     // console.log(args);
-    if (registry.sedation_timers[full_path]) {
-      registry.scheduler.clearTimeout(registry.sedation_timers[full_path])
+    if (registry.sedationTimers[fullPath]) {
+      registry.scheduler.clearTimeout(registry.sedationTimers[fullPath])
     }
-    registry.sedation_timers[full_path] = registry.scheduler.setTimeout(() => {
-      delete registry.sedation_timers[full_path]
+    registry.sedationTimers[fullPath] = registry.scheduler.setTimeout(() => {
+      delete registry.sedationTimers[fullPath]
       // args may be stale after caller teardown
       if (typeof args?.opts?.watchCb === 'function') args.opts.watchCb()
     }, 2 * 1000)
@@ -166,14 +166,14 @@ export class WatchRegistry {
     delete this.watchers[target]
   }
   const prefix = target.endsWith(path.sep) ? target : target + path.sep
-  for (const key of Object.keys(this.sedation_timers)) {
+  for (const key of Object.keys(this.sedationTimers)) {
     if (key === target || key.startsWith(prefix)) {
-      this.scheduler.clearTimeout(this.sedation_timers[key])
-      delete this.sedation_timers[key]
+      this.scheduler.clearTimeout(this.sedationTimers[key])
+      delete this.sedationTimers[key]
     }
   }
-  if (reader?._read_args?.[target]) {
-    delete reader._read_args[target]
+  if (reader?._readArgs?.[target]) {
+    delete reader._readArgs[target]
   }
   }
 
@@ -185,9 +185,9 @@ export class WatchRegistry {
     } catch (ignore) {}
     delete this.watchers[target]
   }
-  for (const key of Object.keys(this.sedation_timers)) {
-    this.scheduler.clearTimeout(this.sedation_timers[key])
-    delete this.sedation_timers[key]
+  for (const key of Object.keys(this.sedationTimers)) {
+    this.scheduler.clearTimeout(this.sedationTimers[key])
+    delete this.sedationTimers[key]
   }
   this.enoent.files.clear()
   this.enoent.dirs.clear()
@@ -200,12 +200,12 @@ export class WatchRegistry {
   onEvent(reader, name, args) {
   const registry = this
   return (fse) => {
-    if (registry.sedation_timers[name]) {
-      registry.scheduler.clearTimeout(registry.sedation_timers[name])
+    if (registry.sedationTimers[name]) {
+      registry.scheduler.clearTimeout(registry.sedationTimers[name])
     }
 
-    registry.sedation_timers[name] = registry.scheduler.setTimeout(() => {
-      delete registry.sedation_timers[name]
+    registry.sedationTimers[name] = registry.scheduler.setTimeout(() => {
+      delete registry.sedationTimers[name]
       registry.reload(reader, name, args)
     }, 5 * 1000)
 
@@ -222,7 +222,7 @@ export class WatchRegistry {
     } catch (e) {
       if (e.code === 'ENOENT') {
         registry.enoent.files.add(name)
-        registry.ensure_enoent_timer(reader)
+        registry.ensureEnoentTimer(reader)
       } else {
         console.error(`Error watching file: ${name} : ${e}`)
       }

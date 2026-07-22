@@ -6,7 +6,7 @@ import config from "@tarakamail/config"
 // if pause isn't propagating end-to-end. At that point we can't do real
 // backpressure (emit_data is fire-and-forget) so we abort and surface the
 // failure rather than grow without bound.
-const DEFAULT_MAX_PAUSE_BUFFERED =
+const defaultMaxPauseBuffered =
   config.get('mailparser.attachment_max_buffered') || 64 * 1024 * 1024
 
 class AttachmentStream extends Stream {
@@ -23,10 +23,10 @@ class AttachmentStream extends Stream {
     this.header = header
     this.connection = null
     this.#maxPauseBuffered =
-      options?.maxPauseBuffered ?? DEFAULT_MAX_PAUSE_BUFFERED
+      options?.maxPauseBuffered ?? defaultMaxPauseBuffered
   }
 
-  emit_data(data) {
+  emitData(data) {
     if (this.#aborted) return
     if (this.#paused) {
       if (this.#bufferBytes + data.length > this.#maxPauseBuffered) {
@@ -45,7 +45,7 @@ class AttachmentStream extends Stream {
     this.emit('data', this.#encoding ? data.toString(this.#encoding) : data)
   }
 
-  emit_end(force) {
+  emitEnd(force) {
     if (this.#aborted) return
     if (this.#paused && !force) {
       this.#endEmitted = true
@@ -93,7 +93,7 @@ class AttachmentStream extends Stream {
       while (!this.#paused && this.#buffer.length > 0) {
         const data = this.#buffer.shift()
         this.#bufferBytes -= data.length
-        this.emit_data(data)
+        this.emitData(data)
       }
       if (this.#buffer.length === 0 && this.#endEmitted) this.emit('end')
     } else if (this.#endEmitted) {

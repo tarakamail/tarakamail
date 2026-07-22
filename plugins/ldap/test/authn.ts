@@ -38,7 +38,7 @@ const users = [
 
 let plugin, connection
 
-const _set_up = () => new Promise((resolve, reject) => {
+const _setUp = () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
   plugin = authn
   connection = makeConnection()
@@ -60,35 +60,35 @@ const _set_up = () => new Promise((resolve, reject) => {
 })
 
 describe('_verify_user', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('verifies test data', async () => {
     for (const user of users) {
-      assert.equal(true, await plugin._verify_user(user.dn, user.password, connection))
+      assert.equal(true, await plugin._verifyUser(user.dn, user.password, connection))
     }
   })
 
   it('safety check: wrong password fails', async () => {
-    assert.equal(false, await plugin._verify_user(users[0].dn, 'wrong', connection))
+    assert.equal(false, await plugin._verifyUser(users[0].dn, 'wrong', connection))
   })
 
   it('safety check: invalid dn fails', async () => {
-    assert.equal(false, await plugin._verify_user('wrong', 'wrong', connection))
+    assert.equal(false, await plugin._verifyUser('wrong', 'wrong', connection))
   })
 
   it('no pool', async () => {
     connection.server.notes.ldappool = undefined
-    assert.equal(false, await plugin._verify_user(users[0].dn, users[0].password, connection))
+    assert.equal(false, await plugin._verifyUser(users[0].dn, users[0].password, connection))
   })
 })
 
 describe('_get_search_conf', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('get defaults', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
-    const opts = plugin._get_search_conf('testUid', connection)
+    const opts = plugin._getSearchConf('testUid', connection)
     assert.equal(opts.basedn, pool.config.basedn)
     assert.equal(opts.filter, '(&(objectclass=*)(uid=testUid))')
     assert.equal(opts.scope, pool.config.scope)
@@ -103,7 +103,7 @@ describe('_get_search_conf', () => {
     pool.config.authn.basedn = 'hop around as you like'
     pool.config.authn.searchfilter = '(&(objectclass=posixAccount)(uid=%u))'
     pool.config.authn.scope = 'one two three'
-    const opts = plugin._get_search_conf('testUid', connection)
+    const opts = plugin._getSearchConf('testUid', connection)
     assert.equal(opts.basedn, 'hop around as you like')
     assert.equal(opts.filter, '(&(objectclass=posixAccount)(uid=testUid))')
     assert.equal(opts.scope, 'one two three')
@@ -114,7 +114,7 @@ describe('_get_search_conf', () => {
 
   it('escapes %u substitutions per RFC 4515', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    const opts = plugin._get_search_conf('*)(uid=*', connection)
+    const opts = plugin._getSearchConf('*)(uid=*', connection)
     assert.equal(opts.filter, '(&(objectclass=*)(uid=\\2a\\29\\28uid=\\2a))')
     done()
 
@@ -122,56 +122,56 @@ describe('_get_search_conf', () => {
 })
 
 describe('get_dn_for_uid', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('user 1 dn2uid', async () => {
-    const userdn = await plugin._get_dn_for_uid(users[0].uid, connection)
+    const userdn = await plugin._getDnForUid(users[0].uid, connection)
     assert.equal(userdn.toString(), users[0].dn)
   })
 
   it('user 2 dn2uid', async () => {
-    const userdn = await plugin._get_dn_for_uid(users[1].uid, connection)
+    const userdn = await plugin._getDnForUid(users[1].uid, connection)
     assert.equal(userdn.toString(), users[1].dn)
   })
 
   it('nonunique dn2uid', async () => {
-    const userdn = await plugin._get_dn_for_uid('nonunique', connection)
+    const userdn = await plugin._getDnForUid('nonunique', connection)
     assert.equal(2, userdn.length)
   })
 
   it('invalid uid', async () => {
-    const userdn = await plugin._get_dn_for_uid('doesntexist', connection)
+    const userdn = await plugin._getDnForUid('doesntexist', connection)
     assert.equal(0, userdn.length)
   })
 
   it('invalid search filter', async () => {
     const pool = connection.server.notes.ldappool
     pool.config.authn.searchfilter = '(&(objectclass=*)(uid=%u'
-    await assert.rejects(plugin._get_dn_for_uid(users[0].uid, connection), {
+    await assert.rejects(plugin._getDnForUid(users[0].uid, connection), {
       message: 'unbalanced parentheses',
     })
   })
 
   it('invalid basedn', async () => {
     connection.server.notes.ldappool.config.basedn = 'invalid'
-    await assert.rejects(plugin._get_dn_for_uid(users[0].uid, connection))
+    await assert.rejects(plugin._getDnForUid(users[0].uid, connection))
   })
 
   it('no pool', async () => {
     connection.server.notes.ldappool = undefined
-    await assert.rejects(plugin._get_dn_for_uid(users[0].uid, connection), {
+    await assert.rejects(plugin._getDnForUid(users[0].uid, connection), {
       message: 'LDAP Pool not found!',
     })
   })
 })
 
 describe('check_plain_passwd', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   for (const user of users.slice(0, 2)) {
     it(`validates user ${user.uid}`, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
+      plugin.checkPlainPasswd(connection, user.uid, user.password, (result) => {
         assert.equal(true, result)
         done()
       })
@@ -182,7 +182,7 @@ describe('check_plain_passwd', () => {
   for (const user of users.slice(2)) {
     it(`rejects user ${user.uid}`, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
+      plugin.checkPlainPasswd(connection, user.uid, user.password, (result) => {
         assert.equal(false, result)
         done()
       })
@@ -192,7 +192,7 @@ describe('check_plain_passwd', () => {
 
   it(`rejects invalid user`, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.check_plain_passwd(connection, 'invalid', 'invalid', (result) => {
+    plugin.checkPlainPasswd(connection, 'invalid', 'invalid', (result) => {
       assert.equal(false, result)
       done()
     })
@@ -206,7 +206,7 @@ describe('check_plain_passwd', () => {
         'uid=%u,ou=users,dc=example,dc=com',
         'uid=%u,ou=people,dc=example,dc=com',
       ]
-      plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
+      plugin.checkPlainPasswd(connection, user.uid, user.password, (result) => {
         assert.strictEqual(true, result)
         done()
       })
@@ -220,7 +220,7 @@ describe('check_plain_passwd', () => {
       'uid=%u,ou=users,dc=example,dc=com',
       'uid=%u,ou=people,dc=example,dc=com',
     ]
-    plugin.check_plain_passwd(connection, 'invalid', 'invalid', (result) => {
+    plugin.checkPlainPasswd(connection, 'invalid', 'invalid', (result) => {
       assert.equal(false, result)
       done()
     })

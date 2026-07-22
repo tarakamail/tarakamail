@@ -1,22 +1,22 @@
 import ldap from 'ldapjs'
 // auth/auth_ldap
 
-function hook_capabilities(next, connection) {
+function hookCapabilities(next, connection) {
     // Don't offer AUTH capabilities by default unless session is encrypted
     if (connection.tls.enabled) {
         const methods = [ 'PLAIN', 'LOGIN' ];
         connection.capabilities.push(`AUTH ${  methods.join(' ')}`);
-        connection.notes.allowed_auth_methods = methods;
+        connection.notes.allowedAuthMethods = methods;
     }
     next();
 }
 
 function register() {
     this.inherits('auth/auth_base');
-    this.load_auth_ldap_ini();
+    this.loadAuthLdapIni();
 }
 
-function load_auth_ldap_ini() {
+function loadAuthLdapIni() {
 
     this.cfg = this.config.get('auth_ldap.ini', {
         booleans: [
@@ -24,13 +24,13 @@ function load_auth_ldap_ini() {
         ],
     },
     () => {
-        this.load_auth_ldap_ini();
+        this.loadAuthLdapIni();
     })
 }
 
-function check_plain_passwd(connection, user, passwd, cb) {
+function checkPlainPasswd(connection, user, passwd, cb) {
 
-    const ldap_url = this.cfg.core.server ? this.cfg.core.server : 'ldap://127.0.0.1';
+    const ldapUrl = this.cfg.core.server ? this.cfg.core.server : 'ldap://127.0.0.1';
 
     const rejectUnauthorized = this.cfg.core.rejectUnauthorized ?? true;
 
@@ -54,7 +54,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
     }
 
     this.client = ldap.createClient({
-        url: ldap_url,
+        url: ldapUrl,
         timeout: this.cfg.core.timeout ?? 5000,
         tlsOptions: {
             rejectUnauthorized
@@ -89,7 +89,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
     }
 }
 
-export { check_plain_passwd, hook_capabilities, load_auth_ldap_ini, register }
+export { checkPlainPasswd, hookCapabilities, loadAuthLdapIni, register }
 
-const plugin = { check_plain_passwd, hook_capabilities, load_auth_ldap_ini, register }
+const plugin = { checkPlainPasswd, hookCapabilities, loadAuthLdapIni, register }
 export default plugin

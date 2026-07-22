@@ -23,29 +23,29 @@ function createTable() {
   ).exec('CREATE INDEX IF NOT EXISTS graphdata_idx ON graphdata (timestamp)')
 }
 
-function load_graph_ini() {
+function loadGraphIni() {
   const plugin = this
   config = plugin.config.get('graph.ini', () => {
-    plugin.load_graph_ini()
+    plugin.loadGraphIni()
   })
   const raw =
-    config.main.ignore_re ||
+    config.main.ignoreRe ||
     plugin.config.get('grapher.ignore_re') ||
     'queue|graph|relay'
-  const ignore_re = new RegExp(raw)
+  const ignoreRe = new RegExp(raw)
 
-  const next_plugins = { accepted: 0, disconnect_early: 0 }
+  const nextPlugins = { accepted: 0, disconnectEarly: 0 }
   for (const p of plugin.config.get('plugins', 'list')) {
-    if (!p.match(ignore_re)) {
-      next_plugins[p] = 0
+    if (!p.match(ignoreRe)) {
+      nextPlugins[p] = 0
     }
   }
-  plugins = next_plugins
+  plugins = nextPlugins
   return plugins
 }
 
 function register() {
-  this.load_graph_ini()
+  this.loadGraphIni()
 
   let sqlite3
   try {
@@ -58,27 +58,27 @@ function register() {
     return
   }
 
-  const db_name = config.main.db_file || 'graphlog.db'
-  db = new sqlite3.Database(db_name, createTable)
+  const dbName = config.main.dbFile || 'graphlog.db'
+  db = new sqlite3.Database(dbName, createTable)
   insert = db.prepare('INSERT INTO graphdata VALUES (?,?)')
 
-  this.register_hook('init_http', 'init_http')
-  this.register_hook('disconnect', 'disconnect')
-  this.register_hook('deny', 'deny')
-  this.register_hook('queue_ok', 'queue_ok')
+  this.registerHook('init_http', 'init_http')
+  this.registerHook('disconnect', 'disconnect')
+  this.registerHook('deny', 'deny')
+  this.registerHook('queue_ok', 'queue_ok')
 }
 
-function init_http(next, server) {
+function initHttp(next, server) {
   const plugin = this
 
-  server.http.app.use('/graph/data', plugin.handle_data.bind(plugin))
-  server.http.app.use('/graph/', plugin.handle_root.bind(plugin))
+  server.http.app.use('/graph/data', plugin.handleData.bind(plugin))
+  server.http.app.use('/graph/', plugin.handleRoot.bind(plugin))
 
   return next()
 }
 
 function disconnect(next, connection) {
-  if (!connection.current_line) {
+  if (!connection.currentLine) {
     // disconnect without saying anything
     return this.deny(next, connection, [
       constants.DENY,
@@ -108,7 +108,7 @@ function deny(next, connection, params) {
   })
 }
 
-function queue_ok(next) {
+function queueOk(next) {
   insert.bind([new Date().getTime(), 'accepted'], (err) => {
     if (err) {
       this.logerror(`Insert accepted failed: ${err}`)
@@ -126,7 +126,7 @@ function queue_ok(next) {
   })
 }
 
-function handle_root(req, res) {
+function handleRoot(req, res) {
   res.writeHead(200, { 'Content-Type': 'text/html' })
   res.end(`<html>\
         <head>\
@@ -183,7 +183,7 @@ function handle_root(req, res) {
     `)
 }
 
-function handle_data(req, res) {
+function handleData(req, res) {
   const parsed = urlp.parse(req.url, true)
   res.writeHead(200, { 'Content-Type': 'text/plain' })
   let distance
@@ -208,56 +208,56 @@ function handle_data(req, res) {
 
   const today = new Date().getTime()
   const earliest = today - distance
-  const group_by = distance / width // one data point per pixel
+  const groupBy = distance / width // one data point per pixel
 
-  res.write(`Date,${utils.sort_keys(plugins).join(',')}\n`)
+  res.write(`Date,${utils.sortKeys(plugins).join(',')}\n`)
 
-  this.get_data(res, earliest, today, group_by)
+  this.getData(res, earliest, today, groupBy)
 }
 
-function get_data(res, earliest, today, group_by) {
-  const next_stop = earliest + group_by
-  const aggregate = reset_agg()
+function getData(res, earliest, today, groupBy) {
+  const nextStop = earliest + groupBy
+  const aggregate = resetAgg()
   const plugin = this
 
-  function write_to(data) {
+  function writeTo(data) {
     // plugin.loginfo(data);
     res.write(`${data}\n`)
   }
 
   db.each(
     select,
-    [earliest, next_stop],
+    [earliest, nextStop],
     function (err, row) {
       if (err) {
         res.end()
         return plugin.logerror(`SELECT failed: ${err}`)
       }
-      plugin.loginfo(`got: ${row.hits}, ${row.plugin} next_stop: ${next_stop}`)
+      plugin.loginfo(`got: ${row.hits}, ${row.plugin} next_stop: ${nextStop}`)
 
       aggregate[row.plugin] = row.hits
     },
     function () {
-      write_to(
-        `${utils.ISODate(new Date(next_stop))},${utils
-          .sort_keys(plugins)
+      writeTo(
+        `${utils.ISODate(new Date(nextStop))},${utils
+          .sortKeys(plugins)
           .map(function (i) {
-            return 1000 * 60 * (aggregate[i] / group_by)
+            return 1000 * 60 * (aggregate[i] / groupBy)
           })
           .join(',')}`,
       )
-      if (next_stop >= today) {
+      if (nextStop >= today) {
         return res.end()
       } else {
         return process.nextTick(function () {
-          plugin.get_data(res, next_stop, today, group_by)
+          plugin.getData(res, nextStop, today, groupBy)
         })
       }
     },
   )
 }
 
-function reset_agg() {
+function resetAgg() {
   const agg = {}
   for (const p in plugins) {
     agg[p] = 0
@@ -265,7 +265,7 @@ function reset_agg() {
   return agg
 }
 
-export { deny, disconnect, get_data, handle_data, handle_root, init_http, load_graph_ini, queue_ok, register }
+export { deny, disconnect, getData, handleData, handleRoot, initHttp, loadGraphIni, queueOk, register }
 
-const plugin = { deny, disconnect, get_data, handle_data, handle_root, init_http, load_graph_ini, queue_ok, register }
+const plugin = { deny, disconnect, getData, handleData, handleRoot, initHttp, loadGraphIni, queueOk, register }
 export default plugin

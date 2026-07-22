@@ -5,12 +5,12 @@ import outbound from '@tarakamail/core/outbound'
 // purposes only.
 
 
-export const hook_queue_outbound = (next, connection) => {
+export const hookQueueOutbound = (next, connection) => {
     // if not relaying, don't deliver outbound
     if (!connection?.relaying) return next()
 
-    outbound.send_trans_email(connection?.transaction, next)
+    outbound.sendTransEmail(connection?.transaction, next)
 }
 
-const plugin = { hook_queue_outbound }
+const plugin = { hookQueueOutbound }
 export default plugin

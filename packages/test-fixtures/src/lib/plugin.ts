@@ -21,17 +21,17 @@ class Plugin {
     this.name = name.startsWith('haraka-plugin-') ? name.slice(14) : name
     this.base = {}
     this.timeout = 10
-    this.plugin_path = this._get_plugin_path(name)
-    this.config = this._get_config()
+    this.pluginPath = this._getPluginPath(name)
+    this.config = this._getConfig()
     this.hooks = {}
-    this.last_err = ''
+    this.lastErr = ''
 
     // Set in server.js; initialized to empty object
     // to prevent it from blowing up any unit tests.
     this.server = this.manager.server
     this.environment = this.manager.environment
 
-    logger.add_log_methods(this, this.name)
+    logger.addLogMethods(this, this.name)
 
     this._compile()
   }
@@ -40,29 +40,29 @@ class Plugin {
     // Plugin lifecycle hook - can be overridden via inherits()
   }
 
-  haraka_require(name) {
+  harakaRequire(name) {
     return require(`./${name}`)
   }
 
-  core_require(name) {
-    return this.haraka_require(name)
+  coreRequire(name) {
+    return this.harakaRequire(name)
   }
 
-  _has_package_json(candidate_path) {
-    if (/\/package\.json$/.test(candidate_path)) {
+  _hasPackageJson(candidatePath) {
+    if (/\/package\.json$/.test(candidatePath)) {
       this.hasPackageJson = true
       return
     }
 
-    const enclosing_dir = path.dirname(candidate_path)
-    if (fileExists(path.join(enclosing_dir, 'package.json'))) {
+    const enclosingDir = path.dirname(candidatePath)
+    if (fileExists(path.join(enclosingDir, 'package.json'))) {
       this.hasPackageJson = true
       return true
     }
     return false
   }
 
-  _get_plugin_path(name) {
+  _getPluginPath(name) {
     let fixtureDir = moduleDir
     this.hasPackageJson = false
     if (!name) name = this.name
@@ -121,7 +121,7 @@ class Plugin {
     for (let i = 0; i < paths.length; i++) {
       try {
         fs.statSync(paths[i])
-        this._has_package_json(paths[i])
+        this._hasPackageJson(paths[i])
         return paths[i]
       } catch (err) {
         switch (err.code) {
@@ -134,42 +134,42 @@ class Plugin {
     }
   }
 
-  _get_config() {
-    if (this.isEsm) return this.manager.config.module_config(this.manager.root)
+  _getConfig() {
+    if (this.isEsm) return this.manager.config.moduleConfig(this.manager.root)
     if (this.hasPackageJson) {
       // It's a package/folder plugin - look in plugin folder for defaults,
       // haraka/config folder for overrides
-      return this.manager.config.module_config(path.dirname(this.plugin_path), this.manager.installRoot)
+      return this.manager.config.moduleConfig(path.dirname(this.pluginPath), this.manager.installRoot)
     }
 
-    return this.manager.config.module_config(this.manager.root)
+    return this.manager.config.moduleConfig(this.manager.root)
   }
 
-  register_hook(hook_name, method_name, priority) {
+  registerHook(hookName, methodName, priority) {
     priority = parseInt(priority)
     if (!priority) priority = 0
     if (priority > 100) priority = 100
     if (priority < -100) priority = -100
 
-    if (!Array.isArray(this.manager.registered_hooks[hook_name])) {
-      this.manager.registered_hooks[hook_name] = []
+    if (!Array.isArray(this.manager.registeredHooks[hookName])) {
+      this.manager.registeredHooks[hookName] = []
     }
-    this.manager.registered_hooks[hook_name].push({
+    this.manager.registeredHooks[hookName].push({
       plugin: this.name,
-      method: method_name,
+      method: methodName,
       priority,
       timeout: this.timeout,
       order: this.manager.order++,
     })
-    this.hooks[hook_name] = this.hooks[hook_name] || []
-    this.hooks[hook_name].push(method_name)
+    this.hooks[hookName] = this.hooks[hookName] || []
+    this.hooks[hookName].push(methodName)
 
-    this.loginfo(`registered hook ${hook_name} to ${this.name}.${method_name} priority ${priority}`)
+    this.loginfo(`registered hook ${hookName} to ${this.name}.${methodName} priority ${priority}`)
   }
 
-  _get_code(pi_path) {
+  _getCode(piPath) {
     if (this.hasPackageJson) {
-      let packageDir = path.dirname(pi_path)
+      let packageDir = path.dirname(piPath)
       if (/^win(32|64)/.test(process.platform)) {
         // escape the c:\path\back\slashes else they disappear
         packageDir = packageDir.replace(/\\/g, '\\\\')
@@ -181,39 +181,39 @@ class Plugin {
     }
 
     try {
-      return `"use strict";\n${fs.readFileSync(pi_path)}`
+      return `"use strict";\n${fs.readFileSync(piPath)}`
     } catch (err) {
       throw `Loading plugin ${this.name} failed: ${err}`
     }
   }
 
-  inherits(parent_name) {
-    const parent_plugin = this.manager._load_and_compile_plugin(parent_name)
+  inherits(parentName) {
+    const parentPlugin = this.manager._loadAndCompilePlugin(parentName)
 
-    // A core base plugin (e.g. 'auth/auth_base', 'queue/discard') is
+    // A core base plugin (e.g. 'auth/authBase', 'queue/discard') is
     // not resolvable from a standalone plugin's test environment;
     // _get_plugin_path() then falls through to the current plugin's
     // own package.json, so `parent_plugin` is really *this* plugin.
     // Inheriting from ourselves and re-invoking register() recurses
     // until the stack overflows. Treat an unresolved core base plugin
     // as a no-op instead.
-    if (parent_plugin.plugin_path === this.plugin_path) {
-      this.logdebug(`inherits('${parent_name}') not resolvable in test fixtures; skipping`)
+    if (parentPlugin.pluginPath === this.pluginPath) {
+      this.logdebug(`inherits('${parentName}') not resolvable in test fixtures; skipping`)
       return
     }
 
-    for (const method in parent_plugin) {
+    for (const method in parentPlugin) {
       if (!this[method]) {
-        this[method] = parent_plugin[method]
+        this[method] = parentPlugin[method]
       }
     }
-    if (parent_plugin.register) {
-      parent_plugin.register.call(this)
+    if (parentPlugin.register) {
+      parentPlugin.register.call(this)
     }
-    this.base[parent_name] = parent_plugin
+        this.base[parentName.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())] = parentPlugin
   }
 
-  _make_custom_require() {
+  _makeCustomRequire() {
     return (module) => {
       if (this.hasPackageJson) {
         const mod = require(module)
@@ -234,22 +234,22 @@ class Plugin {
         }
       }
 
-      return require(path.join(path.dirname(this.plugin_path), module))
+      return require(path.join(path.dirname(this.pluginPath), module))
     }
   }
 
   _compile() {
-    const pp = this.plugin_path
+    const pp = this.pluginPath
     if (!pp) throw 'could not find path to plugin'
     if (this.isEsm) {
       Object.assign(this, this.manager.modules.get(this.name).module)
       return
     }
-    const code = this._get_code(pp)
+    const code = this._getCode(pp)
     if (!code) return
 
     const sandbox = {
-      require: this._make_custom_require(),
+      require: this._makeCustomRequire(),
       __filename: pp,
       __dirname: path.dirname(pp),
       exports: this,
@@ -268,7 +268,7 @@ class Plugin {
       delete sandbox.__filename
     }
     constants.import(sandbox)
-    runInSandbox(code, sandbox, this.plugin_path)
+    runInSandbox(code, sandbox, this.pluginPath)
   }
 }
 
@@ -315,11 +315,11 @@ export class PluginManager {
     this.server = options.server ?? { notes: {} }
     this.environment = options.environment ?? {}
     this.modules = new Map()
-    this.registered_hooks = {}
-    this.registered_plugins = {}
-    this.plugin_list = []
+    this.registeredHooks = {}
+    this.registeredPlugins = {}
+    this.pluginList = []
     this.order = 0
-    logger.add_log_methods(this, 'plugins')
+    logger.addLogMethods(this, 'plugins')
   }
 
   setRoot(root) {
@@ -334,43 +334,45 @@ export class PluginManager {
     return new Plugin(name, { manager: this })
   }
 
-  load_plugin(name) {
+  loadPlugin(name) {
     this.loginfo(`loading ${name}`)
-    const plugin = this._load_and_compile_plugin(name)
-    if (plugin) this._register_plugin(plugin)
-    this.registered_plugins[name] = plugin
+    const plugin = this._loadAndCompilePlugin(name)
+    if (plugin) this._registerPlugin(plugin)
+    this.registeredPlugins[name] = plugin
   }
 
-  _load_and_compile_plugin(name) {
+  _loadAndCompilePlugin(name) {
     const plugin = this.createPlugin(name)
-    if (!plugin.plugin_path) {
+    if (!plugin.pluginPath) {
       throw `Loading plugin ${plugin.name} failed: No plugin with this name found`
     }
     plugin._compile()
     return plugin
   }
 
-  _register_plugin(plugin) {
+  _registerPlugin(plugin) {
     for (const method in plugin) {
-      const match = method.match(/^hook_(.+)/)
-      if (match && typeof plugin[method] === 'function') plugin.register_hook(match[1], method)
+      const match = method.match(/^hook([A-Z].+)/)
+      if (match && typeof plugin[method] === 'function') {
+        plugin.registerHook(match[1].replace(/[A-Z]/g, (character) => `_${character.toLowerCase()}`), method)
+      }
     }
     if (plugin.register) plugin.register.call(plugin)
   }
 
-  load_plugins(pluginNames) {
+  loadPlugins(pluginNames) {
     for (const name of Array.isArray(pluginNames) ? pluginNames : [pluginNames]) {
       try {
-        this.load_plugin(name)
+        this.loadPlugin(name)
       } catch (err) {
         this.logerror(`Failed to load plugin ${name}: ${err}`)
       }
     }
   }
 
-  shutdown_plugins() {
-    for (const name in this.registered_plugins) {
-      const plugin = this.registered_plugins[name]
+  shutdownPlugins() {
+    for (const name in this.registeredPlugins) {
+      const plugin = this.registeredPlugins[name]
       if (!plugin || typeof plugin.shutdown !== 'function') continue
       try {
         plugin.shutdown()
@@ -378,15 +380,15 @@ export class PluginManager {
         this.logerror(`Error shutting down ${name}: ${err}`)
       }
     }
-    this.registered_plugins = {}
-    this.registered_hooks = {}
-    this.plugin_list = []
+    this.registeredPlugins = {}
+    this.registeredHooks = {}
+    this.pluginList = []
     this.modules.clear()
     this.order = 0
   }
 
   close() {
-    this.shutdown_plugins()
+    this.shutdownPlugins()
     this.config.close?.()
   }
 }
@@ -408,7 +410,7 @@ export const createPluginTestHarness = (options = {}) => {
       const plugin = manager.createPlugin(name)
       if (configDir) {
         const resolved = path.isAbsolute(configDir) ? configDir : path.resolve(root, configDir)
-        plugin.config = manager.config.module_config(resolved)
+        plugin.config = manager.config.moduleConfig(resolved)
       }
       if (register) plugin.register()
       return plugin
@@ -433,10 +435,10 @@ Plugin.setPluginModule = (name, pluginModule) => defaultManager.setPluginModule(
 for (const method of ['load_plugin', '_load_and_compile_plugin', '_register_plugin', 'load_plugins', 'shutdown_plugins']) {
   Plugin[method] = (...args) => defaultManager[method](...args)
 }
-logger.add_log_methods(Plugin, 'plugins')
+logger.addLogMethods(Plugin, 'plugins')
 
 export default Plugin
 export { config }
-export const plugin_list = defaultManager.plugin_list
-export const registered_hooks = defaultManager.registered_hooks
-export const registered_plugins = defaultManager.registered_plugins
+export const pluginList = defaultManager.pluginList
+export const registeredHooks = defaultManager.registeredHooks
+export const registeredPlugins = defaultManager.registeredPlugins

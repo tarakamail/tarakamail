@@ -1,10 +1,10 @@
 import { describe, it } from "vitest"
 import * as assert from "node:assert"
 import * as net from "node:net"
-import net_utils from "../src/index"
+import netUtils from "../src/index"
 const api = {}
 
-const ip_fixtures = [
+const ipFixtures = [
   [false, ' 2001:0000:1234:0000:0000:C1C0:ABCD:0876  '],
   [false, ' 2001:0000:1234:0000:0000:C1C0:ABCD:0876  0'],
   [false, ' 2001:0000:1234:0000:0000:C1C0:ABCD:0876'],
@@ -506,26 +506,26 @@ describe('get_ipany_re', function () {
   })
 
   it('IP fixtures check', function () {
-    for (const i in ip_fixtures) {
-      const match = net_utils.get_ipany_re('^', '$').test(ip_fixtures[i][1])
+    for (const i in ipFixtures) {
+      const match = netUtils.getIpanyRe('^', '$').test(ipFixtures[i][1])
       // console.log('IP:', `'${ip_fixtures[i][1]}'` , 'Expected:', ip_fixtures[i][0] , 'Match:' , match);
       assert.ok(
-        match === ip_fixtures[i][0],
-        `${ip_fixtures[i][1]} - Expected: ${ip_fixtures[i][0]} - Match: ${match}`,
+        match === ipFixtures[i][0],
+        `${ipFixtures[i][1]} - Expected: ${ipFixtures[i][0]} - Match: ${match}`,
       )
     }
   })
 
   it('IPv4, bare', function () {
     // for x-*-ip headers
-    const match = net_utils.get_ipany_re().exec('127.0.0.1')
+    const match = netUtils.getIpanyRe().exec('127.0.0.1')
     assert.equal(match[1], '127.0.0.1')
     assert.equal(match.length, 2)
   })
 
   it('IPv4, Received header, parens', function () {
-    const received_re = net_utils.get_ipany_re('^Received:.*?[\\[\\(]', '[\\]\\)]')
-    const match = received_re.exec(
+    const receivedRe = netUtils.getIpanyRe('^Received:.*?[\\[\\(]', '[\\]\\)]')
+    const match = receivedRe.exec(
       'Received: from unknown (HELO mail.theartfarm.com) (127.0.0.30) by mail.theartfarm.com with SMTP; 5 Sep 2015 14:29:00 -0000',
     )
     assert.equal(match[1], '127.0.0.30')
@@ -533,17 +533,17 @@ describe('get_ipany_re', function () {
   })
 
   it('IPv4, Received header, bracketed, expedia', function () {
-    const received_header =
+    const receivedHeader =
       'Received: from mta2.expediamail.com (mta2.expediamail.com [66.231.89.19]) by mail.theartfarm.com (Haraka/2.6.2-toaster) with ESMTPS id C669CF18-1C1C-484C-8A5B-A89088B048CB.1 envelope-from <bounce-857_HTML-202764435-1098240-260085-60@bounce.global.expediamail.com> (version=TLSv1/SSLv3 cipher=AES256-SHA verify=NO); Sat, 05 Sep 2015 07:28:57 -0700'
-    const received_re = net_utils.get_ipany_re('^Received:.*?[\\[\\(]', '[\\]\\)]')
-    const match = received_re.exec(received_header)
+    const receivedRe = netUtils.getIpanyRe('^Received:.*?[\\[\\(]', '[\\]\\)]')
+    const match = receivedRe.exec(receivedHeader)
     assert.equal(match[1], '66.231.89.19')
     assert.equal(match.length, 2)
   })
 
   it('IPv4, Received header, bracketed, github', function () {
-    const received_re = net_utils.get_ipany_re('^Received:.*?[\\[\\(]', '[\\]\\)]')
-    const match = received_re.exec(
+    const receivedRe = netUtils.getIpanyRe('^Received:.*?[\\[\\(]', '[\\]\\)]')
+    const match = receivedRe.exec(
       'Received: from github-smtp2a-ext-cp1-prd.iad.github.net (github-smtp2-ext5.iad.github.net [192.30.252.196])',
     )
     assert.equal(match[1], '192.30.252.196')
@@ -551,20 +551,20 @@ describe('get_ipany_re', function () {
   })
 
   it('IPv6, Received header, bracketed', function () {
-    const received_header =
+    const receivedHeader =
       'Received: from ?IPv6:2601:184:c001:5cf7:a53f:baf7:aaf3:bce7? ([2601:184:c001:5cf7:a53f:baf7:aaf3:bce7])'
-    const received_re = net_utils.get_ipany_re('^Received:.*?[\\[\\(]', '[\\]\\)]')
-    const match = received_re.exec(received_header)
+    const receivedRe = netUtils.getIpanyRe('^Received:.*?[\\[\\(]', '[\\]\\)]')
+    const match = receivedRe.exec(receivedHeader)
     assert.equal(match[1], '2601:184:c001:5cf7:a53f:baf7:aaf3:bce7')
     assert.equal(match.length, 2)
   })
 
   it('IPv6, Received header, bracketed, IPv6 prefix', function () {
-    const received_re = net_utils.get_ipany_re(
+    const receivedRe = netUtils.getIpanyRe(
       '^Received:.*?[\\[\\(](?:IPv6:)?',
       '[\\]\\)]',
     )
-    const match = received_re.exec(
+    const match = receivedRe.exec(
       'Received: from hub.freebsd.org (hub.freebsd.org [IPv6:2001:1900:2254:206c::16:88])',
     )
     assert.equal(match[1], '2001:1900:2254:206c::16:88')
@@ -573,11 +573,11 @@ describe('get_ipany_re', function () {
 
   it('IPv6, folded Received header, bracketed, IPv6 prefix', function () {
     // note the use of [\s\S], '.' doesn't match newlines in JS regexp
-    const received_re = net_utils.get_ipany_re(
+    const receivedRe = netUtils.getIpanyRe(
       '^Received:[\\s\\S]*?[\\[\\(](?:IPv6:)?',
       '[\\]\\)]',
     )
-    const match = received_re.exec(
+    const match = receivedRe.exec(
       'Received: from freefall.freebsd.org (freefall.freebsd.org\r\n [IPv6:2001:1900:2254:206c::16:87])',
     )
     if (match) {
@@ -587,17 +587,17 @@ describe('get_ipany_re', function () {
   })
 
   it('IPv6, Received header, bracketed, IPv6 prefix, localhost compressed', function () {
-    const received_re = net_utils.get_ipany_re(
+    const receivedRe = netUtils.getIpanyRe(
       '^Received:.*?[\\[\\(](?:IPv6:)?',
       '[\\]\\)]',
     )
-    const match = received_re.exec('Received: from ietfa.amsl.com (localhost [IPv6:::1])')
+    const match = receivedRe.exec('Received: from ietfa.amsl.com (localhost [IPv6:::1])')
     assert.equal(match[1], '::1')
     assert.equal(match.length, 2)
   })
 
   it('IPv6 bogus', function () {
-    const is_bogus = net_utils.ipv6_bogus('::192.41.13.251') // From https://github.com/haraka/Haraka/issues/2763
-    assert.equal(is_bogus, true)
+    const isBogus = netUtils.ipv6Bogus('::192.41.13.251') // From https://github.com/haraka/Haraka/issues/2763
+    assert.equal(isBogus, true)
   })
 })

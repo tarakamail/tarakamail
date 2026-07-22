@@ -33,7 +33,7 @@ describe('fcrdns: validation', () => {
         testState.connection.remote.ip = ip
         assert.equal(
           expected,
-          testState.plugin.is_generic_rdns(testState.connection, host),
+          testState.plugin.isGenericRdns(testState.connection, host),
         )
       })
     }
@@ -45,7 +45,7 @@ describe('fcrdns: validation', () => {
       const iplist = ['10.0.1.1']
       assert.equal(
         false,
-        testState.plugin.ptr_compare(iplist, testState.connection, 'foo.example.com'),
+        testState.plugin.ptrCompare(iplist, testState.connection, 'foo.example.com'),
       )
     })
 
@@ -54,7 +54,7 @@ describe('fcrdns: validation', () => {
       const iplist = ['10.1.1.1']
       assert.equal(
         true,
-        testState.plugin.ptr_compare(iplist, testState.connection, 'foo.example.com'),
+        testState.plugin.ptrCompare(iplist, testState.connection, 'foo.example.com'),
       )
     })
 
@@ -63,14 +63,14 @@ describe('fcrdns: validation', () => {
       const iplist = ['10.1.1.2']
       assert.equal(
         true,
-        testState.plugin.ptr_compare(iplist, testState.connection, 'foo.example.com'),
+        testState.plugin.ptrCompare(iplist, testState.connection, 'foo.example.com'),
       )
     })
 
     it('exact match passes and registers results', () => {
       testState.connection.remote.ip = '10.1.2.3'
 
-      const matched = testState.plugin.ptr_compare(
+      const matched = testState.plugin.ptrCompare(
         ['10.1.2.3'],
         testState.connection,
         'mx.example.test',
@@ -86,7 +86,7 @@ describe('fcrdns: validation', () => {
     it('fail, tolerate', () => {
       testState.connection.remote.ip = '10.1.1.1'
       const results = { 'foo.example.com': [] }
-      testState.plugin.check_fcrdns(testState.connection, results, (rc, msg) => {
+      testState.plugin.checkFcrdns(testState.connection, results, (rc, msg) => {
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
       })
@@ -95,7 +95,7 @@ describe('fcrdns: validation', () => {
     it('null host', () => {
       testState.connection.remote.ip = '10.1.1.1'
       const results = { 'foo.example.com': ['', null] }
-      testState.plugin.check_fcrdns(testState.connection, results, (rc, msg) => {
+      testState.plugin.checkFcrdns(testState.connection, results, (rc, msg) => {
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
       })
@@ -103,9 +103,9 @@ describe('fcrdns: validation', () => {
 
     it('denies generic_rdns when configured', () => {
       testState.connection.remote.ip = '188.34.255.136'
-      testState.plugin.cfg.reject.generic_rdns = true
+      testState.plugin.cfg.reject.genericRdns = true
       const results = { 'dsl-188-34-255-136.asretelecom.net': [] }
-      testState.plugin.check_fcrdns(testState.connection, results, (rc, msg) => {
+      testState.plugin.checkFcrdns(testState.connection, results, (rc, msg) => {
         assert.equal(rc, constants.DENY)
         assert.ok(/generic rDNS/.test(msg))
       })
@@ -113,9 +113,9 @@ describe('fcrdns: validation', () => {
 
     it('denies no_fcrdns when configured', () => {
       testState.connection.remote.ip = '10.1.1.1'
-      testState.plugin.cfg.reject.no_fcrdns = true
+      testState.plugin.cfg.reject.noFcrdns = true
       const results = { 'mail.example.com': ['10.2.2.3'] }
-      testState.plugin.check_fcrdns(testState.connection, results, (rc, msg) => {
+      testState.plugin.checkFcrdns(testState.connection, results, (rc, msg) => {
         assert.equal(rc, constants.DENY)
         assert.equal(msg, 'Sorry, no FCrDNS match found')
       })
@@ -127,29 +127,29 @@ describe('fcrdns: validation', () => {
         'mail.example.com': ['10.1.1.1'],
         'smtp.other.net': ['10.1.1.1'],
       }
-      testState.plugin.check_fcrdns(testState.connection, results, () => {})
-      assert.equal(testState.connection.results.store.fcrdns.ptr_multidomain, true)
+      testState.plugin.checkFcrdns(testState.connection, results, () => {})
+      assert.equal(testState.connection.results.store.fcrdns.ptrMultidomain, true)
     })
 
     it('does NOT set ptr_name_has_ips when PTR has no IPs', () => {
       testState.connection.remote.ip = '10.1.1.1'
       const results = { 'foo.example.com': [] }
-      testState.plugin.check_fcrdns(testState.connection, results, () => {})
-      assert.equal(testState.connection.results.store.fcrdns.ptr_name_has_ips, false)
+      testState.plugin.checkFcrdns(testState.connection, results, () => {})
+      assert.equal(testState.connection.results.store.fcrdns.ptrNameHasIps, false)
     })
 
     it('sets ptr_name_has_ips true when PTR has IPs', () => {
       testState.connection.remote.ip = '10.1.1.1'
       const results = { 'foo.example.com': ['10.1.1.1'] }
-      testState.plugin.check_fcrdns(testState.connection, results, () => {})
-      assert.equal(testState.connection.results.store.fcrdns.ptr_name_has_ips, true)
+      testState.plugin.checkFcrdns(testState.connection, results, () => {})
+      assert.equal(testState.connection.results.store.fcrdns.ptrNameHasIps, true)
     })
 
     it('tracks generic_rdns decision separately', () => {
       testState.connection.remote.ip = '188.34.255.136'
       const results = { 'dsl-188-34-255-136.asretelecom.net': ['1.2.3.4'] }
-      testState.plugin.check_fcrdns(testState.connection, results, () => {})
-      assert.equal(testState.connection.results.store.fcrdns.generic_rdns, true)
+      testState.plugin.checkFcrdns(testState.connection, results, () => {})
+      assert.equal(testState.connection.results.store.fcrdns.genericRdns, true)
     })
   })
 })

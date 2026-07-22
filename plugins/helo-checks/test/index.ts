@@ -48,31 +48,31 @@ describe('register', () => {
   it('registers all expected checks on helo + ehlo', () => {
     const checks = [
       'init',
-      'match_re',
-      'bare_ip',
+      'matchRe',
+      'bareIp',
       'dynamic',
-      'big_company',
-      'valid_hostname',
-      'rdns_match',
-      'forward_dns',
-      'host_mismatch',
-      'literal_mismatch',
-      'emit_log',
+      'bigCompany',
+      'validHostname',
+      'rdnsMatch',
+      'forwardDns',
+      'hostMismatch',
+      'literalMismatch',
+      'emitLog',
     ]
     assert.deepEqual(plugin.hooks, {
-      helo: ['proto_mismatch_smtp', ...checks],
-      ehlo: ['proto_mismatch_esmtp', ...checks],
+      helo: ['protoMismatchSmtp', ...checks],
+      ehlo: ['protoMismatchEsmtp', ...checks],
     })
   })
 
   it('skips proto_mismatch hooks when check.proto_mismatch=false', async () => {
     await tlds.ready
     const p = makePlugin('helo.checks', { register: false })
-    p.config.root_path = path.join(moduleDir, 'config')
+    p.config.rootPath = path.join(moduleDir, 'config')
     const realGet = p.config.get.bind(p.config)
     p.config.get = (name, opts, cb) => {
       const cfg = realGet(name, opts, cb)
-      if (name === 'helo.checks.ini') cfg.check.proto_mismatch = false
+      if (name === 'helo.checks.ini') cfg.check.protoMismatch = false
       return cfg
     }
     p.register()
@@ -101,7 +101,7 @@ describe('skip_tlds', () => {
     try {
       assert.deepEqual(p.cfg.skip.tlds, [])
     } finally {
-      p.config.stop_watching('helo.checks.ini')
+      p.config.stopWatching('helo.checks.ini')
     }
   })
 
@@ -112,7 +112,7 @@ describe('skip_tlds', () => {
     try {
       assert.deepEqual(p.cfg.skip.tlds, ['internal', 'test'])
     } finally {
-      p.config.stop_watching('helo.checks.ini')
+      p.config.stopWatching('helo.checks.ini')
     }
   })
 
@@ -123,7 +123,7 @@ describe('skip_tlds', () => {
     try {
       assert.deepEqual(p.cfg.skip.tlds, ['local', 'corp'])
     } finally {
-      p.config.stop_watching('helo.checks.ini')
+      p.config.stopWatching('helo.checks.ini')
     }
   })
 })
@@ -148,18 +148,18 @@ describe('load_helo_checks_ini', () => {
   it('loads cfg from disk', () => {
     writeIni(false)
     const p = pluginAt(dir)
-    p.load_helo_checks_ini()
+    p.loadHeloChecksIni()
     try {
       assert.equal(p.cfg.check.dynamic, false)
     } finally {
-      p.config.stop_watching('helo.checks.ini')
+      p.config.stopWatching('helo.checks.ini')
     }
   })
 
   it('reloads cfg when the ini changes on disk', { timeout: 20000 }, async () => {
     writeIni(false)
     const p = pluginAt(dir)
-    p.load_helo_checks_ini()
+    p.loadHeloChecksIni()
     assert.equal(p.cfg.check.dynamic, false)
 
     try {
@@ -169,7 +169,7 @@ describe('load_helo_checks_ini', () => {
       const reloaded = await waitFor(() => p.cfg.check.dynamic === true)
       assert.ok(reloaded, `cfg did not reload; dynamic=${p.cfg.check.dynamic}`)
     } finally {
-      p.config.stop_watching('helo.checks.ini')
+      p.config.stopWatching('helo.checks.ini')
     }
   })
 })
@@ -185,22 +185,22 @@ describe('default config', () => {
     assert.deepEqual(plugin.cfg, {
       main: {},
       skip: {
-        private_ip: true,
+        privateIp: true,
         whitelist: true,
         relaying: true,
         tlds: [],
       },
       reject: {
-        proto_mismatch: false,
-        match_re: false,
-        bare_ip: false,
+        protoMismatch: false,
+        matchRe: false,
+        bareIp: false,
         dynamic: false,
-        big_company: false,
-        valid_hostname: false,
-        rdns_match: false,
-        forward_dns: false,
-        host_mismatch: false,
-        literal_mismatch: false,
+        bigCompany: false,
+        validHostname: false,
+        rdnsMatch: false,
+        forwardDns: false,
+        hostMismatch: false,
+        literalMismatch: false,
       },
       bigco: {
         'msn.com': 'msn.com',
@@ -219,18 +219,18 @@ describe('default config', () => {
         'gmail.com': 'google.com,gmail.com',
       },
       check: {
-        proto_mismatch: true,
-        match_re: true,
-        bare_ip: true,
+        protoMismatch: true,
+        matchRe: true,
+        bareIp: true,
         dynamic: true,
-        big_company: true,
-        valid_hostname: true,
-        rdns_match: true,
-        forward_dns: true,
-        host_mismatch: true,
-        literal_mismatch: 2,
+        bigCompany: true,
+        validHostname: true,
+        rdnsMatch: true,
+        forwardDns: true,
+        hostMismatch: true,
+        literalMismatch: 2,
       },
-      list_re: /^()$/i,
+      listRe: /^()$/i,
     })
   })
 })
@@ -244,7 +244,7 @@ describe('deprecated key migration', () => {
 
   const inject = (p, cfg) => {
     p.config.get = () => cfg
-    p.load_helo_checks_ini()
+    p.loadHeloChecksIni()
   }
 
   it('check.mismatch -> check.host_mismatch (with deprecation log)', () => {
@@ -256,7 +256,7 @@ describe('deprecated key migration', () => {
       skip: {},
       bigco: {},
     })
-    assert.equal(plugin.cfg.check.host_mismatch, true)
+    assert.equal(plugin.cfg.check.hostMismatch, true)
     assert.ok(logged.some((m) => /deprecated/.test(m)))
   })
 
@@ -269,7 +269,7 @@ describe('deprecated key migration', () => {
       skip: {},
       bigco: {},
     })
-    assert.equal(plugin.cfg.reject.host_mismatch, true)
+    assert.equal(plugin.cfg.reject.hostMismatch, true)
     assert.ok(logged.some((m) => /deprecated/.test(m)))
   })
 
@@ -279,9 +279,9 @@ describe('deprecated key migration', () => {
       reject: {},
       skip: {},
       bigco: {},
-      check_no_dot: true,
+      checkNoDot: true,
     })
-    assert.equal(plugin.cfg.check.valid_hostname, true)
+    assert.equal(plugin.cfg.check.validHostname, true)
   })
 
   it('check_dynamic -> check.dynamic', () => {
@@ -290,7 +290,7 @@ describe('deprecated key migration', () => {
       reject: {},
       skip: {},
       bigco: {},
-      check_dynamic: true,
+      checkDynamic: true,
     })
     assert.equal(plugin.cfg.check.dynamic, true)
   })
@@ -301,24 +301,24 @@ describe('deprecated key migration', () => {
       reject: {},
       skip: {},
       bigco: {},
-      check_raw_ip: true,
+      checkRawIp: true,
     })
-    assert.equal(plugin.cfg.check.bare_ip, true)
+    assert.equal(plugin.cfg.check.bareIp, true)
   })
 
   it('defaults literal_mismatch to 2 when missing', () => {
     inject(plugin, { check: {}, reject: {}, skip: {}, bigco: {} })
-    assert.equal(plugin.cfg.check.literal_mismatch, 2)
+    assert.equal(plugin.cfg.check.literalMismatch, 2)
   })
 
   it('preserves an explicit literal_mismatch=0', () => {
     inject(plugin, {
-      check: { literal_mismatch: 0 },
+      check: { literalMismatch: 0 },
       reject: {},
       skip: {},
       bigco: {},
     })
-    assert.equal(plugin.cfg.check.literal_mismatch, 0)
+    assert.equal(plugin.cfg.check.literalMismatch, 0)
   })
 })
 
@@ -332,18 +332,18 @@ describe('init', () => {
   it('records helo_host on first invocation', async () => {
     const r = await callHook(plugin, 'init', connection, 'a.example.com')
     assertCont(r)
-    assert.equal(getResult(connection, plugin).helo_host, 'a.example.com')
+    assert.equal(getResult(connection, plugin).heloHost, 'a.example.com')
   })
 
   it('does not re-add helo_host when already recorded', async () => {
-    connection.results.add(plugin, { helo_host: 'a.example.com' })
+    connection.results.add(plugin, { heloHost: 'a.example.com' })
     await callHook(plugin, 'init', connection, 'a.example.com')
-    assert.equal(getResult(connection, plugin).helo_host, 'a.example.com')
+    assert.equal(getResult(connection, plugin).heloHost, 'a.example.com')
   })
 
   it('preserves the first helo when a different second helo arrives', async () => {
     await callHook(plugin, 'init', connection, 'first.example.com')
     await callHook(plugin, 'init', connection, 'second.example.com')
-    assert.equal(getResult(connection, plugin).helo_host, 'first.example.com')
+    assert.equal(getResult(connection, plugin).heloHost, 'first.example.com')
   })
 })

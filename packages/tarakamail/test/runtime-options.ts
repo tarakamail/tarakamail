@@ -15,7 +15,7 @@ describe('runtimeOptionsFromEnvironment', () => {
 
   it('resolves environment paths relative to the supplied invocation directory', () => {
     const options = runtimeOptionsFromEnvironment(
-      { HARAKA: './installation', HARAKA_QUEUE_DIR: '../queues/a' },
+      { HARAKA: './installation', harakaQueueDir: '../queues/a' },
       '/srv/work',
     )
     assert.equal(options.installRoot, '/srv/work/installation')
@@ -24,13 +24,13 @@ describe('runtimeOptionsFromEnvironment', () => {
 
   it('maps switches without reading or modifying process.env', () => {
     const env = {
-      HARAKA_TEST_DIR: '/tmp/test-installation',
-      WITHOUT_CONFIG_CACHE: '1',
-      HARAKA_JS_CONFIG: 'true',
-      NODE_ENV: 'test',
-      MAX_HEADER_SIZE: '65536',
-      YES_REALLY_DO_DISCARD: 'yes',
-      HARAKA_LOGS_SUPPRESS: 'true',
+      harakaTestDir: '/tmp/test-installation',
+      withoutConfigCache: '1',
+      harakaJsConfig: 'true',
+      nodeEnv: 'test',
+      maxHeaderSize: '65536',
+      yesReallyDoDiscard: 'yes',
+      harakaLogsSuppress: 'true',
     }
     const snapshot = structuredClone(env)
     const options = runtimeOptionsFromEnvironment(env, path.parse('/').root)
@@ -44,7 +44,7 @@ describe('runtimeOptionsFromEnvironment', () => {
   })
 
   it('ignores an invalid maximum header size', () => {
-    const options = runtimeOptionsFromEnvironment({ MAX_HEADER_SIZE: 'invalid' }, '/srv/app')
+    const options = runtimeOptionsFromEnvironment({ maxHeaderSize: 'invalid' }, '/srv/app')
     assert.equal(options.maxHeaderSize, undefined)
   })
 })

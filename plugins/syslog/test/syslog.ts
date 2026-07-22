@@ -26,7 +26,7 @@ const L = real // shorthand for the genuine LOG_* constants
 // exercises the real config/syslog.ini shipped with the plugin.
 const makePlugin = (general) => {
   const plugin = makeFixturePlugin('syslog', { register: false })
-  plugin.syslog_module = fakeSyslog
+  plugin.syslogModule = fakeSyslog
   if (general) plugin.config.get = () => ({ general })
   return plugin
 }
@@ -106,7 +106,7 @@ describe('init_syslog (hot reload)', () => {
 
     // simulate operator editing syslog.ini and the watchCb firing
     plugin.cfg = { general: { name: 'relay', facility: 'LOCAL7', cons: true } }
-    plugin.init_syslog()
+    plugin.initSyslog()
     assert.equal(calls.init.length, 2)
     assert.deepEqual(calls.init[1], ['relay', L.LOG_CONS, L.LOG_LOCAL7])
   })
@@ -125,17 +125,17 @@ describe('load_syslog_ini', () => {
   it('always leaves cfg.general defined', () => {
     const plugin = makeFixturePlugin('syslog', { register: false })
     plugin.config.get = () => ({})
-    plugin.load_syslog_ini()
+    plugin.loadSyslogIni()
     assert.deepEqual(plugin.cfg.general, {})
   })
 
   it('reads the shipped defaults', () => {
     const plugin = makeFixturePlugin('syslog', { register: false })
-    plugin.load_syslog_ini()
+    plugin.loadSyslogIni()
     assert.equal(plugin.cfg.general.name, 'haraka')
     assert.equal(plugin.cfg.general.facility, 'MAIL')
     assert.equal(plugin.cfg.general.pid, true)
-    assert.equal(plugin.cfg.general.always_ok, false)
+    assert.equal(plugin.cfg.general.alwaysOk, false)
   })
 })
 
@@ -209,7 +209,7 @@ describe('syslog hook', () => {
     const plugin = makePlugin({
       name: 'haraka',
       facility: 'MAIL',
-      always_ok: true,
+      alwaysOk: true,
     })
     plugin.register()
     let action

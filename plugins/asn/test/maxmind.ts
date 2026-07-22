@@ -8,9 +8,9 @@ describe('maxmind geoip db', () => {
   let plugin
   beforeEach(async () => {
     plugin = makePlugin('asn', { configDir: 'test' })
-    plugin.load_asn_ini()
+    plugin.loadAsnIni()
     plugin.cfg.protocols.geoip = true
-    await plugin.test_and_register_geoip()
+    await plugin.testAndRegisterGeoip()
   })
 
   it('loads maxmind module', () => {

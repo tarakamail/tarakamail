@@ -14,7 +14,7 @@ describe('auth/auth_bridge', () => {
 
     beforeEach(() => {
         plugin = makePlugin('auth/auth_bridge', { register: false, configDir: __dirname })
-        plugin.load_flat_ini()
+        plugin.loadFlatIni()
     })
 
     describe('load_flat_ini', () => {
@@ -38,13 +38,13 @@ describe('auth/auth_bridge', () => {
         it('calls try_auth_proxy with just host when no port configured', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'mail.example.com' }
-            plugin.try_auth_proxy = (connection, host, user, passwd, cb) => {
+            plugin.tryAuthProxy = (connection, host, user, passwd, cb) => {
                 assert.equal(host, 'mail.example.com')
                 assert.equal(user, 'testuser')
                 assert.equal(passwd, 'testpass')
                 cb(true)
             }
-            plugin.check_plain_passwd(conn, 'testuser', 'testpass', (result) => {
+            plugin.checkPlainPasswd(conn, 'testuser', 'testpass', (result) => {
                 assert.equal(result, true)
                 done()
             })
@@ -54,11 +54,11 @@ describe('auth/auth_bridge', () => {
         it('calls try_auth_proxy with host:port when port is configured', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'mail.example.com', port: '587' }
-            plugin.try_auth_proxy = (connection, host, user, passwd, cb) => {
+            plugin.tryAuthProxy = (connection, host, user, passwd, cb) => {
                 assert.equal(host, 'mail.example.com:587')
                 cb(true)
             }
-            plugin.check_plain_passwd(conn, 'testuser', 'testpass', (result) => {
+            plugin.checkPlainPasswd(conn, 'testuser', 'testpass', (result) => {
                 assert.equal(result, true)
                 done()
             })
@@ -68,10 +68,10 @@ describe('auth/auth_bridge', () => {
         it('passes authentication failure through to callback', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'mail.example.com' }
-            plugin.try_auth_proxy = (connection, host, user, passwd, cb) => {
+            plugin.tryAuthProxy = (connection, host, user, passwd, cb) => {
                 cb(false)
             }
-            plugin.check_plain_passwd(conn, 'baduser', 'badpass', (result) => {
+            plugin.checkPlainPasswd(conn, 'baduser', 'badpass', (result) => {
                 assert.equal(result, false)
                 done()
             })
@@ -81,11 +81,11 @@ describe('auth/auth_bridge', () => {
         it('passes the connection object to try_auth_proxy', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'mail.example.com' }
-            plugin.try_auth_proxy = (connection, host, user, passwd, cb) => {
+            plugin.tryAuthProxy = (connection, host, user, passwd, cb) => {
                 assert.equal(connection, conn)
                 cb(true)
             }
-            plugin.check_plain_passwd(conn, 'user', 'pass', () => done())
+            plugin.checkPlainPasswd(conn, 'user', 'pass', () => done())
 
 }))
     })

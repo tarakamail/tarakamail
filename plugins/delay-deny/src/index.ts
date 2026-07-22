@@ -9,90 +9,90 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
  ** This allows relays and authenticated users to bypass pre-DATA rejections.
  */
 
-export function hook_deny (next, connection, params) {
+export function hookDeny (next, connection, params) {
     /* params
      ** [0] = plugin return value (DENY or DENYSOFT)
      ** [1] = plugin return message
      */
 
-    const pi_name = params[2]
-    const pi_function = params[3]
+    const piName = params[2]
+    const piFunction = params[3]
     // var pi_params   = params[4];
-    const pi_hook = params[5]
+    const piHook = params[5]
 
     const { transaction } = connection
 
     // Don't delay ourselves...
-    if (pi_name == 'delay_deny') return next()
+    if (piName == 'delay_deny') return next()
 
     // Load config
     const cfg = this.config.get('delay_deny.ini')
     let skip
     let included
-    if (cfg.main.included_plugins) {
-        included = cfg.main.included_plugins.split(/[;, ]+/)
-    } else if (cfg.main.excluded_plugins) {
-        skip = cfg.main.excluded_plugins.split(/[;, ]+/)
+    if (cfg.main.includedPlugins) {
+        included = cfg.main.includedPlugins.split(/[;, ]+/)
+    } else if (cfg.main.excludedPlugins) {
+        skip = cfg.main.excludedPlugins.split(/[;, ]+/)
     }
 
     // 'included' mode: only delay deny plugins in the included list
     if (included?.length) {
         if (
-            !included.includes(pi_name) &&
-            !included.includes(`${pi_name}:${pi_hook}`) &&
-            !included.includes(`${pi_name}:${pi_hook}:${pi_function}`)
+            !included.includes(piName) &&
+            !included.includes(`${piName}:${piHook}`) &&
+            !included.includes(`${piName}:${piHook}:${piFunction}`)
         ) {
             return next()
         }
     } else if (skip?.length) {
         // 'excluded' mode: delay deny everything except in skip list
         // Skip by <plugin name>
-        if (skip.includes(pi_name)) {
-            connection.logdebug(this, `not delaying excluded plugin: ${pi_name}`)
+        if (skip.includes(piName)) {
+            connection.logdebug(this, `not delaying excluded plugin: ${piName}`)
             return next()
         }
         // Skip by <plugin name>:<hook>
-        if (skip.includes(`${pi_name}:${pi_hook}`)) {
-            connection.logdebug(this, `not delaying excluded hook: ${pi_hook} in plugin: ${pi_name}`)
+        if (skip.includes(`${piName}:${piHook}`)) {
+            connection.logdebug(this, `not delaying excluded hook: ${piHook} in plugin: ${piName}`)
             return next()
         }
         // Skip by <plugin name>:<hook>:<function name>
-        if (skip.includes(`${pi_name}:${pi_hook}:${pi_function}`)) {
+        if (skip.includes(`${piName}:${piHook}:${piFunction}`)) {
             connection.logdebug(
                 this,
-                `not delaying excluded function: ${pi_function} on hook: ${pi_hook} in plugin: ${pi_name}`,
+                `not delaying excluded function: ${piFunction} on hook: ${piHook} in plugin: ${piName}`,
             )
             return next()
         }
     }
 
-    switch (pi_hook) {
+    switch (piHook) {
         // Pre-DATA connection delays
         case 'lookup_rdns':
         case 'connect':
         case 'ehlo':
         case 'helo':
-            if (!connection.notes.delay_deny_pre) {
-                connection.notes.delay_deny_pre = []
+            if (!connection.notes.delayDenyPre) {
+                connection.notes.delayDenyPre = []
             }
-            connection.notes.delay_deny_pre.push(params)
-            if (!connection.notes.delay_deny_pre_fail) {
-                connection.notes.delay_deny_pre_fail = {}
+            connection.notes.delayDenyPre.push(params)
+            if (!connection.notes.delayDenyPreFail) {
+                connection.notes.delayDenyPreFail = {}
             }
-            connection.notes.delay_deny_pre_fail[pi_name] = 1
+            connection.notes.delayDenyPreFail[piName] = 1
             return next(OK)
         // Pre-DATA transaction delays
         case 'mail':
         case 'rcpt':
         case 'rcpt_ok':
-            if (!transaction.notes.delay_deny_pre) {
-                transaction.notes.delay_deny_pre = []
+            if (!transaction.notes.delayDenyPre) {
+                transaction.notes.delayDenyPre = []
             }
-            transaction.notes.delay_deny_pre.push(params)
-            if (!transaction.notes.delay_deny_pre_fail) {
-                transaction.notes.delay_deny_pre_fail = {}
+            transaction.notes.delayDenyPre.push(params)
+            if (!transaction.notes.delayDenyPreFail) {
+                transaction.notes.delayDenyPreFail = {}
             }
-            transaction.notes.delay_deny_pre_fail[pi_name] = 1
+            transaction.notes.delayDenyPreFail[piName] = 1
             return next(OK)
         // Post-DATA delays
         case 'data':
@@ -104,7 +104,7 @@ export function hook_deny (next, connection, params) {
     }
 }
 
-export function hook_rcpt_ok (next, connection) {
+export function hookRcptOk (next, connection) {
     const transaction = connection?.transaction
     if (!transaction) return next()
 
@@ -116,20 +116,20 @@ export function hook_rcpt_ok (next, connection) {
 
     // Apply any delayed rejections
     // Check connection level pre-DATA rejections first
-    if (connection.notes?.delay_deny_pre) {
-        for (const params of connection.notes.delay_deny_pre) {
+    if (connection.notes?.delayDenyPre) {
+        for (const params of connection.notes.delayDenyPre) {
             return next(params[0], params[1])
         }
     }
 
     // Then check transaction level pre-DATA
-    if (transaction.notes?.delay_deny_pre) {
-        for (let i = 0; i < transaction.notes.delay_deny_pre.length; i++) {
-            const params = transaction.notes.delay_deny_pre[i]
+    if (transaction.notes?.delayDenyPre) {
+        for (let i = 0; i < transaction.notes.delayDenyPre.length; i++) {
+            const params = transaction.notes.delayDenyPre[i]
 
             // Remove rejection from the array if it was on the rcpt hooks
             if (params[5] === 'rcpt' || params[5] === 'rcpt_ok') {
-                transaction.notes.delay_deny_pre.splice(i, 1)
+                transaction.notes.delayDenyPre.splice(i, 1)
             }
 
             return next(params[0], params[1])
@@ -138,22 +138,22 @@ export function hook_rcpt_ok (next, connection) {
     next()
 }
 
-export const hook_data = (next, connection) => {
+export const hookData = (next, connection) => {
     const transaction = connection?.transaction
     if (!transaction) return next()
 
     // Add a header showing all pre-DATA rejections
     const fails = []
-    if (connection.notes?.delay_deny_pre_fail) {
-        fails.push.apply(Object.keys(connection.notes.delay_deny_pre_fail))
+    if (connection.notes?.delayDenyPreFail) {
+        fails.push.apply(Object.keys(connection.notes.delayDenyPreFail))
     }
-    if (transaction.notes?.delay_deny_pre_fail) {
-        fails.push.apply(Object.keys(transaction.notes.delay_deny_pre_fail))
+    if (transaction.notes?.delayDenyPreFail) {
+        fails.push.apply(Object.keys(transaction.notes.delayDenyPreFail))
     }
-    if (fails.length) transaction.add_header('X-Haraka-Fail-Pre', fails.join(' '))
+    if (fails.length) transaction.addHeader('X-Haraka-Fail-Pre', fails.join(' '))
 
     next()
 }
 
-const plugin = { hook_data, hook_deny, hook_rcpt_ok }
+const plugin = { hookData, hookDeny, hookRcptOk }
 export default plugin

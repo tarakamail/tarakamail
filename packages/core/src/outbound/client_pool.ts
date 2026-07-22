@@ -1,8 +1,8 @@
 const api = {}
 import utilModule from 'node:util'
 import utilsModule from '@tarakamail/utils'
-import net_utilsModule from '@tarakamail/net-utils'
-import tls_socketModule from '../tls_socket'
+import netUtilsmodule from '@tarakamail/net-utils'
+import tlsSocketmodule from '../tls_socket'
 import loggerModule from '../logger'
 import configModule from './config'
 
@@ -10,24 +10,24 @@ import configModule from './config'
 const util = utilModule
 
 const utils = utilsModule
-const net_utils = net_utilsModule
+const netUtils = netUtilsmodule
 
-const tls_socket = tls_socketModule
+const tlsSocket = tlsSocketmodule
 const logger = loggerModule
 const obc = configModule
 
 api.name = 'outbound'
 
 // Get a socket for the given attributes.
-api.get_client = function (mx, callback) {
+api.getClient = function (mx, callback) {
     const socketArgs = mx.path ? { path: mx.path } : { port: mx.port, host: mx.exchange, localAddress: mx.bind }
 
-    const socket = tls_socket.connect(socketArgs)
-    net_utils.add_line_processor(socket)
+    const socket = tlsSocket.connect(socketArgs)
+    netUtils.addLineProcessor(socket)
 
     socket.name = `outbound::${JSON.stringify(socketArgs)}`
     socket.__uuid = utils.uuid()
-    socket.setTimeout(obc.cfg.connect_timeout * 1000)
+    socket.setTimeout(obc.cfg.connectTimeout * 1000)
 
     logger.debug(api, `created ${socket.name}`, { uuid: socket.__uuid })
 
@@ -57,7 +57,7 @@ api.get_client = function (mx, callback) {
     })
 }
 
-api.release_client = (socket, mx) => {
+api.releaseClient = (socket, mx) => {
     let logMsg = `release_client: ${socket.name}`
     if (mx.bind) logMsg += ` from ${mx.bind}`
     logger.debug(api, logMsg)
@@ -66,9 +66,9 @@ api.release_client = (socket, mx) => {
 }
 
 export default api
-const exported_name = api.name
-export { exported_name as name }
-const exported_get_client = api.get_client
-export { exported_get_client as get_client }
-const exported_release_client = api.release_client
-export { exported_release_client as release_client }
+const exportedName = api.name
+export { exportedName as name }
+const exportedGetClient = api.getClient
+export { exportedGetClient as getClient }
+const exportedReleaseClient = api.releaseClient
+export { exportedReleaseClient as releaseClient }

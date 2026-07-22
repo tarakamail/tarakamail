@@ -11,7 +11,7 @@ import constants from '@tarakamail/constants'
 // is always an array (empty if the attribute is absent).
 const attrValues = (entry, name) => entry.attributes.find((a) => a.type === name)?.values ?? []
 
-async function _get_alias(address, connection) {
+async function _getAlias(address, connection) {
   const pool = connection.server.notes.ldappool
   if (!pool) {
     connection.logerror(`Could not resolve ${address} as alias`)
@@ -21,7 +21,7 @@ async function _get_alias(address, connection) {
   let alias
   try {
     const client = await poolGet(pool)
-    const config = this._get_search_conf_alias(address, connection)
+    const config = this._getSearchConfAlias(address, connection)
     connection.logdebug(`Checking address for alias: ${util.inspect(config)}`)
     const entries = await searchAll(client, config.basedn, config)
     alias = entries.flatMap((entry) => attrValues(entry, config.attributes[0]))
@@ -31,13 +31,13 @@ async function _get_alias(address, connection) {
     throw err
   }
 
-  if (pool.config.aliases.attribute_is_dn) {
-    return this._resolve_dn_to_alias(alias, connection)
+  if (pool.config.aliases.attributeIsDn) {
+    return this._resolveDnToAlias(alias, connection)
   }
   return alias
 }
 
-let _get_search_conf_alias = (address, connection) => {
+let _getSearchConfAlias = (address, connection) => {
   const pool = connection.server.notes.ldappool
   let filter =
     pool.config.aliases.searchfilter || '(&(objectclass=*)(mail=%a)(mailForwardAddress=*))'
@@ -50,7 +50,7 @@ let _get_search_conf_alias = (address, connection) => {
   }
 }
 
-async function _resolve_dn_to_alias(dns, connection) {
+async function _resolveDnToAlias(dns, connection) {
   const pool = connection.server.notes.ldappool
   if (!pool) {
     connection.logerror(`Could not get address for DN ${util.inspect(dns)}`)
@@ -95,7 +95,7 @@ async function aliases(next, connection, params) {
   const rcpt = params[0].address
   let result
   try {
-    result = await this._get_alias(rcpt, connection)
+    result = await this._getAlias(rcpt, connection)
   } catch (err) {
     connection.logerror(`Could not use LDAP to resolve aliases: ${err.message}`)
     return next(constants.denysoft)
@@ -105,14 +105,14 @@ async function aliases(next, connection, params) {
     return next()
   }
   connection.logdebug(this, `Aliasing ${util.inspect(rcpt)} to ${util.inspect(result)}`)
-  connection.transaction.rcpt_to.pop()
+  connection.transaction.rcptTo.pop()
   for (const element of result) {
-    connection.transaction.rcpt_to.push(new Address(`<${element}>`))
+    connection.transaction.rcptTo.push(new Address(`<${element}>`))
   }
   next()
 }
 
-export { _get_alias, _get_search_conf_alias, _resolve_dn_to_alias, aliases }
+export { _getAlias, _getSearchConfAlias, _resolveDnToAlias, aliases }
 
-const defaultExport = { _get_alias, _get_search_conf_alias, _resolve_dn_to_alias, aliases }
+const defaultExport = { _getAlias, _getSearchConfAlias, _resolveDnToAlias, aliases }
 export default defaultExport

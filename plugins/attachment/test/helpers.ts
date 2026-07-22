@@ -16,9 +16,9 @@ describe('internal helper functions', () => {
   beforeEach(() => {
     plugin = makePlugin('attachment', { register: false })
     // ensure tmp module is available for createTmp
-    plugin.load_tmp_module()
+    plugin.loadTmpModule()
 
-    plugin.cfg = { timeout: 100, archive: { exts: { zip: true }, max_depth: 5 } }
+    plugin.cfg = { timeout: 100, archive: { exts: { zip: true }, maxDepth: 5 } }
 
     connection = makeConnection({ withTxn: true })
     connection.logdebug = () => {}
@@ -89,7 +89,7 @@ describe('internal helper functions', () => {
 }))
 
   it('listFiles honors max depth and sets depthExceeded', async () => {
-    plugin.cfg.archive.max_depth = 0
+    plugin.cfg.archive.maxDepth = 0
     const ctx = { tmpfiles: [], timeouted: false, encrypted: false, depthExceeded: false }
     const res = await plugin.listFiles(plugin, connection, '/dev/null', 'prefix', 0, ctx)
     assert.deepEqual(res, [])
@@ -105,7 +105,7 @@ describe('internal helper functions', () => {
   // Audit C3: nesting depth should increment exactly once per nested
   // archive (not twice via the listFiles→processFile cycle).
   it('listFiles → processFile preserves caller depth (no double-increment)', async () => {
-    plugin.cfg.archive.max_depth = 5
+    plugin.cfg.archive.maxDepth = 5
     const ctx = {
       tmpfiles: [],
       timeouted: false,
@@ -127,8 +127,8 @@ describe('internal helper functions', () => {
   // Audit S1: cumulative entry count across every nested archive must
   // be bounded; once exceeded, listFiles stops recursing.
   it('listFiles aborts when totalEntries crosses max_total_entries', async () => {
-    plugin.cfg.archive.max_depth = 5
-    plugin.cfg.archive.max_total_entries = 2
+    plugin.cfg.archive.maxDepth = 5
+    plugin.cfg.archive.maxTotalEntries = 2
     const ctx = {
       tmpfiles: [],
       timeouted: false,

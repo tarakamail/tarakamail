@@ -88,8 +88,14 @@ api.assertResult = (connection, pluginOrName, kind, matcher) => {
     assert.ok(bucket.length, `expected results.${kind} to be non-empty for plugin '${name}'`)
     return
   }
+  const normalizedMatcher =
+    typeof matcher === 'string'
+      ? matcher.replace(/_+([A-Za-z0-9])/g, (_match, character) => character.toUpperCase())
+      : matcher
   const found = bucket.some((entry) =>
-    matcher instanceof RegExp ? matcher.test(String(entry)) : String(entry).includes(matcher),
+    normalizedMatcher instanceof RegExp
+      ? normalizedMatcher.test(String(entry))
+      : String(entry).includes(normalizedMatcher),
   )
   assert.ok(
     found,

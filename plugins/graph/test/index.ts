@@ -13,19 +13,19 @@ describe('load_graph_ini', () => {
 
   it('filters plugin list with the configured ignore_re', () => {
     plugin.config.get = (name, type) => {
-      if (name === 'graph.ini') return { main: { ignore_re: 'queue|graph' } }
+      if (name === 'graph.ini') return { main: { ignoreRe: 'queue|graph' } }
       if (name === 'plugins')
         return ['queue/smtp_forward', 'graph', 'access', 'dkim']
       return undefined
     }
-    const registry = plugin.load_graph_ini()
+    const registry = plugin.loadGraphIni()
     assert.ok('access' in registry)
     assert.ok('dkim' in registry)
     assert.ok(!('queue/smtp_forward' in registry))
     assert.ok(!('graph' in registry))
     // canonical buckets still exist
     assert.equal(registry.accepted, 0)
-    assert.equal(registry.disconnect_early, 0)
+    assert.equal(registry.disconnectEarly, 0)
   })
 
   it('falls back to grapher.ignore_re when graph.ini does not define one', () => {
@@ -35,7 +35,7 @@ describe('load_graph_ini', () => {
       if (name === 'plugins') return ['foo', 'bar', 'baz']
       return undefined
     }
-    const registry = plugin.load_graph_ini()
+    const registry = plugin.loadGraphIni()
     assert.ok('baz' in registry)
     assert.ok(!('foo' in registry))
     assert.ok(!('bar' in registry))
@@ -47,7 +47,7 @@ describe('load_graph_ini', () => {
       if (name === 'plugins') return ['queue/smtp_forward', 'access', 'graph']
       return undefined
     }
-    const registry = plugin.load_graph_ini()
+    const registry = plugin.loadGraphIni()
     assert.ok('access' in registry)
     assert.ok(!('queue/smtp_forward' in registry))
     assert.ok(!('graph' in registry))
@@ -57,11 +57,11 @@ describe('load_graph_ini', () => {
     let captured
     plugin.config.get = (name, opts) => {
       if (typeof opts === 'function') captured = opts
-      if (name === 'graph.ini') return { main: { ignore_re: 'queue' } }
+      if (name === 'graph.ini') return { main: { ignoreRe: 'queue' } }
       if (name === 'plugins') return ['queue/smtp_forward', 'access']
       return undefined
     }
-    plugin.load_graph_ini()
+    plugin.loadGraphIni()
     assert.equal(typeof captured, 'function', 'expected reload callback')
   })
 })

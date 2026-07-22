@@ -5,7 +5,7 @@ import net from 'net'
 import util from 'util'
 import DSN from '@tarakamail/dsn'
 import tlds from '@tarakamail/tld'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import ipaddr from 'ipaddr.js'
 // Greylisting plugin for Haraka
 
@@ -22,38 +22,38 @@ import ipaddr from 'ipaddr.js'
 function register() {
   this.inherits('@tarakamail/plugin-redis')
 
-  this.load_config()
+  this.loadConfig()
 
-  this.register_hook('init_master', 'init_redis_plugin')
-  this.register_hook('init_child', 'init_redis_plugin')
+  this.registerHook('init_master', 'init_redis_plugin')
+  this.registerHook('init_child', 'init_redis_plugin')
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-function load_config() {
+function loadConfig() {
   this.cfg = this.config.get(
     'greylist.ini',
     {
       booleans: ['+skip.dnswlorg', '-skip.mailspikewl'],
     },
     () => {
-      this.load_config()
+      this.loadConfig()
     },
   )
 
-  this.merge_redis_ini()
-  this.load_config_lists()
+  this.mergeRedisIni()
+  this.loadConfigLists()
 }
 
 // Load various configuration lists
-function load_config_lists() {
+function loadConfigLists() {
   this.whitelist = {}
   this.list = {}
 
-  const load_list = (type, file_name) => {
+  const loadList = (type, fileName) => {
     this.whitelist[type] = {}
 
     // A partial/freshly-installed cfg may not have this section at all.
-    const list = Object.keys(this.cfg[file_name] || {})
+    const list = Object.keys(this.cfg[fileName] || {})
 
     // toLower when loading spends a fraction of a second at load time
     // to save millions of seconds during run time.
@@ -61,14 +61,14 @@ function load_config_lists() {
       this.whitelist[type][element.toLowerCase()] = true
     }
     this.logdebug(
-      `whitelist {${type}} loaded from ${file_name} with ${list.length} entries`,
+      `whitelist {${type}} loaded from ${fileName} with ${list.length} entries`,
     )
   }
 
-  const load_ip_list = (type, file_name) => {
+  const loadIpList = (type, fileName) => {
     this.whitelist[type] = []
 
-    const list = Object.keys(this.cfg[file_name] || {})
+    const list = Object.keys(this.cfg[fileName] || {})
 
     for (const element of list) {
       try {
@@ -84,23 +84,23 @@ function load_config_lists() {
     }
 
     this.logdebug(
-      `whitelist {${type}} loaded from ${file_name} with ${this.whitelist[type].length} entries`,
+      `whitelist {${type}} loaded from ${fileName} with ${this.whitelist[type].length} entries`,
     )
   }
 
-  const load_config_list = (type, file_name) => {
-    this.list[type] = Object.keys(this.cfg[file_name] || {})
+  const loadConfigList = (type, fileName) => {
+    this.list[type] = Object.keys(this.cfg[fileName] || {})
 
     this.logdebug(
-      `list {${type}} loaded from ${file_name} with ${this.list[type].length} entries`,
+      `list {${type}} loaded from ${fileName} with ${this.list[type].length} entries`,
     )
   }
 
-  load_list('mail', 'envelope_whitelist')
-  load_list('rcpt', 'recipient_whitelist')
-  load_ip_list('ip', 'ip_whitelist')
+  loadList('mail', 'envelope_whitelist')
+  loadList('rcpt', 'recipient_whitelist')
+  loadIpList('ip', 'ip_whitelist')
 
-  load_config_list('dyndom', 'special_dynamic_domains')
+  loadConfigList('dyndom', 'special_dynamic_domains')
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -111,30 +111,30 @@ function shutdown() {
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 // We check for IP and envelope whitelist
-function hook_mail(next, connection, params) {
+function hookMail(next, connection, params) {
   if (!connection.transaction) return next()
 
-  const mail_from = params[0]
+  const mailFrom = params[0]
 
   // whitelist checks
-  if (this.ip_in_list(connection.remote.ip)) {
+  if (this.ipInList(connection.remote.ip)) {
     this.loginfo(connection, 'Connecting IP was whitelisted via config')
     connection.transaction.results.add(this, { skip: 'config-whitelist(ip)' })
-  } else if (this.addr_in_list('mail', mail_from.address.toLowerCase())) {
+  } else if (this.addrInList('mail', mailFrom.address.toLowerCase())) {
     this.loginfo(connection, 'Envelope was whitelisted via config')
     connection.transaction.results.add(this, {
       skip: 'config-whitelist(envelope)',
     })
   } else {
-    const why_skip = this.process_skip_rules(connection)
+    const whySkip = this.processSkipRules(connection)
 
-    if (why_skip) {
+    if (whySkip) {
       this.loginfo(
         connection,
-        `Requested to skip the GL because skip rule matched: ${why_skip}`,
+        `Requested to skip the GL because skip rule matched: ${whySkip}`,
       )
       connection.transaction.results.add(this, {
-        skip: `requested(${why_skip})`,
+        skip: `requested(${whySkip})`,
       })
     }
   }
@@ -143,9 +143,9 @@ function hook_mail(next, connection, params) {
 }
 
 //
-async function hook_rcpt_ok(next, connection, rcpt) {
-  if (this.should_skip_check(connection)) return next()
-  if (this.was_whitelisted_in_session(connection)) {
+async function hookRcptOk(next, connection, rcpt) {
+  if (this.shouldSkipCheck(connection)) return next()
+  if (this.wasWhitelistedInSession(connection)) {
     this.logdebug(connection, 'host already whitelisted in this session')
     return next()
   }
@@ -153,46 +153,46 @@ async function hook_rcpt_ok(next, connection, rcpt) {
   const ctr = connection.transaction.results
 
   // check rcpt in whitelist (email & domain)
-  if (this.addr_in_list('rcpt', rcpt.address.toLowerCase())) {
+  if (this.addrInList('rcpt', rcpt.address.toLowerCase())) {
     this.loginfo(connection, 'RCPT was whitelisted via config')
     ctr.add(this, { skip: 'config-whitelist(recipient)' })
     return next()
   }
 
   try {
-    const white_rec = await this.check_and_update_white(connection)
+    const whiteRec = await this.checkAndUpdateWhite(connection)
 
-    if (white_rec) {
+    if (whiteRec) {
       this.logdebug(connection, 'host in WHITE zone')
       ctr.add(this, { pass: 'whitelisted' })
-      ctr.push(this, { stats: { rcpt: white_rec }, stage: 'rcpt' })
+      ctr.push(this, { stats: { rcpt: whiteRec }, stage: 'rcpt' })
       return next()
     }
 
     try {
-      const white_promo_rec = await this.process_tuple(
+      const whitePromoRec = await this.processTuple(
         connection,
-        connection.transaction.mail_from.address,
+        connection.transaction.mailFrom.address,
         rcpt.address,
       )
 
-      if (!white_promo_rec) {
+      if (!whitePromoRec) {
         ctr.add(this, {
           fail: 'greylisted',
           stage: 'rcpt',
         })
-        this.invoke_outcome_cb(next, false)
+        this.invokeOutcomeCb(next, false)
       } else {
         this.loginfo(connection, 'host has been promoted to WHITE zone')
         ctr.add(this, {
           pass: 'whitelisted',
-          stats: white_promo_rec,
+          stats: whitePromoRec,
           stage: 'rcpt',
         })
         ctr.add(this, {
           pass: 'whitelisted',
         })
-        this.invoke_outcome_cb(next, true)
+        this.invokeOutcomeCb(next, true)
       }
     } catch (err2) {
       if (err2 instanceof Error && err2.notanerror) {
@@ -208,7 +208,7 @@ async function hook_rcpt_ok(next, connection, rcpt) {
           stage: 'rcpt',
         })
 
-        return this.invoke_outcome_cb(next, false)
+        return this.invokeOutcomeCb(next, false)
       }
 
       throw err2
@@ -217,7 +217,7 @@ async function hook_rcpt_ok(next, connection, rcpt) {
     this.logerror(connection, `Got error: ${util.inspect(err)}`)
     return next(
       DENYSOFT,
-      DSN.sec_unspecified(
+      DSN.secUnspecified(
         'Backend failure. Please, retry later or contact our support.',
       ),
     )
@@ -227,11 +227,11 @@ async function hook_rcpt_ok(next, connection, rcpt) {
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 // Main GL engine that accepts tuple and returns matched record or a rejection.
-async function process_tuple(connection, sender, rcpt) {
-  const key = this.craft_grey_key(connection, sender, rcpt)
+async function processTuple(connection, sender, rcpt) {
+  const key = this.craftGreyKey(connection, sender, rcpt)
   if (!key) return
 
-  const record = await this.db_lookup(key)
+  const record = await this.dbLookup(key)
 
   this.logdebug(connection, `got record: ${util.inspect(record)}`)
 
@@ -244,21 +244,21 @@ async function process_tuple(connection, sender, rcpt) {
     record.created + record.lifetime >= now
   ) {
     // Host passed greylisting
-    return await this.promote_to_white(connection, record)
+    return await this.promoteToWhite(connection, record)
   }
 
-  const created_record = await this.update_grey(key, !record)
+  const createdRecord = await this.updateGrey(key, !record)
   const err = new Error('in black zone')
-  err.record = created_record || record
+  err.record = createdRecord || record
   err.notanerror = true
   throw err
 }
 
 // Checks if host is _white_. Updates stats if so.
-async function check_and_update_white(connection) {
-  const key = this.craft_white_key(connection)
+async function checkAndUpdateWhite(connection) {
+  const key = this.craftWhiteKey(connection)
 
-  const record = await this.db_lookup(key)
+  const record = await this.dbLookup(key)
 
   if (record) {
     if (record.updated + record.lifetime - 2 < Date.now() / 1000) {
@@ -267,21 +267,21 @@ async function check_and_update_white(connection) {
       throw new Error('drunkard')
     }
 
-    return await this.update_white_record(key, record)
+    return await this.updateWhiteRecord(key, record)
   }
 
   return false
 }
 
 // invokes next() depending on outcome param
-function invoke_outcome_cb(next, is_whitelisted) {
-  if (is_whitelisted) return next()
+function invokeOutcomeCb(next, isWhitelisted) {
+  if (isWhitelisted) return next()
 
-  next(DENYSOFT, DSN.sec_unauthorized(this.cfg.main.text || '', '451'))
+  next(DENYSOFT, DSN.secUnauthorized(this.cfg.main.text || '', '451'))
 }
 
 // Should we skip greylisting invokation altogether?
-function should_skip_check(connection) {
+function shouldSkipCheck(connection) {
   if (!connection.transaction) return true
 
   const ctr = connection.transaction.results
@@ -294,7 +294,7 @@ function should_skip_check(connection) {
     return true
   }
 
-  if (connection.remote?.is_private) {
+  if (connection.remote?.isPrivate) {
     connection.logdebug(this, `skipping private IP: ${connection.remote.ip}`)
     ctr.add(this, {
       skip: 'private-ip',
@@ -317,25 +317,25 @@ function should_skip_check(connection) {
 }
 
 // Was whitelisted previously in this session
-function was_whitelisted_in_session(connection) {
+function wasWhitelistedInSession(connection) {
   if (!connection?.transaction?.results) return false
   return connection.transaction.results.has(this, 'pass', 'whitelisted')
 }
 
-function process_skip_rules(connection) {
+function processSkipRules(connection) {
   const cr = connection.results
 
-  const skip_cfg = this.cfg.skip
-  if (skip_cfg) {
+  const skipCfg = this.cfg.skip
+  if (skipCfg) {
     if (
-      skip_cfg.dnswlorg &&
+      skipCfg.dnswlorg &&
       cr.has('dnswl.org', 'pass', /^list\.dnswl\.org\([123]\)$/)
     ) {
       return 'dnswl.org(MED)'
     }
 
     if (
-      skip_cfg.mailspikewl &&
+      skipCfg.mailspikewl &&
       cr.has('dnswl.org', 'pass', /^wl\.mailspike\.net\((1[7-9]|20)\)$/)
     ) {
       return 'mailspike(H2)'
@@ -352,31 +352,31 @@ function process_skip_rules(connection) {
 // char) and then ':' (the delimiter); decoding is unambiguous.
 // Most addresses pass through unchanged — only ':' and '%' get rewritten,
 // so keys remain greppable in Redis for ops debugging.
-function encode_component(s) {
+function encodeComponent(s) {
   return String(s).replace(/%/g, '%25').replace(/:/g, '%3a')
 }
 
 // Build greylist DB key (originally, a "tuple") of supplied params.
 // When _to_ is false, we craft +sender+ key
 // When _to_ is String, we craft +rcpt+ key
-function craft_grey_key(connection, from, to) {
-  const crafted_host_id = this.craft_hostid(connection)
-  if (!crafted_host_id) return null
+function craftGreyKey(connection, from, to) {
+  const craftedHostId = this.craftHostid(connection)
+  if (!craftedHostId) return null
 
-  let key = `grey:${encode_component(crafted_host_id)}:${encode_component(from || '<>')}`
+  let key = `grey:${encodeComponent(craftedHostId)}:${encodeComponent(from || '<>')}`
   if (to != undefined) {
-    key += `:${encode_component(to || '<>')}`
+    key += `:${encodeComponent(to || '<>')}`
   }
   return key
 }
 
 // Build white DB key off supplied params.
-function craft_white_key(connection) {
-  return `white:${encode_component(this.craft_hostid(connection))}`
+function craftWhiteKey(connection) {
+  return `white:${encodeComponent(this.craftHostid(connection))}`
 }
 
 // Return so-called +hostid+.
-function craft_hostid(connection) {
+function craftHostid(connection) {
   const { transaction, remote } = connection ?? {}
   if (!transaction || !remote) return null
 
@@ -389,7 +389,7 @@ function craft_hostid(connection) {
     if (!value) this.logdebug(connection, `hostid set to IP: ${reason}`)
 
     transaction.results.add(this, {
-      hostid_type: value ? 'domain' : 'ip',
+      hostidType: value ? 'domain' : 'ip',
       rdns: value || remote.ip,
       msg: reason,
     }) // !don't move me.
@@ -416,51 +416,51 @@ function craft_hostid(connection) {
     // FcrDNS failed
     return chsit(null, 'FcrDNS failed')
 
-  if (connection.results.get('fcrdns').ptr_names.length > 1)
+  if (connection.results.get('fcrdns').ptrNames.length > 1)
     // multiple PTR returned
     return chsit(null, 'multiple PTR returned')
 
-  if (connection.results.has('fcrdns', 'fail', /^is_generic/))
+  if (connection.results.has('fcrdns', 'fail', /^isGeneric/))
     // generic/dynamic rDNS record
     return chsit(null, 'rDNS is a generic record')
 
-  if (connection.results.has('fcrdns', 'fail', /^valid_tld/))
+  if (connection.results.has('fcrdns', 'fail', /^validTld/))
     // invalid org domain in rDNS
     return chsit(null, 'invalid org domain in rDNS')
 
   // strip first label up until the tld boundary.
-  const decoupled = tlds.split_hostname(remote.host, 3)
+  const decoupled = tlds.splitHostname(remote.host, 3)
   const vardom = decoupled[0] // "variable" portion of domain
   const dom = decoupled[1] // "static" portion of domain
 
   // we check for special cases where rdns looks custom/static, but really is dynamic
-  const special_case_info = this.check_rdns_for_special_cases(remote.host)
-  if (special_case_info) return chsit(null, special_case_info.why)
+  const specialCaseInfo = this.checkRdnsForSpecialCases(remote.host)
+  if (specialCaseInfo) return chsit(null, specialCaseInfo.why)
 
-  let stripped_dom = dom
+  let strippedDom = dom
 
   if (vardom) {
     // check for decimal IP in rDNS
-    if (vardom.match(String(net_utils.ip_to_long(remote.ip))))
+    if (vardom.match(String(netUtils.ipToLong(remote.ip))))
       return chsit(null, 'decimal IP')
 
     // craft the +hostid+
     const label = vardom.split('.').slice(1).join('.')
-    if (label) stripped_dom = `${label}.${stripped_dom}`
+    if (label) strippedDom = `${label}.${strippedDom}`
   }
 
-  return chsit(stripped_dom)
+  return chsit(strippedDom)
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 // Retrieve _grey_ record
 // not implemented
-async function retrieve_grey(rcpt_key, sender_key) {
+async function retrieveGrey(rcptKey, senderKey) {
   const multi = this.db.multi()
 
-  multi.hGetAll(rcpt_key)
-  multi.hGetAll(sender_key)
+  multi.hGetAll(rcptKey)
+  multi.hGetAll(senderKey)
 
   try {
     const result = await multi.exec()
@@ -473,33 +473,33 @@ async function retrieve_grey(rcpt_key, sender_key) {
 }
 
 // Update or create _grey_ record
-async function update_grey(key, create) {
+async function updateGrey(key, create) {
   const multi = this.db.multi()
 
-  const ts_now = Math.round(Date.now() / 1000)
-  let new_record
+  const tsNow = Math.round(Date.now() / 1000)
+  let newRecord
 
   if (create) {
     const lifetime = this.cfg.period.grey
-    new_record = {
-      created: ts_now,
-      updated: ts_now,
+    newRecord = {
+      created: tsNow,
+      updated: tsNow,
       lifetime,
       tried: 1,
     }
 
-    multi.hSet(key, new_record)
+    multi.hSet(key, newRecord)
     multi.expire(key, lifetime)
   } else {
     multi.hIncrBy(key, 'tried', 1)
     multi.hSet(key, {
-      updated: ts_now,
+      updated: tsNow,
     })
   }
 
   try {
     await multi.exec()
-    return create ? new_record : false
+    return create ? newRecord : false
   } catch (err) {
     this.lognotice(`DB error: ${util.inspect(err)}`)
     err.what = 'db_error'
@@ -508,26 +508,26 @@ async function update_grey(key, create) {
 }
 
 // Promote _grey_ record to _white_.
-async function promote_to_white(connection, grey_rec) {
-  const ts_now = Math.round(Date.now() / 1000)
-  const white_ttl = this.cfg.period.white
+async function promoteToWhite(connection, greyRec) {
+  const tsNow = Math.round(Date.now() / 1000)
+  const whiteTtl = this.cfg.period.white
 
   // { first_connect: TS, whitelisted: TS, updated: TS, lifetime: TTL, tried: Integer, tried_when_greylisted: Integer }
-  const white_rec = {
-    first_connect: grey_rec.created,
-    whitelisted: ts_now,
-    updated: ts_now,
-    lifetime: white_ttl,
-    tried_when_greylisted: grey_rec.tried,
+  const whiteRec = {
+    firstConnect: greyRec.created,
+    whitelisted: tsNow,
+    updated: tsNow,
+    lifetime: whiteTtl,
+    triedWhenGreylisted: greyRec.tried,
     tried: 1,
   }
 
-  const white_key = this.craft_white_key(connection)
-  if (!white_key) return
+  const whiteKey = this.craftWhiteKey(connection)
+  if (!whiteKey) return
 
   try {
-    await this.db.hSet(white_key, white_rec)
-    const result = await this.db.expire(white_key, white_ttl)
+    await this.db.hSet(whiteKey, whiteRec)
+    const result = await this.db.expire(whiteKey, whiteTtl)
     return result
   } catch (err) {
     this.lognotice(`DB error: ${util.inspect(err)}`)
@@ -537,14 +537,14 @@ async function promote_to_white(connection, grey_rec) {
 }
 
 // Update _white_ record
-async function update_white_record(key, record) {
+async function updateWhiteRecord(key, record) {
   const multi = this.db.multi()
-  const ts_now = Math.round(Date.now() / 1000)
+  const tsNow = Math.round(Date.now() / 1000)
 
   // { first_connect: TS, whitelisted: TS, updated: TS, lifetime: TTL, tried: Integer, tried_when_greylisted: Integer }
   multi.hIncrBy(key, 'tried', 1)
   multi.hSet(key, {
-    updated: ts_now,
+    updated: tsNow,
   })
   multi.expire(key, record.lifetime)
 
@@ -560,7 +560,7 @@ async function update_white_record(key, record) {
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-async function db_lookup(key) {
+async function dbLookup(key) {
   const numVals = [
     'created',
     'updated',
@@ -592,7 +592,7 @@ async function db_lookup(key) {
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-function addr_in_list(type, address) {
+function addrInList(type, address) {
   if (!this.whitelist[type]) {
     this.logwarn(`List not defined: ${type}`)
     return false
@@ -610,7 +610,7 @@ function addr_in_list(type, address) {
   }
 }
 
-function ip_in_list(ip) {
+function ipInList(ip) {
   const ipobj = ipaddr.parse(ip)
 
   const list = this.whitelist.ip
@@ -627,11 +627,11 @@ function ip_in_list(ip) {
 }
 
 // Match patterns in the list against (end of) domain
-function domain_in_list(list_name, domain) {
-  const list = this.list[list_name]
+function domainInList(listName, domain) {
+  const list = this.list[listName]
 
   if (!list) {
-    this.logwarn(`List not defined: ${list_name}`)
+    this.logwarn(`List not defined: ${listName}`)
     return false
   }
 
@@ -645,9 +645,9 @@ function domain_in_list(list_name, domain) {
 
 // Check for special rDNS cases
 // @return {type: 'dynamic'} if rnds is dynamic (hostid should be IP)
-function check_rdns_for_special_cases(domain) {
+function checkRdnsForSpecialCases(domain) {
   // ptr for these is in fact dynamic
-  if (this.domain_in_list('dyndom', domain))
+  if (this.domainInList('dyndom', domain))
     return {
       type: 'dynamic',
       why: 'rDNS considered dynamic: listed in dynamic.domains config list',
@@ -656,7 +656,7 @@ function check_rdns_for_special_cases(domain) {
   return false
 }
 
-export { addr_in_list, check_and_update_white, check_rdns_for_special_cases, craft_grey_key, craft_hostid, craft_white_key, db_lookup, domain_in_list, hook_mail, hook_rcpt_ok, invoke_outcome_cb, ip_in_list, load_config, load_config_lists, process_skip_rules, process_tuple, promote_to_white, register, retrieve_grey, should_skip_check, shutdown, update_grey, update_white_record, was_whitelisted_in_session }
+export { addrInList, checkAndUpdateWhite, checkRdnsForSpecialCases, craftGreyKey, craftHostid, craftWhiteKey, dbLookup, domainInList, hookMail, hookRcptOk, invokeOutcomeCb, ipInList, loadConfig, loadConfigLists, processSkipRules, processTuple, promoteToWhite, register, retrieveGrey, shouldSkipCheck, shutdown, updateGrey, updateWhiteRecord, wasWhitelistedInSession }
 
-const plugin = { addr_in_list, check_and_update_white, check_rdns_for_special_cases, craft_grey_key, craft_hostid, craft_white_key, db_lookup, domain_in_list, hook_mail, hook_rcpt_ok, invoke_outcome_cb, ip_in_list, load_config, load_config_lists, process_skip_rules, process_tuple, promote_to_white, register, retrieve_grey, should_skip_check, shutdown, update_grey, update_white_record, was_whitelisted_in_session }
+const plugin = { addrInList, checkAndUpdateWhite, checkRdnsForSpecialCases, craftGreyKey, craftHostid, craftWhiteKey, dbLookup, domainInList, hookMail, hookRcptOk, invokeOutcomeCb, ipInList, loadConfig, loadConfigLists, processSkipRules, processTuple, promoteToWhite, register, retrieveGrey, shouldSkipCheck, shutdown, updateGrey, updateWhiteRecord, wasWhitelistedInSession }
 export default plugin

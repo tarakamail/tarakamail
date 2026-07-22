@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, next_hook as NEXT_HOOK, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/constants'
 
 import net from 'node:net'
 import utils from '@tarakamail/utils'
@@ -8,44 +8,44 @@ import DSN from '@tarakamail/dsn'
 // See http://www.postfix.org/XCLIENT_README.html
 
 
-let allowed_hosts = {}
+let allowedHosts = {}
 
 export function register () {
-    this.load_xclient_hosts()
+    this.loadXclientHosts()
 }
 
-export function load_xclient_hosts () {
+export function loadXclientHosts () {
     const cfg = this.config.get('xclient.hosts', 'list', () => {
-        this.load_xclient_hosts()
+        this.loadXclientHosts()
     })
     const ah = {}
     for (const i in cfg) {
         ah[cfg[i]] = true
     }
-    allowed_hosts = ah
+    allowedHosts = ah
 }
 
-function xclient_allowed(ip) {
-    return !!(ip === '127.0.0.1' || ip === '::1' || allowed_hosts[ip])
+function xclientAllowed(ip) {
+    return !!(ip === '127.0.0.1' || ip === '::1' || allowedHosts[ip])
 }
 
-export const hook_capabilities = (next, connection) => {
-    if (xclient_allowed(connection.remote.ip)) {
+export const hookCapabilities = (next, connection) => {
+    if (xclientAllowed(connection.remote.ip)) {
         connection.capabilities.push('XCLIENT NAME ADDR PROTO HELO LOGIN')
     }
     next()
 }
 
-export function hook_unrecognized_command (next, connection, params) {
+export function hookUnrecognizedCommand (next, connection, params) {
     if (params[0] !== 'XCLIENT') return next()
 
     // XCLIENT is not allowed after transaction start
     if (connection?.transaction) {
-        return next(DENY, DSN.proto_unspecified('Mail transaction in progress', 503))
+        return next(DENY, DSN.protoUnspecified('Mail transaction in progress', 503))
     }
 
-    if (!xclient_allowed(connection?.remote?.ip)) {
-        return next(DENY, DSN.proto_unspecified('Not authorized', 550))
+    if (!xclientAllowed(connection?.remote?.ip)) {
+        return next(DENY, DSN.protoUnspecified('Not authorized', 550))
     }
 
     // If we get here - the client is allowed to use XCLIENT
@@ -99,14 +99,14 @@ export function hook_unrecognized_command (next, connection, params) {
 
     // Abort if we don't have a valid IP address
     if (!xclient.addr) {
-        return next(DENY, DSN.proto_invalid_cmd_args('No valid IP address found', 501))
+        return next(DENY, DSN.protoInvalidCmdArgs('No valid IP address found', 501))
     }
 
     // Apply changes
-    const new_uuid = utils.uuid()
-    connection.loginfo(this, `new uuid=${new_uuid}`)
-    connection.uuid = new_uuid
-    connection.reset_transaction()
+    const newUuid = utils.uuid()
+    connection.loginfo(this, `new uuid=${newUuid}`)
+    connection.uuid = newUuid
+    connection.resetTransaction()
     connection.relaying = false
     connection.set('remote.ip', xclient.addr)
     connection.set('remote.host', xclient.name ? xclient.name : undefined)
@@ -121,10 +121,10 @@ export function hook_unrecognized_command (next, connection, params) {
     }
     connection.esmtp = xclient.proto === 'esmtp'
     connection.xclient = true
-    if (!xclient.name) return next(NEXT_HOOK, 'lookup_rdns')
+    if (!xclient.name) return next(nextHook, 'lookup_rdns')
 
-    next(NEXT_HOOK, 'connect')
+    next(nextHook, 'connect')
 }
 
-const plugin = { hook_capabilities, hook_unrecognized_command, load_xclient_hosts, register }
+const plugin = { hookCapabilities, hookUnrecognizedCommand, loadXclientHosts, register }
 export default plugin

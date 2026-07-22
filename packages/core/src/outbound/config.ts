@@ -8,50 +8,50 @@ const logger = loggerModule
 
 api.name = 'outbound/config'
 
-function load_config() {
+function loadConfig() {
     const cfg = (api.cfg = config.get(
         'outbound.ini',
         {
             booleans: ['-disabled', '-always_split', '+enable_tls', '-local_mx_ok'],
         },
         () => {
-            load_config()
+            loadConfig()
         },
     ).main)
 
-    if (!cfg.inet_prefer) cfg.inet_prefer = 'default'
-    if (!cfg.inet_prefer.match(/^(v4|v6|default)$/)) {
-        logger.warn(api, `inet_prefer is set to an invalid value: ${cfg.inet_prefer}`)
-        cfg.inet_prefer = 'default'
+    if (!cfg.inetPrefer) cfg.inetPrefer = 'default'
+    if (!cfg.inetPrefer.match(/^(v4|v6|default)$/)) {
+        logger.warn(api, `inet_prefer is set to an invalid value: ${cfg.inetPrefer}`)
+        cfg.inetPrefer = 'default'
     }
 
     // legacy config file support. Remove in Haraka 4.0
     if (!cfg.disabled && config.get('outbound.disabled')) {
         cfg.disabled = true
     }
-    if (!cfg.enable_tls && config.get('outbound.enable_tls')) {
-        cfg.enable_tls = true
+    if (!cfg.enableTls && config.get('outbound.enable_tls')) {
+        cfg.enableTls = true
     }
-    if (!cfg.temp_fail_intervals) {
-        cfg.temp_fail_intervals = config.get('outbound.temp_fail_intervals')
+    if (!cfg.tempFailIntervals) {
+        cfg.tempFailIntervals = config.get('outbound.temp_fail_intervals')
     }
     if (!cfg.maxTempFailures) {
         cfg.maxTempFailures = config.get('outbound.maxTempFailures') || 13
     }
-    if (!cfg.concurrency_max) {
-        cfg.concurrency_max = config.get('outbound.concurrency_max') || 10000
+    if (!cfg.concurrencyMax) {
+        cfg.concurrencyMax = config.get('outbound.concurrency_max') || 10000
     }
-    if (!cfg.connect_timeout) {
-        cfg.connect_timeout = 30
+    if (!cfg.connectTimeout) {
+        cfg.connectTimeout = 30
     }
-    if (!cfg.received_header) {
-        cfg.received_header = config.get('outbound.received_header') || 'Haraka outbound'
+    if (!cfg.receivedHeader) {
+        cfg.receivedHeader = config.get('outbound.received_header') || 'Haraka outbound'
     }
 
-    api.set_temp_fail_intervals()
+    api.setTempFailIntervals()
 }
 
-api.set_temp_fail_intervals = function () {
+api.setTempFailIntervals = function () {
     // Set the outbound temp fail intervals (retry times) using the following rules:
     //   1) temp_fail_intervals takes precedence over maxTempFailures if both are specified
     //   2) if temp_fail_intervals is not specified or is illegally specified, then initialize
@@ -61,10 +61,10 @@ api.set_temp_fail_intervals = function () {
     const { cfg } = this
 
     // Fallback function to create an array of the original retry times
-    function set_old_defaults() {
-        cfg.temp_fail_intervals = []
+    function setOldDefaults() {
+        cfg.tempFailIntervals = []
         for (let i = 1; i < cfg.maxTempFailures; i++) {
-            cfg.temp_fail_intervals.push(2 ** (i + 5))
+            cfg.tempFailIntervals.push(2 ** (i + 5))
         }
     }
 
@@ -72,22 +72,22 @@ api.set_temp_fail_intervals = function () {
     function error(i, msg) {
         logger.error(api, `temp_fail_intervals syntax error parsing element ${i}: ${msg}`)
         logger.warn(api, 'Setting outbound temp_fail_intervals to old defaults')
-        set_old_defaults()
+        setOldDefaults()
     }
 
     // If the new value isn't specified, then create the old defaults
-    if (!cfg.temp_fail_intervals) {
-        return set_old_defaults()
+    if (!cfg.tempFailIntervals) {
+        return setOldDefaults()
     }
 
     // If here then turn the text input into an expanded array of intervals (in seconds)
     // i.e, turn "1m,5m*2,1h*3" into [60,300,300,3600,3600,3600]
     // Parse manually to do better syntax checking and provide better failure messages
     const times = []
-    let input = cfg.temp_fail_intervals.replace(/\s+/g, '').toLowerCase()
+    let input = cfg.tempFailIntervals.replace(/\s+/g, '').toLowerCase()
     if (input.length === 0) return error(0, 'nothing specified')
     if (input === 'none') {
-        cfg.temp_fail_intervals = []
+        cfg.tempFailIntervals = []
         return
     }
     input = input.split(',')
@@ -131,15 +131,15 @@ api.set_temp_fail_intervals = function () {
     if (times.length === 0) return error(0, 'unexpected parsing result')
 
     // If here, success, so actually store the calculated array in the config
-    cfg.temp_fail_intervals = times
+    cfg.tempFailIntervals = times
 }
 
-load_config()
+loadConfig()
 
 export default api
-const exported_name = api.name
-export { exported_name as name }
-const exported_cfg = api.cfg
-export { exported_cfg as cfg }
-const exported_set_temp_fail_intervals = api.set_temp_fail_intervals
-export { exported_set_temp_fail_intervals as set_temp_fail_intervals }
+const exportedName = api.name
+export { exportedName as name }
+const exportedCfg = api.cfg
+export { exportedCfg as cfg }
+const exportedSetTempFailIntervals = api.setTempFailIntervals
+export { exportedSetTempFailIntervals as setTempFailIntervals }

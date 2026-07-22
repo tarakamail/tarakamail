@@ -6,7 +6,7 @@ import { Address, parseFrom } from '../src/index'
 describe('Address#toJSON', () => {
   it('emits only the addr-rfc2821 wire shape for an envelope address', () => {
     const json = JSON.parse(JSON.stringify(new Address('<matt@tnpi.net>')))
-    assert.deepEqual(Object.keys(json), ['original', 'original_host', 'host', 'user'])
+    assert.deepEqual(Object.keys(json), ['original', 'originalHost', 'host', 'user'])
   })
 
   it('omits empty header metadata and transient opts', () => {
@@ -19,7 +19,7 @@ describe('Address#toJSON', () => {
 
   it('carries is_utf8 when set', () => {
     const json = JSON.parse(JSON.stringify(new Address('user', 'δοκιμή.gr')))
-    assert.equal(json.is_utf8, true)
+    assert.equal(json.isUtf8, true)
   })
 
   it('preserves a header display name and re-renders it', () => {

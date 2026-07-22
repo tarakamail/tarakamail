@@ -5,7 +5,7 @@ import defaultReader, { createReader } from "./lib/reader"
 // Absolute paths are an explicit, documented opt-in (e.g. /etc/services).
 // Relative names must stay inside `base`; a `..` escape is rejected so a
 // name can't reach files outside the configured config directory.
-function safe_resolve(base, name) {
+function safeResolve(base, name) {
   if (path.isAbsolute(name)) return name
   const resolved = path.resolve(base, name)
   const rel = path.relative(base, resolved)
@@ -28,25 +28,25 @@ export class Config {
         jsContext: options.jsContext,
         scheduler: options.scheduler,
       })
-    this.root_path = this.reader.config_path
-    this.overrides_path = options.overridesDir ? path.resolve(options.overridesDir) : undefined
+    this.rootPath = this.reader.configPath
+    this.overridesPath = options.overridesDir ? path.resolve(options.overridesDir) : undefined
   }
 
   get(...args) {
     /* eslint prefer-const: 0 */
-    let [name, type, cb, options] = this.arrange_args(args)
+    let [name, type, cb, options] = this.arrangeArgs(args)
     if (!type) type = 'value'
 
-    const full_path = safe_resolve(this.root_path, name)
+    const fullPath = safeResolve(this.rootPath, name)
 
-    let results = this.reader.read_config(full_path, type, cb, options)
+    let results = this.reader.readConfig(fullPath, type, cb, options)
 
-    if (this.overrides_path) {
-      const overrides_path = safe_resolve(this.overrides_path, name)
+    if (this.overridesPath) {
+      const overridesPath = safeResolve(this.overridesPath, name)
 
-      const overrides = this.reader.read_config(overrides_path, type, cb, options)
+      const overrides = this.reader.readConfig(overridesPath, type, cb, options)
 
-      results = merge_config(results, overrides, type)
+      results = mergeConfig(results, overrides, type)
     }
 
     // Pass arrays by value to prevent config being modified accidentally.
@@ -55,31 +55,31 @@ export class Config {
     return results
   }
 
-  getInt(filename, default_value) {
+  getInt(filename, defaultValue) {
     if (!filename) return NaN
 
-    const full_path = safe_resolve(this.root_path, filename)
-    const r = parseInt(this.reader.read_config(full_path, 'value', null, null), 10)
+    const fullPath = safeResolve(this.rootPath, filename)
+    const r = parseInt(this.reader.readConfig(fullPath, 'value', null, null), 10)
 
     if (!isNaN(r)) return r
-    return parseInt(default_value, 10)
+    return parseInt(defaultValue, 10)
   }
 
   getDir(name, opts, done) {
-    const dir = safe_resolve(this.root_path, name)
+    const dir = safeResolve(this.rootPath, name)
 
     // no callback, return promise
-    if (arguments.length < 3) return this.reader.read_dir(dir, opts)
+    if (arguments.length < 3) return this.reader.readDir(dir, opts)
 
     this.reader
-      .read_dir(dir, opts)
+      .readDir(dir, opts)
       .then((files) => {
         done(null, files) // keep the API consistent
       })
       .catch(done)
   }
 
-  arrange_args(args) {
+  arrangeArgs(args) {
     /* ways get() can be called:
             config.get('thing');
             config.get('thing', type);
@@ -90,8 +90,8 @@ export class Config {
             config.get('thing', type, options);
             config.get('thing', type, cb, options);
         */
-    const fs_name = args.shift()
-    let fs_type = null
+    const fsName = args.shift()
+    let fsType = null
     let cb
     let options
 
@@ -106,7 +106,7 @@ export class Config {
           continue
         case 'string':
           if (/^(ini|value|list|data|h?json|js|yaml|binary)$/.test(arg)) {
-            fs_type = arg
+            fsType = arg
             continue
           }
           console.log(`unknown string: ${arg}`)
@@ -115,27 +115,27 @@ export class Config {
       // console.log(`unknown arg: ${arg}, typeof: ${typeof arg}`);
     }
 
-    if (!fs_type) fs_type = this.reader.getType(fs_name)
+    if (!fsType) fsType = this.reader.getType(fsName)
 
-    return [fs_name, fs_type, cb, options]
+    return [fsName, fsType, cb, options]
   }
 
   // Stop watching `name`. Idempotent.
-  stop_watching(name) {
-    const full_path = safe_resolve(this.root_path, name)
+  stopWatching(name) {
+    const fullPath = safeResolve(this.rootPath, name)
     // close both the path itself (getDir target) and its parent (get target)
-    this.reader.stop_watching(full_path)
-    this.reader.stop_watching(path.dirname(full_path))
+    this.reader.stopWatching(fullPath)
+    this.reader.stopWatching(path.dirname(fullPath))
   }
 
-  module_config(defaults_path, overrides_path) {
+  moduleConfig(defaultsPath, overridesPath) {
     return createConfig({
-      configDir: path.join(defaults_path, 'config'),
-      overridesDir: overrides_path ? path.join(overrides_path, 'config') : undefined,
-      cache: this.reader.cache_enabled,
-      watch: this.reader.watch_files,
-      allowJsFallback: this.reader.allow_js_fallback,
-      jsContext: this.reader.js_context,
+      configDir: path.join(defaultsPath, 'config'),
+      overridesDir: overridesPath ? path.join(overridesPath, 'config') : undefined,
+      cache: this.reader.cacheEnabled,
+      watch: this.reader.watchFiles,
+      allowJsFallback: this.reader.allowJsFallback,
+      jsContext: this.reader.jsContext,
       scheduler: this.reader.watch.scheduler,
     })
   }
@@ -147,16 +147,16 @@ export class Config {
 
 export const createConfig = (options) => new Config(options)
 
-const api = createConfig({ reader: defaultReader, configDir: defaultReader.config_path })
+const api = createConfig({ reader: defaultReader, configDir: defaultReader.configPath })
 
-function merge_config(defaults, overrides, type) {
+function mergeConfig(defaults, overrides, type) {
   switch (type) {
     case 'ini':
     case 'hjson':
     case 'json':
     case 'js':
     case 'yaml':
-      return merge_struct(JSON.parse(JSON.stringify(defaults)), overrides)
+      return mergeStruct(JSON.parse(JSON.stringify(defaults)), overrides)
   }
 
   // flat list/data: a non-empty override replaces the default; an empty
@@ -174,13 +174,13 @@ function merge_config(defaults, overrides, type) {
 
 const isObject = (v) => typeof v === 'object' && v !== null
 
-function merge_struct(defaults, overrides) {
+function mergeStruct(defaults, overrides) {
   for (const k in overrides) {
     if (['__proto__', 'constructor'].includes(k)) continue
     if (overrides[k] === null) continue
     if (k in defaults) {
       if (isObject(overrides[k]) && isObject(defaults[k])) {
-        defaults[k] = merge_struct(defaults[k], overrides[k])
+        defaults[k] = mergeStruct(defaults[k], overrides[k])
       } else {
         defaults[k] = overrides[k]
       }

@@ -95,39 +95,39 @@ function listPlugins(b, dir = 'plugins/') {
     return `\nBuilt-in plugins\n\t${Object.keys(builtinPlugins).join('\n\t')}\n`
   }
 
-  const inital_dir = path.join(b ?? base, dir)
-  if (!fs.existsSync(inital_dir)) return '\nNo local plugins found\n'
-  const plugin_dirs = [inital_dir]
+  const initalDir = path.join(b ?? base, dir)
+  if (!fs.existsSync(initalDir)) return '\nNo local plugins found\n'
+  const pluginDirs = [initalDir]
 
-  for (const d of fs.readdirSync(inital_dir)) {
-    if (fs.statSync(path.join(inital_dir, d)).isDirectory()) {
-      plugin_dirs.push(path.join(inital_dir, d))
+  for (const d of fs.readdirSync(initalDir)) {
+    if (fs.statSync(path.join(initalDir, d)).isDirectory()) {
+      pluginDirs.push(path.join(initalDir, d))
     }
   }
 
-  let plugin_list = ``
-  for (const pd of plugin_dirs) {
-    plugin_list += `\n${pd.match(/plugins.*$/)[0]}\n`
+  let pluginList = ``
+  for (const pd of pluginDirs) {
+    pluginList += `\n${pd.match(/plugins.*$/)[0]}\n`
 
     for (const d of fs.readdirSync(pd)) {
       if (fs.statSync(path.join(pd, d)).isFile() && ~d.search('.js')) {
-        plugin_list += `\t${d.replace('.js', '')}\n`
+        pluginList += `\t${d.replace('.js', '')}\n`
       }
     }
   }
 
-  plugin_list += `\nNPM packages (${b ?? base})\n`
-  const npm_plugins = []
+  pluginList += `\nNPM packages (${b ?? base})\n`
+  const npmPlugins = []
   const modulesDir = path.join(b ?? base, 'node_modules')
   if (fs.existsSync(modulesDir)) {
     for (const entry of fs.readdirSync(modulesDir)) {
       if (!/^haraka-plugin-/.test(entry)) continue
-      npm_plugins.push(entry.split('-').slice(2).join('-'))
+      npmPlugins.push(entry.split('-').slice(2).join('-'))
     }
   }
-  plugin_list += `\t${npm_plugins.join('\n\t')}\n`
+  pluginList += `\t${npmPlugins.join('\n\t')}\n`
 
-  return plugin_list
+  return pluginList
 }
 
 // Warning messsage
@@ -243,7 +243,7 @@ const packageJson = JSON.stringify(
   2,
 )
 
-const plugin_src = [
+const pluginSrc = [
   '// %plugin%',
   '',
   '// documentation via: haraka -c %config% -h plugins/%plugin%',
@@ -253,7 +253,7 @@ const plugin_src = [
   '',
 ].join('\n')
 
-const plugin_doc = [
+const pluginDoc = [
   '%plugin%',
   '========',
   '',
@@ -268,9 +268,9 @@ const plugin_doc = [
 
 function getHooks() {
   // see haraka/Haraka#3306
-  const pi_path = path.resolve(parsed.configs, 'docs', 'Plugins.md')
+  const piPath = path.resolve(parsed.configs, 'docs', 'Plugins.md')
   return fs
-    .readFileSync(pi_path)
+    .readFileSync(piPath)
     .toString()
     .split('## Available Hooks')[1] // discard everything before this string
     .split('### rcpt')[0] // discard everything after this string
@@ -297,59 +297,59 @@ if (parsed.version) {
     return
   }
 
-  let md_path
-  const md_paths = [
+  let mdPath
+  const mdPaths = [
     path.join(base, 'docs', `${parsed.help}.md`),
     path.join(base, 'docs', 'plugins', `${parsed.help}.md`),
     path.join(base, 'docs', 'deprecated', `${parsed.help}.md`),
     path.join(base, 'node_modules', `haraka-plugin-${parsed.help}`, 'README.md'),
   ]
   if (parsed.configs) {
-    md_paths.unshift(path.join(parsed.configs, 'docs', 'plugins', `${parsed.help}.md`))
-    md_paths.unshift(path.join(parsed.configs, 'docs', `${parsed.help}.md`))
+    mdPaths.unshift(path.join(parsed.configs, 'docs', 'plugins', `${parsed.help}.md`))
+    mdPaths.unshift(path.join(parsed.configs, 'docs', `${parsed.help}.md`))
   }
-  for (let i = 0, j = md_paths.length; i < j; i++) {
-    const _md_path = md_paths[i]
-    if (fs.existsSync(_md_path)) {
-      md_path = [_md_path]
+  for (let i = 0, j = mdPaths.length; i < j; i++) {
+    const _mdPath = mdPaths[i]
+    if (fs.existsSync(_mdPath)) {
+      mdPath = [_mdPath]
       break
     }
   }
-  if (!md_path) {
+  if (!mdPath) {
     warning(`No documentation found for: ${parsed.help}`)
     process.exit()
   }
   let pager = 'less'
   if (process.env.PAGER) {
-    const pager_split = process.env.PAGER.split(/ +/)
-    pager = pager_split.shift()
-    md_path = [...pager_split, ...md_path]
+    const pagerSplit = process.env.PAGER.split(/ +/)
+    pager = pagerSplit.shift()
+    mdPath = [...pagerSplit, ...mdPath]
   }
 
-  const less = child.spawn(pager, md_path, { stdio: 'inherit' })
+  const less = child.spawn(pager, mdPath, { stdio: 'inherit' })
   less.on('exit', function () {
     process.exit(0)
   })
 } else if (parsed.configs && parsed.plugin) {
-  const js_path = path.join(parsed.configs, 'plugins', `${parsed.plugin}.js`)
-  utils.createFile(js_path, plugin_src, { plugin: parsed.plugin, config: parsed.configs }, parsed.force)
+  const jsPath = path.join(parsed.configs, 'plugins', `${parsed.plugin}.js`)
+  utils.createFile(jsPath, pluginSrc, { plugin: parsed.plugin, config: parsed.configs }, parsed.force)
 
-  const doc_path = path.join(parsed.configs, 'docs', 'plugins', `${parsed.plugin}.md`)
-  utils.createFile(doc_path, plugin_doc, { plugin: parsed.plugin, config: parsed.configs }, parsed.force)
+  const docPath = path.join(parsed.configs, 'docs', 'plugins', `${parsed.plugin}.md`)
+  utils.createFile(docPath, pluginDoc, { plugin: parsed.plugin, config: parsed.configs }, parsed.force)
 
   console.log(`Plugin ${parsed.plugin} created`)
-  console.log(`Now edit javascript in:    ${js_path}`)
+  console.log(`Now edit javascript in:    ${jsPath}`)
   console.log(`Add the plugin to config:  ${path.join(parsed.configs, 'config', 'plugins')}`)
-  console.log(`And edit documentation in: ${doc_path}`)
+  console.log(`And edit documentation in: ${docPath}`)
 } else if (parsed.qlist) {
   if (!parsed.configs) fail('qlist option requires config path')
   logger = await importDefault('@tarakamail/core/logger')
   if (!parsed.verbose) logger.log = noop // disable logging
   outbound = await createCliOutbound()
   ;(async () => {
-    const qlist = await outbound.list_queue()
+    const qlist = await outbound.listQueue()
     for (const todo of qlist) {
-      console.log(`Q: ${todo.file} rcpt:${todo.rcpt_to.length} from:${todo.mail_from} domain:${todo.domain}`)
+      console.log(`Q: ${todo.file} rcpt:${todo.rcptTo.length} from:${todo.mailFrom} domain:${todo.domain}`)
     }
     process.exit()
   })()
@@ -360,7 +360,7 @@ if (parsed.version) {
   if (!parsed.verbose) logger.log = noop // disable logging
   outbound = await createCliOutbound()
   ;(async () => {
-    const stats = await outbound.stat_queue()
+    const stats = await outbound.statQueue()
     console.log(stats)
     process.exit()
   })()
@@ -373,9 +373,9 @@ if (parsed.version) {
     process.exit()
   }
   if (domain == 'true') {
-    await send_internal_command('flushQueue', cb)
+    await sendInternalCommand('flushQueue', cb)
   } else {
-    await send_internal_command(`flushQueue ${domain}`, cb)
+    await sendInternalCommand(`flushQueue ${domain}`, cb)
   }
 } else if (parsed.graceful) {
   if (!parsed.configs) fail('graceful option requires config path')
@@ -386,7 +386,7 @@ if (parsed.version) {
     console.log('Graceful restart not possible without `nodes` value in smtp.ini')
     process.exit()
   } else {
-    await send_internal_command('gracefulRestart', () => {
+    await sendInternalCommand('gracefulRestart', () => {
       process.exit()
     })
   }
@@ -399,15 +399,15 @@ if (parsed.version) {
   if (!parsed.verbose) logger.log = noop // disable logging
   plugins = await importDefault('@tarakamail/core/plugins')
   configurePlugins(plugins)
-  await plugins.load_plugins()
+  await plugins.loadPlugins()
   console.log('')
   for (const hook of getHooks()) {
-    if (!plugins.registered_hooks[hook]) continue
+    if (!plugins.registeredHooks[hook]) continue
     console.log(`Hook: ${hook} `.padEnd(80, '-'))
     console.log(`${'Plugin'.padEnd(35)} ${'Method'.padEnd(35)} ${'Prio'.padEnd(4)} T/O`)
     console.log('-'.repeat(80))
-    for (let p = 0; p < plugins.registered_hooks[hook].length; p++) {
-      const item = plugins.registered_hooks[hook][p]
+    for (let p = 0; p < plugins.registeredHooks[hook].length; p++) {
+      const item = plugins.registeredHooks[hook][p]
       console.log(
         `${item.plugin.padEnd(35)} ${item.method.padEnd(35)} ${String(item.priority).padStart(4)} ${String(item.timeout).padStart(3)}`,
       )
@@ -428,14 +428,14 @@ if (parsed.version) {
       msg = fs.readFileSync(parsed.message)
     } catch (e) {
       logger.crit(e.message)
-      logger.dump_logs(1)
+      logger.dumpLogs(1)
     }
   }
 
   plugins = await importDefault('@tarakamail/core/plugins')
   configurePlugins(plugins)
   plugins.server = { notes: {} }
-  await plugins.load_plugins(parsed.test && parsed.test[0] !== 'all' ? parsed.test : null)
+  await plugins.loadPlugins(parsed.test && parsed.test[0] !== 'all' ? parsed.test : null)
   const Connection = await importDefault('@tarakamail/core/connection')
   const client = {
     remote: {
@@ -461,17 +461,17 @@ if (parsed.version) {
   const connection = Connection.createConnection(client, server, server.cfg)
   if (parsed['set-relay']) connection.relaying = true
 
-  const run_next_hook = function () {
+  const runNextHook = function () {
     const args = Array.prototype.slice.call(arguments)
     const code = args.shift()
     if (!parsed['skip-deny'] && code !== constants.ok && code !== constants.cont) {
-      plugins.run_hooks('quit', connection)
+      plugins.runHooks('quit', connection)
     } else {
-      plugins.run_hooks.apply(this, args)
+      plugins.runHooks.apply(this, args)
     }
   }
 
-  connection.connect_respond = function () {
+  connection.connectRespond = function () {
     let helo = 'test.example.com'
     let mode = 'ehlo'
     if (parsed.ehlo) {
@@ -481,26 +481,26 @@ if (parsed.version) {
       mode = 'helo'
     }
     connection.hello.host = helo
-    run_next_hook(arguments[0], mode, connection, helo)
+    runNextHook(arguments[0], mode, connection, helo)
   }
-  connection.helo_respond = connection.ehlo_respond = function () {
+  connection.heloRespond = connection.ehloRespond = function () {
     const args = arguments
     const mail = new Address(parsed.envfrom ? parsed.envfrom : 'test@example.com')
-    connection.init_transaction(function () {
-      connection.transaction.mail_from = mail
-      run_next_hook(args[0], 'mail', connection, [mail, null])
+    connection.initTransaction(function () {
+      connection.transaction.mailFrom = mail
+      runNextHook(args[0], 'mail', connection, [mail, null])
     })
   }
-  connection.mail_respond = function () {
+  connection.mailRespond = function () {
     const rcpt = new Address(parsed.envrcpt ? parsed.envrcpt : 'test@example.com')
-    this.transaction.rcpt_to.push(rcpt)
-    run_next_hook(arguments[0], 'rcpt', connection, [rcpt, null])
+    this.transaction.rcptTo.push(rcpt)
+    runNextHook(arguments[0], 'rcpt', connection, [rcpt, null])
   }
-  connection.rcpt_respond = function () {
-    connection.transaction.parse_body = true
-    run_next_hook(arguments[0], 'data', connection)
+  connection.rcptRespond = function () {
+    connection.transaction.parseBody = true
+    runNextHook(arguments[0], 'data', connection)
   }
-  connection.data_respond = function () {
+  connection.dataRespond = function () {
     const args = arguments
     // Add data to stream
     if (msg) {
@@ -511,65 +511,65 @@ if (parsed.version) {
         if (buf.length > offset) {
           buf = buf.slice(offset + 1)
         }
-        connection.transaction.add_data(line)
-        connection.transaction.data_bytes += line.length
+        connection.transaction.addData(line)
+        connection.transaction.dataBytes += line.length
       }
     } else {
       // Add empty data to initialize message_stream
-      connection.transaction.add_data('')
+      connection.transaction.addData('')
     }
-    connection.data_done(function () {
-      run_next_hook(args[0], 'data_post', connection)
+    connection.dataDone(function () {
+      runNextHook(args[0], 'data_post', connection)
     })
   }
-  connection.data_post_respond = function () {
+  connection.dataPostRespond = function () {
     const args = arguments
     // Dump MIME structure and decoded body text?
-    function dump_mime_structure(body) {
+    function dumpMimeStructure(body) {
       console.log(`Found MIME part ${body.ct}`)
       console.log(body.bodytext)
       for (let m = 0, l = body.children.length; m < l; m++) {
-        dump_mime_structure(body.children[m])
+        dumpMimeStructure(body.children[m])
       }
     }
     if (parsed['dump-mime']) {
-      dump_mime_structure(connection.transaction.body)
+      dumpMimeStructure(connection.transaction.body)
     }
     if (parsed['dump-stream']) {
       console.log('STREAM:')
-      connection.transaction.message_stream.on('end', function () {
-        run_next_hook(args[0], 'queue', connection)
+      connection.transaction.messageStream.on('end', function () {
+        runNextHook(args[0], 'queue', connection)
       })
-      connection.transaction.message_stream.pipe(process.stdout)
+      connection.transaction.messageStream.pipe(process.stdout)
     } else {
-      run_next_hook(args[0], 'queue', connection)
+      runNextHook(args[0], 'queue', connection)
     }
   }
-  connection.queue_respond = function () {
-    run_next_hook(arguments[0], 'queue_ok', connection)
+  connection.queueRespond = function () {
+    runNextHook(arguments[0], 'queue_ok', connection)
   }
-  connection.queue_ok_respond = function () {
-    run_next_hook(arguments[0], 'quit', connection)
+  connection.queueOkRespond = function () {
+    runNextHook(arguments[0], 'quit', connection)
   }
 } else if (parsed.configs) {
   // Cluster workers re-execute process.argv[1]. Point them at the actual ESM
   // entry in both live-source and built-package execution modes.
-  const haraka_path = path.join(__dirname, __filename.endsWith('.ts') ? 'index.ts' : 'index.js')
+  const harakaPath = path.join(__dirname, __filename.endsWith('.ts') ? 'index.ts' : 'index.js')
 
-  const base_dir = process.argv[3]
-  const err_msg = `Did you install a Haraka config? (haraka -i ${base_dir})`
-  if (!fs.existsSync(base_dir)) {
-    fail(`No such directory: ${base_dir}\n${err_msg}`)
+  const baseDir = process.argv[3]
+  const errMsg = `Did you install a Haraka config? (haraka -i ${baseDir})`
+  if (!fs.existsSync(baseDir)) {
+    fail(`No such directory: ${baseDir}\n${errMsg}`)
   }
 
-  const smtp_ini_path = path.join(base_dir, 'config', 'smtp.ini')
-  const smtp_json = path.join(base_dir, 'config', 'smtp.json')
-  const smtp_yaml = path.join(base_dir, 'config', 'smtp.yaml')
-  if (!fs.existsSync(smtp_ini_path) && !fs.existsSync(smtp_json) && !fs.existsSync(smtp_yaml)) {
-    fail(`No smtp.ini at: ${smtp_ini_path}\n${err_msg}`)
+  const smtpIniPath = path.join(baseDir, 'config', 'smtp.ini')
+  const smtpJson = path.join(baseDir, 'config', 'smtp.json')
+  const smtpYaml = path.join(baseDir, 'config', 'smtp.yaml')
+  if (!fs.existsSync(smtpIniPath) && !fs.existsSync(smtpJson) && !fs.existsSync(smtpYaml)) {
+    fail(`No smtp.ini at: ${smtpIniPath}\n${errMsg}`)
   }
 
-  process.argv[1] = haraka_path
+  process.argv[1] = harakaPath
   process.env.HARAKA = parsed.configs
   await import('./index')
 } else if (parsed.install) {
@@ -591,12 +591,12 @@ if (parsed.version) {
   console.log(usage)
 }
 
-async function send_internal_command(cmd, done) {
+async function sendInternalCommand(cmd, done) {
   const key = config.get('internalcmd_key')
-  const smtp_ini = config.get('smtp.ini')
+  const smtpIni = config.get('smtp.ini')
   const coreServer = await importDefault('@tarakamail/core/server')
-  const listen_addrs = coreServer.get_listen_addrs(smtp_ini.main)
-  const hp = /^\[?([^\]]+)\]?:(\d+)$/.exec(listen_addrs[0])
+  const listenAddrs = coreServer.getListenAddrs(smtpIni.main)
+  const hp = /^\[?([^\]]+)\]?:(\d+)$/.exec(listenAddrs[0])
   if (!hp) throw 'No listen address in smtp.ini'
   // console.log("Connecting to " + listen_addrs[0]);
   const sock = net.connect(hp[2], hp[1], function () {

@@ -11,7 +11,7 @@ describe('auth/flat_file', () => {
     beforeEach(() => {
         plugin = makePlugin('auth/flat_file', { register: false })
         plugin.inherits('auth/auth_base')
-        plugin.load_flat_ini()
+        plugin.loadFlatIni()
     })
 
     describe('load_flat_ini', () => {
@@ -31,8 +31,8 @@ describe('auth/flat_file', () => {
         beforeEach(() => {
             conn = makeConnection()
             conn.capabilities = []
-            conn.notes.allowed_auth_methods = []
-            conn.remote.is_private = false
+            conn.notes.allowedAuthMethods = []
+            conn.remote.isPrivate = false
             conn.tls.enabled = false
         })
 
@@ -48,7 +48,7 @@ describe('auth/flat_file', () => {
 
         it('adds AUTH methods for private connection (non-TLS)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            conn.remote.is_private = true
+            conn.remote.isPrivate = true
             plugin.cfg.core.methods = 'PLAIN,LOGIN'
             callHook(plugin, 'hook_capabilities', conn).then(({ rc }) => {
                 assert.equal(rc, undefined)
@@ -78,7 +78,7 @@ describe('auth/flat_file', () => {
             conn.tls.enabled = true
             plugin.cfg.core.methods = 'PLAIN,LOGIN'
             callHook(plugin, 'hook_capabilities', conn).then(() => {
-                assert.deepEqual(conn.notes.allowed_auth_methods, ['PLAIN', 'LOGIN'])
+                assert.deepEqual(conn.notes.allowedAuthMethods, ['PLAIN', 'LOGIN'])
                 done()
             })
 
@@ -103,7 +103,7 @@ describe('auth/flat_file', () => {
 
         it('returns password for known user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.get_plain_passwd('alice', {}, (pw) => {
+            plugin.getPlainPasswd('alice', {}, (pw) => {
                 assert.equal(pw, 'secret')
                 done()
             })
@@ -112,7 +112,7 @@ describe('auth/flat_file', () => {
 
         it('calls cb with no args for unknown user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.get_plain_passwd('unknown', {}, (pw) => {
+            plugin.getPlainPasswd('unknown', {}, (pw) => {
                 assert.equal(pw, undefined)
                 done()
             })
@@ -121,7 +121,7 @@ describe('auth/flat_file', () => {
 
         it('handles multiple users', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.get_plain_passwd('bob', {}, (pw) => {
+            plugin.getPlainPasswd('bob', {}, (pw) => {
                 assert.equal(pw, 'hunter2')
                 done()
             })
@@ -131,7 +131,7 @@ describe('auth/flat_file', () => {
         it('coerces password to string via toString()', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.users.numericuser = 12345
-            plugin.get_plain_passwd('numericuser', {}, (pw) => {
+            plugin.getPlainPasswd('numericuser', {}, (pw) => {
                 assert.equal(pw, '12345')
                 done()
             })

@@ -2,26 +2,26 @@ import constants from '@tarakamail/constants'
 
 import * as redis from 'redis'
 
-const redis_host = '127.0.0.1:6379';
+const redisHost = '127.0.0.1:6379';
 
 function register() {
     const plugin = this;
 
-    plugin.load_config();
-    plugin.init_redis();
+    plugin.loadConfig();
+    plugin.initRedis();
 
-    plugin.register_hook('send_email', 'increment_limit');
-    plugin.register_hook('delivered',  'decrement_limit');
-    plugin.register_hook('deferred',   'decrement_limit');
-    plugin.register_hook('bounce',     'decrement_limit');
+    plugin.registerHook('send_email', 'increment_limit');
+    plugin.registerHook('delivered',  'decrement_limit');
+    plugin.registerHook('deferred',   'decrement_limit');
+    plugin.registerHook('bounce',     'decrement_limit');
 }
 
-function increment_limit(next, hmail) {
+function incrementLimit(next, hmail) {
     const plugin = this;
 
     const rkey = `outbound-rate-limit:${  hmail.domain}`;
-    plugin.redis_client.hincrby(rkey, 'TOTAL', 1);
-    plugin.redis_client.hget(rkey, 'TOTAL', function (err, count) {
+    plugin.redisClient.hincrby(rkey, 'TOTAL', 1);
+    plugin.redisClient.hget(rkey, 'TOTAL', function (err, count) {
         if (err) {
             plugin.logerror(`Failed to get value from redis: ${  err}`);
             return next(); // just deliver
@@ -37,56 +37,56 @@ function increment_limit(next, hmail) {
     });
 }
 
-function decrement_limit(next, hmail) {
+function decrementLimit(next, hmail) {
 
     const rkey = `outbound-rate-limit:${  hmail.domain}`;
-    this.redis_client.hincrby(rkey, 'TOTAL', -1);
+    this.redisClient.hincrby(rkey, 'TOTAL', -1);
     return next();
 }
 
-function load_config() {
+function loadConfig() {
     const plugin = this;
 
     plugin.cfg = plugin.config.get('outbound_rate_limit.ini', {
         booleans: [],
     }, function () {
-        plugin.load_config();
+        plugin.loadConfig();
     });
 
     plugin.delay = plugin.cfg.main.delay || 30;
 
-    if (plugin.cfg.main.redis_host &&
-        plugin.cfg.main.redis_host !== plugin.redis_host) {
-        plugin.redis_host = plugin.cfg.main.redis_host;
-        plugin.loginfo(`set redis host to: ${  plugin.redis_host}`);
+    if (plugin.cfg.main.redisHost &&
+        plugin.cfg.main.redisHost !== plugin.redisHost) {
+        plugin.redisHost = plugin.cfg.main.redisHost;
+        plugin.loginfo(`set redis host to: ${  plugin.redisHost}`);
     }
 };
 
-function init_redis() {
-    if (this.redis_client) { return; }
+function initRedis() {
+    if (this.redisClient) { return; }
 
-    const host_port = this.redis_host.split(':');
-    const host = host_port[0] || '127.0.0.1';
-    const port = parseInt(host_port[1], 10) || 6379;
+    const hostPort = this.redisHost.split(':');
+    const host = hostPort[0] || '127.0.0.1';
+    const port = parseInt(hostPort[1], 10) || 6379;
 
-    this.redis_client = redis.createClient(port, host);
-    this.redis_client.on('error', (err) => {
+    this.redisClient = redis.createClient(port, host);
+    this.redisClient.on('error', (err) => {
         this.logerror(`Redis error: ${  err}`);
-        this.redis_client.quit();
-        this.redis_client = null; // should force a reconnect
+        this.redisClient.quit();
+        this.redisClient = null; // should force a reconnect
         // not sure if that's the right thing but better than nothing...
     });
 };
 
 function shutdown() {
     clearInterval(this._interval);
-    if (this.redis_client) {
-        this.redis_client.end();
-        this.redis_client = null;
+    if (this.redisClient) {
+        this.redisClient.end();
+        this.redisClient = null;
     }
 };
 
-export { decrement_limit, increment_limit, init_redis, load_config, redis_host, register, shutdown }
+export { decrementLimit, incrementLimit, initRedis, loadConfig, redisHost, register, shutdown }
 
-const plugin = { decrement_limit, increment_limit, init_redis, load_config, redis_host, register, shutdown }
+const plugin = { decrementLimit, incrementLimit, initRedis, loadConfig, redisHost, register, shutdown }
 export default plugin

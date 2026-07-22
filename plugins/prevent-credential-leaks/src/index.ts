@@ -8,21 +8,21 @@ function escapeRegExp(str) {
     return str.replace(/[-[\]/{}()*+?.\\^$|]/g, '\\$&')
 }
 
-export const hook_data = (next, connection) => {
+export const hookData = (next, connection) => {
     const { notes, transaction } = connection ?? {}
 
-    if (transaction && notes?.auth_user && notes.auth_passwd) {
-        transaction.parse_body = true
+    if (transaction && notes?.authUser && notes.authPasswd) {
+        transaction.parseBody = true
     }
     next()
 }
 
-export const hook_data_post = (next, connection) => {
-    if (!(connection.notes.auth_user && connection.notes.auth_passwd)) {
+export const hookDataPost = (next, connection) => {
+    if (!(connection.notes.authUser && connection.notes.authPasswd)) {
         return next()
     }
 
-    let user = connection.notes.auth_user
+    let user = connection.notes.authUser
     let domain
     const idx = user.indexOf('@')
     if (idx > 0) {
@@ -33,29 +33,29 @@ export const hook_data_post = (next, connection) => {
         domain = user.substring(idx)
         user = user.substring(0, idx)
     }
-    const passwd = connection.notes.auth_passwd
-    const bound_regexp = '(?:\\b|\\B)'
-    const passwd_regexp = new RegExp(bound_regexp + escapeRegExp(passwd) + bound_regexp, 'm')
-    const user_regexp = new RegExp(
-        bound_regexp + escapeRegExp(user) + (domain ? `(?:${escapeRegExp(domain)})?` : '') + bound_regexp,
+    const passwd = connection.notes.authPasswd
+    const boundRegexp = '(?:\\b|\\B)'
+    const passwdRegexp = new RegExp(boundRegexp + escapeRegExp(passwd) + boundRegexp, 'm')
+    const userRegexp = new RegExp(
+        boundRegexp + escapeRegExp(user) + (domain ? `(?:${escapeRegExp(domain)})?` : '') + boundRegexp,
         'im',
     )
 
-    if (look_for_credentials(user_regexp, passwd_regexp, connection?.transaction?.body)) {
+    if (lookForCredentials(userRegexp, passwdRegexp, connection?.transaction?.body)) {
         return next(DENY, 'Credential leak detected: never give out your username/password to anyone!')
     }
 
     next()
 }
 
-function look_for_credentials(user_regexp, passwd_regexp, body) {
-    if (user_regexp.test(body.bodytext) && passwd_regexp.test(body.bodytext)) {
+function lookForCredentials(userRegexp, passwdRegexp, body) {
+    if (userRegexp.test(body.bodytext) && passwdRegexp.test(body.bodytext)) {
         return true
     }
 
     // Check all child parts
     for (let i = 0, l = body.children.length; i < l; i++) {
-        if (look_for_credentials(user_regexp, passwd_regexp, body.children[i])) {
+        if (lookForCredentials(userRegexp, passwdRegexp, body.children[i])) {
             return true
         }
     }
@@ -63,5 +63,5 @@ function look_for_credentials(user_regexp, passwd_regexp, body) {
     return false
 }
 
-const plugin = { hook_data, hook_data_post }
+const plugin = { hookData, hookDataPost }
 export default plugin

@@ -1,4 +1,4 @@
-import { is_private_ip } from "./ip"
+import { isPrivateIp } from "./ip"
 import { createRequire } from "node:module"
 import * as net from "node:net"
 import configModule from '@tarakamail/config'
@@ -10,8 +10,8 @@ api.config = configModule
 
 const require = createRequire(import.meta.url)
 
-api.get_public_ip = function (cb) {
-  const p = get_public_ip_impl.call(this)
+api.getPublicIp = function (cb) {
+  const p = getPublicIpImpl.call(this)
   if (typeof cb !== 'function') return p
   p.then(
     (ip) => cb(null, ip),
@@ -19,19 +19,19 @@ api.get_public_ip = function (cb) {
   )
 }
 
-async function get_public_ip_impl() {
-  if (this.public_ip !== undefined) return this.public_ip // cache
+async function getPublicIpImpl() {
+  if (this.publicIp !== undefined) return this.publicIp // cache
 
   // manual config override, for the cases where we can't figure it out
   const smtpIni = api.config.get('smtp.ini')?.main ?? {}
-  if (smtpIni.public_ip) {
-    this.public_ip = smtpIni.public_ip
-    return this.public_ip
+  if (smtpIni.publicIp) {
+    this.publicIp = smtpIni.publicIp
+    return this.publicIp
   }
 
   // Initialise cache value to null to prevent running
   // should we hit a timeout or the module isn't installed.
-  this.public_ip = null
+  this.publicIp = null
 
   try {
     this.stun = require('@msimerson/stun')
@@ -49,14 +49,14 @@ async function get_public_ip_impl() {
 
   try {
     const res = await Promise.race([
-      this.stun.request(get_stun_server(), {
+      this.stun.request(getStunServer(), {
         maxTimeout: (timeout - 1) * 1000,
       }),
       timeoutPromise,
     ])
     const ip = res.getXorAddress().address
-    if (net.isIP(ip) && !is_private_ip(ip)) {
-      this.public_ip = ip
+    if (net.isIP(ip) && !isPrivateIp(ip)) {
+      this.publicIp = ip
     } else {
       console.error(`STUN returned unusable IP: ${ip}`)
     }
@@ -67,10 +67,10 @@ async function get_public_ip_impl() {
   } finally {
     clearTimeout(timer)
   }
-  return this.public_ip
+  return this.publicIp
 }
 
-function get_stun_server() {
+function getStunServer() {
   const servers = [
     'stun.l.google.com:19302',
     'stun1.l.google.com:19302',
@@ -83,4 +83,4 @@ function get_stun_server() {
 
 export default api
 export const config = api.config
-export const get_public_ip = api.get_public_ip
+export const getPublicIp = api.getPublicIp

@@ -10,11 +10,11 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 import {
   Cursor,
   parseError,
-  ATEXT_RE,
-  QTEXT_RE,
-  HEADER_SUB_DOMAIN_RE,
-  NON_ASCII_RE,
-  FWS_RE,
+  atextRe,
+  qtextRe,
+  headerSubDomainRe,
+  nonAsciiRe,
+  fwsRe,
 } from './cursor'
 import { parseAddressLiteral, toASCIIDomain } from './literals'
 import { Address, Group, hasCtrl } from './address'
@@ -24,7 +24,7 @@ import { Address, Group, hasCtrl } from './address'
 // into it so callers can later attach them to a mailbox-level Address.
 function skipCFWS(cursor, sink) {
   while (!cursor.done()) {
-    if (cursor.match(FWS_RE)) continue
+    if (cursor.match(fwsRe)) continue
     if (cursor.peek() === '(') {
       const c = parseHeaderComment(cursor)
       if (sink && c) sink.push(c)
@@ -93,7 +93,7 @@ function parseHeaderAtom(cursor, opts) {
   const start = cursor.pos
   let advanced = false
   while (!cursor.done()) {
-    if (cursor.match(ATEXT_RE)) {
+    if (cursor.match(atextRe)) {
       advanced = true
       continue
     }
@@ -134,12 +134,12 @@ function parseHeaderQuotedString(cursor) {
     }
     if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
       // FWS inside quoted-string folds to a single space.
-      if (cursor.match(FWS_RE)) {
+      if (cursor.match(fwsRe)) {
         if (text.length && !text.endsWith(' ')) text += ' '
         continue
       }
     }
-    const matched = cursor.match(QTEXT_RE)
+    const matched = cursor.match(qtextRe)
     if (!matched) throw parseError('invalid character in quoted-string', cursor)
     text += matched
   }
@@ -189,7 +189,7 @@ function parseHeaderPhrase(cursor, opts, sink) {
 function isAtextStart(ch, opts) {
   if (!ch) return false
   if (/[0-9A-Za-z!#$%&'*+\-/=?^_`{|}~]/.test(ch)) return true
-  if (NON_ASCII_RE.test(ch)) return true
+  if (nonAsciiRe.test(ch)) return true
   if (opts?.allowAtInDisplayName && ch === '@') return true
   if (opts?.allowCommaInDisplayName && ch === ',') return true
   return false
@@ -203,7 +203,7 @@ function readWord(cursor) {
     const q = parseHeaderQuotedString(cursor)
     return { raw: q.raw, isQuoted: true }
   }
-  const atom = cursor.match(ATEXT_RE)
+  const atom = cursor.match(atextRe)
   if (!atom) throw parseError('expected local-part atom', cursor)
   return { raw: atom, isQuoted: false }
 }
@@ -240,7 +240,7 @@ function parseHeaderLocalPart(cursor, sink, opts) {
     skipCFWS(cursor, sink)
     // Strict: every additional segment must be an atom (dot-atom rule).
     // Postel: any word — atom or quoted-string — is OK.
-    const next = opts?.postel ? readWord(cursor) : { raw: cursor.match(ATEXT_RE), isQuoted: false }
+    const next = opts?.postel ? readWord(cursor) : { raw: cursor.match(atextRe), isQuoted: false }
     if (!next.raw) throw parseError('expected atom after "."', cursor)
     raw += '.' + next.raw
     anyQuoted = anyQuoted || next.isQuoted
@@ -258,7 +258,7 @@ function parseHeaderDomain(cursor, sink) {
   let domain = ''
   while (true) {
     const labelStart = cursor.pos
-    if (!cursor.match(HEADER_SUB_DOMAIN_RE)) {
+    if (!cursor.match(headerSubDomainRe)) {
       if (domain.length === 0) throw parseError('expected domain label', cursor)
       break
     }
@@ -289,7 +289,7 @@ function parseHeaderAddrSpec(cursor, sink, opts) {
   cursor.expect('@')
   skipCFWS(cursor, sink)
   const domain = parseHeaderDomain(cursor, sink)
-  return { user: local.value, original_host: domain }
+  return { user: local.value, originalHost: domain }
 }
 
 function parseHeaderAngleAddr(cursor, sink, opts) {
@@ -395,27 +395,27 @@ function hasAngleBracketComing(cursor, opts) {
 
 function finishMailbox(_cursor, spec, phrase, comment) {
   // spec.original_host is the domain as written
-  const original_host = spec.original_host
-  let host = original_host
-  let is_utf8 = false
-  if (NON_ASCII_RE.test(spec.user) || NON_ASCII_RE.test(original_host)) {
-    is_utf8 = true
+  const originalHost = spec.originalHost
+  let host = originalHost
+  let isUtf8 = false
+  if (nonAsciiRe.test(spec.user) || nonAsciiRe.test(originalHost)) {
+    isUtf8 = true
   }
-  if (NON_ASCII_RE.test(original_host)) {
-    host = toASCIIDomain(original_host)
+  if (nonAsciiRe.test(originalHost)) {
+    host = toASCIIDomain(originalHost)
   }
   host = host.toLowerCase()
   return _newHeaderAddress({
     user: spec.user,
     host,
-    original_host,
+    originalHost,
     phrase: phrase || '',
     comment: comment || '',
-    is_utf8,
+    isUtf8,
   })
 }
 
-function _newHeaderAddress({ user, host, original_host, phrase, comment, is_utf8 }) {
+function _newHeaderAddress({ user, host, originalHost, phrase, comment, isUtf8 }) {
   // Defense-in-depth: every field that flows into format() must be free of
   // control characters. Upstream productions already reject them, but a
   // single chokepoint here guarantees no future caller can build a header
@@ -423,7 +423,7 @@ function _newHeaderAddress({ user, host, original_host, phrase, comment, is_utf8
   for (const [k, v] of [
     ['user', user],
     ['host', host],
-    ['original_host', original_host],
+    ['original_host', originalHost],
     ['phrase', phrase],
     ['comment', comment],
   ]) {
@@ -434,12 +434,12 @@ function _newHeaderAddress({ user, host, original_host, phrase, comment, is_utf8
   const a = Object.create(Address.prototype)
   a.user = user
   a.host = host
-  a.original_host = original_host
-  a.original = `${user}@${original_host}`
+  a.originalHost = originalHost
+  a.original = `${user}@${originalHost}`
   a.phrase = phrase
   a.comment = comment
   a.group = null
-  if (is_utf8) a.is_utf8 = true
+  if (isUtf8) a.isUtf8 = true
   Object.defineProperty(a, '_kind', { value: 'header', enumerable: false, writable: false })
   return a
 }

@@ -10,8 +10,8 @@ const api = {}
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 const packageRoot = path.resolve(moduleDir, '..', '..')
 const pslFile = path.resolve(packageRoot, 'etc', 'public-suffix-list')
-const PSL_URL = 'https://publicsuffix.org/list/effective_tld_names.dat'
-const UA_HEADER = { 'User-Agent': 'Haraka-TLD' }
+const pslUrl = 'https://publicsuffix.org/list/effective_tld_names.dat'
+const uaHeader = { 'User-Agent': 'Haraka-TLD' }
 
 api.updatePSLfile = async (opts = {}) => {
   const isNewer = await api.isRemoteNewer(pslFile, opts)
@@ -39,10 +39,10 @@ api.getFileStats = async (filePath = pslFile) => {
 api.isRemoteNewer = async (dest, opts = {}) => {
   if (!dest) dest = pslFile
   const fetchImpl = opts.fetch ?? fetch
-  const url = opts.url ?? PSL_URL
+  const url = opts.url ?? pslUrl
 
   const stats = await api.getFileStats(dest)
-  const headers = { ...UA_HEADER }
+  const headers = { ...uaHeader }
   if (stats) headers['If-Modified-Since'] = stats.mtime.toUTCString()
 
   try {
@@ -60,11 +60,11 @@ api.isRemoteNewer = async (dest, opts = {}) => {
 api.download = async (dest, opts = {}) => {
   if (!dest) dest = pslFile
   const fetchImpl = opts.fetch ?? fetch
-  const url = opts.url ?? PSL_URL
+  const url = opts.url ?? pslUrl
   const tmpFile = `${dest}.tmp`
 
   const res = await fetchImpl(url, {
-    headers: UA_HEADER,
+    headers: uaHeader,
     signal: AbortSignal.timeout(60_000),
   })
   if (!res.ok) throw new Error(`response code ${res.status} not handled!`)

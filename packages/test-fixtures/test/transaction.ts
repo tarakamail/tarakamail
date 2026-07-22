@@ -16,33 +16,33 @@ describe('transaction', () => {
 
   it('can set and get a header', () => {
     const newTrans = transaction.createTransaction()
-    newTrans.add_header('X-Test-Header', 'Has a value')
+    newTrans.addHeader('X-Test-Header', 'Has a value')
     assert.equal(newTrans.header.get('X-Test-Header'), 'Has a value')
   })
 
   it('can call message_stream.add_line', () => {
     const newTrans = transaction.createTransaction()
-    newTrans.message_stream.add_line('foo\r\n')
+    newTrans.messageStream.addLine('foo\r\n')
   })
 
   it('can add a multiple value header', () => {
     const newTrans = transaction.createTransaction()
-    newTrans.add_header('X-Test-Header', 'Has a value')
-    newTrans.add_header('X-Test-Header', 'and another')
-    const testHdrVals = newTrans.header.get_all('X-Test-Header')
+    newTrans.addHeader('X-Test-Header', 'Has a value')
+    newTrans.addHeader('X-Test-Header', 'and another')
+    const testHdrVals = newTrans.header.getAll('X-Test-Header')
     assert.equal(testHdrVals[0], 'Has a value')
     assert.equal(testHdrVals[1], 'and another')
   })
 
   it('can add_data with parse_body = true', () => {
     const newTrans = transaction.createTransaction('', {
-      headers: { max_lines: 1000 },
+      headers: { maxLines: 1000 },
     })
-    newTrans.parse_body = true
-    newTrans.add_data(`From: test@example.com\r\n`)
-    newTrans.add_data(`\r\n`)
-    newTrans.add_data(`abcde\r\n`)
-    newTrans.add_data(`zyxwvu\r\n`)
+    newTrans.parseBody = true
+    newTrans.addData(`From: test@example.com\r\n`)
+    newTrans.addData(`\r\n`)
+    newTrans.addData(`abcde\r\n`)
+    newTrans.addData(`zyxwvu\r\n`)
   })
 
   describe('Header', () => {
@@ -61,7 +61,7 @@ describe('transaction', () => {
     it('get_decoded', () => {
       txn.header.add('From', 'Some Body <body@example.com>')
       assert.ok(txn)
-      assert.equal(txn.header.get_decoded('From'), 'Some Body <body@example.com>')
+      assert.equal(txn.header.getDecoded('From'), 'Some Body <body@example.com>')
     })
   })
 })

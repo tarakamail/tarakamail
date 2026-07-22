@@ -15,14 +15,14 @@ import DSN from '@tarakamail/dsn'
 // haraka libs
 
 function register() {
-  this.load_rspamd_ini()
+  this.loadRspamdIni()
   // explicit hook (not magic hook_data_post) so the plugin can be inherited;
   // don't rename. guarded so inheritors don't re-register. haraka/Haraka#3604
   if (this.name === 'rspamd')
-    this.register_hook('data_post', 'rspamd_data_post')
+    this.registerHook('data_post', 'rspamd_data_post')
 }
 
-const INI_BOOLEANS = [
+const iniBooleans = [
   '-check.authenticated',
   '+dkim.enabled',
   '-check.private_ip',
@@ -50,115 +50,115 @@ const INI_BOOLEANS = [
   '+tls.reject_unauthorized',
 ]
 
-function load_rspamd_ini() {
-  this.cfg = this.config.get('rspamd.ini', { booleans: INI_BOOLEANS }, () =>
-    this.load_rspamd_ini(),
+function loadRspamdIni() {
+  this.cfg = this.config.get('rspamd.ini', { booleans: iniBooleans }, () =>
+    this.loadRspamdIni(),
   )
 
   this.cfg.reject.message ??= 'Detected as spam'
-  this.cfg.soft_reject.message ??= 'Deferred by policy'
+  this.cfg.softReject.message ??= 'Deferred by policy'
   this.cfg.spambar ??= { positive: '+', negative: '-', neutral: '/' }
   this.cfg.main.host ??= 'localhost'
   this.cfg.main.port ??= 11333
   this.cfg.main.path ??= '/checkv2'
   this.cfg.main.scheme ??= 'http'
   this.cfg.subject ??= '[SPAM] %s'
-  this.cfg.main.add_headers ??=
-    this.cfg.main.always_add_headers === true ? 'always' : 'sometimes'
+  this.cfg.main.addHeaders ??=
+    this.cfg.main.alwaysAddHeaders === true ? 'always' : 'sometimes'
   this.cfg.tls ??= {}
-  this.cfg.tls.reject_unauthorized ??= true
+  this.cfg.tls.rejectUnauthorized ??= true
   this.cfg.request ??= {}
 }
 
-function get_options(connection) {
+function getOptions(connection) {
   // https://docs.rspamd.com/developers/protocol
   // https://github.com/rspamd/rspamd/blob/master/rules/headers_checks.lua
   const options = { headers: {}, path: this.cfg.main.path, method: 'POST' }
-  set_transport(options, this.cfg)
+  setTransport(options, this.cfg)
 
-  if (wants_checkv3(this.cfg)) {
+  if (wantsCheckv3(this.cfg)) {
     // rspamd ignores per-message HTTP request headers on /checkv3: the
     // metadata travels as a JSON part of the multipart body instead (see
     // get_v3_metadata). Accept selects the flat JSON reply, the same shape
     // /checkv2 returns.
-    set_upstream_auth(options, this.cfg, this.environment)
+    setUpstreamAuth(options, this.cfg, this.environment)
     options.headers.Accept = 'application/json'
     return options
   }
 
-  set_protocol(options, this.cfg)
-  set_auth(options, connection)
-  set_remote(options, connection)
-  set_spf(options, connection)
-  set_envelope(options, connection)
-  set_tls(options, connection)
-  set_upstream_auth(options, this.cfg, this.environment)
-  set_custom_headers(options, this.cfg)
+  setProtocol(options, this.cfg)
+  setAuth(options, connection)
+  setRemote(options, connection)
+  setSpf(options, connection)
+  setEnvelope(options, connection)
+  setTls(options, connection)
+  setUpstreamAuth(options, this.cfg, this.environment)
+  setCustomHeaders(options, this.cfg)
   return options
 }
 
-function set_transport(options, cfg) {
-  if (cfg.main.unix_socket) {
-    options.socketPath = cfg.main.unix_socket
+function setTransport(options, cfg) {
+  if (cfg.main.unixSocket) {
+    options.socketPath = cfg.main.unixSocket
     return
   }
 
   options.host = cfg.main.host
   options.port = cfg.main.port
-  if (get_scheme(cfg) === 'https') {
+  if (getScheme(cfg) === 'https') {
     options.protocol = 'https:'
-    set_https_transport(options, cfg)
+    setHttpsTransport(options, cfg)
   } else {
     options.protocol = 'http:'
   }
 }
 
-function get_scheme(cfg) {
+function getScheme(cfg) {
   const scheme = cfg.main.scheme?.toLowerCase()
   return scheme === 'https' ? 'https' : 'http'
 }
 
-function set_https_transport(options, cfg) {
+function setHttpsTransport(options, cfg) {
   const tls = cfg.tls ?? {}
-  options.rejectUnauthorized = tls.reject_unauthorized !== false
+  options.rejectUnauthorized = tls.rejectUnauthorized !== false
   if (tls.servername) options.servername = tls.servername
-  if (tls.ca_file) options.ca = fs.readFileSync(tls.ca_file)
-  if (tls.cert_file) options.cert = fs.readFileSync(tls.cert_file)
-  if (tls.key_file) options.key = fs.readFileSync(tls.key_file)
+  if (tls.caFile) options.ca = fs.readFileSync(tls.caFile)
+  if (tls.certFile) options.cert = fs.readFileSync(tls.certFile)
+  if (tls.keyFile) options.key = fs.readFileSync(tls.keyFile)
 }
 
-function set_protocol(options, cfg) {
+function setProtocol(options, cfg) {
   const req = cfg.request ?? {}
-  if (req.settings_id) options.headers['Settings-ID'] = req.settings_id
+  if (req.settingsId) options.headers['Settings-ID'] = req.settingsId
   if (req.settings) options.headers.Settings = req.settings
-  if (req.pass_all) options.headers.Pass = 'all'
+  if (req.passAll) options.headers.Pass = 'all'
   if (req.raw) options.headers.Raw = 'yes'
 
-  const flags = get_flags(req)
+  const flags = getFlags(req)
   if (flags.length) options.headers.Flags = flags.join(',')
-  if (req.url_format) options.headers['URL-Format'] = req.url_format
+  if (req.urlFormat) options.headers['URL-Format'] = req.urlFormat
 }
 
-function get_flags(req) {
-  const flags = new Set(parse_flags(req.flags))
-  const bool_flags = {
-    body_block: req.body_block,
-    ext_urls: req.ext_urls,
+function getFlags(req) {
+  const flags = new Set(parseFlags(req.flags))
+  const boolFlags = {
+    bodyBlock: req.bodyBlock,
+    extUrls: req.extUrls,
     groups: req.groups,
     milter: req.milter,
-    no_log: req.no_log,
+    noLog: req.noLog,
     profile: req.profile,
     skip: req.skip,
-    skip_process: req.skip_process,
+    skipProcess: req.skipProcess,
     zstd: req.zstd,
   }
-  for (const [flag, enabled] of Object.entries(bool_flags)) {
+  for (const [flag, enabled] of Object.entries(boolFlags)) {
     if (enabled) flags.add(flag)
   }
   return [...flags]
 }
 
-function parse_flags(raw) {
+function parseFlags(raw) {
   if (Array.isArray(raw)) return raw.map((v) => `${v}`.trim()).filter((v) => v)
   if (typeof raw !== 'string') return []
   return raw
@@ -167,24 +167,24 @@ function parse_flags(raw) {
     .filter((v) => v)
 }
 
-function set_upstream_auth(options, cfg, environment = {}) {
+function setUpstreamAuth(options, cfg, environment = {}) {
   const auth = cfg.auth ?? {}
-  if (auth.basic_user) {
-    const auth_pass = auth.basic_pass ?? ''
-    const token = Buffer.from(`${auth.basic_user}:${auth_pass}`).toString(
+  if (auth.basicUser) {
+    const authPass = auth.basicPass ?? ''
+    const token = Buffer.from(`${auth.basicUser}:${authPass}`).toString(
       'base64',
     )
     options.headers.Authorization = `Basic ${token}`
   }
 
   if (!auth.header) return
-  const env_value = auth.value_env ? environment[auth.value_env] : undefined
-  const header_value = env_value ?? auth.value
-  if (header_value) options.headers[auth.header] = header_value
+  const envValue = auth.valueEnv ? environment[auth.valueEnv] : undefined
+  const headerValue = envValue ?? auth.value
+  if (headerValue) options.headers[auth.header] = headerValue
 }
 
-function set_custom_headers(options, cfg) {
-  const headers = cfg.request_headers
+function setCustomHeaders(options, cfg) {
+  const headers = cfg.requestHeaders
   if (!headers || typeof headers !== 'object') return
 
   for (const [key, value] of Object.entries(headers)) {
@@ -193,12 +193,12 @@ function set_custom_headers(options, cfg) {
   }
 }
 
-function set_auth(options, connection) {
-  if (connection.notes.auth_user)
-    options.headers.User = connection.notes.auth_user
+function setAuth(options, connection) {
+  if (connection.notes.authUser)
+    options.headers.User = connection.notes.authUser
 }
 
-function set_remote(options, connection) {
+function setRemote(options, connection) {
   if (connection.remote.ip) options.headers.IP = connection.remote.ip
   const fcrdns = connection.results.get('fcrdns')
   const host = fcrdns?.fcrdns?.[0] ?? connection.remote.host
@@ -206,18 +206,18 @@ function set_remote(options, connection) {
   if (connection.hello.host) options.headers.Helo = connection.hello.host
 }
 
-function set_spf(options, connection) {
+function setSpf(options, connection) {
   const spf =
     connection.transaction.results.get('spf') ?? connection.results.get('spf')
   if (spf?.result) options.headers.SPF = { result: spf.result.toLowerCase() }
 }
 
-function set_envelope(options, connection) {
+function setEnvelope(options, connection) {
   const txn = connection.transaction
-  const from = txn.mail_from?.address?.toString()
+  const from = txn.mailFrom?.address?.toString()
   if (from) options.headers.From = from
 
-  const rcpts = txn.rcpt_to
+  const rcpts = txn.rcptTo
   if (rcpts?.length) {
     options.headers.Rcpt = rcpts.map((r) => r.address)
     // for per-user options
@@ -228,13 +228,13 @@ function set_envelope(options, connection) {
   if (txn.uuid) options.headers['Queue-Id'] = txn.uuid
 }
 
-function set_tls(options, connection) {
+function setTls(options, connection) {
   if (!connection.tls.enabled) return
   options.headers['TLS-Cipher'] = connection.tls.cipher.name
   options.headers['TLS-Version'] = connection.tls.cipher.version
 }
 
-function wants_checkv3(cfg) {
+function wantsCheckv3(cfg) {
   return cfg.main.path === '/checkv3'
 }
 
@@ -243,40 +243,40 @@ function wants_checkv3(cfg) {
 // so envelope values never pass through HTTP header validation: a non-ASCII
 // MAIL FROM / RCPT no longer aborts the scan with ERR_INVALID_CHAR on
 // Node >= 20, nor triggers rspamd's BROKEN_HEADERS.
-function get_v3_metadata(connection) {
+function getV3Metadata(connection) {
   const md = {}
-  set_v3_remote(md, connection)
-  set_v3_envelope(md, connection)
-  set_v3_tls(md, connection)
-  set_v3_controls(md, this.cfg, connection, this)
+  setV3Remote(md, connection)
+  setV3Envelope(md, connection)
+  setV3Tls(md, connection)
+  setV3Controls(md, this.cfg, connection, this)
   return md
 }
 
-function set_v3_remote(md, connection) {
+function setV3Remote(md, connection) {
   if (connection.remote.ip) md.ip = connection.remote.ip
   const fcrdns = connection.results.get('fcrdns')
   const host = fcrdns?.fcrdns?.[0] ?? connection.remote.host
   if (host) md.hostname = host
   if (connection.hello.host) md.helo = connection.hello.host
-  if (connection.notes.auth_user) md.user = connection.notes.auth_user
+  if (connection.notes.authUser) md.user = connection.notes.authUser
 }
 
-function set_v3_envelope(md, connection) {
+function setV3Envelope(md, connection) {
   const txn = connection.transaction
-  const from = txn.mail_from?.address?.toString()
+  const from = txn.mailFrom?.address?.toString()
   if (from) md.from = from
 
-  const rcpts = txn.rcpt_to
+  const rcpts = txn.rcptTo
   if (rcpts?.length) {
     md.rcpt = rcpts.map((r) => r.address)
     // for per-user options
-    if (rcpts.length === 1) md.deliver_to = md.rcpt[0]
+    if (rcpts.length === 1) md.deliverTo = md.rcpt[0]
   }
 
-  if (txn.uuid) md.queue_id = txn.uuid
+  if (txn.uuid) md.queueId = txn.uuid
 }
 
-function set_v3_tls(md, connection) {
+function setV3Tls(md, connection) {
   if (!connection.tls.enabled) return
   md.tls = {
     cipher: connection.tls.cipher.name,
@@ -284,19 +284,19 @@ function set_v3_tls(md, connection) {
   }
 }
 
-function set_v3_controls(md, cfg, connection, plugin) {
+function setV3Controls(md, cfg, connection, plugin) {
   const req = cfg.request ?? {}
-  if (req.settings_id) md.settings_id = req.settings_id
-  if (req.settings) set_v3_settings(md, req.settings, connection, plugin)
+  if (req.settingsId) md.settingsId = req.settingsId
+  if (req.settings) setV3Settings(md, req.settings, connection, plugin)
   if (req.raw) md.raw = true
 
   // pass_all is a protocol flag in the metadata, not a Pass header
-  const flags = new Set(get_flags(req))
-  if (req.pass_all) flags.add('pass_all')
+  const flags = new Set(getFlags(req))
+  if (req.passAll) flags.add('pass_all')
   if (flags.size) md.flags = [...flags]
 
   // custom request headers surface as task request headers via metadata
-  const headers = cfg.request_headers
+  const headers = cfg.requestHeaders
   if (!headers || typeof headers !== 'object') return
   for (const [key, value] of Object.entries(headers)) {
     if (!value) continue
@@ -304,7 +304,7 @@ function set_v3_controls(md, cfg, connection, plugin) {
   }
 }
 
-function set_v3_settings(md, settings, connection, plugin) {
+function setV3Settings(md, settings, connection, plugin) {
   // the metadata settings key must be a JSON object; rspamd.ini has a string
   try {
     const parsed = JSON.parse(settings)
@@ -317,56 +317,56 @@ function set_v3_settings(md, settings, connection, plugin) {
   }
 }
 
-function get_smtp_message(r) {
-  if (!this.cfg.smtp_message.enabled) return
+function getSmtpMessage(r) {
+  if (!this.cfg.smtpMessage.enabled) return
   const messages = r?.data?.messages
   if (!messages || typeof messages !== 'object') return
-  return messages.smtp_message
+  return messages.smtpMessage
 }
 
-function do_rewrite(connection, data) {
-  if (!this.cfg.rewrite_subject.enabled) return false
+function doRewrite(connection, data) {
+  if (!this.cfg.rewriteSubject.enabled) return false
   if (data.action !== 'rewrite subject') return false
 
-  const rspamd_subject = data.subject || this.cfg.subject
-  const old_subject = connection.transaction.header.get('Subject') || ''
-  const new_subject = rspamd_subject.replace('%s', old_subject)
+  const rspamdSubject = data.subject || this.cfg.subject
+  const oldSubject = connection.transaction.header.get('Subject') || ''
+  const newSubject = rspamdSubject.replace('%s', oldSubject)
 
-  connection.transaction.remove_header('Subject')
-  connection.transaction.add_header('Subject', new_subject)
+  connection.transaction.removeHeader('Subject')
+  connection.transaction.addHeader('Subject', newSubject)
 }
 
-function add_dkim_header(connection, data) {
+function addDkimHeader(connection, data) {
   if (!this.cfg.dkim.enabled) return
   if (!data['dkim-signature']) return
 
-  connection.transaction.add_header('DKIM-Signature', data['dkim-signature'])
+  connection.transaction.addHeader('DKIM-Signature', data['dkim-signature'])
 }
 
-function do_milter_headers(connection, data) {
-  if (!this.cfg.rmilter_headers.enabled) return
+function doMilterHeaders(connection, data) {
+  if (!this.cfg.rmilterHeaders.enabled) return
   if (!data?.milter) return
 
-  const { remove_headers, add_headers } = data.milter
+  const { removeHeaders, addHeaders } = data.milter
   const txn = connection.transaction
 
-  if (remove_headers) {
-    for (const key of Object.keys(remove_headers)) txn.remove_header(key)
+  if (removeHeaders) {
+    for (const key of Object.keys(removeHeaders)) txn.removeHeader(key)
   }
 
-  if (!add_headers) return
+  if (!addHeaders) return
 
   try {
     connection.logdebug(
       this,
-      `milter.add_headers: ${JSON.stringify(add_headers)}`,
+      `milter.add_headers: ${JSON.stringify(addHeaders)}`,
     )
-    for (const [key, value] of Object.entries(add_headers)) {
+    for (const [key, value] of Object.entries(addHeaders)) {
       if (value == null) continue
       if (Array.isArray(value)) {
-        for (const v of value) add_milter_value(txn, key, v)
+        for (const v of value) addMilterValue(txn, key, v)
       } else {
-        add_milter_value(txn, key, value)
+        addMilterValue(txn, key, value)
       }
     }
   } catch (err) {
@@ -374,56 +374,56 @@ function do_milter_headers(connection, data) {
   }
 }
 
-function add_milter_value(txn, key, value) {
+function addMilterValue(txn, key, value) {
   if (value && typeof value === 'object') {
-    txn.add_header(key, value.value)
+    txn.addHeader(key, value.value)
   } else {
-    txn.add_header(key, value)
+    txn.addHeader(key, value)
   }
 }
 
-function get_request_client(options) {
+function getRequestClient(options) {
   if (options.socketPath) return http
   return options.protocol === 'https:' ? https : http
 }
 
-function rspamd_data_post(next, connection) {
+function rspamdDataPost(next, connection) {
   const plugin = this
   if (!connection.transaction) return next()
-  if (!plugin.should_check(connection)) return next()
+  if (!plugin.shouldCheck(connection)) return next()
 
   const start = Date.now()
-  const ctx = make_request_context(plugin, connection, next)
+  const ctx = makeRequestContext(plugin, connection, next)
 
   ctx.timer = setTimeout(
-    () => on_timeout(plugin, connection, ctx),
+    () => onTimeout(plugin, connection, ctx),
     (plugin.cfg.main.timeout || plugin.timeout - 1) * 1000,
   )
 
-  const options = plugin.get_options(connection)
+  const options = plugin.getOptions(connection)
 
-  if (wants_checkv3(plugin.cfg)) {
-    send_multipart_request(plugin, connection, ctx, options, start)
+  if (wantsCheckv3(plugin.cfg)) {
+    sendMultipartRequest(plugin, connection, ctx, options, start)
     return
   }
 
-  connection.transaction.message_stream.pipe(
-    start_request(plugin, connection, ctx, options, start),
+  connection.transaction.messageStream.pipe(
+    startRequest(plugin, connection, ctx, options, start),
   )
   // pipe calls req.end() asynchronously
 }
 
-function start_request(plugin, connection, ctx, options, start) {
-  const request_client = plugin.get_request_client(options)
-  ctx.req = request_client.request(options, (res) => {
+function startRequest(plugin, connection, ctx, options, start) {
+  const requestClient = plugin.getRequestClient(options)
+  ctx.req = requestClient.request(options, (res) => {
     let rawData = ''
     res.on('data', (chunk) => {
       rawData += chunk
     })
-    res.on('end', () => on_response(plugin, connection, ctx, rawData, start))
+    res.on('end', () => onResponse(plugin, connection, ctx, rawData, start))
   })
 
-  ctx.req.on('error', (err) => on_request_error(plugin, connection, ctx, err))
+  ctx.req.on('error', (err) => onRequestError(plugin, connection, ctx, err))
   return ctx.req
 }
 
@@ -431,11 +431,11 @@ function start_request(plugin, connection, ctx, options, start) {
 // raw message part. The body is buffered so it can be framed with a
 // Content-Length and the closing boundary appended after the message stream
 // ends.
-function send_multipart_request(plugin, connection, ctx, options, start) {
+function sendMultipartRequest(plugin, connection, ctx, options, start) {
   const boundary = `haraka-rspamd-${crypto.randomBytes(16).toString('hex')}`
   options.headers['Content-Type'] = `multipart/form-data; boundary=${boundary}`
 
-  const metadata = JSON.stringify(plugin.get_v3_metadata(connection))
+  const metadata = JSON.stringify(plugin.getV3Metadata(connection))
   const chunks = [
     Buffer.from(
       `--${boundary}\r\n` +
@@ -459,17 +459,17 @@ function send_multipart_request(plugin, connection, ctx, options, start) {
     chunks.push(Buffer.from(`\r\n--${boundary}--\r\n`))
     const body = Buffer.concat(chunks)
     options.headers['Content-Length'] = body.length
-    start_request(plugin, connection, ctx, options, start).end(body)
+    startRequest(plugin, connection, ctx, options, start).end(body)
   })
-  collector.on('error', (err) => on_request_error(plugin, connection, ctx, err))
-  connection.transaction.message_stream.pipe(collector)
+  collector.on('error', (err) => onRequestError(plugin, connection, ctx, err))
+  connection.transaction.messageStream.pipe(collector)
 }
 
-function make_request_context(plugin, connection, next) {
+function makeRequestContext(plugin, connection, next) {
   const ctx = { req: null, timer: null, calledNext: false }
   ctx.nextOnce = (code, msg) => {
     // unpipe() before destroy() — see haraka/message-stream#22.
-    connection?.transaction?.message_stream?.unpipe()
+    connection?.transaction?.messageStream?.unpipe()
     if (ctx.req) ctx.req.destroy()
     clearTimeout(ctx.timer)
     if (ctx.calledNext) return
@@ -480,7 +480,7 @@ function make_request_context(plugin, connection, next) {
   return ctx
 }
 
-function on_timeout(plugin, connection, ctx) {
+function onTimeout(plugin, connection, ctx) {
   if (!connection?.transaction) return
   connection.transaction.results.add(plugin, { err: 'timeout' })
   if (plugin.cfg.defer.timeout)
@@ -488,30 +488,30 @@ function on_timeout(plugin, connection, ctx) {
   ctx.nextOnce()
 }
 
-function on_request_error(plugin, connection, ctx, err) {
+function onRequestError(plugin, connection, ctx, err) {
   if (!connection?.transaction) return ctx.nextOnce() // client gone
   connection.transaction.results.add(plugin, { err: err.message })
   if (plugin.cfg.defer.error) return ctx.nextOnce(DENYSOFT, 'Rspamd scan error')
   ctx.nextOnce()
 }
 
-function on_response(plugin, connection, ctx, rawData, start) {
+function onResponse(plugin, connection, ctx, rawData, start) {
   if (!connection.transaction) return ctx.nextOnce() // client gone
 
-  const r = plugin.parse_response(rawData, connection)
+  const r = plugin.parseResponse(rawData, connection)
   if (!r?.data || !r.log) {
     if (plugin.cfg.defer.error)
       return ctx.nextOnce(DENYSOFT, 'Rspamd scan error')
     return ctx.nextOnce()
   }
 
-  const action = plugin.handle_rspamd(connection, r, start)
+  const action = plugin.handleRspamd(connection, r, start)
   ctx.nextOnce(...(action || []))
 }
 
 // handle a parsed response (annotate + decide action). I/O-free so inheriting
 // plugins can reuse it; returns next() args ([] = CONT). haraka/Haraka#3604
-function handle_rspamd(connection, r, start) {
+function handleRspamd(connection, r, start) {
   if (!connection.transaction) return []
 
   r.log.emit = true // spit out a log entry
@@ -520,78 +520,78 @@ function handle_rspamd(connection, r, start) {
   if (r.data.symbols)
     connection.transaction.results.add(this, { symbols: r.data.symbols })
 
-  this.do_rewrite(connection, r.data)
+  this.doRewrite(connection, r.data)
 
-  const action = this.decide_action(connection, r)
+  const action = this.decideAction(connection, r)
   if (action) return action
 
-  this.add_dkim_header(connection, r.data)
-  this.do_milter_headers(connection, r.data)
-  this.add_headers(connection, r.data)
+  this.addDkimHeader(connection, r.data)
+  this.doMilterHeaders(connection, r.data)
+  this.addHeaders(connection, r.data)
   return []
 }
 
-function decide_action(connection, r) {
-  const smtp_message = this.get_smtp_message(r)
-  if (this.cfg.soft_reject.enabled && r.data.action === 'soft reject') {
+function decideAction(connection, r) {
+  const smtpMessage = this.getSmtpMessage(r)
+  if (this.cfg.softReject.enabled && r.data.action === 'soft reject') {
     return [
       DENYSOFT,
-      DSN.sec_unauthorized(smtp_message || this.cfg.soft_reject.message, 451),
+      DSN.secUnauthorized(smtpMessage || this.cfg.softReject.message, 451),
     ]
   }
-  if (this.wants_reject(connection, r.data)) {
-    return [DENY, smtp_message || this.cfg.reject.message]
+  if (this.wantsReject(connection, r.data)) {
+    return [DENY, smtpMessage || this.cfg.reject.message]
   }
   return null
 }
 
-function should_check(connection) {
+function shouldCheck(connection) {
   const check = this.cfg.check
   const remote = connection.remote
-  const skip_rules = [
-    ['authed', !check.authenticated && connection.notes.auth_user],
+  const skipRules = [
+    ['authed', !check.authenticated && connection.notes.authUser],
     ['relay', !check.relay && connection.relaying],
-    ['local_ip', !check.local_ip && remote.is_local],
+    ['local_ip', !check.localIp && remote.isLocal],
     // local IPs are a subset of private IPs — don't double-skip
     [
       'private_ip',
-      !check.private_ip &&
-        remote.is_private &&
-        !(check.local_ip && remote.is_local),
+      !check.privateIp &&
+        remote.isPrivate &&
+        !(check.localIp && remote.isLocal),
     ],
   ]
 
   let result = true
-  for (const [name, should_skip] of skip_rules) {
-    if (!should_skip) continue
+  for (const [name, shouldSkip] of skipRules) {
+    if (!shouldSkip) continue
     connection.transaction.results.add(this, { skip: name })
     result = false
   }
   return result
 }
 
-function wants_reject(connection, data) {
+function wantsReject(connection, data) {
   if (data.action !== 'reject') return false
-  const flag = connection.notes.auth_user
+  const flag = connection.notes.authUser
     ? this.cfg.reject.authenticated
     : this.cfg.reject.spam
   return flag !== false
 }
 
-function wants_headers_added(rspamd_data) {
-  if (this.cfg.main.add_headers === 'never') return false
-  if (this.cfg.main.add_headers === 'always') return true
+function wantsHeadersAdded(rspamdData) {
+  if (this.cfg.main.addHeaders === 'never') return false
+  if (this.cfg.main.addHeaders === 'always') return true
 
   // implicit add_headers=sometimes, based on rspamd response
-  if (rspamd_data.action === 'add header') return true
+  if (rspamdData.action === 'add header') return true
   return false
 }
 
-const SCALAR_TYPES = new Set(['boolean', 'number', 'string'])
-const SCALAR_KEYS = ['action', 'is_skipped', 'required_score', 'score']
-const COLLECTION_KEYS = ['urls', 'emails', 'messages']
+const scalarTypes = new Set(['boolean', 'number', 'string'])
+const scalarKeys = ['action', 'is_skipped', 'required_score', 'score']
+const collectionKeys = ['urls', 'emails', 'messages']
 
-function get_clean(data, connection) {
+function getClean(data, connection) {
   const clean = { symbols: {} }
 
   for (const [key, sym] of Object.entries(data.symbols ?? {})) {
@@ -603,9 +603,9 @@ function get_clean(data, connection) {
     }
   }
 
-  for (const key of SCALAR_KEYS) {
+  for (const key of scalarKeys) {
     if (data[key] === undefined) continue
-    if (SCALAR_TYPES.has(typeof data[key])) {
+    if (scalarTypes.has(typeof data[key])) {
       clean[key] = data[key]
     } else {
       connection.loginfo(this, `skipping unhandled: ${typeof data[key]}`)
@@ -613,7 +613,7 @@ function get_clean(data, connection) {
   }
 
   // collapse to comma-separated strings so values get logged
-  for (const key of COLLECTION_KEYS) {
+  for (const key of collectionKeys) {
     const val = data[key]
     if (!val) continue
     if (Array.isArray(val)) {
@@ -629,7 +629,7 @@ function get_clean(data, connection) {
   return clean
 }
 
-function parse_response(rawData, connection) {
+function parseResponse(rawData, connection) {
   if (!rawData) return
 
   let data
@@ -651,40 +651,40 @@ function parse_response(rawData, connection) {
 
   return {
     data,
-    log: this.get_clean(data, connection),
+    log: this.getClean(data, connection),
   }
 }
 
-function add_headers(connection, data) {
-  if (!this.wants_headers_added(data)) return
+function addHeaders(connection, data) {
+  if (!this.wantsHeadersAdded(data)) return
 
   const { header, spambar } = this.cfg
   if (!header) return
 
   const txn = connection.transaction
   const values = {
-    bar: make_spam_bar(data.score, spambar),
-    report: format_symbols(data.symbols),
+    bar: makeSpamBar(data.score, spambar),
+    report: formatSymbols(data.symbols),
     score: `${data.score}`,
   }
   for (const [key, name] of Object.entries(header)) {
     if (!name || values[key] === undefined) continue
-    replace_header(txn, name, values[key])
+    replaceHeader(txn, name, values[key])
   }
 }
 
-function replace_header(txn, name, value) {
-  txn.remove_header(name)
-  txn.add_header(name, value)
+function replaceHeader(txn, name, value) {
+  txn.removeHeader(name)
+  txn.addHeader(name, value)
 }
 
-function make_spam_bar(score, spambar) {
+function makeSpamBar(score, spambar) {
   if (score >= 1) return (spambar.positive || '+').repeat(Math.floor(score))
   if (score <= -1) return (spambar.negative || '-').repeat(Math.floor(-score))
   return spambar.neutral || '/'
 }
 
-function format_symbols(symbols) {
+function formatSymbols(symbols) {
   const pretty = []
   for (const sym of Object.values(symbols ?? {})) {
     if (sym?.score) pretty.push(`${sym.name}(${sym.score})`)
@@ -692,7 +692,7 @@ function format_symbols(symbols) {
   return pretty.join(' ')
 }
 
-export { add_dkim_header, add_headers, decide_action, do_milter_headers, do_rewrite, get_clean, get_options, get_request_client, get_smtp_message, get_v3_metadata, handle_rspamd, load_rspamd_ini, parse_response, register, rspamd_data_post, should_check, wants_headers_added, wants_reject }
+export { addDkimHeader, addHeaders, decideAction, doMilterHeaders, doRewrite, getClean, getOptions, getRequestClient, getSmtpMessage, getV3Metadata, handleRspamd, loadRspamdIni, parseResponse, register, rspamdDataPost, shouldCheck, wantsHeadersAdded, wantsReject }
 
-const plugin = { add_dkim_header, add_headers, decide_action, do_milter_headers, do_rewrite, get_clean, get_options, get_request_client, get_smtp_message, get_v3_metadata, handle_rspamd, load_rspamd_ini, parse_response, register, rspamd_data_post, should_check, wants_headers_added, wants_reject }
+const plugin = { addDkimHeader, addHeaders, decideAction, doMilterHeaders, doRewrite, getClean, getOptions, getRequestClient, getSmtpMessage, getV3Metadata, handleRspamd, loadRspamdIni, parseResponse, register, rspamdDataPost, shouldCheck, wantsHeadersAdded, wantsReject }
 export default plugin

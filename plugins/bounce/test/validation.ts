@@ -28,30 +28,30 @@ const assertNext = ([code, msg]) => {
 }
 
 describe('create_validation_hash', () => {
-  let from_header, date_header, message_id
+  let fromHeader, dateHeader, messageId
 
   beforeEach(() => {
     connection.transaction.body = { bodytext: '', children: [] }
-    connection.transaction.parse_body = true
-    connection.transaction.mail_from = new Address('<test@example.com>')
+    connection.transaction.parseBody = true
+    connection.transaction.mailFrom = new Address('<test@example.com>')
     connection.relaying = true
-    plugin.cfg.check.hash_validation = true
+    plugin.cfg.check.hashValidation = true
     plugin.cfg.validation = {
-      hash_algorithm: 'sha256',
+      hashAlgorithm: 'sha256',
       secret: crypto.randomBytes(32).toString('base64'),
     }
 
-    from_header = '<test@example.com>'
-    date_header = new Date().toISOString()
-    message_id = '<test@example.COM>'
+    fromHeader = '<test@example.com>'
+    dateHeader = new Date().toISOString()
+    messageId = '<test@example.COM>'
   })
 
-  const validation_header = () => connection.transaction.header.get('X-Haraka-Bounce-Validation').trim()
+  const validationHeader = () => connection.transaction.header.get('X-Haraka-Bounce-Validation').trim()
 
-  const add_all_headers = () => {
-    connection.transaction.add_header('From', from_header)
-    connection.transaction.add_header('Date', date_header)
-    connection.transaction.add_header('Message-ID', message_id)
+  const addAllHeaders = () => {
+    connection.transaction.addHeader('From', fromHeader)
+    connection.transaction.addHeader('Date', dateHeader)
+    connection.transaction.addHeader('Message-ID', messageId)
   }
 
   it('create_validation_hash - missing transaction', async () => {
@@ -61,84 +61,84 @@ describe('create_validation_hash', () => {
   })
 
   it('should not create validation hash', async () => {
-    plugin.cfg.check.hash_validation = false
-    add_all_headers()
+    plugin.cfg.check.hashValidation = false
+    addAllHeaders()
 
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), '')
+    assert.equal(validationHeader(), '')
     assertNext([code, msg])
   })
 
   it('should ignore inbound mail', async () => {
     connection.relaying = false
-    add_all_headers()
+    addAllHeaders()
 
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), '')
+    assert.equal(validationHeader(), '')
     assertNext([code, msg])
   })
 
   it('should skip outbound with null sender', async () => {
-    connection.transaction.mail_from = new Address('<>')
+    connection.transaction.mailFrom = new Address('<>')
     connection.relaying = true
     connection.transaction.results.add(plugin, { isa: true })
-    add_all_headers()
+    addAllHeaders()
 
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), '')
+    assert.equal(validationHeader(), '')
     assertNext([code, msg])
   })
 
   it('missing Message-ID header', async () => {
-    connection.transaction.add_header('From', from_header)
-    connection.transaction.add_header('Date', date_header)
+    connection.transaction.addHeader('From', fromHeader)
+    connection.transaction.addHeader('Date', dateHeader)
 
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), '')
+    assert.equal(validationHeader(), '')
     assertNext([code, msg])
   })
 
   it('missing From, Date, and Message-ID headers', async () => {
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), '')
+    assert.equal(validationHeader(), '')
     assertNext([code, msg])
   })
 
   it('should create a validation hash', async () => {
-    add_all_headers()
+    addAllHeaders()
 
-    const amalgam = `${from_header}:${date_header}:${message_id}`
+    const amalgam = `${fromHeader}:${dateHeader}:${messageId}`
     const expected = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, plugin.cfg.validation.secret)
+      .createHmac(plugin.cfg.validation.hashAlgorithm, plugin.cfg.validation.secret)
       .update(amalgam)
       .digest('hex')
 
     const [code, msg] = await call('create_validation_hash')
-    assert.equal(validation_header(), expected)
+    assert.equal(validationHeader(), expected)
     assertNext([code, msg])
   })
 })
 
 describe('validate_bounce', () => {
-  let amalgam, date_header, from_header, message_id
+  let amalgam, dateHeader, fromHeader, messageId
 
   beforeEach(() => {
-    plugin.cfg.check.hash_date = true
-    plugin.cfg.check.hash_validation = true
-    plugin.cfg.reject.hash_validation = true
-    plugin.cfg.reject.hash_date = true
+    plugin.cfg.check.hashDate = true
+    plugin.cfg.check.hashValidation = true
+    plugin.cfg.reject.hashValidation = true
+    plugin.cfg.reject.hashDate = true
     plugin.cfg.validation = {
-      max_hash_age_days: 6,
-      hash_algorithm: 'sha256',
+      maxHashAgeDays: 6,
+      hashAlgorithm: 'sha256',
       secret: crypto.randomBytes(32).toString('base64'),
     }
 
     connection.transaction.body = { bodytext: '', children: [] }
 
-    date_header = new Date().toISOString()
-    from_header = '<test@example.com>'
-    message_id = '<test@example.com>'
-    amalgam = `${from_header}:${date_header}:${message_id}`
+    dateHeader = new Date().toISOString()
+    fromHeader = '<test@example.com>'
+    messageId = '<test@example.com>'
+    amalgam = `${fromHeader}:${dateHeader}:${messageId}`
   })
 
   it('validate_bounce - missing transaction', async () => {
@@ -148,7 +148,7 @@ describe('validate_bounce', () => {
   })
 
   it('should skip validation check', async () => {
-    plugin.cfg.check.hash_validation = false
+    plugin.cfg.check.hashValidation = false
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(!connection.transaction.results.has(plugin, 'pass', 'validate_bounce'))
@@ -157,8 +157,8 @@ describe('validate_bounce', () => {
   })
 
   it('has hash size that is too short', async () => {
-    plugin.cfg.reject.hash_validation = false
-    connection.transaction.body.bodytext = create_body(plugin, { hash: '1234567890' })
+    plugin.cfg.reject.hashValidation = false
+    connection.transaction.body.bodytext = createBody(plugin, { hash: '1234567890' })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -167,9 +167,9 @@ describe('validate_bounce', () => {
   })
 
   it('has hash size that is too long', async () => {
-    plugin.cfg.reject.hash_validation = false
+    plugin.cfg.reject.hashValidation = false
     const hash = '1234567890123456789012345678901234567890123456789012345678901234567890'
-    connection.transaction.body.bodytext = create_body(plugin, { hash })
+    connection.transaction.body.bodytext = createBody(plugin, { hash })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -178,7 +178,7 @@ describe('validate_bounce', () => {
   })
 
   it('will reject if wrong hash size', async () => {
-    connection.transaction.body.bodytext = create_body(plugin, { hash: '1234567890' })
+    connection.transaction.body.bodytext = createBody(plugin, { hash: '1234567890' })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -188,7 +188,7 @@ describe('validate_bounce', () => {
   })
 
   it('is a valid inbound bounce', async () => {
-    connection.transaction.body.bodytext = create_body(plugin)
+    connection.transaction.body.bodytext = createBody(plugin)
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'pass', 'validate_bounce'))
@@ -196,12 +196,12 @@ describe('validate_bounce', () => {
   })
 
   it('has incorrect hash', async () => {
-    plugin.cfg.reject.hash_validation = false
+    plugin.cfg.reject.hashValidation = false
     const hash = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, crypto.randomBytes(32).toString('base64'))
+      .createHmac(plugin.cfg.validation.hashAlgorithm, crypto.randomBytes(32).toString('base64'))
       .update(amalgam)
       .digest('hex')
-    connection.transaction.body.bodytext = create_body(plugin, { hash })
+    connection.transaction.body.bodytext = createBody(plugin, { hash })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -211,10 +211,10 @@ describe('validate_bounce', () => {
 
   it('will deny when incorrect hash', async () => {
     const hash = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, crypto.randomBytes(32).toString('base64'))
+      .createHmac(plugin.cfg.validation.hashAlgorithm, crypto.randomBytes(32).toString('base64'))
       .update(amalgam)
       .digest('hex')
-    connection.transaction.body.bodytext = create_body(plugin, { hash })
+    connection.transaction.body.bodytext = createBody(plugin, { hash })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -229,8 +229,8 @@ describe('validate_bounce', () => {
     ['message_id', 'Message-ID'],
   ]) {
     it(`is missing the ${label} header`, async () => {
-      plugin.cfg.reject.hash_validation = false
-      connection.transaction.body.bodytext = create_body(plugin, { omit: [field] })
+      plugin.cfg.reject.hashValidation = false
+      connection.transaction.body.bodytext = createBody(plugin, { omit: [field] })
 
       const [code, msg] = await call('validate_bounce')
       assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -239,7 +239,7 @@ describe('validate_bounce', () => {
     })
 
     it(`will deny when missing the ${label} header`, async () => {
-      connection.transaction.body.bodytext = create_body(plugin, { omit: [field] })
+      connection.transaction.body.bodytext = createBody(plugin, { omit: [field] })
 
       const [code, msg] = await call('validate_bounce')
       assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -251,9 +251,9 @@ describe('validate_bounce', () => {
 
   it('is missing hash header and email address is whitelisted', async () => {
     plugin.cfg.whitelist = { 'test@example.com': ['no-reply@example.com'] }
-    connection.transaction.rcpt_to[0] = new Address('test@example.com')
-    connection.transaction.add_header('From', '<no-reply@example.com>')
-    connection.transaction.body.bodytext = create_body(plugin, { omit: ['hash'] })
+    connection.transaction.rcptTo[0] = new Address('test@example.com')
+    connection.transaction.addHeader('From', '<no-reply@example.com>')
+    connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
@@ -263,9 +263,9 @@ describe('validate_bounce', () => {
 
   it('is missing hash header and sender domain is whitelisted', async () => {
     plugin.cfg.whitelist = { 'bar@example.com': ['*@example.net'] }
-    connection.transaction.rcpt_to[0] = new Address('bar@example.com')
-    connection.transaction.add_header('From', '<info@example.net>')
-    connection.transaction.body.bodytext = create_body(plugin, { omit: ['hash'] })
+    connection.transaction.rcptTo[0] = new Address('bar@example.com')
+    connection.transaction.addHeader('From', '<info@example.net>')
+    connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
@@ -274,8 +274,8 @@ describe('validate_bounce', () => {
   })
 
   it('is missing hash header and has invalid from header', async () => {
-    connection.transaction.add_header('From', '<invalid>')
-    connection.transaction.body.bodytext = create_body(plugin, { omit: ['hash'] })
+    connection.transaction.addHeader('From', '<invalid>')
+    connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
@@ -284,9 +284,9 @@ describe('validate_bounce', () => {
   })
 
   it('is missing hash header and is not whitelisted', async () => {
-    plugin.cfg.reject.hash_validation = false
-    connection.transaction.add_header('From', '<info@example.net>')
-    connection.transaction.body.bodytext = create_body(plugin, { omit: ['hash'] })
+    plugin.cfg.reject.hashValidation = false
+    connection.transaction.addHeader('From', '<info@example.net>')
+    connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -295,8 +295,8 @@ describe('validate_bounce', () => {
   })
 
   it('will deny when missing hash header and not whitelisted', async () => {
-    connection.transaction.add_header('From', '<info@example.net>')
-    connection.transaction.body.bodytext = create_body(plugin, { omit: ['hash'] })
+    connection.transaction.addHeader('From', '<info@example.net>')
+    connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
@@ -315,9 +315,9 @@ describe('validate_bounce', () => {
   })
 
   it('will Deny when hash is too old', async () => {
-    plugin.cfg.reject.hash_date = true
+    plugin.cfg.reject.hashDate = true
     const eightDaysAgo = new Date(new Date() - 1000 * 60 * 60 * 24 * 8)
-    connection.transaction.body.bodytext = create_body(plugin, { date_header: eightDaysAgo.toUTCString() })
+    connection.transaction.body.bodytext = createBody(plugin, { dateHeader: eightDaysAgo.toUTCString() })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
@@ -327,9 +327,9 @@ describe('validate_bounce', () => {
   })
 
   it('hash is too old', async () => {
-    plugin.cfg.reject.hash_date = false
+    plugin.cfg.reject.hashDate = false
     const eightDaysAgo = new Date(new Date() - 1000 * 60 * 60 * 24 * 8)
-    connection.transaction.body.bodytext = create_body(plugin, { date_header: eightDaysAgo.toUTCString() })
+    connection.transaction.body.bodytext = createBody(plugin, { dateHeader: eightDaysAgo.toUTCString() })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
@@ -338,8 +338,8 @@ describe('validate_bounce', () => {
   })
 
   it('has invalid date header', async () => {
-    plugin.cfg.reject.hash_date = false
-    connection.transaction.body.bodytext = create_body(plugin, { date_header: 'invalid date' })
+    plugin.cfg.reject.hashDate = false
+    connection.transaction.body.bodytext = createBody(plugin, { dateHeader: 'invalid date' })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
@@ -348,7 +348,7 @@ describe('validate_bounce', () => {
   })
 
   it('will DENY when date header is invalid', async () => {
-    connection.transaction.body.bodytext = create_body(plugin, { date_header: 'invalid date' })
+    connection.transaction.body.bodytext = createBody(plugin, { dateHeader: 'invalid date' })
 
     const [code, msg] = await call('validate_bounce')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
@@ -359,35 +359,35 @@ describe('validate_bounce', () => {
 })
 
 describe('lib/validation findBounceHeaders', () => {
-  let date_header, from_header, message_id, hash, amalgam
-  let msg_body, transaction
+  let dateHeader, fromHeader, messageId, hash, amalgam
+  let msgBody, transaction
 
   beforeEach(() => {
-    date_header = new Date().toISOString()
-    from_header = '<test@EXAMPLE.com>'
-    message_id = '<test@example.COM>'
+    dateHeader = new Date().toISOString()
+    fromHeader = '<test@EXAMPLE.com>'
+    messageId = '<test@example.COM>'
 
     plugin.cfg.validation = {
-      hash_algorithm: 'sha256',
+      hashAlgorithm: 'sha256',
       secret: crypto.randomBytes(32).toString('base64'),
     }
 
-    amalgam = `${from_header}:${date_header}:${message_id}`
+    amalgam = `${fromHeader}:${dateHeader}:${messageId}`
     hash = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, plugin.cfg.validation.secret)
+      .createHmac(plugin.cfg.validation.hashAlgorithm, plugin.cfg.validation.secret)
       .update(amalgam)
       .digest('hex')
 
-    msg_body = `
+    msgBody = `
 X-Haraka-Bounce-Validation: ${hash}
-From: ${from_header}
-Date: ${date_header}
-Message-ID: ${message_id}
+From: ${fromHeader}
+Date: ${dateHeader}
+Message-ID: ${messageId}
 `
     transaction = connection.transaction
 
     transaction.body = {
-      bodytext: msg_body,
+      bodytext: msgBody,
       children: [],
     }
   })
@@ -403,42 +403,42 @@ Message-ID: ${message_id}
   it('has all headers in body', () => {
     const headers = validationLib.findBounceHeaders(transaction.body)
 
-    assert.equal(headers.from, from_header)
-    assert.equal(headers.date, date_header)
-    assert.equal(headers.message_id, message_id)
+    assert.equal(headers.from, fromHeader)
+    assert.equal(headers.date, dateHeader)
+    assert.equal(headers.messageId, messageId)
     assert.equal(headers.hash, hash)
   })
 
   it('has From header in body', () => {
-    transaction.body.bodytext = `From: ${from_header}\n`
+    transaction.body.bodytext = `From: ${fromHeader}\n`
 
     const headers = validationLib.findBounceHeaders(transaction.body)
 
-    assert.equal(headers.from, from_header)
+    assert.equal(headers.from, fromHeader)
     assert.equal(headers.date, undefined)
-    assert.equal(headers.message_id, undefined)
+    assert.equal(headers.messageId, undefined)
     assert.equal(headers.hash, undefined)
   })
 
   it('has Date header in body', () => {
-    transaction.body.bodytext = `Date: ${date_header}\n`
+    transaction.body.bodytext = `Date: ${dateHeader}\n`
 
     const headers = validationLib.findBounceHeaders(transaction.body)
 
     assert.equal(headers.from, undefined)
-    assert.equal(headers.date, date_header)
-    assert.equal(headers.message_id, undefined)
+    assert.equal(headers.date, dateHeader)
+    assert.equal(headers.messageId, undefined)
     assert.equal(headers.hash, undefined)
   })
 
   it('has one header in body', () => {
-    transaction.body.bodytext = `Date: ${date_header}\n`
+    transaction.body.bodytext = `Date: ${dateHeader}\n`
 
     const headers = validationLib.findBounceHeaders(transaction.body)
 
     assert.equal(headers.from, undefined)
-    assert.equal(headers.date, date_header)
-    assert.equal(headers.message_id, undefined)
+    assert.equal(headers.date, dateHeader)
+    assert.equal(headers.messageId, undefined)
     assert.equal(headers.hash, undefined)
   })
 
@@ -452,49 +452,49 @@ Message-ID: ${message_id}
 
     assert.equal(headers.from, undefined)
     assert.equal(headers.date, undefined)
-    assert.equal(headers.message_id, undefined)
+    assert.equal(headers.messageId, undefined)
     assert.equal(headers.hash, undefined)
   })
 
   it('has headers in body.children', () => {
     transaction.body = {
       bodytext: 'Hello World',
-      children: [{ bodytext: msg_body }],
+      children: [{ bodytext: msgBody }],
     }
 
     const headers = validationLib.findBounceHeaders(transaction.body)
 
-    assert.equal(headers.from, from_header)
-    assert.equal(headers.date, date_header)
-    assert.equal(headers.message_id, message_id)
+    assert.equal(headers.from, fromHeader)
+    assert.equal(headers.date, dateHeader)
+    assert.equal(headers.messageId, messageId)
     assert.equal(headers.hash, hash)
   })
 
   it('has folded headers', () => {
-    from_header = `"Dr. Smith - Back & Neck Care Center of San Fransisco" <dr.smith@example.com>`
+    fromHeader = `"Dr. Smith - Back & Neck Care Center of San Fransisco" <dr.smith@example.com>`
     hash = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, plugin.cfg.validation.secret)
+      .createHmac(plugin.cfg.validation.hashAlgorithm, plugin.cfg.validation.secret)
       .update(amalgam)
       .digest('hex')
 
     transaction.body.bodytext = `
-Message-ID: ${message_id}
-Date: ${date_header}
+Message-ID: ${messageId}
+Date: ${dateHeader}
 From: "Dr. Smith - Back & Neck Care Center of San Fransisco"
   <dr.smith@example.com>
 X-Haraka-Bounce-Validation: ${hash}
 `
     const headers = validationLib.findBounceHeaders(transaction.body)
 
-    assert.equal(headers.from, from_header)
-    assert.equal(headers.date, date_header)
-    assert.equal(headers.message_id, message_id)
+    assert.equal(headers.from, fromHeader)
+    assert.equal(headers.date, dateHeader)
+    assert.equal(headers.messageId, messageId)
     assert.equal(headers.hash, hash)
   })
 })
 
 describe('lib/validation computeHash', () => {
-  const headers = { from: 'a', date: 'b', message_id: 'c' }
+  const headers = { from: 'a', date: 'b', messageId: 'c' }
 
   it('is a stable HMAC over from:date:message_id', () => {
     const hash = validationLib.computeHash('sha256', 'secret', headers)
@@ -504,7 +504,7 @@ describe('lib/validation computeHash', () => {
 
   it('changes when a header changes', () => {
     const a = validationLib.computeHash('sha256', 'secret', headers)
-    const b = validationLib.computeHash('sha256', 'secret', { ...headers, message_id: 'd' })
+    const b = validationLib.computeHash('sha256', 'secret', { ...headers, messageId: 'd' })
     assert.notEqual(a, b)
   })
 })
@@ -591,7 +591,7 @@ describe('lib/validation verify', () => {
   const baseHeaders = () => ({
     from: '<sender@example.com>',
     date: new Date().toISOString(),
-    message_id: '<mid@example.com>',
+    messageId: '<mid@example.com>',
   })
 
   const hashFor = (headers) => validationLib.computeHash('sha256', secret, headers)
@@ -605,8 +605,8 @@ describe('lib/validation verify', () => {
   it('fails a mismatched hash, rejectable via hash_validation', () => {
     const verdict = validationLib.verify({ ...baseHeaders(), hash: 'a'.repeat(64) }, opts())
     assert.equal(verdict.type, 'fail')
-    assert.equal(verdict.value, 'validate_bounce')
-    assert.equal(verdict.rejectOn, 'hash_validation')
+    assert.equal(verdict.value, 'validateBounce')
+    assert.equal(verdict.rejectOn, 'hashValidation')
     assert.equal(verdict.msg, 'hash does not match')
   })
 
@@ -614,8 +614,8 @@ describe('lib/validation verify', () => {
     const headers = { ...baseHeaders(), date: new Date(new Date() - 1000 * 60 * 60 * 24 * 8).toUTCString() }
     const verdict = validationLib.verify({ ...headers, hash: hashFor(headers) }, opts())
     assert.equal(verdict.type, 'fail')
-    assert.equal(verdict.value, 'bounce_date')
-    assert.equal(verdict.rejectOn, 'hash_date')
+    assert.equal(verdict.value, 'bounceDate')
+    assert.equal(verdict.rejectOn, 'hashDate')
     assert.equal(verdict.msg, 'hash is too old')
   })
 
@@ -636,7 +636,7 @@ describe('lib/validation verify', () => {
     const verdict = validationLib.verify(baseHeaders(), opts())
     assert.equal(verdict.type, 'fail')
     assert.equal(verdict.msg, 'missing validation hash')
-    assert.equal(verdict.rejectOn, 'hash_validation')
+    assert.equal(verdict.rejectOn, 'hashValidation')
   })
 
   it('skips an unparseable From header', () => {
@@ -653,26 +653,26 @@ describe('lib/validation verify', () => {
 
 // Builds bounce body text that the real find_bounce_headers() parses.
 // options.omit lists header fields (from, date, message_id, hash) to leave out.
-function create_body(plugin, options = {}) {
-  const date_header = options.date_header || new Date().toISOString()
-  const from_header = options.from_header || '<test@example.com>'
-  const message_id = options.message_id || '<test@example.com>'
+function createBody(plugin, options = {}) {
+  const dateHeader = options.dateHeader || new Date().toISOString()
+  const fromHeader = options.fromHeader || '<test@example.com>'
+  const messageId = options.messageId || '<test@example.com>'
   const omit = options.omit ?? []
 
   let hash = options.hash
   if (!hash) {
-    const amalgam = `${from_header}:${date_header}:${message_id}`
+    const amalgam = `${fromHeader}:${dateHeader}:${messageId}`
     hash = crypto
-      .createHmac(plugin.cfg.validation.hash_algorithm, plugin.cfg.validation.secret)
+      .createHmac(plugin.cfg.validation.hashAlgorithm, plugin.cfg.validation.secret)
       .update(amalgam)
       .digest('hex')
   }
 
   const lines = [
     ['hash', `X-Haraka-Bounce-Validation: ${hash}`],
-    ['from', `From: ${from_header}`],
-    ['date', `Date: ${date_header}`],
-    ['message_id', `Message-ID: ${message_id}`],
+    ['from', `From: ${fromHeader}`],
+    ['date', `Date: ${dateHeader}`],
+    ['message_id', `Message-ID: ${messageId}`],
   ]
     .filter(([field]) => !omit.includes(field))
     .map(([, line]) => line)

@@ -30,7 +30,7 @@ describe('dmarc-perl', () => {
 describe('load_dmarc_perl_ini', () => {
     it('loads dmarc-perl.ini from config/dmarc-perl.ini', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_dmarc_perl_ini();
+        testState.plugin.loadDmarcPerlIni();
         assert.ok(testState.plugin.cfg);
         done();
 
@@ -38,7 +38,7 @@ describe('load_dmarc_perl_ini', () => {
 
     it('initializes port', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_dmarc_perl_ini();
+        testState.plugin.loadDmarcPerlIni();
         assert.equal(testState.plugin.cfg.main.port, '8080', testState.plugin.cfg);
         done();
 
@@ -49,16 +49,16 @@ function getConnection () {
     const conn = fixtures.connection.createConnection();
     conn.transaction = fixtures.transaction.createTransaction();
     conn.remote = { ip: '1.2.3.4' }
-    conn.transaction.rcpt_to.push(new Address('recipient@example.com'));
-    conn.transaction.mail_from = new Address('sender@example.com');
+    conn.transaction.rcptTo.push(new Address('recipient@example.com'));
+    conn.transaction.mailFrom = new Address('sender@example.com');
     conn.transaction.header.add('From', 'Mock Sender <sender@example.com')
     conn.transaction.results = new ResultStore(conn.transaction);
-    conn.transaction.notes.dkim_results = [];
+    conn.transaction.notes.dkimResults = [];
     return conn;
 }
 
 describe('assemble_HTTP_POST', () => {
-    const expected = {"source_ip":"1.2.3.4","envelope_to":"example.com","envelope_from":"example.com","header_from_raw":"Mock Sender <sender@example.com","dkim":[],"spf":[]};
+    const expected = {"sourceIp":"1.2.3.4","envelopeTo":"example.com","envelopeFrom":"example.com","headerFromRaw":"Mock Sender <sender@example.com","dkim":[],"spf":[]};
 
     beforeAll(() => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
@@ -69,7 +69,7 @@ describe('assemble_HTTP_POST', () => {
 
     it('assembles Mail::DMARC request from Haraka connection', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.assemble_HTTP_POST(testState.connection).then((req) => {
+        testState.plugin.assembleHttpPost(testState.connection).then((req) => {
             assert.deepEqual(JSON.parse(req), expected);
             // console.log(r);
             done();
@@ -102,7 +102,7 @@ describe.skip('get_http_opts', function () {
 
     it('returns a HTTP request object', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.assemble_HTTP_POST(testState.connection).then(testState.plugin.get_http_opts).then((r) => {
+        testState.plugin.assembleHttpPost(testState.connection).then(testState.plugin.getHttpOpts).then((r) => {
             assert.deepEqual(r, expected);
             done();
         }).catch(done)

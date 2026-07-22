@@ -33,20 +33,20 @@ describe('get_domain', () => {
 
   it('connect: returns remote.host', () => {
     connection.remote.host = 'host.example.com'
-    assert.equal(plugin.get_domain('connect', connection), 'host.example.com')
+    assert.equal(plugin.getDomain('connect', connection), 'host.example.com')
   })
 
   for (const host of [undefined, 'DNSERROR', 'Unknown', 'NXDOMAIN']) {
     it(`connect: undefined when remote.host is ${host}`, () => {
       connection.remote.host = host
-      assert.equal(plugin.get_domain('connect', connection), undefined)
+      assert.equal(plugin.getDomain('connect', connection), undefined)
     })
   }
 
   for (const hook of ['helo', 'ehlo']) {
     it(`${hook}: returns helo string`, () => {
       assert.equal(
-        plugin.get_domain(hook, connection, 'mail.example.com'),
+        plugin.getDomain(hook, connection, 'mail.example.com'),
         'mail.example.com',
       )
     })
@@ -54,23 +54,23 @@ describe('get_domain', () => {
 
   it('helo: undefined for IP literal', () => {
     assert.equal(
-      plugin.get_domain('helo', connection, '[192.0.2.1]'),
+      plugin.getDomain('helo', connection, '[192.0.2.1]'),
       undefined,
     )
   })
 
   it('mail: returns sender host', () => {
     const params = [new Address('<user@example.com>')]
-    assert.equal(plugin.get_domain('mail', connection, params), 'example.com')
+    assert.equal(plugin.getDomain('mail', connection, params), 'example.com')
   })
 
   it('rcpt: returns recipient host', () => {
     const params = [new Address('<user@example.com>')]
-    assert.equal(plugin.get_domain('rcpt', connection, params), 'example.com')
+    assert.equal(plugin.getDomain('rcpt', connection, params), 'example.com')
   })
 
   it('unknown hook: returns undefined', () => {
-    assert.equal(plugin.get_domain('bogus', connection), undefined)
+    assert.equal(plugin.getDomain('bogus', connection), undefined)
   })
 })
 
@@ -222,14 +222,14 @@ describe('data_any', () => {
     },
     {
       name: 'fails when From header is unparsable',
-      setup: (_, c) => c.transaction.add_header('From', '@@@bogus@@@'),
+      setup: (_, c) => c.transaction.addHeader('From', '@@@bogus@@@'),
       expect: { rc: undefined, bucket: 'fail', resultsOn: 'transaction' },
     },
     {
       name: 'passes when From org domain is whitelisted',
       setup: (p, c) => {
         p.list.domain.any['!example.com'] = true
-        c.transaction.add_header('From', 'user@example.com')
+        c.transaction.addHeader('From', 'user@example.com')
       },
       expect: { rc: undefined, bucket: 'pass', resultsOn: 'connection' },
     },
@@ -237,7 +237,7 @@ describe('data_any', () => {
       name: 'blocks when From org domain is blacklisted',
       setup: (p, c) => {
         p.list.domain.any['example.com'] = true
-        c.transaction.add_header('From', 'user@example.com')
+        c.transaction.addHeader('From', 'user@example.com')
       },
       expect: {
         rc: DENY,
@@ -248,7 +248,7 @@ describe('data_any', () => {
     },
     {
       name: 'records unlisted msg when From not in list',
-      setup: (_, c) => c.transaction.add_header('From', 'user@example.com'),
+      setup: (_, c) => c.transaction.addHeader('From', 'user@example.com'),
       expect: { rc: undefined, bucket: 'msg', resultsOn: 'connection' },
     },
   ]
@@ -278,23 +278,23 @@ describe('load_domain_file', () => {
 
   it('skips when check.any is disabled', () => {
     plugin.cfg.check.any = false
-    plugin.load_domain_file('domain', 'any')
+    plugin.loadDomainFile('domain', 'any')
     assert.deepEqual(plugin.list.domain.any, {})
   })
 
   it('reduces domain entries to organizational domain', () => {
-    plugin.load_domain_file('domain', 'any')
+    plugin.loadDomainFile('domain', 'any')
     assert.equal(plugin.list.domain.any['spam-central.com'], true)
   })
 
   it('stores ! whitelist entries verbatim', () => {
-    plugin.load_domain_file('domain', 'any')
+    plugin.loadDomainFile('domain', 'any')
     assert.equal(plugin.list.domain.any['!special.example.com'], true)
     assert.equal(plugin.list.domain.any['!friend@aol.com'], true)
   })
 
   it('lowercases entries on load', () => {
-    plugin.load_domain_file('domain', 'any')
+    plugin.loadDomainFile('domain', 'any')
     assert.equal(plugin.list.domain.any['mixed-case.com'], true)
   })
 })

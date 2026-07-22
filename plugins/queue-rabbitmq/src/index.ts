@@ -15,24 +15,24 @@ let routing_
 let exchangeMapping = {}
 
 function register() {
-  this.load_rabbitmq_ini()
+  this.loadRabbitmqIni()
 
   if (this.cfg.main.module === 'amqp') {
     exchangeMapping = {}
     amqp = require('amqp')
     this.logdebug('About to connect and initialize queue object')
-    this.init_rabbitmq_server()
-    this.register_hook('queue', 'amqp_queue')
+    this.initRabbitmqServer()
+    this.registerHook('queue', 'amqp_queue')
     this.logdebug(
       `Finished initiating : ${exchangeMapping[exchangeName + queueName]}`,
     )
   } else if (this.cfg.main.module === 'amqplib') {
     amqp = require('amqplib/callback_api')
-    this.init_amqp_connection()
+    this.initAmqpConnection()
   }
 }
 
-function load_rabbitmq_ini() {
+function loadRabbitmqIni() {
   this.cfg = this.config.get(
     'rabbitmq.ini',
     {
@@ -46,17 +46,17 @@ function load_rabbitmq_ini() {
       ],
     },
     () => {
-      this.load_rabbitmq_ini()
+      this.loadRabbitmqIni()
     },
   )
 }
 
 //Actual magic of publishing message to rabbit when email comes happen here.
-function amqp_queue(next, connection) {
+function amqpQueue(next, connection) {
   if (!connection?.transaction) return next()
 
   //Calling the get_data method and when it gets the data on callback, publish the message to queue with routing key.
-  connection.transaction.message_stream.get_data((buffere) => {
+  connection.transaction.messageStream.getData((buffere) => {
     const exchangeData = exchangeMapping[exchangeName + queueName]
     this.logdebug(
       `Sending the data: ${queueName} Routing : ${exchangeData} exchange :${connExchange_}`,
@@ -68,7 +68,7 @@ function amqp_queue(next, connection) {
         if (error) {
           //There was some error while sending the email to queue.
           this.logdebug(`queueFailure: ${JSON.stringify(error)}`)
-          this.init_rabbitmq_server()
+          this.initRabbitmqServer()
           next()
         } else {
           //Queueing was successful, send ok as reply
@@ -78,14 +78,14 @@ function amqp_queue(next, connection) {
       })
     } else {
       //Seems like connExchange is not defined, lets create one for next call
-      this.init_rabbitmq_server()
+      this.initRabbitmqServer()
       next()
     }
   })
 }
 
 //This initializes the connection to rabbitmq server, It reads values from rabbitmq.ini file in config directory.
-function init_rabbitmq_server() {
+function initRabbitmqServer() {
   // this is called during init of rabbitmq
 
   const confirm = this.cfg.rabbitmq?.confirm ?? true
@@ -98,8 +98,8 @@ function init_rabbitmq_server() {
 
   this.logdebug('Creating connection with server')
   rabbitqueue = amqp.createConnection({
-    host: this.cfg.rabbitmq.server_ip || '127.0.0.1',
-    port: this.cfg.rabbitmq.server_port || '5672',
+    host: this.cfg.rabbitmq.serverIp || '127.0.0.1',
+    port: this.cfg.rabbitmq.serverPort || '5672',
     login: this.cfg.rabbitmq.user || 'guest',
     password: this.cfg.rabbitmq.password || 'guest',
   })
@@ -173,10 +173,10 @@ let channel
 let queue
 let priority
 
-function rabbitmq_queue(next, connection) {
+function rabbitmqQueue(next, connection) {
   if (!connection?.transaction) return next()
 
-  connection.transaction.message_stream.get_data((str) => {
+  connection.transaction.messageStream.getData((str) => {
     const sendOptions = { deliveryMode }
     if (priority != null) {
       sendOptions.priority = priority
@@ -190,7 +190,7 @@ function rabbitmq_queue(next, connection) {
   })
 }
 
-function init_amqp_connection() {
+function initAmqpConnection() {
   const cfg = this.config.get('rabbitmq.ini').amqplib
 
   const protocol = cfg.protocol || 'amqp'
@@ -225,7 +225,7 @@ function init_amqp_connection() {
           exchangeType,
           {
             durable,
-            arguments: this.cfg.exchange_args,
+            arguments: this.cfg.exchangeArgs,
           },
           (err3) => {
             if (err3) {
@@ -237,7 +237,7 @@ function init_amqp_connection() {
               {
                 durable,
                 autoDelete,
-                arguments: this.cfg.amqplib_args,
+                arguments: this.cfg.amqplibArgs,
               },
               (err4, ok2) => {
                 if (err4) {
@@ -246,7 +246,7 @@ function init_amqp_connection() {
                 }
                 queue = ok2.queue
                 channel = ch
-                this.register_hook('queue', 'rabbitmq_queue')
+                this.registerHook('queue', 'rabbitmq_queue')
               },
             )
           },
@@ -256,7 +256,7 @@ function init_amqp_connection() {
   )
 }
 
-export { amqp_queue, exchangeMapping, init_amqp_connection, init_rabbitmq_server, load_rabbitmq_ini, rabbitmq_queue, register }
+export { amqpQueue, exchangeMapping, initAmqpConnection, initRabbitmqServer, loadRabbitmqIni, rabbitmqQueue, register }
 
-const plugin = { amqp_queue, exchangeMapping, init_amqp_connection, init_rabbitmq_server, load_rabbitmq_ini, rabbitmq_queue, register }
+const plugin = { amqpQueue, exchangeMapping, initAmqpConnection, initRabbitmqServer, loadRabbitmqIni, rabbitmqQueue, register }
 export default plugin

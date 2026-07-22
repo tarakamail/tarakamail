@@ -18,8 +18,8 @@ describe('queue/qmail-queue', () => {
     describe('load_qmail_queue_ini', () => {
         it('loads config with enable_outbound boolean', () => {
             const plugin = makePlugin('queue/qmail-queue', { register: false })
-            plugin.load_qmail_queue_ini()
-            assert.ok(typeof plugin.cfg.main.enable_outbound === 'boolean')
+            plugin.loadQmailQueueIni()
+            assert.ok(typeof plugin.cfg.main.enableOutbound === 'boolean')
         })
     })
 
@@ -28,15 +28,15 @@ describe('queue/qmail-queue', () => {
 
         beforeEach(() => {
             plugin = makePlugin('queue/qmail-queue', { register: false })
-            plugin.load_qmail_queue_ini()
-            plugin.queue_exec = '/bin/echo' // use a real binary that exists
+            plugin.loadQmailQueueIni()
+            plugin.queueExec = '/bin/echo' // use a real binary that exists
             conn = makeConnection({ withTxn: true })
         })
 
         it('calls next() when there is no transaction', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
@@ -46,7 +46,7 @@ describe('queue/qmail-queue', () => {
         it('calls next() when queue.wants is set to another plugin', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'smtp_forward')
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -56,7 +56,7 @@ describe('queue/qmail-queue', () => {
         it('calls next() when queue.wants is set to discard', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.transaction.notes.set('queue.wants', 'discard')
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -71,19 +71,19 @@ describe('queue/qmail-queue', () => {
         })
 
         it('formats F<sender>\\0(T<rcpt>\\0)*\\0 with no padding', () => {
-            const buf = plugin.build_envelope({
-                mail_from: { address: 'snd@example.com' },
-                rcpt_to: [{ address: 'a@example.com' }, { address: 'b@example.com' }],
+            const buf = plugin.buildEnvelope({
+                mailFrom: { address: 'snd@example.com' },
+                rcptTo: [{ address: 'a@example.com' }, { address: 'b@example.com' }],
             })
             assert.deepEqual(buf, Buffer.from('Fsnd@example.com\x00Ta@example.com\x00Tb@example.com\x00\x00', 'utf8'))
         })
 
         it('is not truncated for large recipient sets', () => {
-            const rcpt_to = []
+            const rcptTo = []
             for (let i = 0; i < 500; i++) {
-                rcpt_to.push({ address: `recipient-with-a-fairly-long-localpart-${i}@example.com` })
+                rcptTo.push({ address: `recipient-with-a-fairly-long-localpart-${i}@example.com` })
             }
-            const buf = plugin.build_envelope({ mail_from: { address: 'snd@example.com' }, rcpt_to })
+            const buf = plugin.buildEnvelope({ mailFrom: { address: 'snd@example.com' }, rcptTo })
             assert.equal((buf.toString('utf8').match(/T/g) || []).length, 500)
             assert.ok(buf.length > 4096, 'exceeds the old fixed 4096-byte cap')
             assert.ok(buf.toString('utf8').includes('recipient-with-a-fairly-long-localpart-499@example.com'))
@@ -91,9 +91,9 @@ describe('queue/qmail-queue', () => {
         })
 
         it('encodes non-ASCII (SMTPUTF8) addresses correctly', () => {
-            const buf = plugin.build_envelope({
-                mail_from: { address: 'sénder@exämple.com' },
-                rcpt_to: [{ address: 'reçìpient@exämple.com' }],
+            const buf = plugin.buildEnvelope({
+                mailFrom: { address: 'sénder@exämple.com' },
+                rcptTo: [{ address: 'reçìpient@exämple.com' }],
             })
             assert.ok(buf.includes(Buffer.from('sénder@exämple.com', 'utf8')))
             assert.ok(buf.includes(Buffer.from('reçìpient@exämple.com', 'utf8')))

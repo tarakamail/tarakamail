@@ -15,11 +15,11 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 export function register () {
     this.inherits('rcpt_to.host_list_base')
 
-    this.load_host_list()
-    this.load_host_list_regex()
+    this.loadHostList()
+    this.loadHostListRegex()
 }
 
-export function hook_rcpt (next, connection, params) {
+export function hookRcpt (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -35,19 +35,19 @@ export function hook_rcpt (next, connection, params) {
 
     const domain = rcpt.host.toLowerCase()
 
-    if (this.in_host_list(domain, connection)) {
+    if (this.inHostList(domain, connection)) {
         txn.results.add(this, { pass: 'rcpt_to' })
         return next(OK)
     }
 
-    if (this.in_host_regex(domain, connection)) {
+    if (this.inHostRegex(domain, connection)) {
         txn.results.add(this, { pass: 'rcpt_to' })
         return next(OK)
     }
 
     // in this case, a client with relaying privileges is sending FROM a local
     // domain. For them, any RCPT address is accepted.
-    if (connection.relaying && txn.notes.local_sender) {
+    if (connection.relaying && txn.notes.localSender) {
         txn.results.add(this, { pass: 'relaying local_sender' })
         return next(OK)
     }
@@ -58,5 +58,5 @@ export function hook_rcpt (next, connection, params) {
     return next()
 }
 
-const plugin = { hook_rcpt, register }
+const plugin = { hookRcpt, register }
 export default plugin

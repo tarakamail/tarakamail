@@ -8,25 +8,25 @@ import MessageStream from "../src/index"
 const api = {}
 
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
-const TMP_DIR = path.join(moduleDir, 'tmp')
+const tmpDir = path.join(moduleDir, 'tmp')
 
 describe('MessageStream Functional Tests', () => {
   beforeEach(() => {
-    if (!fs.existsSync(TMP_DIR)) {
-      fs.mkdirSync(TMP_DIR)
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir)
     }
   })
 
   afterEach(() => {
-    if (fs.existsSync(TMP_DIR)) {
-      const files = fs.readdirSync(TMP_DIR)
+    if (fs.existsSync(tmpDir)) {
+      const files = fs.readdirSync(tmpDir)
       for (const file of files) {
         try {
-          fs.unlinkSync(path.join(TMP_DIR, file))
+          fs.unlinkSync(path.join(tmpDir, file))
         } catch {}
       }
       try {
-        fs.rmdirSync(TMP_DIR)
+        fs.rmdirSync(tmpDir)
       } catch {}
     }
   })
@@ -34,28 +34,28 @@ describe('MessageStream Functional Tests', () => {
   it('uses safe default spool_after when none is configured', async () => {
     // No spool_after: previously kept all data in memory (DoS vector).
     // Now should spool once total_buffered crosses the safe default (~25 MiB).
-    const cfg = { main: { spool_dir: TMP_DIR } }
+    const cfg = { main: { spoolDir: tmpDir } }
     const id = 'test-default-spool'
     const ms = new MessageStream(cfg, id)
 
-    ms.add_line('Header: x\r\n')
-    ms.add_line('\r\n')
+    ms.addLine('Header: x\r\n')
+    ms.addLine('\r\n')
     const mb = `${'a'.repeat(1024 * 1024 - 2)}\r\n` // ~1 MiB per line
-    for (let i = 0; i < 26; i++) ms.add_line(mb)
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    for (let i = 0; i < 26; i++) ms.addLine(mb)
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     assert.strictEqual(ms.spooling, true, 'should spool with the safe default')
     ms.destroy()
   })
 
   it('honors spool_after=-1 as "never spool" (Haraka connection.ini sentinel)', async () => {
-    const cfg = { main: { spool_after: -1, spool_dir: TMP_DIR } }
+    const cfg = { main: { spoolAfter: -1, spoolDir: tmpDir } }
     const ms = new MessageStream(cfg, 'test-never-spool')
-    ms.add_line('Header: x\r\n')
-    ms.add_line('\r\n')
+    ms.addLine('Header: x\r\n')
+    ms.addLine('\r\n')
     const mb = `${'a'.repeat(1024 * 1024 - 2)}\r\n`
-    for (let i = 0; i < 30; i++) ms.add_line(mb)
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    for (let i = 0; i < 30; i++) ms.addLine(mb)
+    await new Promise((resolve) => ms.addLineEnd(resolve))
     assert.strictEqual(ms.spooling, false, '-1 should disable spooling')
     ms.destroy()
   })
@@ -65,19 +65,19 @@ describe('MessageStream Functional Tests', () => {
     const origWarn = console.warn
     console.warn = (msg) => warns.push(String(msg))
     try {
-      const cfg = { main: { spool_after: 'lots', spool_dir: TMP_DIR } }
+      const cfg = { main: { spoolAfter: 'lots', spoolDir: tmpDir } }
       const ms = new MessageStream(cfg, 'test-bad-spool')
-      ms.add_line('Header: x\r\n')
-      ms.add_line('\r\n')
-      ms.add_line('tiny body\r\n')
-      await new Promise((resolve) => ms.add_line_end(resolve))
+      ms.addLine('Header: x\r\n')
+      ms.addLine('\r\n')
+      ms.addLine('tiny body\r\n')
+      await new Promise((resolve) => ms.addLineEnd(resolve))
       assert.strictEqual(ms.spooling, false, 'small message stays in memory')
       ms.destroy()
     } finally {
       console.warn = origWarn
     }
     assert.ok(
-      warns.some((w) => /spool_after/.test(w)),
+      warns.some((w) => /spoolAfter/.test(w)),
       'should warn about invalid spool_after',
     )
   })
@@ -108,15 +108,15 @@ describe('MessageStream Functional Tests', () => {
       return ws
     }
 
-    const cfg = { main: { spool_after: 10, spool_dir: TMP_DIR } }
+    const cfg = { main: { spoolAfter: 10, spoolDir: tmpDir } }
     const id = 'destroy-pending-open'
-    const spoolPath = path.join(TMP_DIR, `${id}.eml`)
+    const spoolPath = path.join(tmpDir, `${id}.eml`)
     try {
       const ms = new MessageStream(cfg, id)
-      ms.add_line('Header: x\r\n')
-      ms.add_line('\r\n')
-      ms.add_line('xxxxxxxxxxxx\r\n')
-      ms.add_line_end()
+      ms.addLine('Header: x\r\n')
+      ms.addLine('\r\n')
+      ms.addLine('xxxxxxxxxxxx\r\n')
+      ms.addLineEnd()
       ms.destroy() // open still pending
       await new Promise((r) => setTimeout(r, 80))
       assert.ok(receivedFd !== null, 'open event should have fired')
@@ -138,23 +138,23 @@ describe('MessageStream Functional Tests', () => {
   it('spools to disk when buffer_max is exceeded', async () => {
     const cfg = {
       main: {
-        spool_after: 10,
-        spool_dir: TMP_DIR,
+        spoolAfter: 10,
+        spoolDir: tmpDir,
       },
     }
     const id = 'test-spool'
     const ms = new MessageStream(cfg, id)
 
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Line 1\r\n')
-    ms.add_line('Line 2\r\n') // Total size will exceed 10 bytes
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Line 1\r\n')
+    ms.addLine('Line 2\r\n') // Total size will exceed 10 bytes
 
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     assert.strictEqual(ms.spooling, true, 'Should be spooling')
     assert.ok(
-      fs.existsSync(path.join(TMP_DIR, `${id}.eml`)),
+      fs.existsSync(path.join(tmpDir, `${id}.eml`)),
       'Spool file should exist',
     )
 
@@ -182,21 +182,21 @@ describe('MessageStream Functional Tests', () => {
     // spool file synchronously right afterAll the callback exposes the race.
     const cfg = {
       main: {
-        spool_after: 10, // tiny threshold so every line triggers spooling
-        spool_dir: TMP_DIR,
+        spoolAfter: 10, // tiny threshold so every line triggers spooling
+        spoolDir: tmpDir,
       },
     }
     const id = 'test-spool-flush'
     const ms = new MessageStream(cfg, id)
-    const spoolFile = path.join(TMP_DIR, `${id}.eml`)
+    const spoolFile = path.join(tmpDir, `${id}.eml`)
 
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Line 1\r\n')
-    ms.add_line('Line 2\r\n')
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Line 1\r\n')
+    ms.addLine('Line 2\r\n')
 
     // The callback must fire only afterAll all data is durably on disk
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     assert.strictEqual(ms.spooling, true, 'Should be spooling')
 
@@ -235,8 +235,8 @@ describe('MessageStream Functional Tests', () => {
       'Epilogue\r\n',
     ]
 
-    lines.forEach((line) => ms.add_line(line))
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    lines.forEach((line) => ms.addLine(line))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     assert.ok(ms.idx.headers, 'Headers should be indexed')
     assert.ok(ms.idx.body, 'Body should be indexed')
@@ -259,8 +259,8 @@ describe('MessageStream Functional Tests', () => {
 
   it('handles clamd_style piping', async () => {
     const ms = new MessageStream({ main: {} }, 'test-clamd')
-    ms.add_line('Test data\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Test data\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.PassThrough()
@@ -270,7 +270,7 @@ describe('MessageStream Functional Tests', () => {
       dest.on('end', () => resolve(Buffer.concat(chunks)))
     })
 
-    ms.pipe(dest, { clamd_style: true })
+    ms.pipe(dest, { clamdStyle: true })
     const result = await pipePromise
 
     // clamd style: 4 bytes length (BE) + data
@@ -283,8 +283,8 @@ describe('MessageStream Functional Tests', () => {
 
   it('handles ending_dot option', async () => {
     const ms = new MessageStream({ main: {} }, 'test-dot')
-    ms.add_line('Test data\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Test data\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.PassThrough()
@@ -294,7 +294,7 @@ describe('MessageStream Functional Tests', () => {
       dest.on('end', () => resolve(Buffer.concat(chunks).toString()))
     })
 
-    ms.pipe(dest, { ending_dot: true })
+    ms.pipe(dest, { endingDot: true })
     const result = await pipePromise
 
     assert.ok(result.endsWith('Test data\r\n.\r\n'))
@@ -303,10 +303,10 @@ describe('MessageStream Functional Tests', () => {
 
   it('respects line_endings: "\\n"', async () => {
     const ms = new MessageStream({ main: {} }, 'test-lf')
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Line 1\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Line 1\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.PassThrough()
@@ -316,7 +316,7 @@ describe('MessageStream Functional Tests', () => {
       dest.on('end', () => resolve(Buffer.concat(chunks).toString()))
     })
 
-    ms.pipe(dest, { line_endings: '\n' })
+    ms.pipe(dest, { lineEndings: '\n' })
     const result = await pipePromise
 
     assert.ok(!result.includes('\r'), 'Should not contain CR')
@@ -329,10 +329,10 @@ describe('MessageStream Functional Tests', () => {
     const ms = new MessageStream({ main: {} }, 'test-pause')
 
     for (let i = 0; i < 100; i++) {
-      ms.add_line(`Line ${i}\r\n`)
+      ms.addLine(`Line ${i}\r\n`)
     }
 
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.Writable({
@@ -351,7 +351,7 @@ describe('MessageStream Functional Tests', () => {
       dest.on('finish', () => resolve(Buffer.concat(chunks).toString()))
     })
 
-    ms.pipe(dest, { buffer_size: 100 })
+    ms.pipe(dest, { bufferSize: 100 })
     const result = await pipePromise
 
     assert.ok(result.includes('Line 0'))
@@ -361,10 +361,10 @@ describe('MessageStream Functional Tests', () => {
 
   it('respects skip_headers option', async () => {
     const ms = new MessageStream({ main: {} }, 'test-skip-headers')
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Body Line\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Body Line\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.PassThrough()
@@ -373,7 +373,7 @@ describe('MessageStream Functional Tests', () => {
       dest.on('end', () => resolve(Buffer.concat(chunks).toString()))
     })
 
-    ms.pipe(dest, { skip_headers: true })
+    ms.pipe(dest, { skipHeaders: true })
     const result = await pipePromise
 
     assert.ok(!result.includes('Header: 1'), 'Should not contain headers')
@@ -384,10 +384,10 @@ describe('MessageStream Functional Tests', () => {
   it('includes headers passed to constructor', async () => {
     const headers = ['X-Test: true\r\n']
     const ms = new MessageStream({ main: {} }, 'test-ctor-headers', headers)
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Body Line\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Body Line\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const chunks = []
     const dest = new stream.PassThrough()
@@ -414,9 +414,9 @@ describe('MessageStream Functional Tests', () => {
 
   it('throws when piping while already piping', async () => {
     const ms = new MessageStream({ main: {} }, 'test-multi-pipe')
-    ms.add_line('Line 1\r\n')
-    ms.add_line('Line 2\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Line 1\r\n')
+    ms.addLine('Line 2\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const dest1 = new stream.Writable({
       write(chunk, encoding, callback) {
@@ -439,15 +439,15 @@ describe('MessageStream Functional Tests', () => {
 
   it('recovers when destination errors mid-pipe', async () => {
     // Regression for haraka/message-stream#22.
-    const cfg = { main: { spool_after: 10, spool_dir: TMP_DIR } }
+    const cfg = { main: { spoolAfter: 10, spoolDir: tmpDir } }
     const ms = new MessageStream(cfg, 'test-dest-error-recover')
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
     // Enough data to ensure spool path + multiple write callbacks
     for (let i = 0; i < 200; i++) {
-      ms.add_line(`Body line ${i} ${'x'.repeat(80)}\r\n`)
+      ms.addLine(`Body line ${i} ${'x'.repeat(80)}\r\n`)
     }
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     // Destination that errors on the first write, mimicking EPIPE.
     const flaky = new stream.Writable({
@@ -502,10 +502,10 @@ describe('MessageStream Functional Tests', () => {
     // Stricter regression for haraka/message-stream#22: locks in the
     // prependOnceListener semantics so cleanup runs beforeAll consumer handlers.
     const ms = new MessageStream({ main: {} }, 'test-sync-repipe')
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Body\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Body\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const flaky = new stream.Writable({
       write(_chunk, _enc, cb) {
@@ -545,7 +545,7 @@ describe('MessageStream Functional Tests', () => {
     // must remove the queued _write_complete listener AND the destination
     // error/close listeners so they don't accumulate or fire afterAll teardown.
     const ms = new MessageStream({ main: {} }, 'test-no-leaks')
-    ms.add_line('Hi\r\n')
+    ms.addLine('Hi\r\n')
 
     // Pipe BEFORE add_line_end — exercises the _write_complete-queued path.
     const dest1 = new stream.PassThrough()
@@ -565,7 +565,7 @@ describe('MessageStream Functional Tests', () => {
     )
 
     // Happy path: pipe to completion, ensure destination listeners are detached.
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
     const dest2 = new stream.PassThrough()
     dest2.resume()
     const beforeAll = {
@@ -592,8 +592,8 @@ describe('MessageStream Functional Tests', () => {
   it('unpipe() synchronously frees the stream for a new pipe', async () => {
     // Covers the async-destroy case in haraka/message-stream#22.
     const ms = new MessageStream({ main: {} }, 'test-unpipe-sync')
-    ms.add_line('A\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('A\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     // Slow consumer: never lets the pipe finish on its own.
     const slow = new stream.Writable({
@@ -623,8 +623,8 @@ describe('MessageStream Functional Tests', () => {
 
   it('handles sequential piping', async () => {
     const ms = new MessageStream({ main: {} }, 'test-seq-pipe')
-    ms.add_line('Test Data\r\n')
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine('Test Data\r\n')
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const getResult = (pipeOpts) => {
       const chunks = []
@@ -640,7 +640,7 @@ describe('MessageStream Functional Tests', () => {
     const res1 = await getResult()
     assert.strictEqual(res1, 'Test Data\r\n')
 
-    const res2 = await getResult({ line_endings: '\n' })
+    const res2 = await getResult({ lineEndings: '\n' })
     assert.strictEqual(res2, 'Test Data\n')
 
     ms.destroy()
@@ -649,8 +649,8 @@ describe('MessageStream Functional Tests', () => {
   it('get_data() returns full body for spooled messages with ctor headers', async () => {
     const cfg = {
       main: {
-        spool_after: 5 * 1024 * 1024, // 5 MB, matches realistic production
-        spool_dir: TMP_DIR,
+        spoolAfter: 5 * 1024 * 1024, // 5 MB, matches realistic production
+        spoolDir: tmpDir,
       },
     }
     // Pass header_list like Haraka's transaction.js does
@@ -658,17 +658,17 @@ describe('MessageStream Functional Tests', () => {
     const ms = new MessageStream(cfg, 'test-get-data-spool-hdrs', headers)
 
     // Feed headers + large body
-    ms.add_line('From: a@example.com\r\n')
-    ms.add_line('To: b@example.com\r\n')
-    ms.add_line('\r\n')
+    ms.addLine('From: a@example.com\r\n')
+    ms.addLine('To: b@example.com\r\n')
+    ms.addLine('\r\n')
     // 6 MB of 76-character base64-like lines (realistic attachment shape)
     const line = 'A'.repeat(76) + '\r\n'
     const linesNeeded = Math.ceil((6 * 1024 * 1024) / line.length)
     for (let i = 0; i < linesNeeded; i++) {
-      ms.add_line(line)
+      ms.addLine(line)
     }
 
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
     assert.strictEqual(ms.spooling, true, 'message should have been spooled')
 
     const buffer = await new Promise((resolve, reject) => {
@@ -676,7 +676,7 @@ describe('MessageStream Functional Tests', () => {
         () => reject(new Error('get_data callback never fired')),
         3000,
       )
-      ms.get_data((data) => {
+      ms.getData((data) => {
         clearTimeout(timeout)
         resolve(data)
       })
@@ -691,8 +691,8 @@ describe('MessageStream Functional Tests', () => {
   it('emits error if spool directory does not exist', async () => {
     const cfg = {
       main: {
-        spool_after: 10,
-        spool_dir: '/invalid/path/that/should/not/exist',
+        spoolAfter: 10,
+        spoolDir: '/invalid/path/that/should/not/exist',
       },
     }
     const ms = new MessageStream(cfg, 'test-error')
@@ -701,10 +701,10 @@ describe('MessageStream Functional Tests', () => {
       ms.on('error', (err) => resolve(err))
     })
 
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('Large line to trigger spooling' + 'A'.repeat(100) + '\r\n')
-    ms.add_line_end()
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('Large line to trigger spooling' + 'A'.repeat(100) + '\r\n')
+    ms.addLineEnd()
 
     const error = await errorPromise
     assert.ok(error instanceof Error)
@@ -716,15 +716,15 @@ describe('MessageStream Functional Tests', () => {
     const ms = new MessageStream({ main: {} }, 'test-idx-limit')
 
     // Headers + Body
-    ms.add_line('Header: 1\r\n')
-    ms.add_line('\r\n')
+    ms.addLine('Header: 1\r\n')
+    ms.addLine('\r\n')
 
     // Add 2000 unique boundaries
     for (let i = 0; i < 2000; i++) {
-      ms.add_line(`--boundary-${i}\r\n`)
+      ms.addLine(`--boundary-${i}\r\n`)
     }
 
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const idxCount = Object.keys(ms.idx).length
     assert.ok(
@@ -738,12 +738,12 @@ describe('MessageStream Functional Tests', () => {
   it('prevents path traversal in id', async () => {
     const id = '../../../../../../../../tmp/pwned'
     const ms = new MessageStream(
-      { main: { spool_after: 0, spool_dir: TMP_DIR } },
+      { main: { spoolAfter: 0, spoolDir: tmpDir } },
       id,
     )
 
-    ms.add_line('test\r\n')
-    ms.add_line_end()
+    ms.addLine('test\r\n')
+    ms.addLineEnd()
 
     // Trigger spooling
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -753,7 +753,7 @@ describe('MessageStream Functional Tests', () => {
       'Should NOT have created file outside spool dir',
     )
     assert.ok(
-      fs.existsSync(path.join(TMP_DIR, 'pwned.eml')),
+      fs.existsSync(path.join(tmpDir, 'pwned.eml')),
       'Should have created file inside spool dir',
     )
 
@@ -765,8 +765,8 @@ describe('MessageStream Functional Tests', () => {
 
     // Send 2MB of data with no LF
     const largeData = 'A'.repeat(2 * 1024 * 1024)
-    ms.add_line(largeData)
-    await new Promise((resolve) => ms.add_line_end(resolve))
+    ms.addLine(largeData)
+    await new Promise((resolve) => ms.addLineEnd(resolve))
 
     const dest = new stream.PassThrough()
     const errorPromise = new Promise((resolve) => {
@@ -774,7 +774,7 @@ describe('MessageStream Functional Tests', () => {
     })
 
     // skip_headers: true triggers HeaderSkipper
-    ms.pipe(dest, { skip_headers: true })
+    ms.pipe(dest, { skipHeaders: true })
 
     const error = await errorPromise
     assert.ok(error instanceof Error)

@@ -12,13 +12,13 @@ const config = configModule
 const constants = constantsModule
 
 let plugins = {
-    plugin_list: [],
-    run_hooks() {},
+    pluginList: [],
+    runHooks() {},
     Plugin: class Plugin {},
 }
 
 const regex = /(^$|[ ="\\])/
-const escape_replace_regex = /["\\]/g
+const escapeReplaceRegex = /["\\]/g
 
 function stringify(obj) {
     let str = ''
@@ -31,7 +31,7 @@ function stringify(obj) {
         }
         v = v.toString()
         if (regex.test(v)) {
-            str += `${key}="${v.replace(escape_replace_regex, '\\$&')}" `
+            str += `${key}="${v.replace(escapeReplaceRegex, '\\$&')}" `
         } else {
             str += `${key}=${v} `
         }
@@ -53,7 +53,7 @@ logger.levels = {
     ALERT: 1,
     EMERG: 0,
 }
-const level_names = Object.keys(logger.levels)
+const levelNames = Object.keys(logger.levels)
 
 for (const le in logger.levels) {
     logger.levels[`LOG${le}`] = logger.levels[le]
@@ -69,7 +69,7 @@ logger.formats = {
 logger.loglevel = logger.levels.WARN
 logger.format = logger.formats.DEFAULT
 logger.timestamps = false
-logger.deferred_logs = []
+logger.deferredLogs = []
 logger.name = 'logger'
 
 logger.colors = {
@@ -85,28 +85,28 @@ logger.colors = {
     EMERG: 'red',
 }
 
-const stdout_is_tty = tty.isatty(process.stdout.fd)
+const stdoutIsTty = tty.isatty(process.stdout.fd)
 
 logger._init = function () {
-    this.load_log_ini()
-    this._init_loglevel()
-    this._init_timestamps()
+    this.loadLogIni()
+    this._initLoglevel()
+    this._initTimestamps()
 }
 
-logger.load_log_ini = function () {
+logger.loadLogIni = function () {
     this.cfg = config.get(
         'log.ini',
         {
             booleans: ['+main.timestamps'],
         },
         () => {
-            this.load_log_ini()
+            this.loadLogIni()
         },
     )
 
-    this.set_loglevel(this.cfg.main.level)
-    this.set_timestamps(this.cfg.main.timestamps)
-    this.set_format(this.cfg.main.format)
+    this.setLoglevel(this.cfg.main.level)
+    this.setTimestamps(this.cfg.main.timestamps)
+    this.setFormat(this.cfg.main.format)
 }
 
 logger.colorize = (color, str) => {
@@ -116,18 +116,18 @@ logger.colorize = (color, str) => {
     return `\u001b[${util.inspect.colors[color][0]}m${str}\u001b[${util.inspect.colors[color][1]}m`
 }
 
-logger.dump_logs = (cb) => {
-    while (logger.deferred_logs.length > 0) {
-        const log_item = logger.deferred_logs.shift()
-        plugins.run_hooks('log', logger, log_item)
+logger.dumpLogs = (cb) => {
+    while (logger.deferredLogs.length > 0) {
+        const logItem = logger.deferredLogs.shift()
+        plugins.runHooks('log', logger, logItem)
     }
     // Run callback after flush
     if (cb) process.stdout.write('', cb)
     return true
 }
 
-logger.dump_and_exit = function (code) {
-    this.dump_logs(() => {
+logger.dumpAndExit = function (code) {
+    this.dumpLogs(() => {
         if (typeof code === 'function') return code()
         process.exit(code)
     })
@@ -142,48 +142,48 @@ logger.log = (level, data, logobj) => {
     const item = { level, data, obj: logobj }
 
     // buffer until plugins are loaded
-    const emptyPluginList = !plugins || (Array.isArray(plugins.plugin_list) && !plugins.plugin_list.length)
+    const emptyPluginList = !plugins || (Array.isArray(plugins.pluginList) && !plugins.pluginList.length)
     if (emptyPluginList) {
-        logger.deferred_logs.push(item)
+        logger.deferredLogs.push(item)
         return true
     }
 
     // process buffered logs
-    while (logger.deferred_logs.length > 0) {
-        const log_item = logger.deferred_logs.shift()
-        plugins.run_hooks('log', logger, log_item)
+    while (logger.deferredLogs.length > 0) {
+        const logItem = logger.deferredLogs.shift()
+        plugins.runHooks('log', logger, logItem)
     }
 
-    plugins.run_hooks('log', logger, item)
+    plugins.runHooks('log', logger, item)
     return true
 }
 
-logger.log_respond = (retval, msg, data) => {
+logger.logRespond = (retval, msg, data) => {
     // any other return code is irrelevant
     if (retval !== constants.cont) return false
 
-    let timestamp_string = ''
-    if (logger.timestamps) timestamp_string = `${new Date().toISOString()} `
+    let timestampString = ''
+    if (logger.timestamps) timestampString = `${new Date().toISOString()} `
 
     const color = logger.colors[data.level]
-    if (color && stdout_is_tty) {
-        process.stdout.write(`${timestamp_string}${logger.colorize(color, data.data)}\n`)
+    if (color && stdoutIsTty) {
+        process.stdout.write(`${timestampString}${logger.colorize(color, data.data)}\n`)
     } else {
-        process.stdout.write(`${timestamp_string}${data.data}\n`)
+        process.stdout.write(`${timestampString}${data.data}\n`)
     }
 
     return true
 }
 
-logger.set_loglevel = function (level) {
+logger.setLoglevel = function (level) {
     if (level === undefined || level === null) return
 
-    const loglevel_num = parseInt(level)
+    const loglevelNum = parseInt(level)
     if (typeof level === 'string') {
         this.log('INFO', `loglevel: ${level.toUpperCase()}`)
         logger.loglevel = logger.levels[level.toUpperCase()]
     } else {
-        logger.loglevel = loglevel_num
+        logger.loglevel = loglevelNum
     }
 
     if (!Number.isInteger(logger.loglevel)) {
@@ -192,7 +192,7 @@ logger.set_loglevel = function (level) {
     }
 }
 
-logger.set_format = function (format) {
+logger.setFormat = function (format) {
     if (format) {
         logger.format = logger.formats[format.toUpperCase()]
         this.log('INFO', `log format: ${format.toUpperCase()}`)
@@ -205,35 +205,35 @@ logger.set_format = function (format) {
     }
 }
 
-logger._init_loglevel = function () {
+logger._initLoglevel = function () {
     const _loglevel = config.get('loglevel', 'value', () => {
-        this._init_loglevel()
+        this._initLoglevel()
     })
 
-    this.set_loglevel(_loglevel)
+    this.setLoglevel(_loglevel)
 }
 
-logger.would_log = (level) => {
+logger.wouldLog = (level) => {
     if (logger.loglevel < level) return false
     return true
 }
 
-logger.set_timestamps = (value) => {
+logger.setTimestamps = (value) => {
     logger.timestamps = !!value
 }
 
-logger._init_timestamps = function () {
+logger._initTimestamps = function () {
     const _timestamps = config.get('log_timestamps', 'value', () => {
-        this._init_timestamps()
+        this._initTimestamps()
     })
 
     // If we've already been toggled to true by the cfg, we should respect this.
-    this.set_timestamps(logger.timestamps || _timestamps)
+    this.setTimestamps(logger.timestamps || _timestamps)
 }
 
 logger._init()
 
-logger.log_if_level = (level, key, origin) =>
+logger.logIfLevel = (level, key, origin) =>
     function () {
         if (logger.loglevel < logger[key]) return
 
@@ -254,7 +254,7 @@ logger.log_if_level = (level, key, origin) =>
             // if the object is a connection, add the connection id
             if (data.constructor?.name === 'Connection') {
                 logobj.uuid = data.uuid
-                if (data.tran_count > 0) logobj.uuid += `.${data.tran_count}`
+                if (data.tranCount > 0) logobj.uuid += `.${data.tranCount}`
             } else if (data instanceof plugins.Plugin) {
                 logobj.origin = data.name
             } else if (Object.hasOwn(data, 'name')) {
@@ -291,13 +291,13 @@ logger.log_if_level = (level, key, origin) =>
         return true
     }
 
-logger.add_log_methods = (object, logName) => {
+logger.addLogMethods = (object, logName) => {
     if (!object) return
 
     if (typeof object === 'function') {
         // add logging methods to class prototypes (Connection, Plugin, etc.)
 
-        for (const level of level_names.map((l) => l.toLowerCase())) {
+        for (const level of levelNames.map((l) => l.toLowerCase())) {
             object.prototype[`log${level}`] = (function (level) {
                 return function () {
                     logger[level].apply(logger, [this, ...arguments])
@@ -307,7 +307,7 @@ logger.add_log_methods = (object, logName) => {
     } else if (typeof object === 'object') {
         // add logging methods to objects
 
-        for (const level of level_names) {
+        for (const level of levelNames) {
             // objects gets log function names: loginfo, logwarn, logdebug, ...
             const fnNames = [`log${level.toLowerCase()}`]
 
@@ -318,19 +318,19 @@ logger.add_log_methods = (object, logName) => {
 
             for (const fnName of fnNames) {
                 if (Object.hasOwn(object, fnName)) continue // already added
-                object[fnName] = logger.log_if_level(level, `LOG${level}`, logName)
+                object[fnName] = logger.logIfLevel(level, `LOG${level}`, logName)
             }
         }
     }
 }
 
-logger.add_log_methods(logger)
+logger.addLogMethods(logger)
 
 // plugins.ts injects itself after initialization. This replaces the lazy
 // CommonJS cycle, which ESM cannot reproduce with a synchronous require.
-logger.set_plugins = (value) => {
+logger.setPlugins = (value) => {
     plugins = value
 }
 
 export default logger
-export const set_plugins = logger.set_plugins
+export const setPlugins = logger.setPlugins

@@ -1,6 +1,6 @@
 import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 
-import tls_socket from '@tarakamail/core/tls_socket'
+import tlsSocket from '@tarakamail/core/tls_socket'
 import netUtils from '@tarakamail/net-utils'
 
 'use strict'
@@ -8,26 +8,26 @@ import netUtils from '@tarakamail/net-utils'
 // see 'haraka -h tls' for help
 
 // exported so tests can override config dir
-export const net_utils = netUtils
+export const netUtils = netUtils
 
 export function register () {
-    this.tls_socket = this.server?.tls ?? tls_socket
-    this.tls_socket.load_tls_ini()
+    this.tlsSocket = this.server?.tls ?? tlsSocket
+    this.tlsSocket.loadTlsIni()
 
-    if (this.tls_socket.cfg.redis.disable_for_failed_hosts) this.logdebug('Will disable STARTTLS for failing TLS hosts')
+    if (this.tlsSocket.cfg.redis.disableForFailedHosts) this.logdebug('Will disable STARTTLS for failing TLS hosts')
 
-    this.register_hook('capabilities', 'advertise_starttls')
-    this.register_hook('unrecognized_command', 'upgrade_connection')
+    this.registerHook('capabilities', 'advertise_starttls')
+    this.registerHook('unrecognized_command', 'upgrade_connection')
 }
 
 export function shutdown () {
-    if (this.tls_socket?.shutdown) this.tls_socket.shutdown()
+    if (this.tlsSocket?.shutdown) this.tlsSocket.shutdown()
 }
 
-export function advertise_starttls (next, connection) {
+export function advertiseStarttls (next, connection) {
     // if no TLS setup incomplete/invalid, don't advertise
-    const tlsContext = this.tls_socket ?? tls_socket
-    if (!tlsContext.tls_valid) {
+    const tlsContext = this.tlsSocket ?? tlsSocket
+    if (!tlsContext.tlsValid) {
         this.logerror('no valid TLS config')
         return next()
     }
@@ -35,24 +35,24 @@ export function advertise_starttls (next, connection) {
     /* Caution: do not advertise STARTTLS if already TLS upgraded */
     if (connection.tls.enabled) return next()
 
-    if (this.net_utils.ip_in_list(tlsContext.cfg.no_tls_hosts, connection.remote.ip)) {
+    if (this.netUtils.ipInList(tlsContext.cfg.noTlsHosts, connection.remote.ip)) {
         return next()
     }
 
-    function enable_tls() {
+    function enableTls() {
         connection.capabilities.push('STARTTLS')
         connection.tls.advertised = true
         next()
     }
 
     // check if local port is excluded from starttls advertisement
-    if (tlsContext.cfg.main.no_starttls_ports.includes(connection.local.port)) return next()
+    if (tlsContext.cfg.main.noStarttlsPorts.includes(connection.local.port)) return next()
 
     // exclude port 587 from NO-GO
-    if (connection.local.port === 587) return enable_tls()
+    if (connection.local.port === 587) return enableTls()
 
     if (!tlsContext.cfg.redis || !connection.server.notes.redis) {
-        return enable_tls()
+        return enableTls()
     }
 
     const { redis } = connection.server.notes
@@ -61,29 +61,29 @@ export function advertise_starttls (next, connection) {
     redis
         .get(dbkey)
         .then((dbr) => {
-            if (!dbr) return enable_tls()
+            if (!dbr) return enableTls()
             connection.results.add(this, { msg: 'no_tls' })
             next(CONT, 'STARTTLS disabled because previous attempt failed')
         })
         .catch((err) => {
             connection.results.add(this, { err })
-            enable_tls()
+            enableTls()
         })
 }
 
-export function set_notls (connection) {
-    const tlsContext = this.tls_socket ?? tls_socket
-    if (!tlsContext.cfg.redis.disable_for_failed_hosts) return
+export function setNotls (connection) {
+    const tlsContext = this.tlsSocket ?? tlsSocket
+    if (!tlsContext.cfg.redis.disableForFailedHosts) return
     if (!connection.server.notes.redis) return
 
-    const expiry = tlsContext.cfg.redis.disable_inbound_expiry || 3600
+    const expiry = tlsContext.cfg.redis.disableInboundExpiry || 3600
 
     this.lognotice(connection, `STARTTLS failed. Marking ${connection.remote.ip} as non-TLS host for ${expiry} seconds`)
 
     connection.server.notes.redis.setEx(`no_tls|${connection.remote.ip}`, expiry, new Date().toISOString())
 }
 
-export function upgrade_connection (next, connection, params) {
+export function upgradeConnection (next, connection, params) {
     if (!connection.tls.advertised) return next()
 
     /* Watch for STARTTLS directive from client. */
@@ -95,37 +95,37 @@ export function upgrade_connection (next, connection, params) {
     // cleartext commands before the TLS handshake completes (STARTTLS
     // command injection). Mirrors the buffer-nuke already used for
     // SSL-over-plaintext detection in connection.process_line().
-    connection.current_data = null
+    connection.currentData = null
 
     /* Respond to STARTTLS command. */
     connection.respond(220, 'Go ahead.')
 
     const plugin = this
-    let called_next = false
+    let calledNext = false
     // adjust plugin.timeout like so: echo '45' > config/tls.timeout
     const timeout = plugin.timeout - 1
 
     function nextOnce(disconnected) {
-        if (called_next) return
-        called_next = true
-        clearTimeout(connection.notes.tls_timer)
+        if (calledNext) return
+        calledNext = true
+        clearTimeout(connection.notes.tlsTimer)
         if (!disconnected) connection.lognotice(plugin, 'timeout setting up TLS')
-        plugin.set_notls(connection)
+        plugin.setNotls(connection)
         return next(DENYSOFTDISCONNECT)
     }
 
     if (timeout && timeout > 0) {
-        connection.notes.tls_timer = setTimeout(nextOnce, timeout * 1000)
+        connection.notes.tlsTimer = setTimeout(nextOnce, timeout * 1000)
     }
 
     connection.notes.cleanUpDisconnect = nextOnce
 
     /* Upgrade the connection to TLS. */
     connection.client.upgrade((verified, verifyError, cert, cipher) => {
-        if (called_next) return
-        clearTimeout(connection.notes.tls_timer)
-        called_next = true
-        connection.reset_transaction(() => {
+        if (calledNext) return
+        clearTimeout(connection.notes.tlsTimer)
+        calledNext = true
+        connection.resetTransaction(() => {
             connection.setTLS({
                 cipher,
                 verified,
@@ -134,20 +134,20 @@ export function upgrade_connection (next, connection, params) {
             })
 
             connection.results.add(plugin, connection.tls)
-            plugin.emit_upgrade_msg(connection, verified, verifyError, cert, cipher)
+            plugin.emitUpgradeMsg(connection, verified, verifyError, cert, cipher)
             next(OK)
         })
     })
 }
 
-export const hook_disconnect = (next, connection) => {
+export const hookDisconnect = (next, connection) => {
     if (connection.notes.cleanUpDisconnect) {
         connection.notes.cleanUpDisconnect(true)
     }
     next()
 }
 
-export function emit_upgrade_msg (conn, verified, verifyError, cert, cipher) {
+export function emitUpgradeMsg (conn, verified, verifyError, cert, cipher) {
     let msg = 'secured:'
     if (cipher) {
         msg += ` cipher=${cipher.name} version=${cipher.version}`
@@ -159,7 +159,7 @@ export function emit_upgrade_msg (conn, verified, verifyError, cert, cipher) {
             msg += ` cn="${cert.subject.CN}" organization="${cert.subject.O}"`
         }
         if (cert.issuer) msg += ` issuer="${cert.issuer.O}"`
-        if (cert.valid_to) msg += ` expires="${cert.valid_to}"`
+        if (cert.validTo) msg += ` expires="${cert.validTo}"`
         if (cert.fingerprint) msg += ` fingerprint=${cert.fingerprint}`
     }
 
@@ -167,5 +167,5 @@ export function emit_upgrade_msg (conn, verified, verifyError, cert, cipher) {
     return msg
 }
 
-const plugin = { advertise_starttls, emit_upgrade_msg, hook_disconnect, net_utils, register, set_notls, shutdown, upgrade_connection }
+const plugin = { advertiseStarttls, emitUpgradeMsg, hookDisconnect, netUtils, register, setNotls, shutdown, upgradeConnection }
 export default plugin

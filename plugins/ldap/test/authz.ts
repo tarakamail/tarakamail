@@ -13,7 +13,7 @@ import { ldapEndpoints } from './ldap-endpoints'
 
 let user, plugin, connection
 
-const _set_up = () => new Promise((resolve, reject) => {
+const _setUp = () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
   user = {
     uid: 'user1',
@@ -43,45 +43,45 @@ const _set_up = () => new Promise((resolve, reject) => {
 })
 
 describe('_verify_address', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('1 entry', async () => {
-    assert.equal(true, await plugin._verify_address(user.uid, user.mail, connection))
+    assert.equal(true, await plugin._verifyAddress(user.uid, user.mail, connection))
   })
 
   it('0 entries', async () => {
-    assert.equal(false, await plugin._verify_address('alien', 'unknown', connection))
+    assert.equal(false, await plugin._verifyAddress('alien', 'unknown', connection))
   })
 
   it('2 entries', async () => {
     const pool = connection.server.notes.ldappool
     pool.config.authz.searchfilter = '(&(objectclass=*)(|(uid=%u)(uid=user2)))'
-    assert.equal(true, await plugin._verify_address('user1', 'who cares', connection))
+    assert.equal(true, await plugin._verifyAddress('user1', 'who cares', connection))
   })
 
   it('invalid search filter', async () => {
     const pool = connection.server.notes.ldappool
     pool.config.authz.searchfilter = '(&(objectclass=*)(|(uid=%u'
-    await assert.rejects(plugin._verify_address(user.uid, user.mail, connection), {
+    await assert.rejects(plugin._verifyAddress(user.uid, user.mail, connection), {
       message: 'unbalanced parentheses',
     })
   })
 
   it('no pool', async () => {
     connection.server.notes.ldappool = undefined
-    await assert.rejects(plugin._verify_address(user.uid, user.mail, connection), {
+    await assert.rejects(plugin._verifyAddress(user.uid, user.mail, connection), {
       message: 'LDAP Pool not found!',
     })
   })
 })
 
 describe('_get_search_conf', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('get defaults', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
-    const opts = plugin._get_search_conf('testUid', 'testMail', connection)
+    const opts = plugin._getSearchConf('testUid', 'testMail', connection)
     assert.equal(opts.basedn, pool.config.basedn)
     assert.equal(opts.filter, '(&(objectclass=*)(uid=testUid)(mailLocalAddress=testMail))')
     assert.equal(opts.scope, pool.config.scope)
@@ -96,7 +96,7 @@ describe('_get_search_conf', () => {
     pool.config.authz.basedn = 'hop around as you like'
     pool.config.authz.searchfilter = '(&(objectclass=posixAccount)(uid=%u)(mail=%a))'
     pool.config.authz.scope = 'one two three'
-    const opts = plugin._get_search_conf('testUid', 'testMail', connection)
+    const opts = plugin._getSearchConf('testUid', 'testMail', connection)
     assert.equal(opts.basedn, 'hop around as you like')
     assert.equal(opts.filter, '(&(objectclass=posixAccount)(uid=testUid)(mail=testMail))')
     assert.equal(opts.scope, 'one two three')
@@ -107,7 +107,7 @@ describe('_get_search_conf', () => {
 
   it('escapes %u and %a substitutions per RFC 4515', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    const opts = plugin._get_search_conf('*)(uid=*', 'a)(b', connection)
+    const opts = plugin._getSearchConf('*)(uid=*', 'a)(b', connection)
     assert.equal(
       opts.filter,
       '(&(objectclass=*)(uid=\\2a\\29\\28uid=\\2a)(mailLocalAddress=a\\29\\28b))',
@@ -118,12 +118,12 @@ describe('_get_search_conf', () => {
 })
 
 describe('check_authz', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('ok', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.notes = { auth_user: 'user1' }
-    plugin.check_authz(
+    connection.notes = { authUser: 'user1' }
+    plugin.checkAuthz(
       function (err) {
         assert.equal(undefined, err)
         done()
@@ -136,8 +136,8 @@ describe('check_authz', () => {
 
   it('deny if not authorized', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.notes = { auth_user: 'user1' }
-    plugin.check_authz(
+    connection.notes = { authUser: 'user1' }
+    plugin.checkAuthz(
       function (err) {
         assert.equal(constants.deny, err)
         done()
@@ -151,8 +151,8 @@ describe('check_authz', () => {
   it('denysoft on error', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authz.searchfilter = '(&(objectclass=*)(|(uid=%u'
-    connection.notes = { auth_user: 'user1' }
-    plugin.check_authz(
+    connection.notes = { authUser: 'user1' }
+    plugin.checkAuthz(
       function (err) {
         assert.equal(constants.denysoft, err)
         done()
@@ -165,7 +165,7 @@ describe('check_authz', () => {
 
   it('ignore invalid params: missing auth_user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.check_authz(
+    plugin.checkAuthz(
       function (err) {
         assert.ifError(err)
         done()
@@ -178,7 +178,7 @@ describe('check_authz', () => {
 
   it('ignore invalid params: missing address', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.check_authz(function (err) {
+    plugin.checkAuthz(function (err) {
       assert.ifError(err)
       done()
     }, connection)

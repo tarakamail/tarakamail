@@ -8,7 +8,7 @@ import { invoke } from './invoke'
 const api = {}
 
 
-const LOG_METHODS = [
+const logMethods = [
   'logdebug',
   'logprotocol',
   'loginfo',
@@ -67,7 +67,7 @@ api.makePlugin = (name, { register = true, configDir, manager } = {}) => {
   const plugin = new Plugin(name, { manager })
   if (configDir) {
     const resolved = path.isAbsolute(configDir) ? configDir : path.resolve(plugin.manager.root, configDir)
-    plugin.config = plugin.config.module_config(resolved)
+    plugin.config = plugin.config.moduleConfig(resolved)
   }
   if (register) plugin.register()
   return plugin
@@ -120,14 +120,14 @@ api.makeConnection = ({
   }
   if (silent || stubLogs) {
     const replace = silent ? () => () => {} : () => stub()
-    for (const m of LOG_METHODS) conn[m] = replace()
+    for (const m of logMethods) conn[m] = replace()
   }
   if (notes) Object.assign(conn.notes, notes)
 
   const needTransaction = withTxn || mailFrom || rcptTo || txNotes
-  if (needTransaction) conn.init_transaction()
-  if (mailFrom) conn.transaction.mail_from = toAddress(mailFrom)
-  if (rcptTo) conn.transaction.rcpt_to = rcptTo.map(toAddress)
+  if (needTransaction) conn.initTransaction()
+  if (mailFrom) conn.transaction.mailFrom = toAddress(mailFrom)
+  if (rcptTo) conn.transaction.rcptTo = rcptTo.map(toAddress)
   if (txNotes) Object.assign(conn.transaction.notes, txNotes)
 
   // Set relaying through the setter so it lands on transaction._relaying when

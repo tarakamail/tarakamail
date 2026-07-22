@@ -14,14 +14,14 @@ describe('queue/smtp_bridge', () => {
 
         beforeEach(() => {
             plugin = makePlugin('queue/smtp_bridge')
-            plugin.load_flat_ini()
+            plugin.loadFlatIni()
             conn = makeConnection({ withTxn: true })
         })
 
         it('calls next() when no transaction', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
@@ -30,11 +30,11 @@ describe('queue/smtp_bridge', () => {
 
         it('copies auth_user from connection notes to transaction notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            conn.notes.auth_user = 'alice'
-            conn.notes.auth_passwd = 'secret'
-            plugin.hook_data_post((rc) => {
+            conn.notes.authUser = 'alice'
+            conn.notes.authPasswd = 'secret'
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.notes.auth_user, 'alice')
+                assert.equal(conn.transaction.notes.authUser, 'alice')
                 done()
             }, conn)
 
@@ -42,10 +42,10 @@ describe('queue/smtp_bridge', () => {
 
         it('copies auth_passwd from connection notes to transaction notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            conn.notes.auth_user = 'bob'
-            conn.notes.auth_passwd = 'mypassword'
-            plugin.hook_data_post(() => {
-                assert.equal(conn.transaction.notes.auth_passwd, 'mypassword')
+            conn.notes.authUser = 'bob'
+            conn.notes.authPasswd = 'mypassword'
+            plugin.hookDataPost(() => {
+                assert.equal(conn.transaction.notes.authPasswd, 'mypassword')
                 done()
             }, conn)
 
@@ -53,9 +53,9 @@ describe('queue/smtp_bridge', () => {
 
         it('copies undefined auth values when not set on connection', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_data_post(() => {
-                assert.equal(conn.transaction.notes.auth_user, undefined)
-                assert.equal(conn.transaction.notes.auth_passwd, undefined)
+            plugin.hookDataPost(() => {
+                assert.equal(conn.transaction.notes.authUser, undefined)
+                assert.equal(conn.transaction.notes.authPasswd, undefined)
                 done()
             }, conn)
 
@@ -73,7 +73,7 @@ describe('queue/smtp_bridge', () => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
             const hmail = { todo: { notes: {} } }
-            plugin.hook_get_mx(
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
                     assert.equal(mx.priority, 10)
@@ -90,7 +90,7 @@ describe('queue/smtp_bridge', () => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com', priority: 20 }
             const hmail = { todo: { notes: {} } }
-            plugin.hook_get_mx(
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
                     assert.equal(mx.priority, 20)
@@ -104,12 +104,12 @@ describe('queue/smtp_bridge', () => {
 
         it('passes auth_type from config', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.cfg.main = { host: 'relay.example.com', auth_type: 'PLAIN' }
+            plugin.cfg.main = { host: 'relay.example.com', authType: 'PLAIN' }
             const hmail = { todo: { notes: {} } }
-            plugin.hook_get_mx(
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
-                    assert.equal(mx.auth_type, 'PLAIN')
+                    assert.equal(mx.authType, 'PLAIN')
                     done()
                 },
                 hmail,
@@ -122,7 +122,7 @@ describe('queue/smtp_bridge', () => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com', port: '587' }
             const hmail = { todo: { notes: {} } }
-            plugin.hook_get_mx(
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
                     assert.equal(mx.port, '587')
@@ -137,12 +137,12 @@ describe('queue/smtp_bridge', () => {
         it('passes auth_user and auth_pass from hmail notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
-            const hmail = { todo: { notes: { auth_user: 'alice', auth_passwd: 'secret' } } }
-            plugin.hook_get_mx(
+            const hmail = { todo: { notes: { authUser: 'alice', authPasswd: 'secret' } } }
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
-                    assert.equal(mx.auth_user, 'alice')
-                    assert.equal(mx.auth_pass, 'secret')
+                    assert.equal(mx.authUser, 'alice')
+                    assert.equal(mx.authPass, 'secret')
                     done()
                 },
                 hmail,
@@ -155,11 +155,11 @@ describe('queue/smtp_bridge', () => {
   const done = (error) => (error ? reject(error) : resolve())
             plugin.cfg.main = { host: 'relay.example.com' }
             const hmail = { todo: { notes: {} } }
-            plugin.hook_get_mx(
+            plugin.hookGetMx(
                 (rc, mx) => {
                     assert.equal(rc, OK)
                     assert.equal(mx.port, null)
-                    assert.equal(mx.auth_type, null)
+                    assert.equal(mx.authType, null)
                     done()
                 },
                 hmail,

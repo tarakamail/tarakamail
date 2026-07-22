@@ -3,8 +3,8 @@ import { dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import Notes from '@tarakamail/notes'
-import smtp_client_mod from '@tarakamail/core/smtp_client'
-import tls_socket from '@tarakamail/core/tls_socket'
+import smtpClientMod from '@tarakamail/core/smtp_client'
+import tlsSocket from '@tarakamail/core/tls_socket'
 import { describe, it, beforeEach, afterEach } from 'vitest'
 import { EventEmitter } from 'node:events'
 import { Address } from '@tarakamail/email-address'
@@ -26,7 +26,7 @@ const DENYSOFT = 903
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 // repo `test/` dir (holds config/), independent of cwd
-const TEST_DIR = __dirname
+const testDir = __dirname
 
 function makeHmail(notes = {}) {
     const n = new Notes()
@@ -44,7 +44,7 @@ class MockSMTPClient extends EventEmitter {
         this.commands = []
     }
 
-    call_next(code, msg) {
+    callNext(code, msg) {
         if (this.next) {
             const n = this.next
             delete this.next
@@ -56,15 +56,15 @@ class MockSMTPClient extends EventEmitter {
         this.released = true
     }
 
-    is_dead_sender() {
+    isDeadSender() {
         return false
     }
 
-    send_command(cmd, data) {
+    sendCommand(cmd, data) {
         this.commands.push(data !== undefined ? `${cmd} ${data}` : cmd)
     }
 
-    start_data() {
+    startData() {
         this.started = true
     }
 }
@@ -73,10 +73,10 @@ class MockSMTPClient extends EventEmitter {
 
 
 function stubGetClientPlugin(factory) {
-    const orig = smtp_client_mod.get_client_plugin
-    smtp_client_mod.get_client_plugin = factory
+    const orig = smtpClientMod.getClientPlugin
+    smtpClientMod.getClientPlugin = factory
     return () => {
-        smtp_client_mod.get_client_plugin = orig
+        smtpClientMod.getClientPlugin = orig
     }
 }
 
@@ -84,20 +84,20 @@ function stubGetClientPlugin(factory) {
 
 describe('smtp_forward register', () => {
     it('registers the queue hook', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         assert.ok(plugin.hooks.queue)
     })
 
     it('registers the get_mx hook', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         assert.ok(plugin.hooks.get_mx)
     })
 
     it('registers check_sender hook when check_sender=true', () => {
-        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
-        plugin.load_smtp_forward_ini = function () {
+        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: testDir })
+        plugin.loadSmtpForwardIni = function () {
             this.cfg = {
-                main: { check_sender: true, check_recipient: true, enable_outbound: true, host: 'localhost', port: 25 },
+                main: { checkSender: true, checkRecipient: true, enableOutbound: true, host: 'localhost', port: 25 },
             }
         }
         plugin.register()
@@ -105,38 +105,38 @@ describe('smtp_forward register', () => {
     })
 
     it('registers check_recipient hook when check_recipient=true', () => {
-        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
-        plugin.load_smtp_forward_ini = function () {
-            this.cfg = { main: { check_recipient: true, host: 'localhost', port: 25 } }
+        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: testDir })
+        plugin.loadSmtpForwardIni = function () {
+            this.cfg = { main: { checkRecipient: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.rcpt)
     })
 
     it('registers queue_outbound hook when enable_outbound=true', () => {
-        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
-        plugin.load_smtp_forward_ini = function () {
-            this.cfg = { main: { enable_outbound: true, host: 'localhost', port: 25 } }
+        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: testDir })
+        plugin.loadSmtpForwardIni = function () {
+            this.cfg = { main: { enableOutbound: true, host: 'localhost', port: 25 } }
         }
         plugin.register()
         assert.ok(plugin.hooks.queue_outbound)
     })
 
     it('aborts registration when load_errs is non-empty', () => {
-        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: TEST_DIR })
-        plugin.load_smtp_forward_ini = function () {
+        const plugin = makePlugin('queue/smtp_forward', { register: false, configDir: testDir })
+        plugin.loadSmtpForwardIni = function () {
             this.cfg = { main: {} }
-            this.load_errs.push('simulated error')
+            this.loadErrs.push('simulated error')
         }
         plugin.register()
         assert.equal(plugin.hooks.queue, undefined)
     })
 
     it('populates tls_options afterAll register (no-op shape)', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        assert.ok(plugin.tls_options, 'tls_options should be populated afterAll register')
-        assert.ok(Array.isArray(plugin.tls_options.no_tls_hosts))
-        assert.ok(Array.isArray(plugin.tls_options.force_tls_hosts))
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        assert.ok(plugin.tlsOptions, 'tls_options should be populated afterAll register')
+        assert.ok(Array.isArray(plugin.tlsOptions.noTlsHosts))
+        assert.ok(Array.isArray(plugin.tlsOptions.forceTlsHosts))
     })
 })
 
@@ -148,31 +148,31 @@ describe('smtp_forward tls_options', () => {
 
     beforeEach(() => {
         // Redirect tls_socket.config at test/config so tls.ini fixtures load.
-        origTlsConfig = tls_socket.config
-        origTlsCfg = tls_socket.cfg
-        tls_socket.config = config.module_config(TEST_DIR)
-        tls_socket.cfg = undefined
+        origTlsConfig = tlsSocket.config
+        origTlsCfg = tlsSocket.cfg
+        tlsSocket.config = config.moduleConfig(testDir)
+        tlsSocket.cfg = undefined
     })
 
     afterEach(() => {
-        tls_socket.config = origTlsConfig
-        tls_socket.cfg = origTlsCfg
+        tlsSocket.config = origTlsConfig
+        tlsSocket.cfg = origTlsCfg
     })
 
     it('inherits rejectUnauthorized/minVersion/ciphers from tls.ini [main]', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        assert.equal(plugin.tls_options.rejectUnauthorized, false)
-        assert.equal(plugin.tls_options.minVersion, 'TLSv1')
-        assert.ok(plugin.tls_options.ciphers)
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        assert.equal(plugin.tlsOptions.rejectUnauthorized, false)
+        assert.equal(plugin.tlsOptions.minVersion, 'TLSv1')
+        assert.ok(plugin.tlsOptions.ciphers)
     })
 
     it('reload re-derives tls_options', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        const first = plugin.tls_options
-        plugin.load_smtp_forward_ini()
-        assert.ok(plugin.tls_options)
-        assert.notEqual(plugin.tls_options, first, 'reload returns a fresh object')
-        assert.equal(plugin.tls_options.rejectUnauthorized, false)
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        const first = plugin.tlsOptions
+        plugin.loadSmtpForwardIni()
+        assert.ok(plugin.tlsOptions)
+        assert.notEqual(plugin.tlsOptions, first, 'reload returns a fresh object')
+        assert.equal(plugin.tlsOptions.rejectUnauthorized, false)
     })
 })
 
@@ -180,15 +180,15 @@ describe('smtp_forward tls_options', () => {
 
 describe('smtp_forward load_smtp_forward_ini', () => {
     it('loads configuration from ini file', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         assert.ok(plugin.cfg.main)
         assert.equal(plugin.cfg.main.host, 'localhost')
     })
 
     it('sets up a reload callback', () => {
         // Calling load_smtp_forward_ini again should not crash
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        assert.doesNotThrow(() => plugin.load_smtp_forward_ini())
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        assert.doesNotThrow(() => plugin.loadSmtpForwardIni())
         assert.ok(plugin.cfg.main)
     })
 })
@@ -199,74 +199,74 @@ describe('smtp_forward get_config', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         connection = makeConnection({ withTxn: true })
     })
 
     it('returns main cfg when no transaction', () => {
         connection.transaction = null
-        const cfg = plugin.get_config(connection)
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
     })
 
     it('returns main cfg when no rcpt_to (no domain_selector set)', () => {
-        const cfg = plugin.get_config(connection)
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
-        assert.equal(cfg.enable_tls, true)
+        assert.equal(cfg.enableTls, true)
     })
 
     it('returns main cfg for null recipient', () => {
-        connection.transaction.rcpt_to.push(new Address('<>'))
-        const cfg = plugin.get_config(connection)
+        connection.transaction.rcptTo.push(new Address('<>'))
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
     })
 
     it('returns main cfg for unknown recipient domain', () => {
-        connection.transaction.rcpt_to.push(new Address('<matt@example.com>'))
-        const cfg = plugin.get_config(connection)
+        connection.transaction.rcptTo.push(new Address('<matt@example.com>'))
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
     })
 
     it('returns domain config for known recipient domain', () => {
-        connection.transaction.rcpt_to.push(new Address('<matt@test.com>'))
-        const cfg = plugin.get_config(connection)
+        connection.transaction.rcptTo.push(new Address('<matt@test.com>'))
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, '1.2.3.4')
-        assert.equal(cfg.auth_user, 'postmaster@test.com')
+        assert.equal(cfg.authUser, 'postmaster@test.com')
     })
 
     it('returns domain config with different TLS setting', () => {
-        connection.transaction.rcpt_to.push(new Address('<matt@test1.com>'))
-        const cfg = plugin.get_config(connection)
-        assert.deepEqual(cfg, { host: '1.2.3.4', enable_tls: false })
+        connection.transaction.rcptTo.push(new Address('<matt@test1.com>'))
+        const cfg = plugin.getConfig(connection)
+        assert.deepEqual(cfg, { host: '1.2.3.4', enableTls: false })
     })
 
     it('returns main cfg when domain_selector=mail_from but mail_from is null', () => {
-        plugin.cfg.main.domain_selector = 'mail_from'
-        connection.transaction.mail_from = null
-        const cfg = plugin.get_config(connection)
+        plugin.cfg.main.domainSelector = 'mail_from'
+        connection.transaction.mailFrom = null
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
     })
 
     it('returns main cfg when domain_selector=mail_from and null sender', () => {
-        plugin.cfg.main.domain_selector = 'mail_from'
-        connection.transaction.mail_from = new Address('<>')
-        const cfg = plugin.get_config(connection)
+        plugin.cfg.main.domainSelector = 'mail_from'
+        connection.transaction.mailFrom = new Address('<>')
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'localhost')
     })
 
     it('returns domain config for mail_from domain_selector', () => {
-        plugin.cfg.main.domain_selector = 'mail_from'
-        connection.transaction.mail_from = new Address('<matt@test2.com>')
-        const cfg = plugin.get_config(connection)
+        plugin.cfg.main.domainSelector = 'mail_from'
+        connection.transaction.mailFrom = new Address('<matt@test2.com>')
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, '2.3.4.5')
     })
 
     it('returns config by full email address when present', () => {
-        plugin.cfg.main.domain_selector = 'mail_from'
+        plugin.cfg.main.domainSelector = 'mail_from'
         plugin.cfg['specific@test.com'] = { host: 'specific.example.com' }
-        connection.transaction.mail_from = new Address('<specific@test.com>')
-        const cfg = plugin.get_config(connection)
+        connection.transaction.mailFrom = new Address('<specific@test.com>')
+        const cfg = plugin.getConfig(connection)
         assert.equal(cfg.host, 'specific.example.com')
     })
 })
@@ -277,14 +277,14 @@ describe('smtp_forward check_sender', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         connection = makeConnection({ withTxn: true })
     })
 
     it('returns without calling next when no transaction', () => {
         connection.transaction = null
         let nextCalled = false
-        plugin.check_sender(
+        plugin.checkSender(
             () => {
                 nextCalled = true
             },
@@ -296,7 +296,7 @@ describe('smtp_forward check_sender', () => {
 
     it('skips and calls next() for null/empty sender', () => {
         let code
-        plugin.check_sender(
+        plugin.checkSender(
             (c) => {
                 code = c
             },
@@ -308,7 +308,7 @@ describe('smtp_forward check_sender', () => {
 
     it('calls next() when sender domain not in config', () => {
         let called = false
-        plugin.check_sender(
+        plugin.checkSender(
             () => {
                 called = true
             },
@@ -321,7 +321,7 @@ describe('smtp_forward check_sender', () => {
     it('denies spoofed MAIL FROM (domain in cfg, not relaying)', () => {
         connection.relaying = false
         let code
-        plugin.check_sender(
+        plugin.checkSender(
             (c) => {
                 code = c
             },
@@ -330,13 +330,13 @@ describe('smtp_forward check_sender', () => {
         )
         assert.equal(code, DENY)
         const r = connection.transaction.results.get(plugin)
-        assert.ok(r.fail.includes('mail_from!spoof'))
+        assert.ok(r.fail.includes('mailFrom!spoof'))
     })
 
     it('passes and calls next() when relaying from local domain', () => {
         connection.relaying = true
         let code
-        plugin.check_sender(
+        plugin.checkSender(
             (c) => {
                 code = c
             },
@@ -344,9 +344,9 @@ describe('smtp_forward check_sender', () => {
             [new Address('<user@test.com>')],
         )
         assert.equal(code, undefined)
-        assert.ok(connection.transaction.notes.local_sender)
+        assert.ok(connection.transaction.notes.localSender)
         const r = connection.transaction.results.get(plugin)
-        assert.ok(r.pass.includes('mail_from'))
+        assert.ok(r.pass.includes('mailFrom'))
     })
 })
 
@@ -356,35 +356,35 @@ describe('smtp_forward set_queue', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         connection = makeConnection({ withTxn: true })
     })
 
     it('returns false when transaction has no notes (no transaction)', () => {
         connection.transaction = null
-        assert.equal(plugin.set_queue(connection, 'smtp_forward', 'test.com'), false)
+        assert.equal(plugin.setQueue(connection, 'smtp_forward', 'test.com'), false)
     })
 
     it('sets queue.wants on first call', () => {
-        const result = plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'test.com')
         assert.equal(result, true)
         assert.equal(connection.transaction.notes.get('queue.wants'), 'smtp_forward')
     })
 
     it('sets queue.next_hop when domain has a host', () => {
-        plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        plugin.setQueue(connection, 'smtp_forward', 'test.com')
         assert.equal(connection.transaction.notes.get('queue.next_hop'), 'smtp://1.2.3.4')
     })
 
     it('does not set next_hop when domain has no host override', () => {
         // test2.com has host=2.3.4.5, so it will set next_hop
-        plugin.set_queue(connection, 'smtp_forward', 'test2.com')
+        plugin.setQueue(connection, 'smtp_forward', 'test2.com')
         assert.equal(connection.transaction.notes.get('queue.next_hop'), 'smtp://2.3.4.5')
     })
 
     it('returns true for undefined domain (no dom_cfg)', () => {
-        const result = plugin.set_queue(connection, 'smtp_forward', 'unknown.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'unknown.com')
         assert.equal(result, true)
         assert.equal(connection.transaction.notes.get('queue.wants'), 'smtp_forward')
     })
@@ -392,14 +392,14 @@ describe('smtp_forward set_queue', () => {
     it('returns true when queue already set to same value (no dst_host)', () => {
         connection.transaction.notes.set('queue.wants', 'smtp_forward')
         // unknown.com has no host, so dst_host is just from main (localhost)
-        const result = plugin.set_queue(connection, 'smtp_forward', 'unknown.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'unknown.com')
         assert.equal(result, true)
     })
 
     it('returns true when next_hop matches existing next_hop', () => {
         connection.transaction.notes.set('queue.wants', 'smtp_forward')
         connection.transaction.notes.set('queue.next_hop', 'smtp://1.2.3.4')
-        const result = plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'test.com')
         assert.equal(result, true)
     })
 
@@ -409,7 +409,7 @@ describe('smtp_forward set_queue', () => {
         // unknown.com has no specific host so dst_host comes from main.host='localhost'
         // Actually let's use a domain with no host to test the !dst_host branch
         delete plugin.cfg.main.host
-        const result = plugin.set_queue(connection, 'smtp_forward', 'unknown.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'unknown.com')
         assert.equal(result, true)
     })
 
@@ -417,13 +417,13 @@ describe('smtp_forward set_queue', () => {
         connection.transaction.notes.set('queue.wants', 'smtp_forward')
         connection.transaction.notes.set('queue.next_hop', 'smtp://9.9.9.9')
         // test.com has host=1.2.3.4, which differs from 9.9.9.9
-        const result = plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'test.com')
         assert.equal(result, false)
     })
 
     it('returns false when queue_wanted differs from existing', () => {
         connection.transaction.notes.set('queue.wants', 'outbound')
-        const result = plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        const result = plugin.setQueue(connection, 'smtp_forward', 'test.com')
         assert.equal(result, false)
     })
 })
@@ -434,14 +434,14 @@ describe('smtp_forward check_recipient', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         connection = makeConnection({ withTxn: true })
     })
 
     it('returns without calling next when no transaction', () => {
         connection.transaction = null
         let called = false
-        plugin.check_recipient(
+        plugin.checkRecipient(
             () => {
                 called = true
             },
@@ -454,7 +454,7 @@ describe('smtp_forward check_recipient', () => {
     it('skips and calls next for rcpt with no host', () => {
         let code
         const rcpt = new Address('<>')
-        plugin.check_recipient(
+        plugin.checkRecipient(
             (c) => {
                 code = c
             },
@@ -466,9 +466,9 @@ describe('smtp_forward check_recipient', () => {
 
     it('uses outbound queue when relaying as local_sender', () => {
         connection.relaying = true
-        connection.transaction.notes.local_sender = true
+        connection.transaction.notes.localSender = true
         let code
-        plugin.check_recipient(
+        plugin.checkRecipient(
             (c) => {
                 code = c
             },
@@ -481,7 +481,7 @@ describe('smtp_forward check_recipient', () => {
 
     it('accepts rcpt for a configured domain', () => {
         let code
-        plugin.check_recipient(
+        plugin.checkRecipient(
             (c) => {
                 code = c
             },
@@ -493,11 +493,11 @@ describe('smtp_forward check_recipient', () => {
 
     it('denies softly when set_queue fails for configured domain (split transaction)', () => {
         // First call sets queue.wants to smtp_forward for test.com
-        plugin.set_queue(connection, 'smtp_forward', 'test.com')
+        plugin.setQueue(connection, 'smtp_forward', 'test.com')
         // Now change the next_hop so the second call conflicts
         connection.transaction.notes.set('queue.next_hop', 'smtp://9.9.9.9')
         let code
-        plugin.check_recipient(
+        plugin.checkRecipient(
             (c) => {
                 code = c
             },
@@ -509,7 +509,7 @@ describe('smtp_forward check_recipient', () => {
 
     it('passes through for unconfigured domain (no route)', () => {
         let code
-        plugin.check_recipient(
+        plugin.checkRecipient(
             (c) => {
                 code = c
             },
@@ -523,71 +523,71 @@ describe('smtp_forward check_recipient', () => {
 // ─── auth ─────────────────────────────────────────────────────────────────────
 
 describe('smtp_forward auth', () => {
-    let plugin, connection, smtp_client
+    let plugin, connection, smtpClient
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         connection = makeConnection({ withTxn: true })
-        smtp_client = new MockSMTPClient()
+        smtpClient = new MockSMTPClient()
     })
 
     it('does nothing when smtp_client.secured is pending (false)', () => {
-        smtp_client.secured = false
-        const cfg = { auth_type: 'plain', auth_user: 'user', auth_pass: 'pass', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        assert.equal(smtp_client.commands.length, 0) // AUTH not sent
+        smtpClient.secured = false
+        const cfg = { authType: 'plain', authUser: 'user', authPass: 'pass', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        assert.equal(smtpClient.commands.length, 0) // AUTH not sent
     })
 
     it('sends AUTH PLAIN credentials when auth_type=plain', () => {
-        const cfg = { auth_type: 'plain', auth_user: 'testuser', auth_pass: 'testpass', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        assert.ok(smtp_client.commands.some((c) => /^AUTH PLAIN/.test(c)))
+        const cfg = { authType: 'plain', authUser: 'testuser', authPass: 'testpass', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        assert.ok(smtpClient.commands.some((c) => /^AUTH PLAIN/.test(c)))
     })
 
     it('AUTH PLAIN base64 encodes \\0user\\0pass', () => {
-        const cfg = { auth_type: 'plain', auth_user: 'u', auth_pass: 'p', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        const authCmd = smtp_client.commands.find((c) => /^AUTH PLAIN/.test(c))
+        const cfg = { authType: 'plain', authUser: 'u', authPass: 'p', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        const authCmd = smtpClient.commands.find((c) => /^AUTH PLAIN/.test(c))
         assert.ok(authCmd)
         const encoded = authCmd.split(' ')[2]
         assert.equal(Buffer.from(encoded, 'base64').toString(), '\0u\0p')
     })
 
     it('sends AUTH LOGIN and sets authenticating=true when auth_type=login', () => {
-        const cfg = { auth_type: 'login', auth_user: 'testuser', auth_pass: 'testpass', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        assert.ok(smtp_client.commands.includes('AUTH LOGIN'))
-        assert.equal(smtp_client.authenticating, true)
-        assert.equal(smtp_client.authenticated, false)
+        const cfg = { authType: 'login', authUser: 'testuser', authPass: 'testpass', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        assert.ok(smtpClient.commands.includes('AUTH LOGIN'))
+        assert.equal(smtpClient.authenticating, true)
+        assert.equal(smtpClient.authenticated, false)
     })
 
     it('login: responds to auth_username with base64 username', () => {
-        const cfg = { auth_type: 'login', auth_user: 'testuser', auth_pass: 'testpass', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        smtp_client.emit('auth_username')
-        assert.equal(smtp_client.commands.at(-1), Buffer.from('testuser').toString('base64'))
+        const cfg = { authType: 'login', authUser: 'testuser', authPass: 'testpass', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        smtpClient.emit('auth_username')
+        assert.equal(smtpClient.commands.at(-1), Buffer.from('testuser').toString('base64'))
     })
 
     it('login: responds to auth_password with base64 password', () => {
-        const cfg = { auth_type: 'login', auth_user: 'testuser', auth_pass: 'testpass', host: 'relay', port: 25 }
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        smtp_client.emit('auth_password')
-        assert.equal(smtp_client.commands.at(-1), Buffer.from('testpass').toString('base64'))
+        const cfg = { authType: 'login', authUser: 'testuser', authPass: 'testpass', host: 'relay', port: 25 }
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        smtpClient.emit('auth_password')
+        assert.equal(smtpClient.commands.at(-1), Buffer.from('testpass').toString('base64'))
     })
 
     it('skips AUTH when secured is undefined (not pending)', () => {
         // secured is undefined → no early return, AUTH PLAIN is sent
-        const cfg = { auth_type: 'plain', auth_user: 'u', auth_pass: 'p', host: 'relay', port: 25 }
-        delete smtp_client.secured
-        plugin.auth(cfg, connection, smtp_client)
-        smtp_client.emit('capabilities')
-        assert.ok(smtp_client.commands.some((c) => /^AUTH PLAIN/.test(c)))
+        const cfg = { authType: 'plain', authUser: 'u', authPass: 'p', host: 'relay', port: 25 }
+        delete smtpClient.secured
+        plugin.auth(cfg, connection, smtpClient)
+        smtpClient.emit('capabilities')
+        assert.ok(smtpClient.commands.some((c) => /^AUTH PLAIN/.test(c)))
     })
 })
 
@@ -597,36 +597,36 @@ describe('smtp_forward forward_enabled', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         connection = makeConnection({ withTxn: true })
     })
 
     it('returns false when queue.wants is set to a non smtp_forward value', () => {
         connection.transaction.notes.set('queue.wants', 'outbound')
-        assert.equal(plugin.forward_enabled(connection, plugin.cfg.main), false)
+        assert.equal(plugin.forwardEnabled(connection, plugin.cfg.main), false)
     })
 
     it('returns false when relaying and outbound is disabled', () => {
         connection.relaying = true
         // enable_outbound is false by default in test config
-        assert.equal(plugin.forward_enabled(connection, plugin.cfg.main), false)
+        assert.equal(plugin.forwardEnabled(connection, plugin.cfg.main), false)
     })
 
     it('returns true when queue.wants is smtp_forward', () => {
         connection.transaction.notes.set('queue.wants', 'smtp_forward')
-        assert.equal(plugin.forward_enabled(connection, plugin.cfg.main), true)
+        assert.equal(plugin.forwardEnabled(connection, plugin.cfg.main), true)
     })
 
     it('returns true when not relaying (even if outbound disabled)', () => {
         connection.relaying = false
-        assert.equal(plugin.forward_enabled(connection, plugin.cfg.main), true)
+        assert.equal(plugin.forwardEnabled(connection, plugin.cfg.main), true)
     })
 
     it('returns true when relaying and outbound is enabled', () => {
         connection.relaying = true
-        plugin.cfg.main.enable_outbound = true
-        assert.equal(plugin.forward_enabled(connection, plugin.cfg.main), true)
+        plugin.cfg.main.enableOutbound = true
+        assert.equal(plugin.forwardEnabled(connection, plugin.cfg.main), true)
     })
 })
 
@@ -636,7 +636,7 @@ describe('smtp_forward queue_forward', () => {
     let plugin, connection, restore
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         connection = makeConnection({
             mailFrom: '<sender@example.com>',
@@ -655,7 +655,7 @@ describe('smtp_forward queue_forward', () => {
     it('returns without calling next when remote.closed', () => {
         connection.remote.closed = true
         let called = false
-        plugin.queue_forward(() => {
+        plugin.queueForward(() => {
             called = true
         }, connection)
         assert.equal(called, false)
@@ -664,7 +664,7 @@ describe('smtp_forward queue_forward', () => {
     it('calls next() when forward_enabled returns false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         connection.relaying = true // outbound disabled → forward_enabled=false
-        plugin.queue_forward((code) => {
+        plugin.queueForward((code) => {
             assert.equal(code, undefined)
             done()
         }, connection)
@@ -676,7 +676,7 @@ describe('smtp_forward queue_forward', () => {
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.emit('mail')
 
         assert.ok(client.commands.some((c) => /^RCPT TO:/.test(c)))
@@ -689,7 +689,7 @@ describe('smtp_forward queue_forward', () => {
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.emit('mail') // sends RCPT TO for index 0
         client.emit('rcpt') // one_message_per_rcpt=true, sends DATA
 
@@ -704,7 +704,7 @@ describe('smtp_forward queue_forward', () => {
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.emit('mail')
         client.emit('rcpt') // sends DATA (one_message_per_rcpt)
         client.emit('data')
@@ -720,7 +720,7 @@ describe('smtp_forward queue_forward', () => {
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
         let gotCode
-        plugin.queue_forward((code) => {
+        plugin.queueForward((code) => {
             gotCode = code
         }, connection)
 
@@ -738,11 +738,11 @@ describe('smtp_forward queue_forward', () => {
 
     it('dot event sends RSET when more rcpts remain (multi-rcpt, one_message_per_rcpt)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        connection.transaction.rcpt_to = [new Address('<a@example.com>'), new Address('<b@example.com>')]
+        connection.transaction.rcptTo = [new Address('<a@example.com>'), new Address('<b@example.com>')]
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.emit('mail') // sends RCPT TO for index 0
         client.emit('rcpt') // one_message_per_rcpt → sends DATA
         client.emit('data')
@@ -759,7 +759,7 @@ describe('smtp_forward queue_forward', () => {
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.commands = []
         client.emit('rset')
 
@@ -774,13 +774,13 @@ describe('smtp_forward queue_forward', () => {
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
         let gotCode
-        plugin.queue_forward((code) => {
+        plugin.queueForward((code) => {
             gotCode = code
         }, connection)
 
         client.emit('bad_code', '550', 'User unknown')
 
-        // release() is called afterAll call_next() in the bad_code handler
+        // release() is called afterAll callNext() in the badCode handler
         assert.equal(gotCode, DENY)
         assert.ok(client.released)
         done()
@@ -792,7 +792,7 @@ describe('smtp_forward queue_forward', () => {
         const client = new MockSMTPClient()
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward((code) => {
+        plugin.queueForward((code) => {
             assert.equal(code, DENYSOFT)
             done()
         }, connection)
@@ -804,10 +804,10 @@ describe('smtp_forward queue_forward', () => {
     it('dead_sender: adds err result and skips forwarding', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         const client = new MockSMTPClient()
-        client.is_dead_sender = () => true
+        client.isDeadSender = () => true
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         client.emit('mail')
 
         const r = connection.transaction.results.get(plugin)
@@ -822,14 +822,14 @@ describe('smtp_forward queue_forward', () => {
         restore = stubGetClientPlugin((plug, conn, cfg, cb) => cb(null, client))
 
         // point the connection to test.com domain which has auth_user in the ini
-        connection.transaction.rcpt_to = [new Address('<user@test.com>')]
+        connection.transaction.rcptTo = [new Address('<user@test.com>')]
 
         let authCalled = false
         const origAuth = plugin.auth
         plugin.auth = () => {
             authCalled = true
         }
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
         plugin.auth = origAuth
 
         assert.ok(authCalled)
@@ -846,11 +846,11 @@ describe('smtp_forward queue_forward', () => {
             cb(null, client)
         })
 
-        plugin.cfg.main.forwarding_host_pool = '10.0.0.1:25'
+        plugin.cfg.main.forwardingHostPool = '10.0.0.1:25'
         delete plugin.cfg.main.host
-        plugin.queue_forward(() => {}, connection)
+        plugin.queueForward(() => {}, connection)
 
-        assert.ok(capturedCfg.forwarding_host_pool)
+        assert.ok(capturedCfg.forwardingHostPool)
         done()
 
 }))
@@ -860,32 +860,32 @@ describe('smtp_forward queue_forward', () => {
 
 describe('smtp_forward get_mx_next_hop', () => {
     it('parses smtp URL with port', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        const mx_val = plugin.get_mx_next_hop('smtp://10.0.0.1:587')
-        assert.equal(mx_val.exchange, '10.0.0.1')
-        assert.equal(mx_val.port, '587')
-        assert.equal(mx_val.priority, 0)
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        const mxVal = plugin.getMxNextHop('smtp://10.0.0.1:587')
+        assert.equal(mxVal.exchange, '10.0.0.1')
+        assert.equal(mxVal.port, '587')
+        assert.equal(mxVal.priority, 0)
     })
 
     it('defaults port to 25 for smtp without explicit port', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        const mx_val = plugin.get_mx_next_hop('smtp://10.0.0.1')
-        assert.equal(mx_val.port, 25)
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        const mxVal = plugin.getMxNextHop('smtp://10.0.0.1')
+        assert.equal(mxVal.port, 25)
     })
 
     it('parses lmtp URL and sets using_lmtp=true with port 24', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        const mx_val = plugin.get_mx_next_hop('lmtp://10.0.0.2')
-        assert.equal(mx_val.using_lmtp, true)
-        assert.equal(mx_val.port, 24)
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        const mxVal = plugin.getMxNextHop('lmtp://10.0.0.2')
+        assert.equal(mxVal.usingLmtp, true)
+        assert.equal(mxVal.port, 24)
     })
 
     it('extracts auth credentials from URL', () => {
-        const plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
-        const mx_val = plugin.get_mx_next_hop('smtp://user:secret@10.0.0.1:25')
-        assert.equal(mx_val.auth_type, 'plain')
-        assert.equal(mx_val.auth_user, 'user')
-        assert.equal(mx_val.auth_pass, 'secret')
+        const plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
+        const mxVal = plugin.getMxNextHop('smtp://user:secret@10.0.0.1:25')
+        assert.equal(mxVal.authType, 'plain')
+        assert.equal(mxVal.authUser, 'user')
+        assert.equal(mxVal.authPass, 'secret')
     })
 })
 
@@ -895,14 +895,14 @@ describe('smtp_forward get_mx', () => {
     let plugin, hmail
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         hmail = makeHmail()
     })
 
     it('returns no route for undefined domains', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        plugin.get_mx(
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, undefined)
                 assert.equal(mx, undefined)
@@ -917,7 +917,7 @@ describe('smtp_forward get_mx', () => {
     it('returns no route when queue.wants is not smtp_forward or outbound', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'some_other_queue')
-        plugin.get_mx(
+        plugin.getMx(
             (code) => {
                 assert.equal(code, undefined)
                 done()
@@ -932,7 +932,7 @@ describe('smtp_forward get_mx', () => {
   const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'smtp_forward')
         hmail.todo.notes.set('queue.next_hop', 'smtp://4.3.2.1:465')
-        plugin.get_mx(
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, OK)
                 assert.equal(mx.exchange, '4.3.2.1')
@@ -947,13 +947,13 @@ describe('smtp_forward get_mx', () => {
 
     it('returns route for configured domain', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        plugin.get_mx(
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, OK)
                 assert.equal(mx.exchange, '1.2.3.4')
                 assert.equal(mx.port, 2555)
-                assert.equal(mx.auth_user, 'postmaster@test.com')
-                assert.equal(mx.auth_pass, 'superDuperSecret')
+                assert.equal(mx.authUser, 'postmaster@test.com')
+                assert.equal(mx.authPass, 'superDuperSecret')
                 done()
             },
             hmail,
@@ -965,7 +965,7 @@ describe('smtp_forward get_mx', () => {
     it('returns no route (DNS MX) for unconfigured domain when queue.wants=outbound', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'outbound')
-        plugin.get_mx(
+        plugin.getMx(
             (code) => {
                 assert.equal(code, undefined)
                 done()
@@ -980,10 +980,10 @@ describe('smtp_forward get_mx', () => {
   const done = (error) => (error ? reject(error) : resolve())
         hmail.todo.notes.set('queue.wants', 'smtp_forward')
         hmail.todo.notes.set('queue.next_hop', 'lmtp://4.3.2.1')
-        plugin.get_mx(
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, OK)
-                assert.equal(mx.using_lmtp, true)
+                assert.equal(mx.usingLmtp, true)
                 assert.equal(mx.port, 24)
                 done()
             },
@@ -995,9 +995,9 @@ describe('smtp_forward get_mx', () => {
 
     it('uses mail_from host when domain_selector=mail_from', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        plugin.cfg.main.domain_selector = 'mail_from'
-        hmail.todo.mail_from = new Address('<sender@test.com>')
-        plugin.get_mx(
+        plugin.cfg.main.domainSelector = 'mail_from'
+        hmail.todo.mailFrom = new Address('<sender@test.com>')
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, OK)
                 assert.equal(mx.exchange, '1.2.3.4')
@@ -1012,12 +1012,12 @@ describe('smtp_forward get_mx', () => {
     it('applies mx_opts from domain config', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         plugin.cfg['test.com'].bind = '192.168.1.1'
-        plugin.cfg['test.com'].bind_helo = 'relay.example.com'
-        plugin.get_mx(
+        plugin.cfg['test.com'].bindHelo = 'relay.example.com'
+        plugin.getMx(
             (code, mx) => {
                 assert.equal(code, OK)
                 assert.equal(mx.bind, '192.168.1.1')
-                assert.equal(mx.bind_helo, 'relay.example.com')
+                assert.equal(mx.bindHelo, 'relay.example.com')
                 done()
             },
             hmail,
@@ -1033,40 +1033,40 @@ describe('smtp_forward is_outbound_enabled', () => {
     let plugin, connection
 
     beforeEach(() => {
-        plugin = makePlugin('queue/smtp_forward', { configDir: TEST_DIR })
+        plugin = makePlugin('queue/smtp_forward', { configDir: testDir })
         plugin.cfg = JSON.parse(JSON.stringify(plugin.cfg))
         connection = makeConnection({ withTxn: true })
     })
 
     it('enable_outbound is false by default (global)', () => {
-        assert.equal(plugin.is_outbound_enabled(plugin.cfg), false)
+        assert.equal(plugin.isOutboundEnabled(plugin.cfg), false)
     })
 
     it('per-domain enable_outbound is false by default', () => {
-        connection.transaction.rcpt_to = [new Address('<postmaster@test.com>')]
-        const cfg = plugin.get_config(connection)
-        assert.equal(plugin.is_outbound_enabled(cfg), false)
+        connection.transaction.rcptTo = [new Address('<postmaster@test.com>')]
+        const cfg = plugin.getConfig(connection)
+        assert.equal(plugin.isOutboundEnabled(cfg), false)
     })
 
     it('per-domain enable_outbound can be set to true', () => {
-        plugin.cfg['test.com'].enable_outbound = true
-        connection.transaction.rcpt_to = [new Address('<postmaster@test.com>')]
-        const cfg = plugin.get_config(connection)
-        assert.equal(plugin.is_outbound_enabled(cfg), true)
+        plugin.cfg['test.com'].enableOutbound = true
+        connection.transaction.rcptTo = [new Address('<postmaster@test.com>')]
+        const cfg = plugin.getConfig(connection)
+        assert.equal(plugin.isOutboundEnabled(cfg), true)
     })
 
     it('per-domain enable_outbound overrides global false', () => {
-        plugin.cfg.main.enable_outbound = false
-        plugin.cfg['test.com'].enable_outbound = false
-        connection.transaction.rcpt_to = [new Address('<postmaster@test.com>')]
-        const cfg = plugin.get_config(connection)
-        assert.equal(plugin.is_outbound_enabled(cfg), false)
+        plugin.cfg.main.enableOutbound = false
+        plugin.cfg['test.com'].enableOutbound = false
+        connection.transaction.rcptTo = [new Address('<postmaster@test.com>')]
+        const cfg = plugin.getConfig(connection)
+        assert.equal(plugin.isOutboundEnabled(cfg), false)
     })
 
     it('falls back to global enable_outbound when not in domain cfg', () => {
-        plugin.cfg.main.enable_outbound = true
-        connection.transaction.rcpt_to = [new Address('<user@example.com>')]
-        const cfg = plugin.get_config(connection) // returns cfg.main
-        assert.equal(plugin.is_outbound_enabled(cfg), true)
+        plugin.cfg.main.enableOutbound = true
+        connection.transaction.rcptTo = [new Address('<user@example.com>')]
+        const cfg = plugin.getConfig(connection) // returns cfg.main
+        assert.equal(plugin.isOutboundEnabled(cfg), true)
     })
 })

@@ -37,7 +37,7 @@ describe('header', () => {
       const h = makeHeader()
       h.add('Foo', 'bar')
       assert.equal(h.lines()[0], 'Foo: bar\n')
-      h.add_end('Fizz', 'buzz')
+      h.addEnd('Fizz', 'buzz')
       assert.equal(h.lines()[14], 'Fizz: buzz\n')
     })
 
@@ -45,7 +45,7 @@ describe('header', () => {
       const h = makeHeader()
       h.add('Foo', 'bøø')
       assert.equal(h.lines()[0], 'Foo: =?UTF-8?Q?b=C3=B8=C3=B8?=\n')
-      assert.equal(h.get_decoded('Foo'), 'bøø')
+      assert.equal(h.getDecoded('Foo'), 'bøø')
 
       h.add(
         'Bar',
@@ -56,7 +56,7 @@ describe('header', () => {
         'Bar: =?UTF-8?Q?b=C3=B8=C3=B8?= 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890\n',
       )
       assert.equal(
-        h.get_decoded('Bar'),
+        h.getDecoded('Bar'),
         'bøø 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890',
       )
     })
@@ -65,15 +65,15 @@ describe('header', () => {
       const h = new Header()
       h.add('', 'value1')
       assert.equal(h.get('X-Haraka-Blank'), 'value1')
-      h.add_end(null, 'value2')
-      assert.equal(h.get_all('X-Haraka-Blank')[1], 'value2')
+      h.addEnd(null, 'value2')
+      assert.equal(h.getAll('X-Haraka-Blank')[1], 'value2')
     })
   })
 
   describe('continuations', () => {
     it('continuations_decoded', () => {
       const h = makeHeader()
-      assert.ok(!/\n/.test(h.get_decoded('content-type')))
+      assert.ok(!/\n/.test(h.getDecoded('content-type')))
     })
   })
 
@@ -131,7 +131,7 @@ describe('header', () => {
         const h = new Header()
         h.parse(c.input)
         assert.ok(
-          h.get_decoded(c.input[0].split(':')[0]).includes(c.expected),
+          h.getDecoded(c.input[0].split(':')[0]).includes(c.expected),
           `Failed: ${c.name}`,
         )
       })
@@ -141,7 +141,7 @@ describe('header', () => {
   describe('get', () => {
     it('get_all for nonexistent key', () => {
       const h = new Header()
-      const all = h.get_all('nonexistent')
+      const all = h.getAll('nonexistent')
       assert.deepEqual(all, [])
       assert.ok(Object.isFrozen(all))
     })
@@ -150,7 +150,7 @@ describe('header', () => {
   describe('get_addresses', () => {
     it('returns parsed addresses for a From header', () => {
       const h = makeHeader()
-      const r = h.get_addresses('from')
+      const r = h.getAddresses('from')
       assert.equal(r.length, 1)
       assert.equal(r[0].address, 'helpme@gmail.com')
       assert.equal(r[0].phrase, 'Matt Sergeant')
@@ -158,7 +158,7 @@ describe('header', () => {
 
     it('decodes RFC 2047 phrases', () => {
       const h = makeHeader()
-      const r = h.get_addresses('FromUTF8')
+      const r = h.getAddresses('FromUTF8')
       assert.equal(r.length, 1)
       assert.equal(r[0].address, 'Kohls@s.kohls.com')
       assert.equal(r[0].phrase, 'Kohl’s')
@@ -166,13 +166,13 @@ describe('header', () => {
 
     it('returns an empty array for a missing header', () => {
       const h = makeHeader()
-      assert.deepEqual(h.get_addresses('nonexistent'), [])
+      assert.deepEqual(h.getAddresses('nonexistent'), [])
     })
 
     it('handles multiple addresses in a single header', () => {
       const h = new Header()
       h.parse(['To: a@x.test, "Bob" <b@y.test>, group: c@z.test, d@z.test;'])
-      const r = h.get_addresses('to')
+      const r = h.getAddresses('to')
       assert.equal(r.length, 3)
       assert.equal(r[0].address, 'a@x.test')
       assert.equal(r[1].address, 'b@y.test')
@@ -186,17 +186,17 @@ describe('header', () => {
       const h = makeHeader()
       assert.equal(h.lines().length, 13)
       assert.equal(
-        h.get_decoded('content-type'),
+        h.getDecoded('content-type'),
         'multipart/alternative;   boundary=Apple-Mail-F2C5DAD3-7EB3-409D-9FE0-135C9FD43B69',
       )
-      assert.equal(h.get_decoded('fromUTF8'), 'Kohl\u2019s <Kohls@s.kohls.com>')
+      assert.equal(h.getDecoded('fromUTF8'), 'Kohl\u2019s <Kohls@s.kohls.com>')
     })
 
     it('content type w/parens', () => {
       const h = makeHeader()
       assert.equal(h.lines().length, 13)
       assert.equal(
-        h.get_decoded('content-type2'),
+        h.getDecoded('content-type2'),
         'multipart/mixed; boundary="nqp=nb64=()I9WT8XjoN"',
       )
     })
@@ -204,13 +204,13 @@ describe('header', () => {
     it('parse malformed line', () => {
       const h = new Header()
       h.parse(['This is not a header line'])
-      assert.deepEqual(h.header_list, ['This is not a header line'])
+      assert.deepEqual(h.headerList, ['This is not a header line'])
     })
 
     it('RFC2231 decodeURIComponent failure', () => {
       const h = new Header()
       h.parse(['Content-Disposition: attachment; filename*=%E8%AC%9B%E6%BC%94'])
-      const decoded = h.get_decoded('content-disposition')
+      const decoded = h.getDecoded('content-disposition')
       assert.ok(decoded.includes('%E8%AC%9B%E6%BC%94'))
     })
 
@@ -220,7 +220,7 @@ describe('header', () => {
         'Content-Type: text/plain; charset=iso-8859-1\n',
         'X-Bio: Matt l\xf8v\xeas Haraka\n',
       ])
-      const decoded = h.get_decoded('x-bio')
+      const decoded = h.getDecoded('x-bio')
       assert.ok(decoded.includes('l\xf8v\xeas'))
     })
   })
@@ -234,7 +234,7 @@ describe('header', () => {
       assert.equal(h.get('X-Test'), '')
       assert.equal(h.get('X-Test-1'), 'do-not-remove-me')
       assert.ok(
-        h.header_list.find((name) => name === 'X-Test-1: do-not-remove-me\n'),
+        h.headerList.find((name) => name === 'X-Test-1: do-not-remove-me\n'),
       )
     })
 
@@ -246,7 +246,7 @@ describe('header', () => {
       h.remove('X-Test')
       assert.equal(h.get('X-Test'), '')
       assert.equal(h.get('X-Test-No'), 'leave me')
-      assert.ok(h.header_list.find((name) => name === 'X-Test-No: leave me\n'))
+      assert.ok(h.headerList.find((name) => name === 'X-Test-No: leave me\n'))
     })
 
     it('remove nonexistent key', () => {

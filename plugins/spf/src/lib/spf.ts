@@ -3,7 +3,8 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 import dns from 'node:dns/promises'
 import net from 'node:net'
 import ipaddr from 'ipaddr.js'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
+const capitalize = (name) => name[0].toUpperCase() + name.slice(1)
 
 // spf
 
@@ -11,14 +12,14 @@ import net_utils from '@tarakamail/net-utils'
 
 
 class SPF {
-  constructor(count, been_there, void_count) {
+  constructor(count, beenThere, voidCount) {
     // For macro expansion
     // This should be set before check_host() is called
     this.helo = 'unknown'
-    this.spf_record = ''
+    this.spfRecord = ''
 
     // Store any matching include record for analysis
-    this.spf_record_include_match = {}
+    this.spfRecordIncludeMatch = {}
 
     // RFC 7208 §4.6.4
     // Limit the number of mechanisms/modifiers that require DNS lookups to complete.
@@ -28,39 +29,39 @@ class SPF {
     if (count) this.count = count
 
     // Prevent circular references, this isn't covered in the RFC
-    this.been_there = {}
-    if (been_there) this.been_there = been_there
+    this.beenThere = {}
+    if (beenThere) this.beenThere = beenThere
 
     // RFC 7208 §4.6.4: a "void lookup" is a DNS query returning rcode 0
     // with no answers or rcode 3 (NXDOMAIN). The default ceiling is two;
     // a third void produces PermError.
-    this.void_count = 0
-    if (void_count) this.void_count = void_count
+    this.voidCount = 0
+    if (voidCount) this.voidCount = voidCount
 
     // RFC 7208 §4.6.4
     this.LIMIT = 10
-    this.VOID_LIMIT = 2
+    this.voidLimit = 2
 
     // Per-call DNS timeout in ms. The outer plugin hook timer bounds
     // the whole evaluation; this bounds each individual DNS query so a
     // single slow/black-holed resolver can't burn the entire hook
     // budget on one mechanism. Set to 0 to disable.
-    this.dns_timeout_ms = 30000
+    this.dnsTimeoutMs = 30000
 
     // Constants
-    this.SPF_NONE = 1
-    this.SPF_PASS = 2
-    this.SPF_FAIL = 3
-    this.SPF_SOFTFAIL = 4
-    this.SPF_NEUTRAL = 5
-    this.SPF_TEMPERROR = 6
-    this.SPF_PERMERROR = 7
+    this.spfNone = 1
+    this.spfPass = 2
+    this.spfFail = 3
+    this.spfSoftfail = 4
+    this.spfNeutral = 5
+    this.spfTemperror = 6
+    this.spfPermerror = 7
 
-    this.mech_ip4 = this.mech_ip
-    this.mech_ip6 = this.mech_ip
+    this.mechIp4 = this.mechIp
+    this.mechIp6 = this.mechIp
 
     // Used for tests only
-    this._found_mx_addrs = []
+    this._foundMxAddrs = []
 
     // DNS resolver. Defaults to node:dns/promises; tests inject a
     // resolver pointed at haraka-test-fixtures' fake DNS server so the
@@ -68,7 +69,7 @@ class SPF {
     this.resolver = dns
   }
 
-  const_translate(value) {
+  constTranslate(value) {
     const t = {}
     for (const k in this) {
       if (typeof this[k] === 'number') {
@@ -81,41 +82,41 @@ class SPF {
 
   result(value) {
     switch (value) {
-      case this.SPF_NONE:
+      case this.spfNone:
         return 'None'
-      case this.SPF_PASS:
+      case this.spfPass:
         return 'Pass'
-      case this.SPF_FAIL:
+      case this.spfFail:
         return 'Fail'
-      case this.SPF_SOFTFAIL:
+      case this.spfSoftfail:
         return 'SoftFail'
-      case this.SPF_NEUTRAL:
+      case this.spfNeutral:
         return 'Neutral'
-      case this.SPF_TEMPERROR:
+      case this.spfTemperror:
         return 'TempError'
-      case this.SPF_PERMERROR:
+      case this.spfPermerror:
         return 'PermError'
       default:
         return `Unknown (${value})`
     }
   }
 
-  return_const(qualifier) {
+  returnConst(qualifier) {
     switch (qualifier) {
       case '+':
-        return this.SPF_PASS
+        return this.spfPass
       case '-':
-        return this.SPF_FAIL
+        return this.spfFail
       case '~':
-        return this.SPF_SOFTFAIL
+        return this.spfSoftfail
       case '?':
-        return this.SPF_NEUTRAL
+        return this.spfNeutral
       default:
-        return this.SPF_PERMERROR
+        return this.spfPermerror
     }
   }
 
-  expand_macros(str) {
+  expandMacros(str) {
     const macro = /%{([slodipvh])((?:(?:\d+)?r?)?)?([-.+,/_=])?}/gi
     let match
     while ((match = macro.exec(str))) {
@@ -131,13 +132,13 @@ class SPF {
       let kind
       switch (match[1]) {
         case 's': // sender
-          replace = this.mail_from
+          replace = this.mailFrom
           break
         case 'l': // local-part of sender
-          replace = this.mail_from.split('@')[0]
+          replace = this.mailFrom.split('@')[0]
           break
         case 'o': // domain of sender
-          replace = this.mail_from.split('@')[1]
+          replace = this.mailFrom.split('@')[1]
           break
         case 'd': // domain
           replace = this.domain
@@ -148,12 +149,12 @@ class SPF {
         case 'p': // validated domain name of IP (RFC 7208 §7.3)
           // Set by the plugin from the fcrdns plugin's validated-PTR
           // list. RFC §7.3 says "do not use" — kept for completeness.
-          replace = this.p_name || 'unknown'
+          replace = this.pName || 'unknown'
           break
         case 'v': // IP version
           try {
-            if (this.ip_ver === 'ipv4') kind = 'in-addr'
-            if (this.ip_ver === 'ipv6') kind = 'ip6'
+            if (this.ipVer === 'ipv4') kind = 'in-addr'
+            if (this.ipVer === 'ipv6') kind = 'ip6'
             replace = kind
           } catch {}
           break
@@ -179,13 +180,13 @@ class SPF {
     return str.replace(/%_/g, ' ').replace(/%-/g, '%20').replace(/%%/g, '%')
   }
 
-  log_debug(str) {
+  logDebug(str) {
     console.error(str)
   }
 
   // RFC 7208 §4.6.4 void lookup: rcode 0 with no answers or rcode 3.
   // node:dns surfaces both as ENODATA/ENOTFOUND-family error codes.
-  _is_void_err(err) {
+  _isVoidErr(err) {
     return (
       err &&
       (err.code === dns.NOTFOUND ||
@@ -197,169 +198,169 @@ class SPF {
   // Bound an individual DNS-producing promise. On timeout, reject with
   // a code that the existing catch blocks route to TempError.
   _withTimeout(promise, label) {
-    if (!this.dns_timeout_ms) return promise
+    if (!this.dnsTimeoutMs) return promise
     let timer
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
         const e = new Error(
-          `SPF DNS timeout (${label}) after ${this.dns_timeout_ms}ms`,
+          `SPF DNS timeout (${label}) after ${this.dnsTimeoutMs}ms`,
         )
         e.code = 'ETIMEOUT'
         reject(e)
-      }, this.dns_timeout_ms)
+      }, this.dnsTimeoutMs)
       timer.unref?.()
     })
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
   }
 
-  valid_ip(ip) {
-    const ip_split = /^:([^/ ]+)(?:\/([^ ]+))?$/.exec(ip)
-    if (!ip_split) {
-      this.log_debug(`invalid IP address: ${ip}`)
+  validIp(ip) {
+    const ipSplit = /^:([^/ ]+)(?:\/([^ ]+))?$/.exec(ip)
+    if (!ipSplit) {
+      this.logDebug(`invalid IP address: ${ip}`)
       return false
     }
-    if (!ipaddr.isValid(ip_split[1])) {
-      this.log_debug(`invalid IP address: ${ip_split[1]}`)
+    if (!ipaddr.isValid(ipSplit[1])) {
+      this.logDebug(`invalid IP address: ${ipSplit[1]}`)
       return false
     }
     return true
   }
 
-  async check_host(ip, domain, mail_from) {
+  async checkHost(ip, domain, mailFrom) {
     domain = domain.toLowerCase()
-    mail_from = mail_from ? mail_from.toLowerCase() : `postmaster@${domain}`
+    mailFrom = mailFrom ? mailFrom.toLowerCase() : `postmaster@${domain}`
     this.ipaddr = ipaddr.parse(ip)
-    this.ip_ver = this.ipaddr.kind()
-    if (this.ip_ver === 'ipv6') {
+    this.ipVer = this.ipaddr.kind()
+    if (this.ipVer === 'ipv6') {
       this.ip = this.ipaddr.toString()
     } else {
       this.ip = ip
     }
     this.domain = domain
-    this.mail_from = mail_from
+    this.mailFrom = mailFrom
 
-    this.log_debug(`ip=${ip} domain=${domain} mail_from=${mail_from}`)
+    this.logDebug(`ip=${ip} domain=${domain} mail_from=${mailFrom}`)
 
-    const mech_array = []
-    const mod_array = []
+    const mechArray = []
+    const modArray = []
 
     // Get the SPF record for domain
-    let txt_rrs
+    let txtRrs
     try {
-      txt_rrs = await this._withTimeout(
+      txtRrs = await this._withTimeout(
         this.resolver.resolveTxt(domain),
         `resolveTxt ${domain}`,
       )
     } catch (err) {
-      this.log_debug(`error looking up TXT record: ${err.message}`)
-      if (this._is_void_err(err)) {
-        this.void_count++
-        return this.SPF_NONE
+      this.logDebug(`error looking up TXT record: ${err.message}`)
+      if (this._isVoidErr(err)) {
+        this.voidCount++
+        return this.spfNone
       }
-      return this.SPF_TEMPERROR
+      return this.spfTemperror
     }
 
-    let spf_record
+    let spfRecord
     let match
-    for (let txt_rr of txt_rrs) {
+    for (let txtRr of txtRrs) {
       // txt_rr might be an array, so handle that case
-      if (Array.isArray(txt_rr)) {
-        txt_rr = txt_rr.join('')
+      if (Array.isArray(txtRr)) {
+        txtRr = txtRr.join('')
       }
 
-      match = /^(v=spf1(?:$|\s.+$))/i.exec(txt_rr)
+      match = /^(v=spf1(?:$|\s.+$))/i.exec(txtRr)
       if (!match) {
-        this.log_debug(`discarding TXT record: ${txt_rr}`)
+        this.logDebug(`discarding TXT record: ${txtRr}`)
         continue
       }
 
-      if (!spf_record) {
-        this.log_debug(`found SPF record for domain ${domain}: ${match[1]}`)
-        spf_record = match[1].replace(/\s+/, ' ').toLowerCase()
+      if (!spfRecord) {
+        this.logDebug(`found SPF record for domain ${domain}: ${match[1]}`)
+        spfRecord = match[1].replace(/\s+/, ' ').toLowerCase()
       } else {
-        this.log_debug(
+        this.logDebug(
           `found additional SPF record for domain ${domain}: ${match[1]}`,
         )
-        return this.SPF_PERMERROR
+        return this.spfPermerror
       }
     }
 
-    if (!spf_record) return this.SPF_NONE // No SPF record?
+    if (!spfRecord) return this.spfNone // No SPF record?
 
     // Store the SPF record used in the object
-    this.spf_record = spf_record
+    this.spfRecord = spfRecord
 
     // Validate SPF record and build call chain
-    const mech_regexp1 = /^([-+~?])?(all|a|mx|ptr)$/
-    const mech_regexp2 =
+    const mechRegexp1 = /^([-+~?])?(all|a|mx|ptr)$/
+    const mechRegexp2 =
       /^([-+~?])?(a|mx|ptr|ip4|ip6|include|exists)((?::[^/ ]+(?:\/\d+(?:\/\/\d+)?)?)|\/\d+(?:\/\/\d+)?)$/
-    const mod_regexp = /^([^ =]+)=([a-z0-9:/._-]+)$/
-    const split = spf_record.split(' ')
+    const modRegexp = /^([^ =]+)=([a-z0-9:/._-]+)$/
+    const split = spfRecord.split(' ')
 
     for (const mechanism of split) {
       if (!mechanism) continue // Skip blanks
 
       const obj = {}
       if (
-        (match = mech_regexp1.exec(mechanism) || mech_regexp2.exec(mechanism))
+        (match = mechRegexp1.exec(mechanism) || mechRegexp2.exec(mechanism))
       ) {
         // match:  1=qualifier, 2=mechanism, 3=optional args
         if (!match[1]) match[1] = '+'
-        this.log_debug(`found mechanism: ${match}`)
+        this.logDebug(`found mechanism: ${match}`)
 
         if (match[2] === 'ip4' || match[2] === 'ip6') {
-          if (!this.valid_ip(match[3])) return this.SPF_PERMERROR
+          if (!this.validIp(match[3])) return this.spfPermerror
         } else {
           // Validate macro strings
           if (match[3] && /%[^{%+-]/.exec(match[3])) {
-            this.log_debug('invalid macro string')
-            return this.SPF_PERMERROR
+            this.logDebug('invalid macro string')
+            return this.spfPermerror
           }
           if (match[3]) {
             // Expand macros
-            match[3] = this.expand_macros(match[3])
+            match[3] = this.expandMacros(match[3])
           }
         }
 
         obj[match[2]] = [match[1], match[3]]
-        mech_array.push(obj)
+        mechArray.push(obj)
         // console.log(mech_array)
-      } else if ((match = mod_regexp.exec(mechanism))) {
-        this.log_debug(`found modifier: ${match}`)
+      } else if ((match = modRegexp.exec(mechanism))) {
+        this.logDebug(`found modifier: ${match}`)
         // match[1] = modifier
         // match[2] = name
         // Make sure we have a method
-        if (!this[`mod_${match[1]}`]) {
-          this.log_debug(`skipping unknown modifier: ${match[1]}`)
+        if (!this[`mod${capitalize(match[1])}`]) {
+          this.logDebug(`skipping unknown modifier: ${match[1]}`)
         } else {
           obj[match[1]] = match[2]
-          mod_array.push(obj)
+          modArray.push(obj)
           // console.log(mod_array)
         }
       } else {
         // Syntax error
-        this.log_debug(`syntax error: ${mechanism}`)
-        return this.SPF_PERMERROR
+        this.logDebug(`syntax error: ${mechanism}`)
+        return this.spfPermerror
       }
     }
 
-    this.log_debug(`SPF record for '${this.domain}' validated OK`)
+    this.logDebug(`SPF record for '${this.domain}' validated OK`)
 
     // Run all the mechanisms first
-    for (const mech of mech_array) {
+    for (const mech of mechArray) {
       const func = Object.keys(mech)
       const args = mech[func]
-      this.log_debug(
+      this.logDebug(
         `running mechanism: ${func} args=${args} domain=${this.domain}`,
       )
 
       // RFC 7208 §4.6.4: at most 10 DNS-producing terms.
       if (this.count >= this.LIMIT) {
-        this.log_debug('lookup limit reached')
-        return this.SPF_PERMERROR
+        this.logDebug('lookup limit reached')
+        return this.spfPermerror
       }
 
-      const result = await this[`mech_${func}`](
+      const result = await this[`mech${capitalize(func)}`](
         args && args.length ? args[0] : null,
         args && args.length ? args[1] : null,
       )
@@ -367,98 +368,98 @@ class SPF {
       // Re-check after the mechanism ran: it may have bumped this.count
       // past the limit internally, and we must not honor its verdict.
       if (this.count > this.LIMIT) {
-        this.log_debug('lookup limit reached')
-        return this.SPF_PERMERROR
+        this.logDebug('lookup limit reached')
+        return this.spfPermerror
       }
-      if (this.void_count > this.VOID_LIMIT) {
-        this.log_debug('void-lookup limit reached')
-        return this.SPF_PERMERROR
+      if (this.voidCount > this.voidLimit) {
+        this.logDebug('void-lookup limit reached')
+        return this.spfPermerror
       }
 
       // If we have a result other than SPF_NONE
-      if (result && result !== this.SPF_NONE) return result
+      if (result && result !== this.spfNone) return result
     }
 
     // run any modifiers
-    for (const mod of mod_array) {
+    for (const mod of modArray) {
       const func = Object.keys(mod)
       const args = mod[func]
-      this.log_debug(
+      this.logDebug(
         `running modifier: ${func} args=${args} domain=${this.domain}`,
       )
 
       if (this.count >= this.LIMIT) {
-        this.log_debug('lookup limit reached')
-        return this.SPF_PERMERROR
+        this.logDebug('lookup limit reached')
+        return this.spfPermerror
       }
 
-      const result = await this[`mod_${func}`](args)
+      const result = await this[`mod${capitalize(func)}`](args)
 
       if (this.count > this.LIMIT) {
-        this.log_debug('lookup limit reached')
-        return this.SPF_PERMERROR
+        this.logDebug('lookup limit reached')
+        return this.spfPermerror
       }
-      if (this.void_count > this.VOID_LIMIT) {
-        this.log_debug('void-lookup limit reached')
-        return this.SPF_PERMERROR
+      if (this.voidCount > this.voidLimit) {
+        this.logDebug('void-lookup limit reached')
+        return this.spfPermerror
       }
 
       // Return any result that is not SPF_NONE
-      if (result && result !== this.SPF_NONE) return result
+      if (result && result !== this.spfNone) return result
     }
 
-    return this.SPF_NEUTRAL // default if no more mechanisms
+    return this.spfNeutral // default if no more mechanisms
   }
 
-  async mech_all(qualifier) {
-    return this.return_const(qualifier)
+  async mechAll(qualifier) {
+    return this.returnConst(qualifier)
   }
 
-  async mech_include(qualifier, args) {
+  async mechInclude(qualifier, args) {
     const domain = args.substr(1)
     // Avoid circular references
-    if (this.been_there[domain]) {
-      this.log_debug(`circular reference detected: ${domain}`)
-      return this.SPF_NONE
+    if (this.beenThere[domain]) {
+      this.logDebug(`circular reference detected: ${domain}`)
+      return this.spfNone
     }
     this.count++
-    this.been_there[domain] = true
+    this.beenThere[domain] = true
     // Recurse, sharing count/void_count budgets per RFC 7208 §4.6.4.
-    const recurse = new SPF(this.count, this.been_there, this.void_count)
+    const recurse = new SPF(this.count, this.beenThere, this.voidCount)
     recurse.resolver = this.resolver
-    recurse.dns_timeout_ms = this.dns_timeout_ms
+    recurse.dnsTimeoutMs = this.dnsTimeoutMs
     try {
-      const result = await recurse.check_host(this.ip, domain, this.mail_from)
+      const result = await recurse.checkHost(this.ip, domain, this.mailFrom)
       this.count = recurse.count
-      this.void_count = recurse.void_count
-      this.log_debug(
-        `mech_include: domain=${domain} returned=${this.const_translate(result)}`,
+      this.voidCount = recurse.voidCount
+      this.logDebug(
+        `mech_include: domain=${domain} returned=${this.constTranslate(result)}`,
       )
       switch (result) {
-        case this.SPF_PASS:
+        case this.spfPass:
           // Store matching "include" mechanisms
-          this.spf_record_include_match = {
-            ...this.spf_record_include_match,
-            ...recurse.spf_record_include_match,
+          this.spfRecordIncludeMatch = {
+            ...this.spfRecordIncludeMatch,
+            ...recurse.spfRecordIncludeMatch,
           }
-          this.spf_record_include_match[domain] = recurse.spf_record
-          return this.SPF_PASS
-        case this.SPF_FAIL:
-        case this.SPF_SOFTFAIL:
-        case this.SPF_NEUTRAL:
-          return this.SPF_NONE
-        case this.SPF_TEMPERROR:
-          return this.SPF_TEMPERROR
+          this.spfRecordIncludeMatch[domain] = recurse.spfRecord
+          return this.spfPass
+        case this.spfFail:
+        case this.spfSoftfail:
+        case this.spfNeutral:
+          return this.spfNone
+        case this.spfTemperror:
+          return this.spfTemperror
         default:
-          return this.SPF_PERMERROR
+          return this.spfPermerror
       }
     } catch (err) {
-      this.log_debug(`mech_include: ${domain} error: ${err.message}`)
-      return this.SPF_TEMPERROR
+      this.logDebug(`mech_include: ${domain} error: ${err.message}`)
+      return this.spfTemperror
     }
   }
 
-  async mech_exists(qualifier, args) {
+  async mechExists(qualifier, args) {
     this.count++
     const exists = args.substr(1)
 
@@ -467,19 +468,19 @@ class SPF {
         this.resolver.resolve(exists),
         `resolve ${exists}`,
       )
-      this.log_debug(`mech_exists: ${exists} result=${addrs.join(',')}`)
-      return this.return_const(qualifier)
+      this.logDebug(`mech_exists: ${exists} result=${addrs.join(',')}`)
+      return this.returnConst(qualifier)
     } catch (err) {
-      this.log_debug(`mech_exists: ${err}`)
-      if (this._is_void_err(err)) {
-        this.void_count++
-        return this.SPF_NONE
+      this.logDebug(`mech_exists: ${err}`)
+      if (this._isVoidErr(err)) {
+        this.voidCount++
+        return this.spfNone
       }
-      return this.SPF_TEMPERROR
+      return this.spfTemperror
     }
   }
 
-  async mech_a(qualifier, args) {
+  async mechA(qualifier, args) {
     this.count++
     // Parse any arguments
     let cm
@@ -495,55 +496,55 @@ class SPF {
       domain = dm[1]
     }
     // Calculate with IP method to use
-    let resolve_method
+    let resolveMethod
     let cidr
-    if (this.ip_ver === 'ipv4') {
+    if (this.ipVer === 'ipv4') {
       cidr = cidr4
-      resolve_method = 'resolve4'
-    } else if (this.ip_ver === 'ipv6') {
+      resolveMethod = 'resolve4'
+    } else if (this.ipVer === 'ipv6') {
       cidr = cidr6
-      resolve_method = 'resolve6'
+      resolveMethod = 'resolve6'
     }
     // Use current domain
     let addrs
     try {
       addrs = await this._withTimeout(
-        this.resolver[resolve_method](domain),
-        `${resolve_method} ${domain}`,
+        this.resolver[resolveMethod](domain),
+        `${resolveMethod} ${domain}`,
       )
     } catch (err) {
-      this.log_debug(`mech_a: ${err}`)
-      if (this._is_void_err(err)) {
-        this.void_count++
-        return this.SPF_NONE
+      this.logDebug(`mech_a: ${err}`)
+      if (this._isVoidErr(err)) {
+        this.voidCount++
+        return this.spfNone
       }
-      return this.SPF_TEMPERROR
+      return this.spfTemperror
     }
 
-    if (!addrs) return this.SPF_NONE
+    if (!addrs) return this.spfNone
 
     for (const addr of addrs) {
       if (cidr) {
         // CIDR
         const range = ipaddr.parse(addr)
         if (this.ipaddr.match(range, cidr)) {
-          this.log_debug(`mech_a: ${this.ip} => ${addr}/${cidr}: MATCH!`)
-          return this.return_const(qualifier)
+          this.logDebug(`mech_a: ${this.ip} => ${addr}/${cidr}: MATCH!`)
+          return this.returnConst(qualifier)
         } else {
-          this.log_debug(`mech_a: ${this.ip} => ${addr}/${cidr}: NO MATCH`)
+          this.logDebug(`mech_a: ${this.ip} => ${addr}/${cidr}: NO MATCH`)
         }
       } else {
         if (addr === this.ip) {
-          return this.return_const(qualifier)
+          return this.returnConst(qualifier)
         } else {
-          this.log_debug(`mech_a: ${this.ip} => ${addr}: NO MATCH`)
+          this.logDebug(`mech_a: ${this.ip} => ${addr}: NO MATCH`)
         }
       }
     }
-    return this.SPF_NONE
+    return this.spfNone
   }
 
-  async mech_mx(qualifier, args) {
+  async mechMx(qualifier, args) {
     this.count++
     // Parse any arguments
     let cm
@@ -562,51 +563,51 @@ class SPF {
     let mxes
     try {
       mxes = await this._withTimeout(
-        net_utils.get_mx(domain),
+        netUtils.getMx(domain),
         `get_mx ${domain}`,
       )
       mxes = mxes.filter((mx) => !net.isIP(mx.exchange)) // remove implicit MX
     } catch (err) {
-      if (this._is_void_err(err)) {
-        this.void_count++
-        return this.SPF_NONE
+      if (this._isVoidErr(err)) {
+        this.voidCount++
+        return this.spfNone
       }
-      return this.SPF_TEMPERROR
+      return this.spfTemperror
     }
 
     let addresses = []
     // RFC 7208 §4.6.4
-    if (mxes.length > this.LIMIT) return this.SPF_PERMERROR
+    if (mxes.length > this.LIMIT) return this.spfPermerror
 
     let cidr
     for (const element of mxes) {
       const mx = element.exchange
       // Calculate which IP method to use
-      let resolve_method
-      if (this.ip_ver === 'ipv4') {
+      let resolveMethod
+      if (this.ipVer === 'ipv4') {
         cidr = cidr4
-        resolve_method = 'resolve4'
-      } else if (this.ip_ver === 'ipv6') {
+        resolveMethod = 'resolve4'
+      } else if (this.ipVer === 'ipv6') {
         cidr = cidr6
-        resolve_method = 'resolve6'
+        resolveMethod = 'resolve6'
       }
 
       let addrs = []
       try {
         addrs = await this._withTimeout(
-          this.resolver[resolve_method](mx),
-          `${resolve_method} ${mx}`,
+          this.resolver[resolveMethod](mx),
+          `${resolveMethod} ${mx}`,
         )
       } catch (err) {
-        if (!this._is_void_err(err)) return this.SPF_TEMPERROR
+        if (!this._isVoidErr(err)) return this.spfTemperror
       }
 
-      this.log_debug(`mech_mx: mx=${mx} addresses=${addrs?.join(',')}`)
+      this.logDebug(`mech_mx: mx=${mx} addresses=${addrs?.join(',')}`)
       addresses = addrs ? addrs.concat(addresses) : []
     }
 
-    if (!addresses.length) return this.SPF_NONE
-    this._found_mx_addrs = addresses
+    if (!addresses.length) return this.spfNone
+    this._foundMxAddrs = addresses
 
     // All queries run; see if our IP matches
     if (cidr) {
@@ -614,28 +615,28 @@ class SPF {
       for (const address of addresses) {
         const range = ipaddr.parse(address)
         if (this.ipaddr.match(range, cidr)) {
-          this.log_debug(`mech_mx: ${this.ip} => ${address}/${cidr}: MATCH!`)
-          return this.return_const(qualifier)
+          this.logDebug(`mech_mx: ${this.ip} => ${address}/${cidr}: MATCH!`)
+          return this.returnConst(qualifier)
         } else {
-          this.log_debug(`mech_mx: ${this.ip} => ${address}/${cidr}: NO MATCH`)
+          this.logDebug(`mech_mx: ${this.ip} => ${address}/${cidr}: NO MATCH`)
         }
       }
       // No matches
-      return this.SPF_NONE
+      return this.spfNone
     } else {
       if (addresses.includes(this.ip)) {
-        this.log_debug(`mech_mx: ${this.ip} => ${addresses.join(',')}: MATCH!`)
-        return this.return_const(qualifier)
+        this.logDebug(`mech_mx: ${this.ip} => ${addresses.join(',')}: MATCH!`)
+        return this.returnConst(qualifier)
       } else {
-        this.log_debug(
+        this.logDebug(
           `mech_mx: ${this.ip} => ${addresses.join(',')}: NO MATCH`,
         )
-        return this.SPF_NONE
+        return this.spfNone
       }
     }
   }
 
-  async mech_ptr(qualifier, args) {
+  async mechPtr(qualifier, args) {
     this.count++
     let dm
     let domain = this.domain
@@ -650,37 +651,37 @@ class SPF {
         `reverse ${this.ip}`,
       )
     } catch (err) {
-      this.log_debug(`mech_ptr: lookup=${this.ip} => ${err}`)
-      if (this._is_void_err(err)) this.void_count++
-      return this.SPF_NONE
+      this.logDebug(`mech_ptr: lookup=${this.ip} => ${err}`)
+      if (this._isVoidErr(err)) this.voidCount++
+      return this.spfNone
     }
 
-    let resolve_method
-    if (this.ip_ver === 'ipv4') resolve_method = 'resolve4'
-    if (this.ip_ver === 'ipv6') resolve_method = 'resolve6'
+    let resolveMethod
+    if (this.ipVer === 'ipv4') resolveMethod = 'resolve4'
+    if (this.ipVer === 'ipv6') resolveMethod = 'resolve6'
     const names = []
     // RFC 7208 §4.6.4
-    if (ptrs.length > this.LIMIT) return this.SPF_PERMERROR
+    if (ptrs.length > this.LIMIT) return this.spfPermerror
 
     for (const ptr of ptrs) {
       try {
         const addrs = await this._withTimeout(
-          this.resolver[resolve_method](ptr),
-          `${resolve_method} ${ptr}`,
+          this.resolver[resolveMethod](ptr),
+          `${resolveMethod} ${ptr}`,
         )
         for (const addr of addrs) {
           if (addr === this.ip) {
-            this.log_debug(`mech_ptr: ${this.ip} => ${ptr} => ${addr}: MATCH!`)
+            this.logDebug(`mech_ptr: ${this.ip} => ${ptr} => ${addr}: MATCH!`)
             names.push(ptr.toLowerCase())
           } else {
-            this.log_debug(
+            this.logDebug(
               `mech_ptr: ${this.ip} => ${ptr} => ${addr}: NO MATCH`,
             )
           }
         }
       } catch (err) {
         // Skip on error
-        this.log_debug(`mech_ptr: lookup=${ptr} => ${err}`)
+        this.logDebug(`mech_ptr: lookup=${ptr} => ${err}`)
         continue
       }
     }
@@ -694,64 +695,64 @@ class SPF {
     for (const name of names) {
       const lname = name.toLowerCase()
       if (lname === target || lname.endsWith(dotTarget)) {
-        this.log_debug(`mech_ptr: ${name} => ${domain}: MATCH!`)
-        return this.return_const(qualifier)
+        this.logDebug(`mech_ptr: ${name} => ${domain}: MATCH!`)
+        return this.returnConst(qualifier)
       }
-      this.log_debug(`mech_ptr: ${name} => ${domain}: NO MATCH`)
+      this.logDebug(`mech_ptr: ${name} => ${domain}: NO MATCH`)
     }
-    return this.SPF_NONE
+    return this.spfNone
   }
 
-  async mech_ip(qualifier, args) {
+  async mechIp(qualifier, args) {
     const cidr = args.substr(1)
     const match = /^([^/ ]+)(?:\/(\d+))?$/.exec(cidr)
-    if (!match) return this.SPF_NONE
+    if (!match) return this.spfNone
 
     // match[1] == ip
     // match[2] == mask
     try {
       if (!match[2]) {
         // Default masks for each IP version
-        if (this.ip_ver === 'ipv4') match[2] = '32'
-        if (this.ip_ver === 'ipv6') match[2] = '128'
+        if (this.ipVer === 'ipv4') match[2] = '32'
+        if (this.ipVer === 'ipv6') match[2] = '128'
       }
       const range = ipaddr.parse(match[1])
       const rtype = range.kind()
-      if (this.ip_ver !== rtype) {
-        this.log_debug(`mech_ip: ${this.ip} => ${cidr}: SKIP`)
-        return this.SPF_NONE
+      if (this.ipVer !== rtype) {
+        this.logDebug(`mech_ip: ${this.ip} => ${cidr}: SKIP`)
+        return this.spfNone
       }
       if (this.ipaddr.match(range, match[2])) {
-        this.log_debug(`mech_ip: ${this.ip} => ${cidr}: MATCH!`)
-        return this.return_const(qualifier)
+        this.logDebug(`mech_ip: ${this.ip} => ${cidr}: MATCH!`)
+        return this.returnConst(qualifier)
       } else {
-        this.log_debug(`mech_ip: ${this.ip} => ${cidr}: NO MATCH`)
+        this.logDebug(`mech_ip: ${this.ip} => ${cidr}: NO MATCH`)
       }
     } catch (e) {
-      this.log_debug(e.message)
-      return this.SPF_PERMERROR
+      this.logDebug(e.message)
+      return this.spfPermerror
     }
-    return this.SPF_NONE
+    return this.spfNone
   }
 
-  async mod_redirect(domain) {
+  async modRedirect(domain) {
     // Avoid circular references
-    if (this.been_there[domain]) {
-      this.log_debug(`circular reference detected: ${domain}`)
-      return this.SPF_NONE
+    if (this.beenThere[domain]) {
+      this.logDebug(`circular reference detected: ${domain}`)
+      return this.spfNone
     }
     this.count++
-    this.been_there[domain] = 1
-    return await this.check_host(this.ip, domain, this.mail_from)
+    this.beenThere[domain] = 1
+    return await this.checkHost(this.ip, domain, this.mailFrom)
   }
 
-  async mod_exp() {
+  async modExp() {
     // NOT IMPLEMENTED
-    return this.SPF_NONE
+    return this.spfNone
   }
 
-  async mod_v() {
-    return this.SPF_NONE
+  async modV() {
+    return this.spfNone
   }
 }
 

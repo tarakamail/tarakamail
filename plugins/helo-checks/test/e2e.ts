@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { runHookChain, setup } from './_setup'
 
 import fixtures from '@tarakamail/test-fixtures'
-import * as dns_config from '@tarakamail/net-utils/dns-config'
+import * as dnsConfig from '@tarakamail/net-utils/dns-config'
 // End-to-end coverage: drives every method registered on the helo / ehlo
 // hooks in order, simulating Haraka's hook chain. Exercises real plugin
 // composition (init runs first, host_mismatch sees prior helo, etc.).
@@ -20,7 +20,7 @@ describe('e2e: helo hook chain', () => {
       'mail.example.com': { a: ['208.75.199.19'] },
       'foreign.example.com': { a: ['203.0.113.50'] },
     })
-    restoreDns = fakeDns.patch(dns_config)
+    restoreDns = fakeDns.patch(dnsConfig)
   })
 
   afterAll(async () => {
@@ -30,7 +30,7 @@ describe('e2e: helo hook chain', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    connection.remote.is_private = false
+    connection.remote.isPrivate = false
   })
 
   it('clean EHLO passes the full chain with no DENY', async () => {
@@ -44,23 +44,23 @@ describe('e2e: helo hook chain', () => {
   })
 
   it('bare IP HELO is DENYed at bare_ip when reject=true', async () => {
-    plugin.cfg.reject.bare_ip = true
+    plugin.cfg.reject.bareIp = true
     const r = await runHookChain(plugin, 'helo', connection, '192.0.2.1')
     assertDeny(r, /Invalid address format in HELO/, DENY)
     assertResult(connection, plugin, 'fail', 'bare_ip(invalid literal)')
   })
 
   it('host_mismatch DENYs when the second HELO differs and reject=true', async () => {
-    plugin.cfg.reject.host_mismatch = true
+    plugin.cfg.reject.hostMismatch = true
     // first HELO: pass
     await runHookChain(plugin, 'helo', connection, 'mail.example.com')
     // second HELO with a different name: should DENY at host_mismatch
     const r = await runHookChain(plugin, 'helo', connection, 'other.example.com')
-    assertDeny(r, /host_mismatch/, DENY)
+    assertDeny(r, /hostMismatch/, DENY)
   })
 
   it('proto_mismatch DENYs HELO afterAll EHLO when reject=true', async () => {
-    plugin.cfg.reject.proto_mismatch = true
+    plugin.cfg.reject.protoMismatch = true
     // first EHLO so esmtp gets set true and a helo_host is recorded
     connection.esmtp = true
     await runHookChain(plugin, 'ehlo', connection, 'mail.example.com')
@@ -87,8 +87,8 @@ describe('e2e: helo hook chain', () => {
     await runHookChain(plugin, 'ehlo', connection, 'mail.example.com')
     const r = getResult(connection, plugin)
     // helo_host is a scalar field, not a multi-add list — value should be stable
-    if (r.helo_host !== 'mail.example.com') {
-      throw new Error(`expected helo_host stable, got ${r.helo_host}`)
+    if (r.heloHost !== 'mail.example.com') {
+      throw new Error(`expected helo_host stable, got ${r.heloHost}`)
     }
   })
 })

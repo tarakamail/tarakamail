@@ -38,12 +38,12 @@ function register() {
     this.sqlQuery = config.sqlQuery;
 };
 
-function hook_rcpt(next, connection, params) {
+function hookRcpt(next, connection, params) {
     const rcpt = params[0];
 
     this.logdebug("Checking validity of " + util.inspect(params[0]));
 
-    this.is_user_valid(rcpt.user, function (isValid) {
+    this.isUserValid(rcpt.user, function (isValid) {
         if (isValid) {
             connection.logdebug("Valid email recipient. Continuing...", this);
             next();
@@ -61,7 +61,7 @@ function shutdown() {
 };
 
 
-function is_user_valid(userID, callback) {
+function isUserValid(userID, callback) {
     const plugin = this;
 
     plugin.pool.connect(function (conErr, client, done) {
@@ -86,7 +86,7 @@ function is_user_valid(userID, callback) {
     });
 };
 
-export { hook_rcpt, is_user_valid, register, shutdown }
+export { hookRcpt, isUserValid, register, shutdown }
 
-const plugin = { hook_rcpt, is_user_valid, register, shutdown }
+const plugin = { hookRcpt, isUserValid, register, shutdown }
 export default plugin

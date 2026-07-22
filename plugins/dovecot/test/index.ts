@@ -43,7 +43,7 @@ function listen(server) {
   })
 }
 
-function _set_up() {
+function _setUp() {
   testState.plugin = makePlugin('dovecot', { register: false })
   testState.connection = makeConnection({ withTxn: true })
   testState.servers = []
@@ -67,16 +67,16 @@ async function startUnixServer(reply) {
   return sockPath
 }
 
-function _tear_down() {
+function _tearDown() {
   for (const s of testState.servers || []) s.close()
 }
 
 describe('register', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('loads dovecot.ini on register', function () {
     testState.plugin.register()
-    assert.equal(testState.plugin.cfg.main.check_outbound, true)
+    assert.equal(testState.plugin.cfg.main.checkOutbound, true)
   })
 
   it('registers the mail and rcpt hooks', function () {
@@ -87,24 +87,24 @@ describe('register', function () {
 })
 
 describe('load_dovecot_ini', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('reads the bundled config', function () {
-    testState.plugin.load_dovecot_ini()
+    testState.plugin.loadDovecotIni()
     assert.equal(testState.plugin.cfg.main.path, '/var/run/dovecot/auth-userdb')
   })
 })
 
 describe('check_dovecot_response', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('VERSION handshake -> CONT', function () {
-    const [code] = testState.plugin.check_dovecot_response('VERSION\t1\t0\n')
+    const [code] = testState.plugin.checkDovecotResponse('VERSION\t1\t0\n')
     assert.equal(code, CONT)
   })
 
   it('USER reply -> OK', function () {
-    const [code, msg] = testState.plugin.check_dovecot_response(
+    const [code, msg] = testState.plugin.checkDovecotResponse(
       'USER\t1\tuser@example.com\tuid=1000\n',
     )
     assert.equal(code, OK)
@@ -112,25 +112,25 @@ describe('check_dovecot_response', function () {
   })
 
   it('FAIL reply -> DENYSOFT', function () {
-    const [code] = testState.plugin.check_dovecot_response('FAIL\t1\n')
+    const [code] = testState.plugin.checkDovecotResponse('FAIL\t1\n')
     assert.equal(code, DENYSOFT)
   })
 
   it('unknown / NOTFOUND reply -> undefined', function () {
-    const [code, msg] = testState.plugin.check_dovecot_response('NOTFOUND\t1\n')
+    const [code, msg] = testState.plugin.checkDovecotResponse('NOTFOUND\t1\n')
     assert.equal(code, undefined)
     assert.equal(msg, 'Mailbox not found.')
   })
 
   it('a USER reply without a trailing newline is not OK', function () {
-    const [code] = testState.plugin.check_dovecot_response('USER\t1\tx@y.z')
+    const [code] = testState.plugin.checkDovecotResponse('USER\t1\tx@y.z')
     assert.equal(code, undefined)
   })
 })
 
 describe('get_dovecot_response', function () {
-  beforeEach(_set_up)
-  afterEach(_tear_down)
+  beforeEach(_setUp)
+  afterEach(_tearDown)
 
   it('resolves [OK] when the mailbox is found', async function () {
     const port = await startServer.call(
@@ -139,7 +139,7 @@ describe('get_dovecot_response', function () {
     )
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -151,7 +151,7 @@ describe('get_dovecot_response', function () {
     const port = await startServer.call(this, 'NOTFOUND\t1\n')
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'nope@example.com',
@@ -163,7 +163,7 @@ describe('get_dovecot_response', function () {
     const port = await startServer.call(this, 'FAIL\t1\n')
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -178,7 +178,7 @@ describe('get_dovecot_response', function () {
       'example.com': { host: '127.0.0.1', port },
     }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -194,7 +194,7 @@ describe('get_dovecot_response', function () {
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
     await assert.rejects(
-      testState.plugin.get_dovecot_response(
+      testState.plugin.getDovecotResponse(
         testState.connection,
         'example.com',
         'user@example.com',
@@ -207,7 +207,7 @@ describe('get_dovecot_response', function () {
     testState.plugin.cfg = { main: { host: '127.0.0.1', port, timeout: 0.05 } }
 
     await assert.rejects(
-      testState.plugin.get_dovecot_response(
+      testState.plugin.getDovecotResponse(
         testState.connection,
         'example.com',
         'user@example.com',
@@ -222,7 +222,7 @@ describe('get_dovecot_response', function () {
     })
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -240,7 +240,7 @@ describe('get_dovecot_response', function () {
       'example.com': { path: sockPath },
     }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -255,7 +255,7 @@ describe('get_dovecot_response', function () {
     )
     testState.plugin.cfg = { main: { path: sockPath } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'no-such-domain.com',
       'user@example.com',
@@ -269,7 +269,7 @@ describe('get_dovecot_response', function () {
     })
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -279,34 +279,34 @@ describe('get_dovecot_response', function () {
 })
 
 describe('check_mail_on_dovecot', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
-  const mail_params = (addr = 'user@example.com', host = 'example.com') => [
+  const mailParams = (addr = 'user@example.com', host = 'example.com') => [
     { address: addr, host },
   ]
 
   it('skips when check_outbound is disabled', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: false } }
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: false } }
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
       },
       testState.connection,
-      mail_params(),
+      mailParams(),
     )
 
 }))
 
   it('skips a null sender (relayed IP)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         const r = testState.connection.transaction.results.get('dovecot')
-        assert.ok(r.skip.includes('mail_from.null'))
+        assert.ok(r.skip.includes('mailFrom.null'))
         done()
       },
       testState.connection,
@@ -317,74 +317,74 @@ describe('check_mail_on_dovecot', function () {
 
   it('marks the sender local on OK', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.get_dovecot_response = async () => [OK, 'verified']
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.getDovecotResponse = async () => [OK, 'verified']
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
-        assert.equal(testState.connection.transaction.notes.local_sender, true)
+        assert.equal(testState.connection.transaction.notes.localSender, true)
         done()
       },
       testState.connection,
-      mail_params(),
+      mailParams(),
     )
 
 }))
 
   it('continues on an unknown mailbox', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.get_dovecot_response = async () => [undefined, 'not found']
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.getDovecotResponse = async () => [undefined, 'not found']
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         const r = testState.connection.transaction.results.get('dovecot')
-        assert.ok(r.err.includes('mail_from.not found'))
+        assert.ok(r.err.includes('mailFrom.not found'))
         done()
       },
       testState.connection,
-      mail_params(),
+      mailParams(),
     )
 
 }))
 
   it('returns CONT on a soft-fail result', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.get_dovecot_response = async () => [DENYSOFT, 'broken']
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.getDovecotResponse = async () => [DENYSOFT, 'broken']
+    testState.plugin.checkMailOnDovecot(
       (code, msg) => {
         assert.equal(code, CONT)
-        assert.equal(msg, 'mail_from.broken')
+        assert.equal(msg, 'mailFrom.broken')
         done()
       },
       testState.connection,
-      mail_params(),
+      mailParams(),
     )
 
 }))
 
   it('DENYSOFT when get_dovecot_response rejects', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.get_dovecot_response = async () => {
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.getDovecotResponse = async () => {
       throw new Error('boom')
     }
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.checkMailOnDovecot(
       (code, msg) => {
         assert.equal(code, DENYSOFT)
         assert.equal(msg, 'boom')
         done()
       },
       testState.connection,
-      mail_params(),
+      mailParams(),
     )
 
 }))
 })
 
 describe('check_rcpt_on_dovecot', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   const rcpt = (addr = 'user@example.com', host = 'example.com') => [
     { address: addr, host },
@@ -392,8 +392,8 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('returns OK when the mailbox exists', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.get_dovecot_response = async () => [OK, 'found']
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.getDovecotResponse = async () => [OK, 'found']
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, OK)
         done()
@@ -406,10 +406,10 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('accepts any rcpt for a relaying local sender', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.get_dovecot_response = async () => [undefined, 'not found']
+    testState.plugin.getDovecotResponse = async () => [undefined, 'not found']
     testState.connection.relaying = true
-    testState.connection.transaction.notes.local_sender = true
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.connection.transaction.notes.localSender = true
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, OK)
         done()
@@ -422,8 +422,8 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('continues (no decision) when the mailbox is unknown', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.get_dovecot_response = async () => [undefined, 'unknown']
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.getDovecotResponse = async () => [undefined, 'unknown']
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -436,8 +436,8 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('returns CONT on a soft-fail result', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.get_dovecot_response = async () => [DENYSOFT, 'broken']
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.getDovecotResponse = async () => [DENYSOFT, 'broken']
+    testState.plugin.checkRcptOnDovecot(
       (code, msg) => {
         assert.equal(code, CONT)
         assert.equal(msg, 'broken')
@@ -451,10 +451,10 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('DENYSOFT when get_dovecot_response rejects', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.get_dovecot_response = async () => {
+    testState.plugin.getDovecotResponse = async () => {
       throw new Error('socket exploded')
     }
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.checkRcptOnDovecot(
       (code, msg) => {
         assert.equal(code, DENYSOFT)
         assert.equal(msg, 'error validating email address')
@@ -469,7 +469,7 @@ describe('check_rcpt_on_dovecot', function () {
   it('calls next() when there is no transaction', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     testState.connection.transaction = null
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -482,7 +482,7 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('calls next() when params is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -495,7 +495,7 @@ describe('check_rcpt_on_dovecot', function () {
 
   it('calls next() when params[0] has no host', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.check_rcpt_on_dovecot(
+    testState.plugin.checkRcptOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -508,12 +508,12 @@ describe('check_rcpt_on_dovecot', function () {
 })
 
 describe('check_mail_on_dovecot — guards', function () {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('calls next() when params is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -526,8 +526,8 @@ describe('check_mail_on_dovecot — guards', function () {
 
   it('calls next() when params[0] is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    testState.plugin.cfg = { main: { check_outbound: true } }
-    testState.plugin.check_mail_on_dovecot(
+    testState.plugin.cfg = { main: { checkOutbound: true } }
+    testState.plugin.checkMailOnDovecot(
       (code) => {
         assert.equal(code, undefined)
         done()
@@ -540,13 +540,13 @@ describe('check_mail_on_dovecot — guards', function () {
 })
 
 describe('socket endpoint disclosure (S1)', function () {
-  beforeEach(_set_up)
-  afterEach(_tear_down)
+  beforeEach(_setUp)
+  afterEach(_tearDown)
 
   it('does not write socket details to transaction results', async function () {
     const port = await startServer.call(this, 'USER\t1\tuser@example.com\n')
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
-    await testState.plugin.get_dovecot_response(
+    await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -566,8 +566,8 @@ describe('socket endpoint disclosure (S1)', function () {
 })
 
 describe('chunked dovecot responses (C1)', function () {
-  beforeEach(_set_up)
-  afterEach(_tear_down)
+  beforeEach(_setUp)
+  afterEach(_tearDown)
 
   // Custom server that splits the protocol response across multiple TCP
   // chunks to verify the plugin re-assembles complete lines beforeAll parsing.
@@ -593,7 +593,7 @@ describe('chunked dovecot responses (C1)', function () {
     testState.servers.push(server)
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'user@example.com',
@@ -607,7 +607,7 @@ describe('chunked dovecot responses (C1)', function () {
     testState.servers.push(server)
     testState.plugin.cfg = { main: { host: '127.0.0.1', port } }
 
-    const result = await testState.plugin.get_dovecot_response(
+    const result = await testState.plugin.getDovecotResponse(
       testState.connection,
       'example.com',
       'nope@example.com',

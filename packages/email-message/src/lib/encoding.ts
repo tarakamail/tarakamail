@@ -14,7 +14,7 @@ try {
   )
 }
 
-function try_convert(data, encoding) {
+function tryConvert(data, encoding) {
   try {
     return iconv.decode(data, encoding)
   } catch {
@@ -36,7 +36,7 @@ function try_convert(data, encoding) {
   }
 }
 
-const api = { iconv, Iconv, try_convert }
+const api = { iconv, Iconv, tryConvert }
 
 export default api
-export { Iconv, iconv, try_convert }
+export { Iconv, iconv, tryConvert }

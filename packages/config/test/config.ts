@@ -41,24 +41,24 @@ describe('config', function () {
   beforeEach(testSetup)
 
   it('new', function () {
-    assert.equal(testConfigDir, testState.config.root_path)
+    assert.equal(testConfigDir, testState.config.rootPath)
   })
 
   it('module_config', function () {
-    const c = testState.config.module_config('foo', 'bar')
-    assert.equal(c.root_path, path.resolve('foo', 'config'))
-    assert.equal(c.overrides_path, path.resolve('bar', 'config'))
+    const c = testState.config.moduleConfig('foo', 'bar')
+    assert.equal(c.rootPath, path.resolve('foo', 'config'))
+    assert.equal(c.overridesPath, path.resolve('bar', 'config'))
   })
 
   describe('config_path', function () {
     it('uses an explicit installation config directory', function () {
       const explicit = createConfig({ configDir: path.join('/tmp', 'config'), watch: false })
-      assert.equal(explicit.root_path, path.join('/tmp', 'config'))
+      assert.equal(explicit.rootPath, path.join('/tmp', 'config'))
       explicit.close()
     })
 
     it('does not change when process environment changes', function () {
-      assert.equal(config.root_path, testConfigDir)
+      assert.equal(config.rootPath, testConfigDir)
     })
   })
 
@@ -66,61 +66,61 @@ describe('config', function () {
     beforeEach(testSetup)
 
     it('name', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini']), ['test.ini', 'ini', undefined, undefined])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini']), ['test.ini', 'ini', undefined, undefined])
     })
 
     it('name, type', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini']), ['test.ini', 'ini', undefined, undefined])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'ini']), ['test.ini', 'ini', undefined, undefined])
     })
 
     it('name, callback', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', cb]), ['test.ini', 'ini', cb, undefined])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', cb]), ['test.ini', 'ini', cb, undefined])
     })
 
     it('name, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', cb, opts]), ['test.ini', 'ini', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', cb, opts]), ['test.ini', 'ini', cb, opts])
     })
 
     it('name, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', opts]), ['test.ini', 'ini', undefined, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', opts]), ['test.ini', 'ini', undefined, opts])
     })
 
     it('name, type, callback', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', cb]), ['test.ini', 'ini', cb, undefined])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'ini', cb]), ['test.ini', 'ini', cb, undefined])
     })
 
     it('name, type, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', opts]), ['test.ini', 'ini', undefined, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'ini', opts]), ['test.ini', 'ini', undefined, opts])
     })
 
     it('name, type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'ini', cb, opts]), ['test.ini', 'ini', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'ini', cb, opts]), ['test.ini', 'ini', cb, opts])
     })
 
     it('name, list type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'list', cb, opts]), ['test.ini', 'list', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'list', cb, opts]), ['test.ini', 'list', cb, opts])
     })
 
     it('name, binary type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'binary', cb, opts]), ['test.ini', 'binary', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'binary', cb, opts]), ['test.ini', 'binary', cb, opts])
     })
 
     it('name, value type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'value', cb, opts]), ['test.ini', 'value', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'value', cb, opts]), ['test.ini', 'value', cb, opts])
     })
 
     it('name, hjson type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'hjson', cb, opts]), ['test.ini', 'hjson', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'hjson', cb, opts]), ['test.ini', 'hjson', cb, opts])
     })
 
     // config.get('name', type, cb, options);
     it('name, json type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'json', cb, opts]), ['test.ini', 'json', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'json', cb, opts]), ['test.ini', 'json', cb, opts])
     })
 
     // config.get('name', type, cb, options);
     it('name, data type, callback, options', function () {
-      assert.deepEqual(testState.config.arrange_args(['test.ini', 'data', cb, opts]), ['test.ini', 'data', cb, opts])
+      assert.deepEqual(testState.config.arrangeArgs(['test.ini', 'data', cb, opts]), ['test.ini', 'data', cb, opts])
     })
   })
 })
@@ -142,20 +142,20 @@ const jsonRes = {
 
 const yamlRes = {
   main: {
-    bool_true: true,
-    bool_false: false,
-    str_true: true,
-    str_false: false,
+    boolTrue: true,
+    boolFalse: false,
+    strTrue: true,
+    strFalse: false,
   },
   sect1: {
-    bool_true: true,
-    bool_false: false,
-    str_true: true,
-    str_false: false,
+    boolTrue: true,
+    boolFalse: false,
+    strTrue: true,
+    strFalse: false,
   },
   whitespace: {
-    str_no_trail: true,
-    str_trail: true,
+    strNoTrail: true,
+    strTrail: true,
   },
   matt: 'waz here',
   array: ['has an element'],
@@ -164,13 +164,13 @@ const yamlRes = {
   },
 }
 
-function _test_get(name, type, callback, options, expected) {
+function _testGet(name, type, callback, options, expected) {
     const cfg = config.get(name, type, callback, options)
   assert.deepEqual(cfg, expected)
 }
 
-function _test_int(name, default_value, expected) {
-    const result = config.getInt(name, default_value)
+function _testInt(name, defaultValue, expected) {
+    const result = config.getInt(name, defaultValue)
   if (result) assert.equal(typeof result, 'number')
   assert.deepEqual(result, expected)
 }
@@ -183,7 +183,7 @@ describe('get', function () {
   // missing file now falls back to <name>.js (issue #39), so 'test' would
   // resolve to test/config/test.js.
   it('non-existing returns null', function () {
-    _test_get('nonexist', null, null, null, null)
+    _testGet('nonexist', null, null, null, null)
   })
 
   it('non-existing returns null (cached)', function () {
@@ -193,35 +193,35 @@ describe('get', function () {
   })
 
   it('test.ini, no opts', function () {
-    _test_get('test.ini', null, null, null, {
+    _testGet('test.ini', null, null, null, {
       main: {
-        bool_true: 'true',
-        bool_false: 'false',
-        str_true: 'true',
-        str_false: 'false',
+        boolTrue: 'true',
+        boolFalse: 'false',
+        strTrue: 'true',
+        strFalse: 'false',
       },
       sect1: {
-        bool_true: 'true',
-        bool_false: 'false',
-        str_true: 'true',
-        str_false: 'false',
+        boolTrue: 'true',
+        boolFalse: 'false',
+        strTrue: 'true',
+        strFalse: 'false',
       },
-      whitespace: { str_no_trail: 'true', str_trail: 'true' },
+      whitespace: { strNoTrail: 'true', strTrail: 'true' },
       funnychars: { 'results.auth/auth_base.fail': 'fun' },
-      empty_values: { first: undefined, second: undefined },
-      has_ipv6: { '2605:ae00:329::2': undefined },
-      array_test: {
+      emptyValues: { first: undefined, second: undefined },
+      hasIpv6: { '2605:ae00:329::2': undefined },
+      arrayTest: {
         hostlist: ['first_host', 'second_host', 'third_host'],
         intlist: ['123', '456', '789'],
       },
-      'foo.com': { is_bool: 'true' },
-      'bar.com': { is_bool: 'false' },
-      has_nums: { integer: 454, float: 10.5 },
+      'foo.com': { isBool: 'true' },
+      'bar.com': { isBool: 'false' },
+      hasNums: { integer: 454, float: 10.5 },
     })
   })
 
   it('test.ini, opts', function () {
-    _test_get(
+    _testGet(
       'test.ini',
       'ini',
       null,
@@ -230,88 +230,88 @@ describe('get', function () {
       },
       {
         main: {
-          bool_true: true,
-          bool_false: false,
-          str_true: 'true',
-          str_false: 'false',
+          boolTrue: true,
+          boolFalse: false,
+          strTrue: 'true',
+          strFalse: 'false',
         },
         sect1: {
-          bool_true: true,
-          bool_false: false,
-          str_true: 'true',
-          str_false: 'false',
+          boolTrue: true,
+          boolFalse: false,
+          strTrue: 'true',
+          strFalse: 'false',
         },
-        whitespace: { str_no_trail: 'true', str_trail: 'true' },
+        whitespace: { strNoTrail: 'true', strTrail: 'true' },
         funnychars: { 'results.auth/auth_base.fail': 'fun' },
-        empty_values: { first: undefined, second: undefined },
-        has_ipv6: { '2605:ae00:329::2': undefined },
-        array_test: {
+        emptyValues: { first: undefined, second: undefined },
+        hasIpv6: { '2605:ae00:329::2': undefined },
+        arrayTest: {
           hostlist: ['first_host', 'second_host', 'third_host'],
           intlist: ['123', '456', '789'],
         },
-        'foo.com': { is_bool: 'true' },
-        'bar.com': { is_bool: 'false' },
-        has_nums: { integer: 454, float: 10.5 },
+        'foo.com': { isBool: 'true' },
+        'bar.com': { isBool: 'false' },
+        hasNums: { integer: 454, float: 10.5 },
       },
     )
   })
 
   it('test.txt', function () {
-    _test_get('test.txt', null, null, null, null)
+    _testGet('test.txt', null, null, null, null)
   })
 
   it('test.int', function () {
-    _test_get('test.int', null, null, null, 6)
+    _testGet('test.int', null, null, null, 6)
   })
 
   it('test.flat, type=', function () {
-    _test_get('test.flat', null, null, null, 'line1')
+    _testGet('test.flat', null, null, null, 'line1')
   })
 
   it('test.flat, type=value', function () {
-    _test_get('test.value', 'value', null, null, 'line1')
+    _testGet('test.value', 'value', null, null, 'line1')
   })
 
   it('test.flat, type=list', function () {
-    _test_get('test.list', 'list', null, null, ['line1', 'line2', 'line3', 'line5'])
+    _testGet('test.list', 'list', null, null, ['line1', 'line2', 'line3', 'line5'])
   })
 
   it('test.flat, type=data', function () {
-    _test_get('test.data', 'data', null, null, ['line1', 'line2', 'line3', '', 'line5'])
+    _testGet('test.data', 'data', null, null, ['line1', 'line2', 'line3', '', 'line5'])
   })
 
   it('test.hjson, type=', function () {
-    _test_get('test.hjson', null, null, null, hjsonRes)
+    _testGet('test.hjson', null, null, null, hjsonRes)
   })
 
   it('test.hjson, type=hjson', function () {
-    _test_get('test.hjson', 'hjson', null, null, hjsonRes)
+    _testGet('test.hjson', 'hjson', null, null, hjsonRes)
   })
 
   it('test.json, type=', function () {
-    _test_get('test.json', null, null, null, jsonRes)
+    _testGet('test.json', null, null, null, jsonRes)
   })
 
   it('test.json, type=json', function () {
-    _test_get('test.json', 'json', null, null, jsonRes)
+    _testGet('test.json', 'json', null, null, jsonRes)
   })
 
   it('test.yaml, type=', function () {
-    _test_get('test.yaml', null, null, null, yamlRes)
+    _testGet('test.yaml', null, null, null, yamlRes)
   })
 
   it('test.yaml, type=yaml', function () {
-    _test_get('test.yaml', 'yaml', null, null, yamlRes)
+    _testGet('test.yaml', 'yaml', null, null, yamlRes)
   })
 
   it('missing2.yaml, asked for hjson', function () {
-    _test_get('missing2.hjson', 'hjson', null, null, {
+    _testGet('missing2.hjson', 'hjson', null, null, {
       matt: 'waz here - hjson type',
     })
   })
 
   it('missing.yaml, asked for json', function () {
-    _test_get('missing.json', 'json', null, null, { matt: 'waz here' })
+    _testGet('missing.json', 'json', null, null, { matt: 'waz here' })
   })
 
   it('test.bin, type=binary', function () {
@@ -335,7 +335,7 @@ describe('merged', function () {
   beforeEach(testSetup)
 
   it('before_merge', function () {
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'one', two: 'two' },
@@ -343,7 +343,7 @@ describe('merged', function () {
   })
 
   it('after_merge', function () {
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('test.ini'), {
       main: {},
       defaults: { one: 'three', two: 'four' },
@@ -351,31 +351,31 @@ describe('merged', function () {
   })
 
   it('flat overridden', function () {
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.equal(lc.get('test.flat'), 'flatoverrode')
   })
 
   it('flat list default preserved when the override file is missing', function () {
     // a missing list override reads as [] and must not wipe the default list
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('test.list', 'list'), ['alpha', 'beta', 'gamma'])
   })
 
   it('null default value overridden with object does not throw', function () {
     // regression: typeof null === 'object' caused merge_struct to recurse into null,
     // then `key in null` threw TypeError (GitHub #85)
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.doesNotThrow(() => lc.get('plugins.yaml'))
   })
 
   it('null default value replaced by override object', function () {
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('plugins.yaml'), { plugins: { rspamd: { enabled: true } } })
   })
 
   it('null override value preserves default object', function () {
     // a bare YAML key (null) should not wipe out a default object — deep key-by-key semantics
-    const lc = testState.config.module_config(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
+    const lc = testState.config.moduleConfig(path.join(moduleDir, 'default'), path.join(moduleDir, 'override'))
     assert.deepEqual(lc.get('tls.yaml'), { tls: { key: '/etc/ssl/key.pem', cert: '/etc/ssl/cert.pem' } })
   })
 })
@@ -397,15 +397,15 @@ describe('getInt', function () {
   })
 
   it('non-existing file returns default', function () {
-    _test_int('test-non-exist', 5, 5)
+    _testInt('test-non-exist', 5, 5)
   })
 
   it('test.int equals 6', function () {
-    _test_int('test.int', undefined, 6)
+    _testInt('test.int', undefined, 6)
   })
 
   it('test.int equals 6 (with default 7)', function () {
-    _test_int('test.int', 7, 6)
+    _testInt('test.int', 7, 6)
   })
 })
 
@@ -476,7 +476,7 @@ describe('getDir', function () {
       })
     } finally {
       // unlink fires fs.watch post-resolve; close the watcher so Windows can exit
-      watchedConfig.stop_watching('dir')
+      watchedConfig.stopWatching('dir')
       watchedConfig.close()
       await fs.rm(isolatedConfigDir, { recursive: true, force: true })
     }
@@ -540,7 +540,7 @@ describe('path containment', function () {
   })
 
   it('still allows normal root-relative names', function () {
-    assert.strictEqual(testState.config.get('test.ini').main.str_true, 'true')
+    assert.strictEqual(testState.config.get('test.ini').main.strTrue, 'true')
   })
 
   it('allows subdir-relative names within the root', function () {
@@ -573,23 +573,23 @@ describe('reload failure', function () {
   it('keeps prior config and signals the error, watcher survives', async function () {
     const args = { type: 'json', options: null, cb: (err) => calls.push(err) }
     // initial good load
-    const first = reader.load_config(file, 'json', null)
+    const first = reader.loadConfig(file, 'json', null)
     assert.strictEqual(first.k, 'good')
-    assert.strictEqual(reader.last_load_error(file, 'json', null), undefined)
+    assert.strictEqual(reader.lastLoadError(file, 'json', null), undefined)
 
     // corrupt the file, then run the same path the watcher uses
     await fs.writeFile(file, '{ this is not json')
     Watch.reload(reader, file, args)
-    const err = reader.last_load_error(file, 'json', null)
+    const err = reader.lastLoadError(file, 'json', null)
     assert.ok(err instanceof Error) // failure surfaced
-    assert.strictEqual(reader.load_config(file, 'json', null).k, 'good') // prior retained
+    assert.strictEqual(reader.loadConfig(file, 'json', null).k, 'good') // prior retained
     assert.ok(calls[0] instanceof Error) // cb told about failure
 
     // operator fixes the file; the same (still-active) path reloads it
     await fs.writeFile(file, '{"k":"fixed"}')
     Watch.reload(reader, file, args)
-    assert.strictEqual(reader.last_load_error(file, 'json', null), undefined)
-    assert.strictEqual(reader.load_config(file, 'json', null).k, 'fixed')
+    assert.strictEqual(reader.lastLoadError(file, 'json', null), undefined)
+    assert.strictEqual(reader.loadConfig(file, 'json', null).k, 'fixed')
     assert.strictEqual(calls[1], undefined) // success: cb called w/o error
   })
 })
@@ -650,7 +650,7 @@ describe('.js fallback (issue #39)', function () {
     })
 
     it('deep-merges a .js default with a .js override', function () {
-      const cfg = testState.config.module_config(defRoot, ovrRoot)
+      const cfg = testState.config.moduleConfig(defRoot, ovrRoot)
       assert.deepEqual(cfg.get('svc', 'js'), { a: 1, b: 2, c: 3 })
     })
   })

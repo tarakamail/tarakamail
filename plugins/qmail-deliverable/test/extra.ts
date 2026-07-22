@@ -8,14 +8,14 @@ import assert from 'node:assert'
 
 const testState = {}
 
-function _set_up() {
+function _setUp() {
   testState.plugin = makePlugin('qmail-deliverable', { register: false })
   testState.connection = makeConnection({ withTxn: true })
 }
 
 describe('get_qmd_response resilient failures', function () {
   beforeEach(function () {
-    _set_up.call(this)
+    _setUp.call(this)
     testState.plugin.cfg = { main: {} }
     testState.plugin.originalFetch = testState.plugin.fetch
   })
@@ -31,7 +31,7 @@ describe('get_qmd_response resilient failures', function () {
       throw e
     }
 
-    const res = await testState.plugin.get_qmd_response(
+    const res = await testState.plugin.getQmdResponse(
       testState.connection,
       new Address('<user@example.com>'),
     )
@@ -50,7 +50,7 @@ describe('get_qmd_response resilient failures', function () {
       text: async () => '500',
     })
 
-    const res = await testState.plugin.get_qmd_response(
+    const res = await testState.plugin.getQmdResponse(
       testState.connection,
       new Address('<user@example.com>'),
     )
@@ -69,7 +69,7 @@ describe('get_qmd_response resilient failures', function () {
       text: async () => 'not-a-number',
     })
 
-    const res = await testState.plugin.get_qmd_response(
+    const res = await testState.plugin.getQmdResponse(
       testState.connection,
       new Address('<user@example.com>'),
     )
@@ -79,14 +79,14 @@ describe('get_qmd_response resilient failures', function () {
 
 describe('hook_queue outbound integration', function () {
   beforeEach(function () {
-    _set_up.call(this)
+    _setUp.call(this)
     testState.plugin.register()
   })
 
   it('routes to outbound sender when queue.wants=outbound', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     testState.plugin.outbound = {
-      send_trans_email: (txn, next) => {
+      sendTransEmail: (txn, next) => {
         assert.equal(txn, testState.connection.transaction)
         next(OK)
       },
@@ -94,7 +94,7 @@ describe('hook_queue outbound integration', function () {
 
     testState.connection.transaction.notes.set('queue.wants', 'outbound')
 
-    testState.plugin.hook_queue((code) => {
+    testState.plugin.hookQueue((code) => {
       assert.equal(code, OK)
       done()
     }, testState.connection)

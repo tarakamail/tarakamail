@@ -3,8 +3,8 @@ import addrparser from '@tarakamail/email-address'
 
 
 // HMAC over the original message's identifying headers.
-function computeHash(algorithm, secret, { from, date, message_id }) {
-  return crypto.createHmac(algorithm, secret).update(`${from}:${date}:${message_id}`).digest('hex')
+function computeHash(algorithm, secret, { from, date, messageId }) {
+  return crypto.createHmac(algorithm, secret).update(`${from}:${date}:${messageId}`).digest('hex')
 }
 
 // Timing-safe comparison that also distinguishes a length mismatch.
@@ -26,12 +26,12 @@ function compareHash(expected, actual) {
 
 // Rejects bounces whose original message is unparseable or older than maxAgeDays.
 function isDateValid(date, maxAgeDays) {
-  const email_date = new Date(date)
-  if (isNaN(email_date.getTime())) {
+  const emailDate = new Date(date)
+  if (isNaN(emailDate.getTime())) {
     return { valid: false, msg: 'invalid date header' }
   }
 
-  const age = Math.floor((new Date() - email_date) / (1000 * 60 * 60 * 24))
+  const age = Math.floor((new Date() - emailDate) / (1000 * 60 * 60 * 24))
   if (age > maxAgeDays) {
     return { valid: false, msg: 'hash is too old' }
   }
@@ -55,33 +55,33 @@ function findBounceHeaders(body) {
   if (body?.bodytext?.length) {
     headers.from = extractHeader(body.bodytext, 'From')
     headers.date = extractHeader(body.bodytext, 'Date')
-    headers.message_id = extractHeader(body.bodytext, 'Message-ID')
+    headers.messageId = extractHeader(body.bodytext, 'Message-ID')
     headers.hash = extractHeader(body.bodytext, 'X-Haraka-Bounce-Validation')
 
-    if (headers.from || headers.date || headers.message_id || headers.hash) {
+    if (headers.from || headers.date || headers.messageId || headers.hash) {
       return headers
     }
   }
 
   for (const child of body?.children ?? []) {
-    const child_hdrs = findBounceHeaders(child)
-    if (child_hdrs.from || child_hdrs.date || child_hdrs.message_id || child_hdrs.hash) {
-      return child_hdrs
+    const childHdrs = findBounceHeaders(child)
+    if (childHdrs.from || childHdrs.date || childHdrs.messageId || childHdrs.hash) {
+      return childHdrs
     }
   }
 
   return headers
 }
 
-function extractHeader(bodytext, header_name) {
+function extractHeader(bodytext, headerName) {
   if (!bodytext || typeof bodytext !== 'string') return
 
-  const header_re = new RegExp(
-    `^${header_name}:(?<value>[^\r\n]*(?:[\r\n]+[ \t][^\r\n]*)*?)[\r\n]+(?:[a-z\\-]+:|$)`,
+  const headerRe = new RegExp(
+    `^${headerName}:(?<value>[^\r\n]*(?:[\r\n]+[ \t][^\r\n]*)*?)[\r\n]+(?:[a-z\\-]+:|$)`,
     'imu',
   )
 
-  const match = header_re.exec(bodytext)
+  const match = headerRe.exec(bodytext)
   if (!match?.groups?.value) return
 
   // Unfold: strip leading whitespace on continuation lines and join with spaces.
@@ -102,40 +102,40 @@ function fail(value, msg, rejectOn) {
 //   { type: 'skip', msg, emit?, parseError? }
 //   { type: 'fail', value, msg, rejectOn }   // rejectOn is a cfg.reject key
 function verify(headers, { algorithm, secret, maxAgeDays, whitelist, rcpt, fromHeader }) {
-  const { from, date, message_id, hash } = headers
+  const { from, date, messageId, hash } = headers
 
   if (hash) {
-    if (!from || !date || !message_id) {
-      return fail('validate_bounce', 'missing headers', 'hash_validation')
+    if (!from || !date || !messageId) {
+      return fail('validateBounce', 'missing headers', 'hashValidation')
     }
 
-    const expected = computeHash(algorithm, secret, { from, date, message_id })
+    const expected = computeHash(algorithm, secret, { from, date, messageId })
     const comparison = compareHash(expected, hash)
     if (!comparison.match) {
-      return fail('validate_bounce', comparison.msg, 'hash_validation')
+      return fail('validateBounce', comparison.msg, 'hashValidation')
     }
 
     const dateResult = isDateValid(date, maxAgeDays)
     if (!dateResult.valid) {
-      return fail('bounce_date', dateResult.msg, 'hash_date')
+      return fail('bounceDate', dateResult.msg, 'hashDate')
     }
 
     return { type: 'pass' }
   }
 
-  if (from && date && message_id) {
-    let parsed_from
+  if (from && date && messageId) {
+    let parsedFrom
     try {
-      parsed_from = addrparser.parseHeader(fromHeader)[0].address
+      parsedFrom = addrparser.parseHeader(fromHeader)[0].address
     } catch (err) {
       return { type: 'skip', msg: 'invalid from header', emit: true, parseError: err.message }
     }
 
-    if (isWhitelisted(whitelist, rcpt, parsed_from)) {
+    if (isWhitelisted(whitelist, rcpt, parsedFrom)) {
       return { type: 'skip', msg: 'whitelisted' }
     }
 
-    return fail('validate_bounce', 'missing validation hash', 'hash_validation')
+    return fail('validateBounce', 'missing validation hash', 'hashValidation')
   }
 
   return { type: 'skip', msg: 'missing all headers' }

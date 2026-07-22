@@ -20,7 +20,7 @@ const attach = makePlugin('index')
 
 let plugin, connection, directory
 
-const _set_up = () => new Promise((resolve, reject) => {
+const _setUp = () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
   plugin = makePlugin('attachment', { register: false })
   plugin.cfg = {}
@@ -39,91 +39,91 @@ const _set_up = () => new Promise((resolve, reject) => {
 
   // finds bsdtar
   plugin.register()
-  plugin.hook_init_master(done)
+  plugin.hookInitMaster(done)
 
 })
 
 describe('options_to_object', () => {
   it('converts string to object', () => {
     const expected = { gz: true, zip: true }
-    assert.deepEqual(expected, attach.options_to_object('gz zip'))
-    assert.deepEqual(expected, attach.options_to_object('gz,zip'))
-    assert.deepEqual(expected, attach.options_to_object(' gz , zip '))
+    assert.deepEqual(expected, attach.optionsToObject('gz zip'))
+    assert.deepEqual(expected, attach.optionsToObject('gz,zip'))
+    assert.deepEqual(expected, attach.optionsToObject(' gz , zip '))
   })
 })
 
 describe('options_to_object regression', () => {
   it('should split on all whitespace, not just the first', () => {
     const input = 'zip   gz   rar'
-    const result = attach.options_to_object(input)
+    const result = attach.optionsToObject(input)
     assert.deepEqual(result, { zip: true, gz: true, rar: true })
   })
 })
 
 describe('load_disallowed_extns', () => {
   it('loads comma separated options', () => {
-    attach.cfg = { main: { disallowed_extensions: 'exe,scr' } }
-    attach.load_disallowed_extns()
+    attach.cfg = { main: { disallowedExtensions: 'exe,scr' } }
+    attach.loadDisallowedExtns()
 
-    assert.ok(attach.re.bad_extn)
-    assert.ok(attach.re.bad_extn.test('bad.scr'))
+    assert.ok(attach.re.badExtn)
+    assert.ok(attach.re.badExtn.test('bad.scr'))
   })
 
   it('loads space separated options', () => {
-    attach.cfg = { main: { disallowed_extensions: 'dll tnef' } }
-    attach.load_disallowed_extns()
-    assert.ok(attach.re.bad_extn)
-    assert.ok(attach.re.bad_extn.test('bad.dll'))
+    attach.cfg = { main: { disallowedExtensions: 'dll tnef' } }
+    attach.loadDisallowedExtns()
+    assert.ok(attach.re.badExtn)
+    assert.ok(attach.re.badExtn.test('bad.dll'))
   })
 })
 
 describe('file_extension', () => {
   it('returns a file extension from a filename', () => {
-    assert.equal('ext', attach.file_extension('file.ext'))
+    assert.equal('ext', attach.fileExtension('file.ext'))
   })
 
   it('returns empty string for no extension', () => {
-    assert.equal('', attach.file_extension('file'))
+    assert.equal('', attach.fileExtension('file'))
   })
 })
 
 describe('disallowed_extensions', () => {
   it('blocks filename extensions in attachment_files', () => {
-    attach.cfg = { main: { disallowed_extensions: 'exe;scr' } }
-    attach.load_disallowed_extns()
+    attach.cfg = { main: { disallowedExtensions: 'exe;scr' } }
+    attach.loadDisallowedExtns()
 
     const connection = makeConnection({ withTxn: true })
     const txn = connection.transaction
 
-    txn.notes.attachment_files = ['naughty.exe']
-    assert.equal('exe', attach.disallowed_extensions(txn))
+    txn.notes.attachmentFiles = ['naughty.exe']
+    assert.equal('exe', attach.disallowedExtensions(txn))
 
-    txn.notes.attachment_files = ['good.pdf', 'naughty.exe']
-    assert.equal('exe', attach.disallowed_extensions(txn))
+    txn.notes.attachmentFiles = ['good.pdf', 'naughty.exe']
+    assert.equal('exe', attach.disallowedExtensions(txn))
   })
 
   it('blocks filename extensions in archive_files', () => {
-    attach.cfg = { main: { disallowed_extensions: 'dll tnef' } }
-    attach.load_disallowed_extns()
+    attach.cfg = { main: { disallowedExtensions: 'dll tnef' } }
+    attach.loadDisallowedExtns()
 
     const connection = makeConnection({ withTxn: true })
     const txn = connection.transaction
     txn.notes.attachment = {}
 
-    txn.notes.attachment_archive_files = ['icky.tnef']
-    assert.equal('tnef', attach.disallowed_extensions(txn))
+    txn.notes.attachmentArchiveFiles = ['icky.tnef']
+    assert.equal('tnef', attach.disallowedExtensions(txn))
 
-    txn.notes.attachment_archive_files = ['good.pdf', 'naughty.dll']
-    assert.equal('dll', attach.disallowed_extensions(txn))
+    txn.notes.attachmentArchiveFiles = ['good.pdf', 'naughty.dll']
+    assert.equal('dll', attach.disallowedExtensions(txn))
 
-    txn.notes.attachment_archive_files = ['good.pdf', 'better.png']
-    assert.equal(false, attach.disallowed_extensions(txn))
+    txn.notes.attachmentArchiveFiles = ['good.pdf', 'better.png']
+    assert.equal(false, attach.disallowedExtensions(txn))
   })
 })
 
 describe('load_n_compile_re', () => {
   it('loads regex lines from file, compiles to array', () => {
-    attach.load_n_compile_re('test', 'attachment.filename.regex')
+    attach.loadNCompileRe('test', 'attachment.filename.regex')
     assert.ok(attach.re.test)
     assert.ok(attach.re.test[0].test('foo.exe'))
   })
@@ -131,30 +131,30 @@ describe('load_n_compile_re', () => {
 
 describe('check_items_against_regexps', () => {
   it('positive', () => {
-    attach.load_n_compile_re('test', 'attachment.filename.regex')
+    attach.loadNCompileRe('test', 'attachment.filename.regex')
 
-    assert.ok(attach.check_items_against_regexps(['file.exe'], attach.re.test))
-    assert.ok(attach.check_items_against_regexps(['fine.pdf', 'awful.exe'], attach.re.test))
+    assert.ok(attach.checkItemsAgainstRegexps(['file.exe'], attach.re.test))
+    assert.ok(attach.checkItemsAgainstRegexps(['fine.pdf', 'awful.exe'], attach.re.test))
   })
 
   it('negative', () => {
-    attach.load_n_compile_re('test', 'attachment.filename.regex')
+    attach.loadNCompileRe('test', 'attachment.filename.regex')
 
-    assert.ok(!attach.check_items_against_regexps(['file.png'], attach.re.test))
-    assert.ok(!attach.check_items_against_regexps(['fine.pdf', 'godiva.chocolate'], attach.re.test))
+    assert.ok(!attach.checkItemsAgainstRegexps(['file.png'], attach.re.test))
+    assert.ok(!attach.checkItemsAgainstRegexps(['fine.pdf', 'godiva.chocolate'], attach.re.test))
   })
 })
 
 describe('isArchive', () => {
   it('zip', () => {
-    attach.load_attachment_ini()
+    attach.loadAttachmentIni()
     // console.log(attach.cfg.archive);
     assert.equal(true, attach.isArchive('.zip'))
     assert.equal(true, attach.isArchive('zip'))
   })
 
   it('png', () => {
-    attach.load_attachment_ini()
+    attach.loadAttachmentIni()
     assert.equal(false, attach.isArchive('.png'))
     assert.equal(false, attach.isArchive('png'))
   })
@@ -182,40 +182,40 @@ describe('content_type', () => {
   it('returns unknown/unknown for invalid ctype', () => {
     const plugin = makePlugin('attachment', { register: false })
     const connection = {
-      transaction: { notes: { attachment_ctypes: [] } },
+      transaction: { notes: { attachmentCtypes: [] } },
       logdebug: () => {},
     }
     plugin.re = { ct: /^([^/]+\/[^;\r\n ]+)/ }
-    const result = plugin.content_type(connection, 'not a type')
+    const result = plugin.contentType(connection, 'not a type')
     assert.equal(result, 'unknown/unknown')
   })
 })
 
 describe('unarchive_recursive', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
   it('3layers', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/3layer.zip`, '3layer.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/3layer.zip`, '3layer.zip')
     assert.equal(files.length, 3)
   })
 
   it('empty.gz', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/empty.gz`, 'empty.gz')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/empty.gz`, 'empty.gz')
     assert.equal(files.length, 0)
   })
 
   it('encrypt.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/encrypt.zip`, 'encrypt.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/encrypt.zip`, 'encrypt.zip')
     // we see files list in encrypted zip, but we can't extract so no error here
     assert.equal(files?.length, 1)
   })
 
   it('encrypt-recursive.zip', async () => {
-    if (!plugin.bsdtar_path) return
+    if (!plugin.bsdtarPath) return
     try {
-      await plugin.unarchive_recursive(
+      await plugin.unarchiveRecursive(
         connection,
         `${directory}/encrypt-recursive.zip`,
         'encrypt-recursive.zip',
@@ -230,22 +230,22 @@ describe('unarchive_recursive', () => {
   })
 
   it('gz-in-zip.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/gz-in-zip.zip`, 'gz-in-zip.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/gz-in-zip.zip`, 'gz-in-zip.zip')
     // gz is not listable in bsdtar
     assert.equal(files.length, 1)
   })
 
   it('invalid.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/invalid.zip`, 'invalid.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/invalid.zip`, 'invalid.zip')
     // invalid zip is assumed to be just file, so error of bsdtar is ignored
     assert.equal(files.length, 0)
   })
 
   it('invalid-in-valid.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(
       connection,
       `${directory}/invalid-in-valid.zip`,
       'invalid-in-valid.zip',
@@ -254,23 +254,23 @@ describe('unarchive_recursive', () => {
   })
 
   it('password.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/password.zip`, 'password.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/password.zip`, 'password.zip')
     // we see files list in encrypted zip, but we can't extract so no error here
     assert.equal(files.length, 1)
   })
 
   it('valid.zip', async () => {
-    if (!plugin.bsdtar_path) return
-    const files = await plugin.unarchive_recursive(connection, `${directory}/valid.zip`, 'valid.zip')
+    if (!plugin.bsdtarPath) return
+    const files = await plugin.unarchiveRecursive(connection, `${directory}/valid.zip`, 'valid.zip')
     assert.equal(files.length, 1)
   })
 
   it('timeout', async () => {
-    if (!plugin.bsdtar_path) return
+    if (!plugin.bsdtarPath) return
     plugin.cfg.timeout = 0
     try {
-      await plugin.unarchive_recursive(
+      await plugin.unarchiveRecursive(
         connection,
         `${directory}/encrypt-recursive.zip`,
         'encrypt-recursive.zip',
@@ -285,28 +285,28 @@ describe('unarchive_recursive', () => {
 })
 
 describe('start_attachment', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('finds an message attachment', async () => {
     // const pi = plugin
     const txn = connection.transaction
 
     await new Promise((resolve) => {
-      plugin.hook_data(function () {
+      plugin.hookData(function () {
         // console.log(pi)
         const msgPath = path.join(moduleDir, 'fixtures', 'haraka-icon-attach.eml')
         // console.log(`msgPath: ${msgPath}`)
         const specimen = fs.readFileSync(msgPath, 'utf8')
 
         for (const line of specimen.split(/\r?\n/g)) {
-          txn.add_data(`${line}\r\n`)
+          txn.addData(`${line}\r\n`)
         }
 
-        txn.end_data()
-        txn.ensure_body()
+        txn.endData()
+        txn.ensureBody()
 
         // console.dir(txn.message_stream)
-        assert.deepEqual(txn.message_stream.idx['Apple-Mail=_65C16661-5FA8-4757-B627-13E55C40C8D7'], {
+        assert.deepEqual(txn.messageStream.idx['Apple-Mail=_65C16661-5FA8-4757-B627-13E55C40C8D7'], {
           start: 5232,
           end: 6384,
         })
@@ -323,16 +323,16 @@ describe('wait_for_attachment_hooks and start_attachment (md5 only)', () => {
   const done = (error) => (error ? reject(error) : resolve())
     const plugin = makePlugin('attachment', { register: false })
     const connection = makeConnection({ withTxn: true })
-    connection.transaction.notes.attachment_count = 1
+    connection.transaction.notes.attachmentCount = 1
 
-    plugin.wait_for_attachment_hooks(function () {
+    plugin.waitForAttachmentHooks(function () {
       // should not be called immediately
       done(new Error('next should not be called'))
     }, connection)
 
     // ensure attachment_next was set
     setImmediate(() => {
-      if (connection.transaction.notes.attachment_next) return done()
+      if (connection.transaction.notes.attachmentNext) return done()
       done(new Error('attachment_next not set'))
     })
 
@@ -344,12 +344,12 @@ describe('wait_for_attachment_hooks and start_attachment (md5 only)', () => {
     const connection = makeConnection({ withTxn: true })
     const txn = connection.transaction
     txn.notes.attachments = []
-    txn.notes.attachment_ctypes = []
+    txn.notes.attachmentCtypes = []
 
     const stream = new PassThrough()
 
     // call start_attachment with no filename -> should only compute md5
-    plugin.start_attachment(connection, 'application/octet-stream', null, null, stream)
+    plugin.startAttachment(connection, 'application/octet-stream', null, null, stream)
 
     // write some data and end
     stream.write('hello world')
@@ -389,23 +389,23 @@ describe('check_attachments', () => {
 
   const mkConn = (notes = {}) =>
     makeConnection({
-      txNotes: { attachment_ctypes: [], attachment_files: [], attachment_archive_files: [], ...notes },
+      txNotes: { attachmentCtypes: [], attachmentFiles: [], attachmentArchiveFiles: [], ...notes },
     })
 
-  const run = (p, c) => new Promise((res) => p.check_attachments((...a) => res(a), c))
+  const run = (p, c) => new Promise((res) => p.checkAttachments((...a) => res(a), c))
 
   it('no transaction -> next()', async () => {
     assert.deepEqual(await run(mkPlugin(), {}), [])
   })
 
   it('relays a stored attachment_result', async () => {
-    const c = mkConn({ attachment_result: [constants.DENYSOFT, 'boom'] })
+    const c = mkConn({ attachmentResult: [constants.DENYSOFT, 'boom'] })
     assert.deepEqual(await run(mkPlugin(), c), [constants.DENYSOFT, 'boom'])
   })
 
   it('DENYs a disallowed file extension', async () => {
-    const p = mkPlugin({ bad_extn: /\.(exe)$/i })
-    const c = mkConn({ attachment_files: ['resume.exe'] })
+    const p = mkPlugin({ badExtn: /\.(exe)$/i })
+    const c = mkConn({ attachmentFiles: ['resume.exe'] })
     const [code, msg] = await run(p, c)
     assert.equal(code, constants.DENY)
     assert.match(msg, /disallowed file extension \(exe\)/)
@@ -413,7 +413,7 @@ describe('check_attachments', () => {
 
   it('DENYs an unacceptable content type', async () => {
     const p = mkPlugin({ ctype: [/application\/x-bad/] })
-    const c = mkConn({ attachment_ctypes: ['application/x-bad'] })
+    const c = mkConn({ attachmentCtypes: ['application/x-bad'] })
     const [code, msg] = await run(p, c)
     assert.equal(code, constants.DENY)
     assert.match(msg, /unacceptable content type/)
@@ -421,7 +421,7 @@ describe('check_attachments', () => {
 
   it('DENYs an unacceptable filename', async () => {
     const p = mkPlugin({ file: [/\.scr$/] })
-    const c = mkConn({ attachment_files: ['photo.scr'] })
+    const c = mkConn({ attachmentFiles: ['photo.scr'] })
     const [code, msg] = await run(p, c)
     assert.equal(code, constants.DENY)
     assert.match(msg, /unacceptable attachment \(photo\.scr\)/)
@@ -429,7 +429,7 @@ describe('check_attachments', () => {
 
   it('DENYs an unacceptable archived filename', async () => {
     const p = mkPlugin({ archive: [/payload\.js$/] })
-    const c = mkConn({ attachment_archive_files: ['a/payload.js'] })
+    const c = mkConn({ attachmentArchiveFiles: ['a/payload.js'] })
     const [code] = await run(p, c)
     assert.equal(code, constants.DENY)
   })
@@ -470,8 +470,8 @@ describe('check_attachments', () => {
 
   it('passes a clean message', async () => {
     const c = mkConn({
-      attachment_ctypes: ['text/plain'],
-      attachment_files: ['notes.txt'],
+      attachmentCtypes: ['text/plain'],
+      attachmentFiles: ['notes.txt'],
     })
     assert.deepEqual(await run(mkPlugin(), c), [])
   })
@@ -480,7 +480,7 @@ describe('check_attachments', () => {
 describe('hook_data / content_type / start_attachment', () => {
   it('hook_data with no transaction calls next()', async () => {
     const p = makePlugin('attachment', { register: false })
-    const args = await new Promise((res) => p.hook_data((...a) => res(a), {}))
+    const args = await new Promise((res) => p.hookData((...a) => res(a), {}))
     assert.deepEqual(args, [])
   })
 
@@ -488,10 +488,10 @@ describe('hook_data / content_type / start_attachment', () => {
     const p = makePlugin('attachment', { register: false })
     const c = makeConnection({ withTxn: true })
     let hooked = false
-    c.transaction.attachment_hooks = () => (hooked = true)
-    await new Promise((res) => p.hook_data((...a) => res(a), c))
-    assert.equal(c.transaction.parse_body, 1)
-    assert.deepEqual(c.transaction.notes.attachment_ctypes, [])
+    c.transaction.attachmentHooks = () => (hooked = true)
+    await new Promise((res) => p.hookData((...a) => res(a), c))
+    assert.equal(c.transaction.parseBody, 1)
+    assert.deepEqual(c.transaction.notes.attachmentCtypes, [])
     assert.ok(hooked)
   })
 
@@ -499,73 +499,73 @@ describe('hook_data / content_type / start_attachment', () => {
     const p = makePlugin('attachment', { register: false })
     p.re = { ct: /^([^/]+\/[^;\r\n ]+)/ }
     const c = {
-      transaction: { notes: { attachment_ctypes: [] } },
+      transaction: { notes: { attachmentCtypes: [] } },
       logdebug: () => {},
     }
-    assert.equal(p.content_type(c, 'application/zip; charset=utf-8'), 'application/zip')
-    assert.deepEqual(c.transaction.notes.attachment_ctypes, ['application/zip'])
+    assert.equal(p.contentType(c, 'application/zip; charset=utf-8'), 'application/zip')
+    assert.deepEqual(c.transaction.notes.attachmentCtypes, ['application/zip'])
   })
 
   it('start_attachment records a non-archive filename', () => {
     const p = makePlugin('attachment', { register: false })
     p.cfg = { main: {} }
-    p.compute_and_log_md5sum = () => {}
+    p.computeAndLogMd5sum = () => {}
     const c = makeConnection({ withTxn: true })
-    c.transaction.notes.attachment_files = []
+    c.transaction.notes.attachmentFiles = []
     c.logdebug = () => {}
-    p.start_attachment(c, 'text/plain', 'readme.txt', null, {})
-    assert.deepEqual(c.transaction.notes.attachment_files, ['readme.txt'])
+    p.startAttachment(c, 'text/plain', 'readme.txt', null, {})
+    assert.deepEqual(c.transaction.notes.attachmentFiles, ['readme.txt'])
   })
 })
 
 describe('start_attachment archive extraction', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('extracts a real zip via the attachment pipeline', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    if (!plugin.bsdtar_path) return done() // bsdtar not installed
+    if (!plugin.bsdtarPath) return done() // bsdtar not installed
     const txn = connection.transaction
-    txn.notes.attachment_count = 0
-    txn.notes.attachment_files = []
-    txn.notes.attachment_archive_files = []
+    txn.notes.attachmentCount = 0
+    txn.notes.attachmentFiles = []
+    txn.notes.attachmentArchiveFiles = []
     connection.pause = () => {}
     connection.resume = () => {}
-    plugin.compute_and_log_md5sum = () => {}
-    txn.notes.attachment_next = () => {
+    plugin.computeAndLogMd5sum = () => {}
+    txn.notes.attachmentNext = () => {
       try {
-        assert.ok(txn.notes.attachment_archive_files.length >= 1, 'archive contents were listed')
+        assert.ok(txn.notes.attachmentArchiveFiles.length >= 1, 'archive contents were listed')
         done()
       } catch (e) {
         done(e)
       }
     }
     const stream = fs.createReadStream(`${directory}/valid.zip`)
-    plugin.start_attachment(connection, 'application/zip', 'valid.zip', null, stream)
+    plugin.startAttachment(connection, 'application/zip', 'valid.zip', null, stream)
 
 }))
 
   it('DENYs when archive nesting exceeds max_depth', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    if (!plugin.bsdtar_path) return done()
+    if (!plugin.bsdtarPath) return done()
     const txn = connection.transaction
-    txn.notes.attachment_count = 0
-    txn.notes.attachment_files = []
-    txn.notes.attachment_archive_files = []
-    plugin.cfg.archive.max_depth = 1 // 3layer.zip nests deeper
+    txn.notes.attachmentCount = 0
+    txn.notes.attachmentFiles = []
+    txn.notes.attachmentArchiveFiles = []
+    plugin.cfg.archive.maxDepth = 1 // 3layer.zip nests deeper
     connection.pause = () => {}
     connection.resume = () => {}
-    plugin.compute_and_log_md5sum = () => {}
-    txn.notes.attachment_next = () => {
+    plugin.computeAndLogMd5sum = () => {}
+    txn.notes.attachmentNext = () => {
       try {
-        assert.ok(Array.isArray(txn.notes.attachment_result))
-        assert.equal(txn.notes.attachment_result[0], constants.DENY)
+        assert.ok(Array.isArray(txn.notes.attachmentResult))
+        assert.equal(txn.notes.attachmentResult[0], constants.DENY)
         done()
       } catch (e) {
         done(e)
       }
     }
     const stream = fs.createReadStream(`${directory}/3layer.zip`)
-    plugin.start_attachment(connection, 'application/zip', '3layer.zip', null, stream)
+    plugin.startAttachment(connection, 'application/zip', '3layer.zip', null, stream)
 
 }))
 })
@@ -574,11 +574,11 @@ describe('config & init branches', () => {
   it('hook_init_master disables archives when bsdtar is absent', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const p = makePlugin('attachment', { register: false })
-    p.find_bsdtar_path = async () => {
+    p.findBsdtarPath = async () => {
       throw new Error('nope')
     }
-    p.hook_init_master(() => {
-      assert.equal(p.bsdtar_path, undefined)
+    p.hookInitMaster(() => {
+      assert.equal(p.bsdtarPath, undefined)
       done()
     })
 
@@ -587,12 +587,12 @@ describe('config & init branches', () => {
   it('load_attachment_ini honors legacy archive_extensions config', () => {
     const p = makePlugin('attachment', { register: false })
     p.config.get = () => ({
-      main: { archive_extensions: 'zip rar', archive_max_depth: 9 },
+      main: { archiveExtensions: 'zip rar', archiveMaxDepth: 9 },
       archive: {},
     })
-    p.load_attachment_ini()
+    p.loadAttachmentIni()
     assert.equal(p.cfg.archive.exts.zip, true)
     assert.equal(p.cfg.archive.exts.rar, true)
-    assert.equal(p.cfg.archive.max_depth, 9)
+    assert.equal(p.cfg.archive.maxDepth, 9)
   })
 })

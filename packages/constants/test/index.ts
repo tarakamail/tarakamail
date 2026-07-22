@@ -1,11 +1,11 @@
 import { describe, it } from "vitest"
-import { constants as fs_const } from "node:fs"
+import { constants as fsConst } from "node:fs"
 import * as assert from "node:assert/strict"
 import constants from "../src/index"
 const api = {}
 
-const write_excl_val =
-  fs_const.O_CREAT | fs_const.O_TRUNC | fs_const.O_WRONLY | fs_const.O_EXCL
+const writeExclVal =
+  fsConst.O_CREAT | fsConst.O_TRUNC | fsConst.O_WRONLY | fsConst.O_EXCL
 
 describe('constants', () => {
   it('cont', () => {
@@ -24,7 +24,7 @@ describe('constants', () => {
     assert.equal(constants.DENY, 902)
   })
   it('WRITE_EXCL', () => {
-    assert.equal(constants.WRITE_EXCL, write_excl_val)
+    assert.equal(constants.writeExcl, writeExclVal)
   })
 })
 
@@ -44,10 +44,10 @@ describe('import', () => {
       DENYDISCONNECT: 904,
       DISCONNECT: 905,
       OK: 906,
-      NEXT_HOOK: 907,
+      nextHook: 907,
       DELAY: 908,
       DENYSOFTDISCONNECT: 909,
-      WRITE_EXCL: write_excl_val,
+      writeExcl: writeExclVal,
     })
   })
 })
@@ -67,12 +67,12 @@ describe('connection', () => {
     assert.equal(constants.connection.state.CMD, 1)
   })
   it('has connection state STATE_CMD', () => {
-    assert.equal(constants.connection.state.STATE_CMD, 1)
+    assert.equal(constants.connection.state.stateCmd, 1)
   })
   it('has connection state DISCONNECTED', () => {
     assert.equal(constants.connection.state.DISCONNECTED, 100)
   })
   it('has connection state STATE_DISCONNECTED', () => {
-    assert.equal(constants.connection.state.STATE_DISCONNECTED, 100)
+    assert.equal(constants.connection.state.stateDisconnected, 100)
   })
 })

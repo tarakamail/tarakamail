@@ -10,12 +10,12 @@ describe('rdns_match', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    plugin.cfg.check.rdns_match = true
+    plugin.cfg.check.rdnsMatch = true
   })
 
   it('passes when helo exactly matches rDNS', async () => {
     connection.remote.host = 'helo.example.com'
-    plugin.cfg.reject.rdns_match = true
+    plugin.cfg.reject.rdnsMatch = true
     const r = await callHook(plugin, 'rdns_match', connection, 'helo.example.com')
     assertCont(r)
     assertResult(connection, plugin, 'pass', 'rdns_match')
@@ -23,7 +23,7 @@ describe('rdns_match', () => {
 
   it('passes (org dom) when helo and rDNS share organizational domain', async () => {
     connection.remote.host = 'ehlo.example.com'
-    plugin.cfg.reject.rdns_match = false
+    plugin.cfg.reject.rdnsMatch = false
     const r = await callHook(plugin, 'rdns_match', connection, 'helo.example.com')
     assertCont(r)
     assertResult(connection, plugin, 'pass', 'rdns_match(org_dom)')
@@ -31,7 +31,7 @@ describe('rdns_match', () => {
 
   it('fails (no reject) when helo and rDNS differ', async () => {
     connection.remote.host = 'ehlo.gmail.com'
-    plugin.cfg.reject.rdns_match = false
+    plugin.cfg.reject.rdnsMatch = false
     const r = await callHook(plugin, 'rdns_match', connection, 'helo.example.com')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'rdns_match')
@@ -39,7 +39,7 @@ describe('rdns_match', () => {
 
   it('fails when helo and rDNS both have no valid organizational domain', async () => {
     connection.remote.host = 'host.local'
-    plugin.cfg.reject.rdns_match = false
+    plugin.cfg.reject.rdnsMatch = false
     const r = await callHook(plugin, 'rdns_match', connection, 'other.local')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'rdns_match')
@@ -47,7 +47,7 @@ describe('rdns_match', () => {
 
   it('DENYs when rdns mismatches and reject=true', async () => {
     connection.remote.host = 'ehlo.gmail.com'
-    plugin.cfg.reject.rdns_match = true
+    plugin.cfg.reject.rdnsMatch = true
     const r = await callHook(plugin, 'rdns_match', connection, 'helo.example.com')
     assertDeny(r, /HELO host does not match rDNS/, DENY)
   })

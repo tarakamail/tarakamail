@@ -18,18 +18,18 @@ function ensureState(plugin) {
 
 function register() {
   ensureState(this)
-  this.load_tmp_module()
-  this.load_attachment_ini()
+  this.loadTmpModule()
+  this.loadAttachmentIni()
 
-  this.load_n_compile_re('file', 'attachment.filename.regex')
-  this.load_n_compile_re('ctype', 'attachment.ctype.regex')
-  this.load_n_compile_re('archive', 'attachment.archive.filename.regex')
+  this.loadNCompileRe('file', 'attachment.filename.regex')
+  this.loadNCompileRe('ctype', 'attachment.ctype.regex')
+  this.loadNCompileRe('archive', 'attachment.archive.filename.regex')
 
-  this.register_hook('data_post', 'wait_for_attachment_hooks')
-  this.register_hook('data_post', 'check_attachments')
+  this.registerHook('data_post', 'wait_for_attachment_hooks')
+  this.registerHook('data_post', 'check_attachments')
 }
 
-function load_tmp_module() {
+function loadTmpModule() {
   ensureState(this)
   try {
     this.tmp = require('tmp')
@@ -40,9 +40,9 @@ function load_tmp_module() {
   }
 }
 
-function load_attachment_ini() {
+function loadAttachmentIni() {
   this.cfg = this.config.get('attachment.ini', () => {
-    this.load_attachment_ini()
+    this.loadAttachmentIni()
   })
 
   this.cfg.timeout = (this.cfg.main.timeout || 30) * 1000
@@ -50,28 +50,28 @@ function load_attachment_ini() {
   // repair a mismatch between legacy docs and code
   const extns = this.cfg.archive?.extensions
     ? this.cfg.archive.extensions // new
-    : this.cfg.main.archive_extensions // old code
-      ? this.cfg.main.archive_extensions
-      : this.cfg.main.archive_extns // old docs
-        ? this.cfg.main.archive_extns
+    : this.cfg.main.archiveExtensions // old code
+      ? this.cfg.main.archiveExtensions
+      : this.cfg.main.archiveExtns // old docs
+        ? this.cfg.main.archiveExtns
         : 'zip tar tgz taz z gz rar 7z'
 
-  this.cfg.archive.exts = this.options_to_object(extns)
+  this.cfg.archive.exts = this.optionsToObject(extns)
 
-  this.cfg.archive.max_depth = this.cfg.archive?.max_depth
-    ? this.cfg.archive.max_depth // new
-    : this.cfg.main.archive_max_depth // old
-      ? this.cfg.main.archive_max_depth
+  this.cfg.archive.maxDepth = this.cfg.archive?.maxDepth
+    ? this.cfg.archive.maxDepth // new
+    : this.cfg.main.archiveMaxDepth // old
+      ? this.cfg.main.archiveMaxDepth
       : 5
 
   // Resource budgets for the recursive extraction.
-  this.cfg.archive.max_total_bytes = parseInt(this.cfg.archive.max_total_bytes, 10) || 100 * 1024 * 1024
-  this.cfg.archive.max_total_entries = parseInt(this.cfg.archive.max_total_entries, 10) || 1000
+  this.cfg.archive.maxTotalBytes = parseInt(this.cfg.archive.maxTotalBytes, 10) || 100 * 1024 * 1024
+  this.cfg.archive.maxTotalEntries = parseInt(this.cfg.archive.maxTotalEntries, 10) || 1000
 
-  this.load_disallowed_extns()
+  this.loadDisallowedExtns()
 }
 
-async function find_bsdtar_path() {
+async function findBsdtarPath() {
   const dirs = ['/bin', '/usr/bin', '/usr/local/bin']
   for (const dir of dirs) {
     try {
@@ -84,12 +84,12 @@ async function find_bsdtar_path() {
   throw new Error('bsdtar not found')
 }
 
-function hook_init_master(next) {
+function hookInitMaster(next) {
   ensureState(this)
-  this.find_bsdtar_path()
+  this.findBsdtarPath()
     .then((dir) => {
       this.logdebug(`found bsdtar in ${dir}`)
-      this.bsdtar_path = `${dir}/bsdtar`
+      this.bsdtarPath = `${dir}/bsdtar`
       next()
     })
     .catch(() => {
@@ -99,11 +99,11 @@ function hook_init_master(next) {
     })
 }
 
-function load_disallowed_extns() {
+function loadDisallowedExtns() {
   ensureState(this)
-  if (!this.cfg.main.disallowed_extensions) return
+  if (!this.cfg.main.disallowedExtensions) return
 
-  const extnList = this.cfg.main.disallowed_extensions
+  const extnList = this.cfg.main.disallowedExtensions
     .replace(/\s+/g, ' ')
     .split(/[;, ]/)
     .map((e) => e.trim())
@@ -111,31 +111,31 @@ function load_disallowed_extns() {
     .join('|')
 
   if (!this.re) this.re = {}
-  this.re.bad_extn = new RegExp(`\\.(?:${extnList})$`, 'i')
+  this.re.badExtn = new RegExp(`\\.(?:${extnList})$`, 'i')
 }
 
-function load_n_compile_re(name, file) {
+function loadNCompileRe(name, file) {
   ensureState(this)
-  const valid_re = []
+  const validRe = []
 
-  const try_re = this.config.get(file, 'list', () => {
-    this.load_n_compile_re(name, file)
+  const tryRe = this.config.get(file, 'list', () => {
+    this.loadNCompileRe(name, file)
   })
 
-  for (let r = 0; r < try_re.length; r++) {
+  for (let r = 0; r < tryRe.length; r++) {
     try {
-      const reg = new RegExp(try_re[r], 'i')
-      valid_re.push(reg)
+      const reg = new RegExp(tryRe[r], 'i')
+      validRe.push(reg)
     } catch (e) {
-      this.logerror(`skipping invalid regexp: /${try_re[r]}/ (${e})`)
+      this.logerror(`skipping invalid regexp: /${tryRe[r]}/ (${e})`)
     }
   }
 
   if (!this.re) this.re = {}
-  this.re[name] = valid_re
+  this.re[name] = validRe
 }
 
-function options_to_object(options) {
+function optionsToObject(options) {
   if (!options) return false
 
   const res = {}
@@ -148,12 +148,12 @@ function options_to_object(options) {
   return false
 }
 
-async function timedOutSpawn(plugin, connection, cmd_path, args, env, pipe_stdout_ws, ctx) {
-  connection.logdebug(plugin, `running "${cmd_path} ${args.join(' ')}"`)
+async function timedOutSpawn(plugin, connection, cmdPath, args, env, pipeStdoutWs, ctx) {
+  connection.logdebug(plugin, `running "${cmdPath} ${args.join(' ')}"`)
 
   return new Promise(function (resolve, reject) {
     let output = ''
-    const p = spawn(cmd_path, args, env)
+    const p = spawn(cmdPath, args, env)
 
     // Start timer
     let timeout = false
@@ -161,11 +161,11 @@ async function timedOutSpawn(plugin, connection, cmd_path, args, env, pipe_stdou
       timeout = ctx.timeouted = true
       p.kill()
 
-      reject(`command "${cmd_path} ${args}" timed out`)
+      reject(`command "${cmdPath} ${args}" timed out`)
     }, plugin.cfg.timeout)
 
-    if (pipe_stdout_ws) {
-      p.stdout.pipe(pipe_stdout_ws)
+    if (pipeStdoutWs) {
+      p.stdout.pipe(pipeStdoutWs)
     } else {
       p.stdout.on('data', (data) => (output += data))
     }
@@ -174,7 +174,7 @@ async function timedOutSpawn(plugin, connection, cmd_path, args, env, pipe_stdou
       if (String(data).includes('Incorrect passphrase')) {
         ctx.encrypted = true
       }
-      connection.logdebug(plugin, `"${cmd_path} ${args.join(' ')}": ${data}`)
+      connection.logdebug(plugin, `"${cmdPath} ${args.join(' ')}": ${data}`)
     })
 
     p.on('exit', (code, signal) => {
@@ -182,11 +182,11 @@ async function timedOutSpawn(plugin, connection, cmd_path, args, env, pipe_stdou
       clearTimeout(timer)
 
       if (code && code > 0) {
-        return reject(`"${cmd_path} ${args.join(' ')}" returned error code: ${code}`)
+        return reject(`"${cmdPath} ${args.join(' ')}" returned error code: ${code}`)
       }
 
       if (signal) {
-        return reject(`"${cmd_path} ${args.join(' ')}" terminated by signal: ${signal}`)
+        return reject(`"${cmdPath} ${args.join(' ')}" terminated by signal: ${signal}`)
       }
 
       resolve(output)
@@ -204,7 +204,7 @@ function createTmp() {
   })
 }
 
-async function unpackArchive(plugin, connection, in_file, file, ctx) {
+async function unpackArchive(plugin, connection, inFile, file, ctx) {
   const t = await this.createTmp()
   ctx.tmpfiles.push([t.fd, t.name])
 
@@ -215,8 +215,8 @@ async function unpackArchive(plugin, connection, in_file, file, ctx) {
     await this.timedOutSpawn(
       plugin,
       connection,
-      plugin.bsdtar_path,
-      ['-Oxf', in_file, `--include=${file}`, '--passphrase', 'deliberately_invalid'],
+      plugin.bsdtarPath,
+      ['-Oxf', inFile, `--include=${file}`, '--passphrase', 'deliberately_invalid'],
       { cwd: '/tmp', env: { LANG: 'C' } },
       tws,
       ctx,
@@ -227,13 +227,13 @@ async function unpackArchive(plugin, connection, in_file, file, ctx) {
   return t
 }
 
-async function listArchive(plugin, connection, in_file, ctx) {
+async function listArchive(plugin, connection, inFile, ctx) {
   try {
     const lines = await this.timedOutSpawn(
       plugin,
       connection,
-      plugin.bsdtar_path,
-      ['-tf', in_file, '--passphrase', 'deliberately_invalid'],
+      plugin.bsdtarPath,
+      ['-tf', inFile, '--passphrase', 'deliberately_invalid'],
       { cwd: '/tmp', env: { LANG: 'C' } },
       null,
       ctx,
@@ -258,7 +258,7 @@ function deleteTempFiles(plugin, connection, ctx) {
   }
 }
 
-async function processFile(plugin, connection, in_file, prefix, file, depth, ctx) {
+async function processFile(plugin, connection, inFile, prefix, file, depth, ctx) {
   let result = [(prefix ? `${prefix}/` : '') + file]
 
   connection.logdebug(plugin, `found file: ${prefix ? `${prefix}/` : ''}${file} depth=${depth}`)
@@ -269,7 +269,7 @@ async function processFile(plugin, connection, in_file, prefix, file, depth, ctx
 
   connection.logdebug(plugin, `need to extract file: ${prefix ? `${prefix}/` : ''}${file}`)
 
-  const t = await this.unpackArchive(plugin, connection, in_file, file, ctx)
+  const t = await this.unpackArchive(plugin, connection, inFile, file, ctx)
 
   // Account for decompressed bytes before recursing — short-circuit if
   // the cumulative size has crossed the budget. The extraction itself
@@ -278,7 +278,7 @@ async function processFile(plugin, connection, in_file, prefix, file, depth, ctx
   try {
     const stat = await fs.promises.stat(t.name)
     ctx.totalBytes = (ctx.totalBytes || 0) + stat.size
-    if (ctx.totalBytes > plugin.cfg.archive.max_total_bytes) {
+    if (ctx.totalBytes > plugin.cfg.archive.maxTotalBytes) {
       ctx.bytesExceeded = true
       return result
     }
@@ -297,51 +297,51 @@ async function processFile(plugin, connection, in_file, prefix, file, depth, ctx
   return result
 }
 
-async function listFiles(plugin, connection, in_file, prefix, depth, ctx) {
+async function listFiles(plugin, connection, inFile, prefix, depth, ctx) {
   const result = []
   depth = depth || 0
 
   if (ctx.timeouted) {
     connection.logdebug(
       plugin,
-      `already timeouted, not going to process ${prefix ? `${prefix}/` : ''}${in_file}`,
+      `already timeouted, not going to process ${prefix ? `${prefix}/` : ''}${inFile}`,
     )
     return result
   }
 
   if (ctx.bytesExceeded || ctx.entriesExceeded) return result
 
-  if (depth >= plugin.cfg.archive.max_depth) {
+  if (depth >= plugin.cfg.archive.maxDepth) {
     ctx.depthExceeded = true
-    connection.logdebug(plugin, `hit maximum depth with ${prefix ? `${prefix}/` : ''}${in_file}`)
+    connection.logdebug(plugin, `hit maximum depth with ${prefix ? `${prefix}/` : ''}${inFile}`)
     return result
   }
 
-  const fls = await this.listArchive(plugin, connection, in_file, ctx)
+  const fls = await this.listArchive(plugin, connection, inFile, ctx)
 
   // Cap the cumulative entry count across all nested archives.
   ctx.totalEntries = (ctx.totalEntries || 0) + fls.length
-  if (ctx.totalEntries > plugin.cfg.archive.max_total_entries) {
+  if (ctx.totalEntries > plugin.cfg.archive.maxTotalEntries) {
     ctx.entriesExceeded = true
-    connection.logdebug(plugin, `archive entry count exceeded with ${prefix ? `${prefix}/` : ''}${in_file}`)
+    connection.logdebug(plugin, `archive entry count exceeded with ${prefix ? `${prefix}/` : ''}${inFile}`)
     return result
   }
 
   await Promise.all(
     fls.map(async (file) => {
-      const output = await this.processFile(plugin, connection, in_file, prefix, file, depth, ctx)
+      const output = await this.processFile(plugin, connection, inFile, prefix, file, depth, ctx)
       result.push(...output)
     }),
   )
 
   connection.loginfo(
     plugin,
-    `finish (${prefix ? `${prefix}/` : ''}${in_file}): count=${result.length} depth=${depth}`,
+    `finish (${prefix ? `${prefix}/` : ''}${inFile}): count=${result.length} depth=${depth}`,
   )
   return result
 }
 
-async function unarchive_recursive(connection, f, archive_file_name) {
+async function unarchiveRecursive(connection, f, archiveFileName) {
   if (this.archivesDisabled) {
     connection.logdebug(this, 'archive support disabled')
     return []
@@ -364,7 +364,7 @@ async function unarchive_recursive(connection, f, archive_file_name) {
 
   let files
   try {
-    files = await this.listFiles(this, connection, f, archive_file_name, 0, ctx)
+    files = await this.listFiles(this, connection, f, archiveFileName, 0, ctx)
   } finally {
     clearTimeout(timeout)
     this.deleteTempFiles(this, connection, ctx)
@@ -395,7 +395,7 @@ async function unarchive_recursive(connection, f, archive_file_name) {
   return files
 }
 
-function compute_and_log_md5sum(connection, ctype, filename, stream) {
+function computeAndLogMd5sum(connection, ctype, filename, stream) {
   const plugin = this
   const md5 = crypto.createHash('md5')
   let bytes = 0
@@ -409,12 +409,12 @@ function compute_and_log_md5sum(connection, ctype, filename, stream) {
     stream.pause()
 
     const digest = md5.digest('hex') || ''
-    const ct = plugin.content_type(connection, ctype)
+    const ct = plugin.contentType(connection, ctype)
 
     connection.transaction.notes.attachments.push({
       ctype: ct,
       filename,
-      extension: plugin.file_extension(filename),
+      extension: plugin.fileExtension(filename),
       md5: digest,
     })
 
@@ -431,63 +431,63 @@ function compute_and_log_md5sum(connection, ctype, filename, stream) {
   })
 }
 
-function file_extension(filename) {
+function fileExtension(filename) {
   if (!filename) return ''
 
-  const ext_match = filename.match(/\.([^. ]+)$/)
-  if (!ext_match || !ext_match[1]) return ''
+  const extMatch = filename.match(/\.([^. ]+)$/)
+  if (!extMatch || !extMatch[1]) return ''
 
-  return ext_match[1].toLowerCase()
+  return extMatch[1].toLowerCase()
 }
 
-function content_type(connection, ctype) {
+function contentType(connection, ctype) {
   const plugin = this
   ensureState(plugin)
 
-  const ct_match = ctype.match(plugin.re.ct)
-  if (!ct_match || !ct_match[1]) return 'unknown/unknown'
+  const ctMatch = ctype.match(plugin.re.ct)
+  if (!ctMatch || !ctMatch[1]) return 'unknown/unknown'
 
-  connection.logdebug(plugin, `found content type: ${ct_match[1]}`)
-  connection.transaction.notes.attachment_ctypes.push(ct_match[1])
-  return ct_match[1].toLowerCase()
+  connection.logdebug(plugin, `found content type: ${ctMatch[1]}`)
+  connection.transaction.notes.attachmentCtypes.push(ctMatch[1])
+  return ctMatch[1].toLowerCase()
 }
 
-function isArchive(file_ext) {
+function isArchive(fileExt) {
   // check with and without the dot prefixed
   const exts = this.cfg?.archive?.exts ?? false
   if (!exts) return false
-  if (exts[file_ext]) return true
-  if (file_ext && file_ext[0] === '.' && exts[file_ext.substring(1)]) return true
+  if (exts[fileExt]) return true
+  if (fileExt && fileExt[0] === '.' && exts[fileExt.substring(1)]) return true
   return false
 }
 
-function start_attachment(connection, ctype, filename, body, stream) {
+function startAttachment(connection, ctype, filename, body, stream) {
   const plugin = this
   const txn = connection?.transaction
 
   function next() {
-    if (txn?.notes?.attachment_next && txn.notes.attachment_count === 0) {
-      return txn.notes.attachment_next()
+    if (txn?.notes?.attachmentNext && txn.notes.attachmentCount === 0) {
+      return txn.notes.attachmentNext()
     }
   }
 
-  let file_ext = '.unknown'
+  let fileExt = '.unknown'
 
   if (filename) {
-    file_ext = plugin.file_extension(filename)
-    txn.notes.attachment_files.push(filename)
+    fileExt = plugin.fileExtension(filename)
+    txn.notes.attachmentFiles.push(filename)
   }
 
-  plugin.compute_and_log_md5sum(connection, ctype, filename, stream)
+  plugin.computeAndLogMd5sum(connection, ctype, filename, stream)
 
   if (!filename) return
 
   connection.logdebug(plugin, `found attachment file: ${filename}`)
   // See if filename extension matches archive extension list
-  if (plugin.archivesDisabled || !plugin.isArchive(file_ext)) return
+  if (plugin.archivesDisabled || !plugin.isArchive(fileExt)) return
 
-  connection.logdebug(plugin, `found ${file_ext} on archive list`)
-  txn.notes.attachment_count++
+  connection.logdebug(plugin, `found ${fileExt} on archive list`)
+  txn.notes.attachmentCount++
 
   stream.connection = connection
   stream.pause()
@@ -503,9 +503,9 @@ function start_attachment(connection, ctype, filename, body, stream) {
       stream.resume()
     }
     if (err) {
-      txn.notes.attachment_result = [DENYSOFT, err.message]
+      txn.notes.attachmentResult = [DENYSOFT, err.message]
       connection.logerror(plugin, `Error writing tempfile: ${err.message}`)
-      txn.notes.attachment_count--
+      txn.notes.attachmentCount--
       cleanup()
       stream.resume()
       return next()
@@ -517,8 +517,8 @@ function start_attachment(connection, ctype, filename, body, stream) {
     stream.resume()
 
     ws.on('error', (error) => {
-      txn.notes.attachment_count--
-      txn.notes.attachment_result = [DENYSOFT, error.message]
+      txn.notes.attachmentCount--
+      txn.notes.attachmentResult = [DENYSOFT, error.message]
       connection.logerror(plugin, `stream error: ${error.message}`)
       cleanup()
       next()
@@ -528,47 +528,47 @@ function start_attachment(connection, ctype, filename, body, stream) {
       connection.logdebug(plugin, 'end of stream reached')
       connection.pause()
       plugin
-        .unarchive_recursive(connection, fn, filename)
+        .unarchiveRecursive(connection, fn, filename)
         .then((files) => {
-          txn.notes.attachment_count--
+          txn.notes.attachmentCount--
           cleanup()
-          txn.notes.attachment_archive_files = txn.notes.attachment_archive_files.concat(files)
+          txn.notes.attachmentArchiveFiles = txn.notes.attachmentArchiveFiles.concat(files)
           connection.resume()
           next()
         })
         .catch((error) => {
-          txn.notes.attachment_count--
+          txn.notes.attachmentCount--
           cleanup()
           connection.logerror(plugin, error.message)
           if (error.message === 'maximum archive depth exceeded') {
-            txn.notes.attachment_result = [
+            txn.notes.attachmentResult = [
               DENY,
               'Message contains nested archives exceeding the maximum depth',
             ]
           } else if (error.message === 'archive total bytes exceeded') {
-            txn.notes.attachment_result = [
+            txn.notes.attachmentResult = [
               DENY,
               'Message contains an archive whose decompressed size exceeds the limit',
             ]
           } else if (error.message === 'archive total entries exceeded') {
-            txn.notes.attachment_result = [
+            txn.notes.attachmentResult = [
               DENY,
               'Message contains an archive whose entry count exceeds the limit',
             ]
           } else if (/Encrypted file is unsupported/i.test(error.message)) {
-            if (!plugin.cfg.main.allow_encrypted_archives) {
-              txn.notes.attachment_result = [DENY, 'Message contains encrypted archive']
+            if (!plugin.cfg.main.allowEncryptedArchives) {
+              txn.notes.attachmentResult = [DENY, 'Message contains encrypted archive']
             }
           } else if (/Mac metadata is too large/i.test(error.message)) {
             // Skip this error
           } else {
             if (!connection.relaying) {
-              txn.notes.attachment_result = [DENYSOFT, 'Error unpacking archive']
+              txn.notes.attachmentResult = [DENYSOFT, 'Error unpacking archive']
             }
           }
 
           const files = error.files || []
-          txn.notes.attachment_archive_files = txn.notes.attachment_archive_files.concat(files)
+          txn.notes.attachmentArchiveFiles = txn.notes.attachmentArchiveFiles.concat(files)
           connection.resume()
           next()
         })
@@ -576,32 +576,32 @@ function start_attachment(connection, ctype, filename, body, stream) {
   })
 }
 
-function hook_data(next, connection) {
+function hookData(next, connection) {
   if (!connection?.transaction) return next()
   const txn = connection?.transaction
 
-  txn.parse_body = 1
-  txn.notes.attachment_count = 0
+  txn.parseBody = 1
+  txn.notes.attachmentCount = 0
   txn.notes.attachments = []
-  txn.notes.attachment_ctypes = []
-  txn.notes.attachment_files = []
-  txn.notes.attachment_archive_files = []
-  txn.attachment_hooks((ctype, filename, body, stream) => {
-    this.start_attachment(connection, ctype, filename, body, stream)
+  txn.notes.attachmentCtypes = []
+  txn.notes.attachmentFiles = []
+  txn.notes.attachmentArchiveFiles = []
+  txn.attachmentHooks((ctype, filename, body, stream) => {
+    this.startAttachment(connection, ctype, filename, body, stream)
   })
   next()
 }
 
-function disallowed_extensions(txn) {
+function disallowedExtensions(txn) {
   ensureState(this)
-  if (!this.re.bad_extn) return false
+  if (!this.re.badExtn) return false
 
   let bad = false
-  for (const items of [txn.notes.attachment_files, txn.notes.attachment_archive_files]) {
+  for (const items of [txn.notes.attachmentFiles, txn.notes.attachmentArchiveFiles]) {
     if (bad) continue
     if (!items || !Array.isArray(items)) continue
     for (const extn of items) {
-      if (!this.re.bad_extn.test(extn)) continue
+      if (!this.re.badExtn.test(extn)) continue
       bad = extn.split('.').slice(0).pop()
       break
     }
@@ -612,7 +612,7 @@ function disallowed_extensions(txn) {
 
 // Walk every node in a MIME tree and push each part's Content-Type
 // (as captured by `re.ct`) into `out`.
-function collect_ctypes(connection, body, out) {
+function collectCtypes(connection, body, out) {
   ensureState(this)
   if (!body) return
   const ct = body.header && this.re.ct.exec(body.header.get('content-type'))
@@ -621,54 +621,54 @@ function collect_ctypes(connection, body, out) {
     out.push(ct[1])
   }
   if (body.children) {
-    for (const child of body.children) this.collect_ctypes(connection, child, out)
+    for (const child of body.children) this.collectCtypes(connection, child, out)
   }
 }
 
-function check_attachments(next, connection) {
+function checkAttachments(next, connection) {
   const txn = connection?.transaction
   if (!txn) return next()
 
   // Check for any stored errors from the attachment hooks
-  if (txn.notes.attachment_result) {
-    const result = txn.notes.attachment_result
+  if (txn.notes.attachmentResult) {
+    const result = txn.notes.attachmentResult
     return next(result[0], result[1])
   }
 
-  const ctypes = txn.notes.attachment_ctypes
+  const ctypes = txn.notes.attachmentCtypes
 
   // Walk the full MIME tree (body + all nested children).
-  this.collect_ctypes(connection, txn.body, ctypes)
+  this.collectCtypes(connection, txn.body, ctypes)
 
-  const bad_extn = this.disallowed_extensions(txn)
-  if (bad_extn) {
-    return next(DENY, `Message contains disallowed file extension (${bad_extn})`)
+  const badExtn = this.disallowedExtensions(txn)
+  if (badExtn) {
+    return next(DENY, `Message contains disallowed file extension (${badExtn})`)
   }
 
-  const ctypes_result = this.check_items_against_regexps(ctypes, this.re.ctype)
-  if (ctypes_result) {
-    connection.loginfo(this, `match ctype="${ctypes_result[0]}" regexp=/${ctypes_result[1]}/`)
-    return next(DENY, `Message contains unacceptable content type (${ctypes_result[0]})`)
+  const ctypesResult = this.checkItemsAgainstRegexps(ctypes, this.re.ctype)
+  if (ctypesResult) {
+    connection.loginfo(this, `match ctype="${ctypesResult[0]}" regexp=/${ctypesResult[1]}/`)
+    return next(DENY, `Message contains unacceptable content type (${ctypesResult[0]})`)
   }
 
-  const files = txn.notes.attachment_files
-  const files_result = this.check_items_against_regexps(files, this.re.file)
-  if (files_result) {
-    connection.loginfo(this, `match file="${files_result[0]}" regexp=/${files_result[1]}/`)
-    return next(DENY, `Message contains unacceptable attachment (${files_result[0]})`)
+  const files = txn.notes.attachmentFiles
+  const filesResult = this.checkItemsAgainstRegexps(files, this.re.file)
+  if (filesResult) {
+    connection.loginfo(this, `match file="${filesResult[0]}" regexp=/${filesResult[1]}/`)
+    return next(DENY, `Message contains unacceptable attachment (${filesResult[0]})`)
   }
 
-  const archive_files = txn.notes.attachment_archive_files
-  const archives_result = this.check_items_against_regexps(archive_files, this.re.archive)
-  if (archives_result) {
-    connection.loginfo(this, `match file="${archives_result[0]}" regexp=/${archives_result[1]}/`)
-    return next(DENY, `Message contains unacceptable attachment (${archives_result[0]})`)
+  const archiveFiles = txn.notes.attachmentArchiveFiles
+  const archivesResult = this.checkItemsAgainstRegexps(archiveFiles, this.re.archive)
+  if (archivesResult) {
+    connection.loginfo(this, `match file="${archivesResult[0]}" regexp=/${archivesResult[1]}/`)
+    return next(DENY, `Message contains unacceptable attachment (${archivesResult[0]})`)
   }
 
   next()
 }
 
-function check_items_against_regexps(items, regexps) {
+function checkItemsAgainstRegexps(items, regexps) {
   if (!Array.isArray(regexps) || !Array.isArray(items)) return false
   if (!regexps?.length || !items?.length) return false
 
@@ -680,17 +680,17 @@ function check_items_against_regexps(items, regexps) {
   return false
 }
 
-let wait_for_attachment_hooks = (next, connection) => {
-  if (connection?.transaction?.notes?.attachment_count > 0) {
-    connection.transaction.notes.attachment_next = next
+let waitForAttachmentHooks = (next, connection) => {
+  if (connection?.transaction?.notes?.attachmentCount > 0) {
+    connection.transaction.notes.attachmentNext = next
   } else {
     next()
   }
 }
 
-const hook_init_child = hook_init_master
+const hookInitChild = hookInitMaster
 
-export { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
+export { checkAttachments, checkItemsAgainstRegexps, collectCtypes, computeAndLogMd5sum, contentType, createTmp, deleteTempFiles, disallowedExtensions, fileExtension, findBsdtarPath, hookData, hookInitChild, hookInitMaster, isArchive, listArchive, listFiles, loadAttachmentIni, loadDisallowedExtns, loadNCompileRe, loadTmpModule, optionsToObject, processFile, register, startAttachment, timedOutSpawn, unarchiveRecursive, unpackArchive, waitForAttachmentHooks }
 
-const plugin = { check_attachments, check_items_against_regexps, collect_ctypes, compute_and_log_md5sum, content_type, createTmp, deleteTempFiles, disallowed_extensions, file_extension, find_bsdtar_path, hook_data, hook_init_child, hook_init_master, isArchive, listArchive, listFiles, load_attachment_ini, load_disallowed_extns, load_n_compile_re, load_tmp_module, options_to_object, processFile, register, start_attachment, timedOutSpawn, unarchive_recursive, unpackArchive, wait_for_attachment_hooks }
+const plugin = { checkAttachments, checkItemsAgainstRegexps, collectCtypes, computeAndLogMd5sum, contentType, createTmp, deleteTempFiles, disallowedExtensions, fileExtension, findBsdtarPath, hookData, hookInitChild, hookInitMaster, isArchive, listArchive, listFiles, loadAttachmentIni, loadDisallowedExtns, loadNCompileRe, loadTmpModule, optionsToObject, processFile, register, startAttachment, timedOutSpawn, unarchiveRecursive, unpackArchive, waitForAttachmentHooks }
 export default plugin

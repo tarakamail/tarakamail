@@ -11,21 +11,21 @@ let cfg
 
 function register() {
   runtimePlugin = this
-  this.load_messagesniffer_ini()
+  this.loadMessagesnifferIni()
 }
 
-function load_messagesniffer_ini() {
+function loadMessagesnifferIni() {
   this.cfg = cfg = this.config.get('messagesniffer.ini', () => {
-    this.load_messagesniffer_ini()
+    this.loadMessagesnifferIni()
   })
   if (cfg.main.port) cfg.main.port = parseInt(cfg.main.port) || 9001
 }
 
-function hook_connect(next, connection) {
+function hookConnect(next, connection) {
   // Skip any private IP ranges. C1: do NOT guard on connection.transaction
   // here — hook_connect fires before any transaction exists, so the previous
   // guard silently skipped every connect-time GBUdb lookup.
-  if (connection?.remote?.is_private) return next()
+  if (connection?.remote?.isPrivate) return next()
 
   // Retrieve GBUdb information for the connecting IP
   SNFClient(
@@ -93,7 +93,7 @@ function hook_connect(next, connection) {
                   connection.notes.quarantine = true
                   // hook_connect runs before a transaction exists; the uuid
                   // is only available once data_post acts on the flag.
-                  connection.notes.quarantine_action = [
+                  connection.notes.quarantineAction = [
                     OK,
                     connection.transaction
                       ? `Message quarantined (${connection.transaction.uuid})`
@@ -127,23 +127,23 @@ function hook_connect(next, connection) {
   )
 }
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
   const cfg = this.config.get('messagesniffer.ini')
   const txn = connection?.transaction
   if (!txn) return next()
 
-  function tag_subject() {
-    const tag = cfg.main.tag_string || '[SPAM]'
-    const subj = txn.header.get_decoded('Subject')
+  function tagSubject() {
+    const tag = cfg.main.tagString || '[SPAM]'
+    const subj = txn.header.getDecoded('Subject')
     // Try and prevent any double subject modifications
-    const subject_re = new RegExp(`^${tag}`)
-    if (!subject_re.test(subj)) {
-      txn.remove_header('Subject')
-      txn.add_header('Subject', `${tag} ${subj}`)
+    const subjectRe = new RegExp(`^${tag}`)
+    if (!subjectRe.test(subj)) {
+      txn.removeHeader('Subject')
+      txn.addHeader('Subject', `${tag} ${subj}`)
     }
     // Add spam flag
-    txn.remove_header('X-Spam-Flag')
-    txn.add_header('X-Spam-Flag', 'YES')
+    txn.removeHeader('X-Spam-Flag')
+    txn.addHeader('X-Spam-Flag', 'YES')
   }
 
   // Check GBUdb results
@@ -154,7 +154,7 @@ function hook_data_post(next, connection) {
         return next(OK)
       case 'tag':
         // Tag message
-        tag_subject()
+        tagSubject()
         return next()
     }
   }
@@ -169,12 +169,12 @@ function hook_data_post(next, connection) {
   })
 
   ws.once('close', () => {
-    const start_time = Date.now()
+    const startTime = Date.now()
     SNFClient(
       `<snf><xci><scanner><scan file='${tmpfile}' xhdr='yes'/></scanner></xci></snf>`,
       (err, result) => {
-        const end_time = Date.now()
-        const elapsed = end_time - start_time
+        const endTime = Date.now()
+        const elapsed = endTime - startTime
         // Delete the tempfile
         fs.unlink(tmpfile, () => {})
         let match
@@ -183,9 +183,9 @@ function hook_data_post(next, connection) {
           const code = parseInt(match[1])
           let group
           let rules
-          let gbudb_ip
+          let gbudbIp
           // Make a note that we actually ran
-          connection.notes.snf_run = true
+          connection.notes.snfRun = true
           // Get the returned headers
           if ((match = /<xhdr>((?:(?!<\/xhdr>)[^])+)/.exec(result, 'm'))) {
             // Parse the returned headers and add them to the message
@@ -218,8 +218,8 @@ function hook_data_post(next, connection) {
               // Log GBUdb analysis
               if (header.header === 'X-GBUdb-Analysis') {
                 // Retrieve IP address determined by GBUdb
-                const gbudb_split = header.value.split(/,\s*/)
-                gbudb_ip = gbudb_split[1]
+                const gbudbSplit = header.value.split(/,\s*/)
+                gbudbIp = gbudbSplit[1]
                 connection.logdebug(
                   this,
                   `GBUdb: ${header.value.replace(/\r?\n/gm, '')}`,
@@ -233,17 +233,17 @@ function hook_data_post(next, connection) {
                 connection.logdebug(this, `rules: ${rules}`)
               }
               // Remove any existing headers
-              txn.remove_header(header.header)
-              txn.add_header(header.header, header.value)
+              txn.removeHeader(header.header)
+              txn.addHeader(header.header, header.value)
             }
           }
           // Summary log
           connection.loginfo(
             this,
             `result: time=${elapsed}ms code=${code}${
-              gbudb_ip ? ` ip="${gbudb_ip}"` : ''
+              gbudbIp ? ` ip="${gbudbIp}"` : ''
             }${group ? ` group="${group}"` : ''}${
-              rules ? ` rule_count=${rules.split(/\s+/).length}` : ''
+              rules ? ` ruleCount=${rules.split(/\s+/).length}` : ''
             }${rules ? ` rules="${rules}"` : ''}`,
           )
           // Result code MUST in the 0-63 range otherwise we got an error
@@ -255,8 +255,8 @@ function hook_data_post(next, connection) {
               if (code === 0 && cfg.message.white) {
                 action = cfg.message.white
               } else if (code === 1) {
-                if (cfg.message.local_white) {
-                  action = cfg.message.local_white
+                if (cfg.message.localWhite) {
+                  action = cfg.message.localWhite
                 } else {
                   return next(OK)
                 }
@@ -322,13 +322,13 @@ function hook_data_post(next, connection) {
               case 'quarantine':
                 // Set flag for queue/quarantine plugin
                 txn.notes.quarantine = true
-                txn.notes.quarantine_action = [
+                txn.notes.quarantineAction = [
                   OK,
                   `Message quarantined (${txn.uuid})`,
                 ]
                 break
               case 'tag':
-                tag_subject()
+                tagSubject()
               // fall through
               default:
                 return next()
@@ -349,11 +349,11 @@ function hook_data_post(next, connection) {
                     break
                   default:
                     // Remove anything else and replace it with 'bulk'
-                    txn.remove_header('precedence')
-                    txn.add_header('Precedence', 'bulk')
+                    txn.removeHeader('precedence')
+                    txn.addHeader('Precedence', 'bulk')
                 }
               } else {
-                txn.add_header('Precedence', 'bulk')
+                txn.addHeader('Precedence', 'bulk')
               }
             }
             return next()
@@ -368,17 +368,17 @@ function hook_data_post(next, connection) {
   })
 
   // TODO: we only need the first 64Kb of the message
-  txn.message_stream.pipe(ws)
+  txn.messageStream.pipe(ws)
 }
 
-function hook_disconnect(next, connection) {
+function hookDisconnect(next, connection) {
   const cfg = this.config.get('messagesniffer.ini')
 
   // Train GBUdb on rejected messages and recipients
   if (
-    cfg.main.gbudb_report_deny &&
-    !connection.notes.snf_run &&
-    (connection.rcpt_count.reject > 0 || connection.msg_count.reject > 0)
+    cfg.main.gbudbReportDeny &&
+    !connection.notes.snfRun &&
+    (connection.rcptCount.reject > 0 || connection.msgCount.reject > 0)
   ) {
     const snfreq = `<snf><xci><gbudb><bad ip='${connection.remote.ip}'/></gbudb></xci></snf>`
     SNFClient(snfreq, (err, result) => {
@@ -431,7 +431,7 @@ function SNFClient(req, cb) {
   sock.connect(cfg.main.port)
 }
 
-export { hook_connect, hook_data_post, hook_disconnect, load_messagesniffer_ini, register }
+export { hookConnect, hookDataPost, hookDisconnect, loadMessagesnifferIni, register }
 
-const pluginApi = { hook_connect, hook_data_post, hook_disconnect, load_messagesniffer_ini, register }
+const pluginApi = { hookConnect, hookDataPost, hookDisconnect, loadMessagesnifferIni, register }
 export default pluginApi

@@ -4,15 +4,15 @@ import { EventEmitter } from "node:events"
 import * as os from "node:os"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
-import net_utils from "../src/index"
+import netUtils from "../src/index"
 import config from '@tarakamail/config'
 
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 const fixtureRoot = moduleDir
-config.watch_files = false
+config.watchFiles = false
 describe('long_to_ip', () => {
   it('185999660', () => {
-    assert.equal(net_utils.long_to_ip(185999660), '11.22.33.44')
+    assert.equal(netUtils.longToIp(185999660), '11.22.33.44')
   })
 })
 
@@ -28,7 +28,7 @@ describe('dec_to_hex', () => {
 
   for (const { input, expect } of cases) {
     it(`${input} -> ${expect}`, () => {
-      assert.equal(net_utils.dec_to_hex(input), expect)
+      assert.equal(netUtils.decToHex(input), expect)
     })
   }
 })
@@ -45,7 +45,7 @@ describe('hex_to_dec', () => {
 
   for (const { input, expect } of cases) {
     it(`${input} -> ${expect}`, () => {
-      assert.equal(net_utils.hex_to_dec(input), expect)
+      assert.equal(netUtils.hexToDec(input), expect)
     })
   }
 })
@@ -63,7 +63,7 @@ describe('ip_to_long', () => {
 
   for (const { input, expect } of cases) {
     it(`${input}`, () => {
-      assert.equal(net_utils.ip_to_long(input), expect)
+      assert.equal(netUtils.ipToLong(input), expect)
     })
   }
 })
@@ -86,33 +86,33 @@ describe('ipv6_reverse', () => {
 
   for (const { input, expect } of cases) {
     it(input, function () {
-      assert.equal(net_utils.ipv6_reverse(input), expect)
+      assert.equal(netUtils.ipv6Reverse(input), expect)
     })
   }
 })
 
 describe('ipv6_bogus', () => {
   it('unicast returns false', () => {
-    assert.equal(net_utils.ipv6_bogus('2606:4700:4700::1111'), false)
+    assert.equal(netUtils.ipv6Bogus('2606:4700:4700::1111'), false)
   })
   it('loopback returns true', () => {
-    assert.equal(net_utils.ipv6_bogus('::1'), true)
+    assert.equal(netUtils.ipv6Bogus('::1'), true)
   })
   it('invalid input returns true', () => {
-    assert.equal(net_utils.ipv6_bogus('not-an-ipv6'), true)
+    assert.equal(netUtils.ipv6Bogus('not-an-ipv6'), true)
   })
 })
 
 describe('static_rdns', () => {
   it('74.125.82.182', () => {
     assert.equal(
-      net_utils.is_ip_in_str('74.125.82.182', 'mail-we0-f182.google.com'),
+      netUtils.isIpInStr('74.125.82.182', 'mail-we0-f182.google.com'),
       false,
     )
   })
 
   it('74.125.82.53', () => {
-    assert.equal(net_utils.is_ip_in_str('74.125.82.53', 'mail-ww0-f53.google.com'), false)
+    assert.equal(netUtils.isIpInStr('74.125.82.53', 'mail-ww0-f53.google.com'), false)
   })
 })
 
@@ -141,7 +141,7 @@ describe('dynamic_rdns', () => {
 
   for (const { ip, rdns, expect } of cases) {
     it(`${ip} -> ${rdns}`, () => {
-      assert.equal(net_utils.is_ip_in_str(ip, rdns), expect)
+      assert.equal(netUtils.isIpInStr(ip, rdns), expect)
     })
   }
 })
@@ -169,35 +169,35 @@ describe('same_ipv4_network', function () {
 
   for (const { addr, list, expect } of cases) {
     it(`${addr} <-> [${list.join(', ')}]`, function () {
-      assert.equal(expect, net_utils.same_ipv4_network(addr, list))
+      assert.equal(expect, netUtils.sameIpv4Network(addr, list))
     })
   }
 
   it('returns false when ipList is missing/undefined', function () {
-    assert.equal(net_utils.same_ipv4_network('199.176.179.3'), false)
-    assert.equal(net_utils.same_ipv4_network('199.176.179.3', null), false)
+    assert.equal(netUtils.sameIpv4Network('199.176.179.3'), false)
+    assert.equal(netUtils.sameIpv4Network('199.176.179.3', null), false)
   })
 })
 
 describe('is_ip_in_str (1st/2nd octets fallback)', () => {
   it('returns true via the 1st/2nd octets when 3rd/4th are absent', () => {
     // host has the first two octets embedded but not 3 or 4
-    assert.equal(net_utils.is_ip_in_str('1.2.3.4', 'mail1and2.example'), true)
+    assert.equal(netUtils.isIpInStr('1.2.3.4', 'mail1and2.example'), true)
   })
 
   it('returns false for empty / missing str argument', () => {
-    assert.equal(net_utils.is_ip_in_str('1.2.3.4', ''), false)
-    assert.equal(net_utils.is_ip_in_str('1.2.3.4', null), false)
+    assert.equal(netUtils.isIpInStr('1.2.3.4', ''), false)
+    assert.equal(netUtils.isIpInStr('1.2.3.4', null), false)
   })
 
   it('returns false for missing ip argument', () => {
-    assert.equal(net_utils.is_ip_in_str(undefined, 'mail.example.com'), false)
-    assert.equal(net_utils.is_ip_in_str('', 'mail.example.com'), false)
+    assert.equal(netUtils.isIpInStr(undefined, 'mail.example.com'), false)
+    assert.equal(netUtils.isIpInStr('', 'mail.example.com'), false)
   })
 
   it('returns false for non-IPv4 ip (IPv6 not supported here)', () => {
-    assert.equal(net_utils.is_ip_in_str('::1', 'mail.example.com'), false)
-    assert.equal(net_utils.is_ip_in_str('not-an-ip', 'mail.example.com'), false)
+    assert.equal(netUtils.isIpInStr('::1', 'mail.example.com'), false)
+    assert.equal(netUtils.isIpInStr('not-an-ip', 'mail.example.com'), false)
   })
 })
 
@@ -205,18 +205,18 @@ describe('octets_in_string', () => {
   it('returns false when oct1 is absent (with oct2.length < oct1.length)', () => {
     // Pass single-char oct2 so we go through the second branch (oct2 length < oct1)
     // where oct1.indexOf is checked first; choose strings so oct1 is not present.
-    assert.equal(net_utils.octets_in_string('zzzzzzz', '111', '9'), false)
+    assert.equal(netUtils.octetsInString('zzzzzzz', '111', '9'), false)
   })
 
   it('returns false when oct2 is absent afterAll stripping oct1', () => {
-    assert.equal(net_utils.octets_in_string('111-zzz', '111', '9'), false)
+    assert.equal(netUtils.octetsInString('111-zzz', '111', '9'), false)
   })
 })
 
 describe('is_local_host error path', () => {
   it('returns false when an internal lookup throws', async () => {
     try {
-      const result = await net_utils.is_local_host('example.org')
+      const result = await netUtils.isLocalHost('example.org')
       assert.equal(result, false)
     } catch {}
   })
@@ -224,9 +224,9 @@ describe('is_local_host error path', () => {
 
 describe('is_ipv4_literal', () => {
   it('3 ways', () => {
-    assert.equal(true, net_utils.is_ipv4_literal('[127.0.0.1]'))
-    assert.equal(false, net_utils.is_ipv4_literal('127.0.0.1'))
-    assert.equal(false, net_utils.is_ipv4_literal('test.host'))
+    assert.equal(true, netUtils.isIpv4Literal('[127.0.0.1]'))
+    assert.equal(false, netUtils.isIpv4Literal('127.0.0.1'))
+    assert.equal(false, netUtils.isIpv4Literal('test.host'))
   })
 })
 
@@ -242,7 +242,7 @@ describe('is_local_host', async function () {
     cases.push({ host: '0.0.0.0', expect: true })
     cases.push({ host: '127.0.0.1', expect: true })
 
-    const selfIp = await net_utils.get_public_ip()
+    const selfIp = await netUtils.getPublicIp()
     if (selfIp) {
       cases.push({
         host: selfIp,
@@ -251,14 +251,14 @@ describe('is_local_host', async function () {
       })
     }
 
-    const host = net_utils.get_primary_host_name()
+    const host = netUtils.getPrimaryHostName()
     cases.push({ host, expect: true, descr: `my primary hostname: ${host}` })
   }
 
   for (const { host, expect, descr = '' } of cases) {
     it(`${descr || host}`, async () => {
-      const is_local_host = await net_utils.is_local_host(host)
-      assert.strictEqual(expect, is_local_host)
+      const isLocalHost = await netUtils.isLocalHost(host)
+      assert.strictEqual(expect, isLocalHost)
     })
   }
 })
@@ -283,8 +283,8 @@ describe('is_local_ip', function () {
 
   for (const { host, expect, descr = '' } of cases) {
     it(`${descr || host}`, async () => {
-      const is_local_host = net_utils.is_local_ip(host)
-      assert.strictEqual(expect, is_local_host)
+      const isLocalHost = netUtils.isLocalIp(host)
+      assert.strictEqual(expect, isLocalHost)
     })
   }
 })
@@ -317,7 +317,7 @@ describe('is_private_ip', function () {
 
   for (const { host, expect, descr = '' } of cases) {
     it(`${descr || host}`, function () {
-      assert.equal(expect, net_utils.is_private_ip(host))
+      assert.equal(expect, netUtils.isPrivateIp(host))
     })
   }
 })
@@ -325,120 +325,120 @@ describe('is_private_ip', function () {
 describe('octets_in_string', function () {
   it('c-24-18-98-14.hsd1.wa.comcast.net', function () {
     const str = 'c-24-18-98-14.hsd1.wa.comcast.net'
-    assert.equal(net_utils.octets_in_string(str, 98, 14), true)
-    assert.equal(net_utils.octets_in_string(str, 24, 18), true)
-    assert.equal(net_utils.octets_in_string(str, 2, 7), false)
+    assert.equal(netUtils.octetsInString(str, 98, 14), true)
+    assert.equal(netUtils.octetsInString(str, 24, 18), true)
+    assert.equal(netUtils.octetsInString(str, 2, 7), false)
   })
 
   it('149.213.210.203.in-addr.arpa', function () {
     const str = '149.213.210.203.in-addr.arpa'
-    assert.equal(net_utils.octets_in_string(str, 149, 213), true)
-    assert.equal(net_utils.octets_in_string(str, 210, 20), true)
-    assert.equal(net_utils.octets_in_string(str, 2, 7), false)
+    assert.equal(netUtils.octetsInString(str, 149, 213), true)
+    assert.equal(netUtils.octetsInString(str, 210, 20), true)
+    assert.equal(netUtils.octetsInString(str, 2, 7), false)
   })
 })
 
 describe('is_ip_literal', function () {
   it('ipv4 is_ip_literal', function () {
-    assert.equal(net_utils.is_ip_literal('[127.0.0.0]'), true)
-    assert.equal(net_utils.is_ip_literal('[127.0.0.1]'), true)
-    assert.equal(net_utils.is_ip_literal('[127.1.0.255]'), true)
-    assert.equal(net_utils.is_ip_literal('127.0.0.0'), false)
-    assert.equal(net_utils.is_ip_literal('127.0.0.1'), false)
-    assert.equal(net_utils.is_ip_literal('127.1.0.255'), false)
+    assert.equal(netUtils.isIpLiteral('[127.0.0.0]'), true)
+    assert.equal(netUtils.isIpLiteral('[127.0.0.1]'), true)
+    assert.equal(netUtils.isIpLiteral('[127.1.0.255]'), true)
+    assert.equal(netUtils.isIpLiteral('127.0.0.0'), false)
+    assert.equal(netUtils.isIpLiteral('127.0.0.1'), false)
+    assert.equal(netUtils.isIpLiteral('127.1.0.255'), false)
   })
 
   it('ipv6 is_ip_literal', function () {
-    assert.equal(net_utils.is_ip_literal('[::5555:6666:7777:8888]'), true)
-    assert.equal(net_utils.is_ip_literal('[1111::4444:5555:6666:7777:8888]'), true)
-    assert.equal(net_utils.is_ip_literal('[2001:0:1234::C1C0:ABCD:876]'), true)
+    assert.equal(netUtils.isIpLiteral('[::5555:6666:7777:8888]'), true)
+    assert.equal(netUtils.isIpLiteral('[1111::4444:5555:6666:7777:8888]'), true)
+    assert.equal(netUtils.isIpLiteral('[2001:0:1234::C1C0:ABCD:876]'), true)
     assert.equal(
-      net_utils.is_ip_literal('[IPv6:2607:fb90:4c28:f9e9:4ca2:2658:db85:f1a]'),
+      netUtils.isIpLiteral('[IPv6:2607:fb90:4c28:f9e9:4ca2:2658:db85:f1a]'),
       true,
     )
-    assert.equal(net_utils.is_ip_literal('::5555:6666:7777:8888'), false)
-    assert.equal(net_utils.is_ip_literal('1111::4444:5555:6666:7777:8888'), false)
-    assert.equal(net_utils.is_ip_literal('2001:0:1234::C1C0:ABCD:876'), false)
+    assert.equal(netUtils.isIpLiteral('::5555:6666:7777:8888'), false)
+    assert.equal(netUtils.isIpLiteral('1111::4444:5555:6666:7777:8888'), false)
+    assert.equal(netUtils.isIpLiteral('2001:0:1234::C1C0:ABCD:876'), false)
   })
 })
 
 describe('is_local_ipv4', function () {
   it('127/8', function () {
-    assert.equal(net_utils.is_local_ipv4('127.0.0.0'), true)
-    assert.equal(net_utils.is_local_ipv4('127.0.0.1'), true)
-    assert.equal(net_utils.is_local_ipv4('127.1.0.255'), true)
+    assert.equal(netUtils.isLocalIpv4('127.0.0.0'), true)
+    assert.equal(netUtils.isLocalIpv4('127.0.0.1'), true)
+    assert.equal(netUtils.isLocalIpv4('127.1.0.255'), true)
   })
 
   it('0/8', function () {
-    assert.equal(net_utils.is_local_ipv4('0.0.0.1'), false)
-    assert.equal(net_utils.is_local_ipv4('0.255.0.1'), false)
-    assert.equal(net_utils.is_local_ipv4('1.255.0.1'), false)
-    assert.equal(net_utils.is_local_ipv4('10.255.0.1'), false)
+    assert.equal(netUtils.isLocalIpv4('0.0.0.1'), false)
+    assert.equal(netUtils.isLocalIpv4('0.255.0.1'), false)
+    assert.equal(netUtils.isLocalIpv4('1.255.0.1'), false)
+    assert.equal(netUtils.isLocalIpv4('10.255.0.1'), false)
   })
 })
 
 describe('is_private_ipv4', function () {
   it('10/8', function () {
-    assert.equal(net_utils.is_private_ipv4('10.0.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('10.255.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('9.255.0.0'), false)
-    assert.equal(net_utils.is_private_ipv4('11.255.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('10.0.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('10.255.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('9.255.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('11.255.0.0'), false)
   })
 
   it('192.168/16', function () {
-    assert.equal(net_utils.is_private_ipv4('192.168.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('192.169.0.0'), false)
-    assert.equal(net_utils.is_private_ipv4('192.167.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('192.168.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('192.169.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('192.167.0.0'), false)
   })
 
   it('172.16-31', function () {
-    assert.equal(net_utils.is_private_ipv4('172.16.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('172.20.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('172.31.0.0'), true)
-    assert.equal(net_utils.is_private_ipv4('172.15.0.0'), false)
-    assert.equal(net_utils.is_private_ipv4('172.32.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('172.16.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('172.20.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('172.31.0.0'), true)
+    assert.equal(netUtils.isPrivateIpv4('172.15.0.0'), false)
+    assert.equal(netUtils.isPrivateIpv4('172.32.0.0'), false)
   })
 })
 
 describe('is_local_ipv6', function () {
   it('::', function () {
-    assert.equal(net_utils.is_local_ipv6('::'), true)
+    assert.equal(netUtils.isLocalIpv6('::'), true)
   })
 
   it('::1', function () {
-    assert.equal(net_utils.is_local_ipv6('::1'), true)
-    assert.equal(net_utils.is_local_ipv6('0:0:0:0:0:0:0:1'), true)
-    assert.equal(net_utils.is_local_ipv6('0000:0000:0000:0000:0000:0000:0000:0001'), true)
+    assert.equal(netUtils.isLocalIpv6('::1'), true)
+    assert.equal(netUtils.isLocalIpv6('0:0:0:0:0:0:0:1'), true)
+    assert.equal(netUtils.isLocalIpv6('0000:0000:0000:0000:0000:0000:0000:0001'), true)
   })
 
   it('fe80::/10', function () {
-    assert.equal(net_utils.is_local_ipv6('fe80::'), true)
-    assert.equal(net_utils.is_local_ipv6('fe81::1'), true)
-    assert.equal(net_utils.is_local_ipv6('fea0::1'), true)
-    assert.equal(net_utils.is_local_ipv6('febf::ffff'), true)
-    assert.equal(net_utils.is_local_ipv6('fec0::1'), false) // outside /10
-    assert.equal(net_utils.is_local_ipv6('fe70::1'), false) // outside /10
-    assert.equal(net_utils.is_local_ipv6('fe80:'), false)
-    assert.equal(net_utils.is_local_ipv6('fe8:'), false)
-    assert.equal(net_utils.is_local_ipv6(':fe80:'), false)
+    assert.equal(netUtils.isLocalIpv6('fe80::'), true)
+    assert.equal(netUtils.isLocalIpv6('fe81::1'), true)
+    assert.equal(netUtils.isLocalIpv6('fea0::1'), true)
+    assert.equal(netUtils.isLocalIpv6('febf::ffff'), true)
+    assert.equal(netUtils.isLocalIpv6('fec0::1'), false) // outside /10
+    assert.equal(netUtils.isLocalIpv6('fe70::1'), false) // outside /10
+    assert.equal(netUtils.isLocalIpv6('fe80:'), false)
+    assert.equal(netUtils.isLocalIpv6('fe8:'), false)
+    assert.equal(netUtils.isLocalIpv6(':fe80:'), false)
   })
 
   it('fc80::/7', function () {
-    assert.equal(net_utils.is_local_ipv6('fc00:'), true)
-    assert.equal(net_utils.is_local_ipv6('fcff:'), true)
+    assert.equal(netUtils.isLocalIpv6('fc00:'), true)
+    assert.equal(netUtils.isLocalIpv6('fcff:'), true)
 
     // examples from https://en.wikipedia.org/wiki/Unique_local_address
-    assert.equal(net_utils.is_local_ipv6('fde4:8dba:82e1::'), true)
-    assert.equal(net_utils.is_local_ipv6('fde4:8dba:82e1:ffff::'), true)
+    assert.equal(netUtils.isLocalIpv6('fde4:8dba:82e1::'), true)
+    assert.equal(netUtils.isLocalIpv6('fde4:8dba:82e1:ffff::'), true)
 
-    assert.equal(net_utils.is_local_ipv6('fd00:'), true)
-    assert.equal(net_utils.is_local_ipv6('fdff:'), true)
+    assert.equal(netUtils.isLocalIpv6('fd00:'), true)
+    assert.equal(netUtils.isLocalIpv6('fdff:'), true)
 
-    assert.equal(net_utils.is_local_ipv6('fb00:'), false)
-    assert.equal(net_utils.is_local_ipv6('fe00:'), false)
+    assert.equal(netUtils.isLocalIpv6('fb00:'), false)
+    assert.equal(netUtils.isLocalIpv6('fe00:'), false)
 
-    assert.equal(net_utils.is_local_ipv6('fe8:'), false)
-    assert.equal(net_utils.is_local_ipv6(':fe80:'), false)
+    assert.equal(netUtils.isLocalIpv6('fe8:'), false)
+    assert.equal(netUtils.isLocalIpv6(':fe80:'), false)
   })
 })
 
@@ -454,7 +454,7 @@ describe('get_ips_by_host', () => {
       { timeout: 7000 },
       () =>
         new Promise((resolve) => {
-          net_utils.get_ips_by_host(t, (err, res) => {
+          netUtils.getIpsByHost(t, (err, res) => {
             if (err && err.length) {
               console.error(err)
               return resolve()
@@ -468,7 +468,7 @@ describe('get_ips_by_host', () => {
 
     it(`get_ips_by_host, promise, ${t}`, { timeout: 5000 }, async () => {
       try {
-        const res = await net_utils.get_ips_by_host(t)
+        const res = await netUtils.getIpsByHost(t)
         assert.deepEqual(res.sort(), tests[t].sort())
       } catch (e) {
         console.error(e)
@@ -479,7 +479,7 @@ describe('get_ips_by_host', () => {
 
 describe('getHostIPs', () => {
   it('returns addrs for a host that resolves', { timeout: 7000 }, async () => {
-    const { addrs, errors } = await net_utils.getHostIPs('net-utils.haraka.tnpi.net')
+    const { addrs, errors } = await netUtils.getHostIPs('net-utils.haraka.tnpi.net')
     if (!addrs.length) {
       console.error(errors) // tolerate slow/unavailable DNS
       return
@@ -491,7 +491,7 @@ describe('getHostIPs', () => {
     'returns errors (never throws) for a non-existent host',
     { timeout: 7000 },
     async () => {
-      const { addrs, errors } = await net_utils.getHostIPs('does-not-exist.invalid')
+      const { addrs, errors } = await netUtils.getHostIPs('does-not-exist.invalid')
       assert.deepEqual(addrs, [])
       assert.ok(errors.length > 0)
       assert.ok(errors.every((e) => e.code))
@@ -499,7 +499,7 @@ describe('getHostIPs', () => {
   )
 
   it('reports a synchronous resolver throw via errors, never throws', async () => {
-    const { addrs, errors } = await net_utils.getHostIPs(undefined)
+    const { addrs, errors } = await netUtils.getHostIPs(undefined)
     assert.deepEqual(addrs, [])
     assert.ok(errors.length > 0)
     assert.equal(errors[0].code, 'ERR_INVALID_ARG_TYPE')
@@ -572,19 +572,19 @@ describe('ip_in_list', () => {
 
   for (const { list, ip, expect, descr = '' } of cases) {
     it(`${descr ? descr + ': ' + ip : ip}`, () => {
-      assert.equal(net_utils.ip_in_list(list, ip), expect) // keys of object
+      assert.equal(netUtils.ipInList(list, ip), expect) // keys of object
       if (list) {
         const asArray = Array.isArray(list) ? list : Object.keys(list)
-        assert.equal(net_utils.ip_in_list(asArray, ip), expect) // array
+        assert.equal(netUtils.ipInList(asArray, ip), expect) // array
       }
     })
   }
 
   it('ignores inherited Object.prototype properties', function () {
-    assert.equal(net_utils.ip_in_list({}, '__proto__'), false)
-    assert.equal(net_utils.ip_in_list({}, 'constructor'), false)
-    assert.equal(net_utils.ip_in_list({}, 'hasOwnProperty'), false)
-    assert.equal(net_utils.ip_in_list({}, 'toString'), false)
+    assert.equal(netUtils.ipInList({}, '__proto__'), false)
+    assert.equal(netUtils.ipInList({}, 'constructor'), false)
+    assert.equal(netUtils.ipInList({}, 'hasOwnProperty'), false)
+    assert.equal(netUtils.ipInList({}, 'toString'), false)
   })
 })
 
@@ -611,47 +611,47 @@ describe('normalize_ip', function () {
 
   for (const { input, expect, descr = '' } of cases) {
     it(`${descr || String(input)}`, function () {
-      assert.equal(net_utils.normalize_ip(input), expect)
+      assert.equal(netUtils.normalizeIp(input), expect)
     })
   }
 })
 
 describe('get_primary_host_name', () => {
-  let net_utils_mod
+  let netUtilsMod
   beforeEach(() => {
-    net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
+    netUtilsMod = netUtils
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(fixtureRoot)
   })
 
   it('with me config', () => {
-    assert.equal(net_utils_mod.get_primary_host_name(), 'test-hostname')
+    assert.equal(netUtilsMod.getPrimaryHostName(), 'test-hostname')
   })
 
   it('without me config', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve('doesnt-exist'),
     )
-    assert.equal(net_utils_mod.get_primary_host_name(), os.hostname())
+    assert.equal(netUtilsMod.getPrimaryHostName(), os.hostname())
   })
 })
 
 describe('on_local_interface', () => {
-  let net_utils_mod
+  let netUtilsMod
   beforeEach(() => {
-    net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
+    netUtilsMod = netUtils
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(fixtureRoot)
   })
 
   it('localhost 127.0.0.1', () => {
-    assert.equal(net_utils_mod.on_local_interface('127.0.0.1'), true)
+    assert.equal(netUtilsMod.onLocalInterface('127.0.0.1'), true)
   })
 
   it('multicast 1.1.1.1', () => {
-    assert.equal(net_utils_mod.on_local_interface('1.1.1.1'), false)
+    assert.equal(netUtilsMod.onLocalInterface('1.1.1.1'), false)
   })
 
   it('ipv6 localhost ::1', () => {
-    const r = net_utils_mod.on_local_interface('::1')
+    const r = netUtilsMod.onLocalInterface('::1')
     if (r) {
       assert.equal(r, true)
     }
@@ -659,11 +659,11 @@ describe('on_local_interface', () => {
 })
 
 describe('add_line_processor', () => {
-  let net_utils_mod
+  let netUtilsMod
   let socket
   beforeEach(() => {
-    net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
+    netUtilsMod = netUtils
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(fixtureRoot)
     socket = new EventEmitter()
   })
 
@@ -677,7 +677,7 @@ describe('add_line_processor', () => {
         assert.equal(lines, 3)
         resolve()
       })
-      net_utils_mod.add_line_processor(socket)
+      netUtilsMod.addLineProcessor(socket)
       socket.emit('data', `multi\nline\nallThisDataIsLost\n`)
       socket.emit('end')
     })
@@ -690,7 +690,7 @@ describe('add_line_processor', () => {
     })
     // add_line_processor must be called beforeAll registering the test 'end'
     // handler so its 'end' handler (which flushes partial data) runs first
-    net_utils_mod.add_line_processor(socket)
+    netUtilsMod.addLineProcessor(socket)
     await new Promise((resolve) => {
       socket.on('end', () => {
         assert.equal(received.length, 2)
@@ -709,7 +709,7 @@ describe('add_line_processor', () => {
         assert.ok(err.message.includes('Line length exceeded'))
         resolve()
       })
-      net_utils_mod.add_line_processor(socket)
+      netUtilsMod.addLineProcessor(socket)
       socket.emit('data', 'A'.repeat(5 * 1024 * 1024)) // 5 MB, no newline
     })
   })
@@ -718,151 +718,151 @@ describe('add_line_processor', () => {
 describe('parse_proxy_line', function () {
   it('PROXY TCP4 127.0.0.1 127.0.0.2 42310 465', function () {
     assert.deepEqual(
-      net_utils.parse_proxy_line('PROXY TCP4 127.0.0.1 127.0.0.2 42310 465'),
+      netUtils.parseProxyLine('PROXY TCP4 127.0.0.1 127.0.0.2 42310 465'),
       {
         type: 'haproxy',
         proto: 'TCP4',
-        src_ip: '127.0.0.1',
-        src_port: '42310',
-        dst_ip: '127.0.0.2',
-        dst_port: '465',
+        srcIp: '127.0.0.1',
+        srcPort: '42310',
+        dstIp: '127.0.0.2',
+        dstPort: '465',
       },
     )
   })
   it('TCP4 127.0.0.1 127.0.0.2 42310 465', function () {
-    assert.deepEqual(net_utils.parse_proxy_line('TCP4 127.0.0.1 127.0.0.2 42310 465'), {
+    assert.deepEqual(netUtils.parseProxyLine('TCP4 127.0.0.1 127.0.0.2 42310 465'), {
       type: 'haproxy',
       proto: 'TCP4',
-      src_ip: '127.0.0.1',
-      src_port: '42310',
-      dst_ip: '127.0.0.2',
-      dst_port: '465',
+      srcIp: '127.0.0.1',
+      srcPort: '42310',
+      dstIp: '127.0.0.2',
+      dstPort: '465',
     })
   })
   it('TCP4 127.0.0.1 127.0.0.2 42310 465\\r\\n', function () {
     assert.deepEqual(
-      net_utils.parse_proxy_line('TCP4 127.0.0.1 127.0.0.2 42310 465\r\n'),
+      netUtils.parseProxyLine('TCP4 127.0.0.1 127.0.0.2 42310 465\r\n'),
       {
         type: 'haproxy',
         proto: 'TCP4',
-        src_ip: '127.0.0.1',
-        src_port: '42310',
-        dst_ip: '127.0.0.2',
-        dst_port: '465',
+        srcIp: '127.0.0.1',
+        srcPort: '42310',
+        dstIp: '127.0.0.2',
+        dstPort: '465',
       },
     )
   })
   it('PROXY TCP4 nope 127.0.0.1 42310 465', function () {
     assert.deepEqual(
-      net_utils.parse_proxy_line('PROXY TCP4 nope 127.0.0.1 42310 465'),
+      netUtils.parseProxyLine('PROXY TCP4 nope 127.0.0.1 42310 465'),
       null,
     )
   })
   it('PROXY TCP6 2001:0:1234::c1c0:abcd:876 2001:0:1234::c1c0:abcd:876 2525 25', function () {
     assert.deepEqual(
-      net_utils.parse_proxy_line(
+      netUtils.parseProxyLine(
         'PROXY TCP6 2001:0:1234::c1c0:abcd:876 2001:0:1234::c1c0:abcd:876 2525 25',
       ),
       {
         type: 'haproxy',
         proto: 'TCP6',
-        src_ip: '2001:0:1234::c1c0:abcd:876',
-        src_port: '2525',
-        dst_ip: '2001:0:1234::c1c0:abcd:876',
-        dst_port: '25',
+        srcIp: '2001:0:1234::c1c0:abcd:876',
+        srcPort: '2525',
+        dstIp: '2001:0:1234::c1c0:abcd:876',
+        dstPort: '25',
       },
     )
   })
   it('TCP6 ::1 ::1 2525 25', function () {
-    assert.deepEqual(net_utils.parse_proxy_line('TCP6 ::1 ::1 2525 25'), {
+    assert.deepEqual(netUtils.parseProxyLine('TCP6 ::1 ::1 2525 25'), {
       type: 'haproxy',
       proto: 'TCP6',
-      src_ip: '::1',
-      src_port: '2525',
-      dst_ip: '::1',
-      dst_port: '25',
+      srcIp: '::1',
+      srcPort: '2525',
+      dstIp: '::1',
+      dstPort: '25',
     })
   })
   it('UNKNOWN 1.2.3.4 1.2.3.4 2525 25', function () {
-    assert.deepEqual(net_utils.parse_proxy_line('UNKNOWN 1.2.3.4 1.2.3.4 2525 25'), null)
+    assert.deepEqual(netUtils.parseProxyLine('UNKNOWN 1.2.3.4 1.2.3.4 2525 25'), null)
   })
   it('PROXY TCP4 1.2.3.4 999.999.999.999 2525 25', function () {
     assert.deepEqual(
-      net_utils.parse_proxy_line('PROXY TCP4 1.2.3.4 999.999.999.999 2525 25'),
+      netUtils.parseProxyLine('PROXY TCP4 1.2.3.4 999.999.999.999 2525 25'),
       null,
     )
   })
   it('empty string', function () {
-    assert.deepEqual(net_utils.parse_proxy_line(''), null)
+    assert.deepEqual(netUtils.parseProxyLine(''), null)
   })
   it('null', function () {
-    assert.deepEqual(net_utils.parse_proxy_line(null), null)
+    assert.deepEqual(netUtils.parseProxyLine(null), null)
   })
   it('PROXY TCP4 nope 1.2.3.4 2525 25', function () {
-    assert.deepEqual(net_utils.parse_proxy_line('PROXY TCP4 nope 1.2.3.4 2525 25'), null)
+    assert.deepEqual(netUtils.parseProxyLine('PROXY TCP4 nope 1.2.3.4 2525 25'), null)
   })
 })
 
 describe('is_haproxy_allowed', function () {
-  let net_utils_mod
+  let netUtilsMod
   beforeEach(() => {
-    net_utils_mod = net_utils
-    net_utils_mod.config = net_utils_mod.config.module_config(fixtureRoot)
+    netUtilsMod = netUtils
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(fixtureRoot)
   })
 
   it('with connection.ini config and IPv4', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), true)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.3.4'), true)
   })
 
   it('with connection.ini config and IPv6', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), true)
+    assert.equal(netUtilsMod.isHaproxyAllowed('2001:0:1234::c1c0:abcd:876'), true)
   })
 
   it('without connection.ini config and IPv4', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve('doesnt-exist'),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.3.4'), false)
   })
 
   it('without connection.ini config and IPv6', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve('doesnt-exist'),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('2001:0:1234::c1c0:abcd:876'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('2001:0:1234::c1c0:abcd:876'), false)
   })
 
   it('denies IP not in allow list', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('8.8.8.8'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('8.8.8.8'), false)
   })
 
   it('denies invalid IP', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('not-an-ip'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('not-an-ip'), false)
   })
 
   it('allows IPv4-mapped IPv6 for listed IPv4', () => {
-    assert.equal(net_utils_mod.is_haproxy_allowed('::ffff:1.2.3.4'), true)
+    assert.equal(netUtilsMod.isHaproxyAllowed('::ffff:1.2.3.4'), true)
   })
 
   it('when disabled in config', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve(moduleDir, 'haproxy-disabled'),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.3.4'), false)
   })
 
   it('matches CIDR in hosts', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve(moduleDir, 'haproxy-cidr'),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.99'), true)
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.4.1'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.3.99'), true)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.4.1'), false)
   })
 
   it('denies all when enabled but hosts empty', () => {
-    net_utils_mod.config = net_utils_mod.config.module_config(
+    netUtilsMod.config = netUtilsMod.config.moduleConfig(
       path.resolve(moduleDir, 'haproxy-empty-hosts'),
     )
-    assert.equal(net_utils_mod.is_haproxy_allowed('1.2.3.4'), false)
+    assert.equal(netUtilsMod.isHaproxyAllowed('1.2.3.4'), false)
   })
 })

@@ -134,18 +134,18 @@ describe('outbound', () => {
 
   describe('rate_outbound', () => {
     beforeEach(() => {
-      plugin.cfg.rate_outbound = {}
+      plugin.cfg.rateOutbound = {}
     })
 
     it('is a no-op without a db', async () => {
-      const { rc } = await hook(bare({ rate_outbound: {} }), 'rate_outbound', {
+      const { rc } = await hook(bare({ rateOutbound: {} }), 'rate_outbound', {
         domain: 'test.com',
       })
       assert.equal(rc, undefined)
     })
 
     it('delivers when under the limit', async () => {
-      plugin.cfg.rate_outbound['fast.com'] = '10/1m'
+      plugin.cfg.rateOutbound['fast.com'] = '10/1m'
       const { rc } = await hook(plugin, 'rate_outbound', { domain: 'fast.com' })
       assert.equal(rc, undefined)
       const count = await plugin.db.get('rate_outbound:fast.com')
@@ -153,7 +153,7 @@ describe('outbound', () => {
     })
 
     it('delays when the limit is exceeded', async () => {
-      plugin.cfg.rate_outbound['slow.com'] = '1/30s'
+      plugin.cfg.rateOutbound['slow.com'] = '1/30s'
       await plugin.db.set('rate_outbound:slow.com', '5')
       const { rc, msg } = await hook(plugin, 'rate_outbound', {
         domain: 'slow.com',
@@ -163,7 +163,7 @@ describe('outbound', () => {
     })
 
     it('passes through when value is 0 (disabled for domain)', async () => {
-      plugin.cfg.rate_outbound['exempt.com'] = 0
+      plugin.cfg.rateOutbound['exempt.com'] = 0
       const { rc } = await hook(plugin, 'rate_outbound', {
         domain: 'exempt.com',
       })
@@ -178,7 +178,7 @@ describe('outbound', () => {
     })
 
     it('uses subdomain lookup (sub.slow.com matches slow.com limit)', async () => {
-      plugin.cfg.rate_outbound['slow.com'] = '1/1m'
+      plugin.cfg.rateOutbound['slow.com'] = '1/1m'
       await plugin.db.set('rate_outbound:slow.com', '5')
       const { rc } = await hook(plugin, 'rate_outbound', {
         todo: { domain: 'mx.slow.com' },
@@ -187,7 +187,7 @@ describe('outbound', () => {
     })
 
     it('fails open on a redis WRONGTYPE error', async () => {
-      plugin.cfg.rate_outbound['bad.com'] = '5/1m'
+      plugin.cfg.rateOutbound['bad.com'] = '5/1m'
       await plugin.db.hSet('rate_outbound:bad.com', 'field', 'val') // wrong type
       const { rc } = await hook(plugin, 'rate_outbound', { domain: 'bad.com' })
       assert.equal(rc, undefined)

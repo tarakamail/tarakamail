@@ -15,11 +15,11 @@ beforeAll(async () => {
 })
 afterAll(async () => redisServer?.close())
 
-function _set_up() {
+function _setUp() {
   const plugin = makePlugin('karma', { register: false })
   plugin.cfg = { main: {}, asn: {}, redis: {} }
-  plugin.deny_hooks = ['connect']
-  plugin.tarpit_hooks = ['connect']
+  plugin.denyHooks = ['connect']
+  plugin.tarpitHooks = ['connect']
 
   const connection = makeConnection({ withTxn: true, server: { notes: {} } })
   // makeConnection's `server` option lands in 1.7.1; pre-1.7.1 it's a no-op
@@ -47,19 +47,19 @@ describe('karma_init', () => {
   it('load_karma_ini', () => {
     const plugin = makePlugin('karma', { register: false })
     plugin.inherits('@tarakamail/plugin-redis')
-    plugin.load_karma_ini()
+    plugin.loadKarmaIni()
     assert.ok(plugin.cfg.asn)
-    assert.ok(plugin.deny_hooks)
+    assert.ok(plugin.denyHooks)
   })
 
   it('register installs hook bindings and deny_exclude_plugins defaults', () => {
     const plugin = makePlugin('karma', { register: false })
     plugin.register()
-    assert.ok(plugin.deny_exclude_plugins.includes('access'))
-    assert.ok(plugin.deny_exclude_plugins.includes('tls'))
-    assert.ok(plugin.hooks.init_master.includes('init_redis_plugin'))
-    assert.ok(plugin.hooks.connect_init.includes('results_init'))
-    assert.ok(plugin.hooks.connect_init.includes('ip_history_from_redis'))
+    assert.ok(plugin.denyExcludePlugins.includes('access'))
+    assert.ok(plugin.denyExcludePlugins.includes('tls'))
+    assert.ok(plugin.hooks.initMaster.includes('init_redis_plugin'))
+    assert.ok(plugin.hooks.connectInit.includes('results_init'))
+    assert.ok(plugin.hooks.connectInit.includes('ip_history_from_redis'))
   })
 
   it('load_karma_ini maps redis.server_ip -> redis.host (back-compat)', () => {
@@ -69,10 +69,10 @@ describe('karma_init', () => {
     plugin.config.get = (name, ...rest) => {
       const cfg = orig(name, ...rest)
       if (name === 'karma.ini')
-        cfg.redis = { server_ip: '10.0.0.1', server_port: '6380' }
+        cfg.redis = { serverIp: '10.0.0.1', serverPort: '6380' }
       return cfg
     }
-    plugin.load_karma_ini()
+    plugin.loadKarmaIni()
     assert.equal(plugin.cfg.redis.host, '10.0.0.1')
     assert.equal(plugin.cfg.redis.port, '6380')
   })
@@ -80,28 +80,28 @@ describe('karma_init', () => {
 
 describe('results_init', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('pre-init has no karma results', () => {
     assert.strictEqual(undefined, connection.results.get('karma'))
   })
 
   it('empty cfg initializes score', () => {
-    plugin.results_init(stub, connection)
+    plugin.resultsInit(stub, connection)
     assert.ok(connection.results.get('karma'))
   })
 
   it('cfg with awards initializes todo', () => {
     plugin.cfg.awards = { test: 1 }
-    plugin.results_init(stub, connection)
+    plugin.resultsInit(stub, connection)
     const r = connection.results.get('karma')
     assert.ok(r)
     assert.ok(r.todo)
   })
 
   it('private IP is skipped', () => {
-    connection.remote.is_private = true
-    plugin.results_init(stub, connection)
+    connection.remote.isPrivate = true
+    plugin.resultsInit(stub, connection)
     assert.strictEqual(undefined, connection.results.get('karma'))
   })
 
@@ -111,60 +111,60 @@ describe('results_init', () => {
     connection.logerror = () => {
       errCalled = true
     }
-    plugin.results_init(stub, connection)
+    plugin.resultsInit(stub, connection)
     assert.ok(errCalled)
   })
 
   it('disable_karma flag is skipped', () => {
-    connection.notes.disable_karma = true
-    plugin.results_init(stub, connection)
+    connection.notes.disableKarma = true
+    plugin.resultsInit(stub, connection)
     assert.strictEqual(undefined, connection.results.get('karma'))
   })
 
   it('calls next when another plugin already created notes.redis', async () => {
-    plugin.result_awards = { dnsbl: {} }
+    plugin.resultAwards = { dnsbl: {} }
     plugin.cfg.redis = {}
     connection.server.notes.redis = { publish: () => Promise.resolve() }
     connection.notes.redis = { existing: true }
-    await new Promise((resolve) => plugin.results_init(resolve, connection))
+    await new Promise((resolve) => plugin.resultsInit(resolve, connection))
   })
 })
 
 describe('should_we_skip', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('returns false for normal connections', () => {
-    assert.strictEqual(false, plugin.should_we_skip(connection))
+    assert.strictEqual(false, plugin.shouldWeSkip(connection))
   })
 
   it('returns true for private IPs', () => {
-    connection.remote.is_private = true
-    assert.strictEqual(true, plugin.should_we_skip(connection))
+    connection.remote.isPrivate = true
+    assert.strictEqual(true, plugin.shouldWeSkip(connection))
   })
 
   it('returns true when disable_karma is set', () => {
-    connection.notes.disable_karma = true
-    assert.strictEqual(true, plugin.should_we_skip(connection))
+    connection.notes.disableKarma = true
+    assert.strictEqual(true, plugin.shouldWeSkip(connection))
   })
 })
 
 describe('assemble_note_obj', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('returns undefined for missing note', () => {
     assert.strictEqual(
       undefined,
-      plugin.assemble_note_obj(connection, 'notes.auth_fails'),
+      plugin.assembleNoteObj(connection, 'notes.auth_fails'),
     )
   })
 
   it('returns value for existing note', () => {
-    connection.notes.auth_fails = [1, 2]
+    connection.notes.authFails = [1, 2]
     assert.deepStrictEqual(
       [1, 2],
-      plugin.assemble_note_obj(connection, 'notes.auth_fails'),
+      plugin.assembleNoteObj(connection, 'notes.auth_fails'),
     )
   })
 
@@ -172,7 +172,7 @@ describe('assemble_note_obj', () => {
     connection.notes['rcpt_to.qmd'] = { test: 1 }
     assert.strictEqual(
       1,
-      plugin.assemble_note_obj(connection, 'notes.rcpt_to.qmd.test'),
+      plugin.assembleNoteObj(connection, 'notes.rcpt_to.qmd.test'),
     )
   })
 })
@@ -180,13 +180,13 @@ describe('assemble_note_obj', () => {
 describe('hook_deny', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.rspamdDenyAsns = []
   })
 
   it('no pi_name resumes connection with OK', () => {
     let rc
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -198,7 +198,7 @@ describe('hook_deny', () => {
 
   it('pi_name=karma passes through', () => {
     let rc
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -210,8 +210,8 @@ describe('hook_deny', () => {
 
   it('excluded plugin passes through', () => {
     let rc
-    plugin.deny_exclude_plugins = ['access']
-    plugin.hook_deny(
+    plugin.denyExcludePlugins = ['access']
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -223,8 +223,8 @@ describe('hook_deny', () => {
 
   it('excluded hook rcpt_to passes through', () => {
     let rc
-    plugin.deny_exclude_hooks = ['rcpt_to']
-    plugin.hook_deny(
+    plugin.denyExcludeHooks = ['rcpt_to']
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -236,8 +236,8 @@ describe('hook_deny', () => {
 
   it('excluded hook queue passes through', () => {
     let rc
-    plugin.deny_exclude_hooks = ['queue']
-    plugin.hook_deny(
+    plugin.denyExcludeHooks = ['queue']
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -249,7 +249,7 @@ describe('hook_deny', () => {
 
   it('DENYSOFT resumes connection with OK', () => {
     let rc
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -262,7 +262,7 @@ describe('hook_deny', () => {
   it('no connection results resumes with OK', () => {
     let rc
     connection.results = null
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -273,9 +273,9 @@ describe('hook_deny', () => {
   })
 
   it('intercepted DENYSOFT records deny_rc=DENYSOFT', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYSOFT,
       '',
       'rspamd',
@@ -285,14 +285,14 @@ describe('hook_deny', () => {
     ])
     assert.strictEqual(
       constants.DENYSOFT,
-      connection.results.get('karma').deny_rc,
+      connection.results.get('karma').denyRc,
     )
   })
 
   it('intercepted DENY records deny_rc=DENY', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENY,
       '',
       'someplugin',
@@ -300,13 +300,13 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    assert.strictEqual(constants.DENY, connection.results.get('karma').deny_rc)
+    assert.strictEqual(constants.DENY, connection.results.get('karma').denyRc)
   })
 
   it('intercepted DENYSOFTDISCONNECT records deny_rc=DENYSOFT', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYSOFTDISCONNECT,
       '',
       'someplugin',
@@ -316,14 +316,14 @@ describe('hook_deny', () => {
     ])
     assert.strictEqual(
       constants.DENYSOFT,
-      connection.results.get('karma').deny_rc,
+      connection.results.get('karma').denyRc,
     )
   })
 
   it('intercepted DENYDISCONNECT records deny_rc=DENY', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYDISCONNECT,
       '',
       'someplugin',
@@ -331,13 +331,13 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    assert.strictEqual(constants.DENY, connection.results.get('karma').deny_rc)
+    assert.strictEqual(constants.DENY, connection.results.get('karma').denyRc)
   })
 
   it('hard deny is not downgraded by a later soft deny', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENY,
       '',
       'someplugin',
@@ -345,7 +345,7 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    plugin.hook_deny(() => {}, connection, [
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYSOFT,
       '',
       'rspamd',
@@ -353,13 +353,13 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    assert.strictEqual(constants.DENY, connection.results.get('karma').deny_rc)
+    assert.strictEqual(constants.DENY, connection.results.get('karma').denyRc)
   })
 
   it('soft deny is upgraded by a later hard deny', () => {
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.hook_deny(() => {}, connection, [
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYSOFT,
       '',
       'rspamd',
@@ -367,7 +367,7 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    plugin.hook_deny(() => {}, connection, [
+    plugin.hookDeny(() => {}, connection, [
       constants.DENY,
       '',
       'someplugin',
@@ -375,7 +375,7 @@ describe('hook_deny', () => {
       '',
       '',
     ])
-    assert.strictEqual(constants.DENY, connection.results.get('karma').deny_rc)
+    assert.strictEqual(constants.DENY, connection.results.get('karma').denyRc)
   })
 })
 
@@ -383,8 +383,8 @@ describe('should_rspamd_deny', () => {
   let plugin, connection
 
   function setupGreylist() {
-    ;({ plugin, connection } = _set_up())
-    plugin.cfg.rspamd_deny = { spamassassin_score: 5 }
+    ;({ plugin, connection } = _setUp())
+    plugin.cfg.rspamdDeny = { spamassassinScore: 5 }
     plugin.rspamdDenyAsns = ['64496']
     connection.results.add({ name: 'asn' }, { asn: 64496 })
     connection.transaction.results.add({ name: 'spamassassin' }, { hits: 7 })
@@ -392,63 +392,63 @@ describe('should_rspamd_deny', () => {
   }
 
   it('returns false when rspamdDenyAsns is not configured', () => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.rspamdDenyAsns = []
-    assert.strictEqual(false, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(false, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns false when connection ASN is not in the list', () => {
     setupGreylist()
     plugin.rspamdDenyAsns = ['99999'] // different ASN
-    assert.strictEqual(false, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(false, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns false when connection has no ASN result', () => {
-    const { plugin: p, connection: c } = _set_up()
-    p.cfg.rspamd_deny = { spamassassin_score: 5 }
+    const { plugin: p, connection: c } = _setUp()
+    p.cfg.rspamdDeny = { spamassassinScore: 5 }
     p.rspamdDenyAsns = ['64496']
     // no ASN result added
-    assert.strictEqual(false, p.should_rspamd_deny(c))
+    assert.strictEqual(false, p.shouldRspamdDeny(c))
   })
 
   it('falls back to geoip result for ASN', () => {
-    ;({ plugin, connection } = _set_up())
-    plugin.cfg.rspamd_deny = { spamassassin_score: 5 }
+    ;({ plugin, connection } = _setUp())
+    plugin.cfg.rspamdDeny = { spamassassinScore: 5 }
     plugin.rspamdDenyAsns = ['64496']
     connection.results.add({ name: 'geoip' }, { asn: 64496 })
     connection.transaction.results.add({ name: 'spamassassin' }, { hits: 7 })
     connection.transaction.results.add({ name: 'rspamd' }, { score: 8 })
-    assert.strictEqual(true, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(true, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns false when SpamAssassin score is below threshold', () => {
     setupGreylist()
     connection.transaction.results.add({ name: 'spamassassin' }, { hits: 4 })
-    assert.strictEqual(false, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(false, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns true when SpamAssassin score meets threshold', () => {
     setupGreylist()
     connection.transaction.results.add({ name: 'spamassassin' }, { hits: 5 }) // == threshold
-    assert.strictEqual(true, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(true, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns false when SpamAssassin result is absent', () => {
-    const { plugin: p, connection: c } = _set_up()
-    p.cfg.rspamd_deny = { spamassassin_score: 5 }
+    const { plugin: p, connection: c } = _setUp()
+    p.cfg.rspamdDeny = { spamassassinScore: 5 }
     p.rspamdDenyAsns = ['64496']
     c.results.add({ name: 'asn' }, { asn: 64496 })
-    assert.strictEqual(false, p.should_rspamd_deny(c))
+    assert.strictEqual(false, p.shouldRspamdDeny(c))
   })
 
   it('returns true when ASN matches and SA score exceeds threshold', () => {
     setupGreylist()
-    assert.strictEqual(true, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(true, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns true for image-only spam from Google Groups header is present', () => {
-    ;({ plugin, connection } = _set_up())
-    plugin.cfg.rspamd_deny = { spamassassin_score: 5 }
+    ;({ plugin, connection } = _setUp())
+    plugin.cfg.rspamdDeny = { spamassassinScore: 5 }
     plugin.rspamdDenyAsns = ['15169']
     connection.results.add({ name: 'asn' }, { asn: 15169 })
     connection.transaction.header.add('X-Google-Group-Id', '47959600965')
@@ -456,19 +456,19 @@ describe('should_rspamd_deny', () => {
       'Content-Type',
       'multipart/related; boundary="0000000000004627ae065116fa7a"',
     )
-    assert.strictEqual(true, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(true, plugin.shouldRspamdDeny(connection))
   })
 
   it('returns false for multipart/related when ASN is not listed', () => {
-    ;({ plugin, connection } = _set_up())
-    plugin.cfg.rspamd_deny = { spamassassin_score: 5 }
+    ;({ plugin, connection } = _setUp())
+    plugin.cfg.rspamdDeny = { spamassassinScore: 5 }
     plugin.rspamdDenyAsns = ['99999']
     connection.results.add({ name: 'asn' }, { asn: 15169 })
     connection.transaction.header.add(
       'Content-Type',
       'multipart/related; boundary="abc"',
     )
-    assert.strictEqual(false, plugin.should_rspamd_deny(connection))
+    assert.strictEqual(false, plugin.shouldRspamdDeny(connection))
   })
 })
 
@@ -476,10 +476,10 @@ describe('hook_deny rspamd greylist', () => {
   let plugin, connection
 
   function setupGreylistDeny() {
-    ;({ plugin, connection } = _set_up())
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
-    plugin.cfg.rspamd_deny = { spamassassin_score: 5 }
+    ;({ plugin, connection } = _setUp())
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
+    plugin.cfg.rspamdDeny = { spamassassinScore: 5 }
     plugin.rspamdDenyAsns = ['64496']
     connection.results.add({ name: 'asn' }, { asn: 64496 })
     connection.transaction.results.add({ name: 'spamassassin' }, { hits: 7 })
@@ -488,7 +488,7 @@ describe('hook_deny rspamd greylist', () => {
   it('rspamd DENYSOFT passes through when all conditions are met', () => {
     setupGreylistDeny()
     let rc
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -502,7 +502,7 @@ describe('hook_deny rspamd greylist', () => {
     setupGreylistDeny()
     plugin.rspamdDenyAsns = ['99999']
     let rc
-    plugin.hook_deny(
+    plugin.hookDeny(
       (r) => {
         rc = r
       },
@@ -515,35 +515,35 @@ describe('hook_deny rspamd greylist', () => {
 
 describe('get_award_location', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('relaying=false', () => {
     connection.relaying = false
-    assert.strictEqual(false, plugin.get_award_location(connection, 'relaying'))
+    assert.strictEqual(false, plugin.getAwardLocation(connection, 'relaying'))
   })
 
   it('relaying=true', () => {
     connection.relaying = true
-    assert.strictEqual(true, plugin.get_award_location(connection, 'relaying'))
+    assert.strictEqual(true, plugin.getAwardLocation(connection, 'relaying'))
   })
 
   it('undefined note returns undefined', () => {
     assert.strictEqual(
       undefined,
-      plugin.get_award_location(connection, 'notes.undef'),
+      plugin.getAwardLocation(connection, 'notes.undef'),
     )
   })
 
   it('notes.tarpit=2', () => {
     connection.notes = { tarpit: 2 }
-    assert.strictEqual(2, plugin.get_award_location(connection, 'notes.tarpit'))
+    assert.strictEqual(2, plugin.getAwardLocation(connection, 'notes.tarpit'))
   })
 
   it('results.geoip', () => {
     connection.results.add('geoip', { country: 'US' })
     assert.strictEqual(
       'US',
-      plugin.get_award_location(connection, 'results.geoip').country,
+      plugin.getAwardLocation(connection, 'results.geoip').country,
     )
   })
 
@@ -551,7 +551,7 @@ describe('get_award_location', () => {
     connection.results.add('karma', { score: -1 })
     assert.strictEqual(
       -1,
-      plugin.get_award_location(connection, 'results.karma').score,
+      plugin.getAwardLocation(connection, 'results.karma').score,
     )
   })
 
@@ -559,7 +559,7 @@ describe('get_award_location', () => {
     connection.transaction.results.add('karma', { score: -1 })
     assert.strictEqual(
       -1,
-      plugin.get_award_location(connection, 'results.karma').score,
+      plugin.getAwardLocation(connection, 'results.karma').score,
     )
   })
 
@@ -567,7 +567,7 @@ describe('get_award_location', () => {
     connection.results.add('karma', { score: -1 })
     assert.strictEqual(
       undefined,
-      plugin.get_award_location(connection, 'transaction.results.karma'),
+      plugin.getAwardLocation(connection, 'transaction.results.karma'),
     )
   })
 
@@ -575,7 +575,7 @@ describe('get_award_location', () => {
     connection.results.add('auth/auth_base', { fail: 'PLAIN' })
     assert.strictEqual(
       'PLAIN',
-      plugin.get_award_location(connection, 'results.auth/auth_base').fail[0],
+      plugin.getAwardLocation(connection, 'results.auth/auth_base').fail[0],
     )
   })
 
@@ -584,23 +584,23 @@ describe('get_award_location', () => {
     connection.logdebug = () => {
       called = true
     }
-    plugin.get_award_location(connection, 'foo.bar.baz')
+    plugin.getAwardLocation(connection, 'foo.bar.baz')
     assert.ok(called)
   })
 })
 
 describe('get_award_condition', () => {
   let plugin
-  beforeEach(() => ({ plugin } = _set_up()))
+  beforeEach(() => ({ plugin } = _setUp()))
 
   it('extracts condition from key @value syntax', () => {
     assert.strictEqual(
       '4000',
-      plugin.get_award_condition('results.geoip.distance@4000', '-1 if gt'),
+      plugin.getAwardCondition('results.geoip.distance@4000', '-1 if gt'),
     )
     assert.strictEqual(
       '4000',
-      plugin.get_award_condition(
+      plugin.getAwardCondition(
         'results.geoip.distance@uniq',
         '-1 if gt 4000',
       ),
@@ -610,7 +610,7 @@ describe('get_award_condition', () => {
   it('extracts condition for in operator', () => {
     assert.strictEqual(
       'plain',
-      plugin.get_award_condition(
+      plugin.getAwardCondition(
         'results.auth/auth_base.fail@plain',
         '-1 if in',
       ),
@@ -620,15 +620,15 @@ describe('get_award_condition', () => {
 
 describe('check_awards', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('returns early with no karma results', () => {
-    assert.strictEqual(undefined, plugin.check_awards(connection))
+    assert.strictEqual(undefined, plugin.checkAwards(connection))
   })
 
   it('returns early with empty todo', () => {
     connection.results.add('karma', { todo: {} })
-    assert.strictEqual(undefined, plugin.check_awards(connection))
+    assert.strictEqual(undefined, plugin.checkAwards(connection))
   })
 
   it('gt operator: no award at boundary', () => {
@@ -636,7 +636,7 @@ describe('check_awards', () => {
       todo: { 'results.geoip.distance@4000': '-1 if gt 4000' },
     })
     connection.results.add('geoip', { distance: 4000 })
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual(undefined, connection.results.get('karma').fail?.[0])
   })
 
@@ -645,7 +645,7 @@ describe('check_awards', () => {
       todo: { 'results.geoip.distance@4000': '-1 if gt 4000' },
     })
     connection.results.add('geoip', { distance: 4001 })
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual(
       'geoip.distance',
       connection.results.get('karma').fail[0],
@@ -657,7 +657,7 @@ describe('check_awards', () => {
       todo: { 'results.auth/auth_base.fail@PLAIN': '-1 if in' },
     })
     connection.results.add('auth/auth_base', { fail: 'PLAIN' })
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual(
       'auth/auth_base.fail',
       connection.results.get('karma').fail[0],
@@ -669,7 +669,7 @@ describe('check_awards', () => {
       todo: { 'results.rcpt_to.qmd.pass@exist': '1 if in' },
     })
     connection.results.add('rcpt_to.qmd', { pass: 'exist' })
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('qmd.pass', connection.results.get('karma').pass[0])
   })
 
@@ -678,21 +678,21 @@ describe('check_awards', () => {
       todo: { 'notes.test@val': '1 if equals val' },
     })
     connection.notes.test = 'val'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('gt operator', () => {
     connection.results.add('karma', { todo: { 'notes.test@5': '1 if gt 5' } })
     connection.notes.test = 6
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('lt operator', () => {
     connection.results.add('karma', { todo: { 'notes.test@5': '1 if lt 5' } })
     connection.notes.test = 4
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -701,7 +701,7 @@ describe('check_awards', () => {
       todo: { 'notes.test@val': '1 if match val' },
     })
     connection.notes.test = 'avalb'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -710,7 +710,7 @@ describe('check_awards', () => {
       todo: { 'notes.test@val': '1 if match val' },
     })
     connection.notes.test = ['avalb', 'other']
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -719,7 +719,7 @@ describe('check_awards', () => {
       todo: { 'notes.test@val': '1 if match val' },
     })
     connection.notes.test = ['other', 'another']
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -729,7 +729,7 @@ describe('check_awards', () => {
       todo: { 'notes.test': '1 if length gt 3' },
     })
     connection.notes.test = 'abcd'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -738,7 +738,7 @@ describe('check_awards', () => {
       todo: { 'notes.test': '1 if length lt 5' },
     })
     connection.notes.test = 'abcd'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -747,7 +747,7 @@ describe('check_awards', () => {
       todo: { 'notes.test': '1 if length equals 4' },
     })
     connection.notes.test = 'abcd'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -760,21 +760,21 @@ describe('check_awards', () => {
       todo: { 'notes.test': '1 if length foo 3' },
     })
     connection.notes.test = 'abcd'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.ok(called)
   })
 
   it('in operator with array match', () => {
     connection.results.add('karma', { todo: { 'notes.test@val': '1 if in' } })
     connection.notes.test = ['val', 'other']
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('in operator mismatch (non-array)', () => {
     connection.results.add('karma', { todo: { 'notes.test@val': '1 if in' } })
     connection.notes.test = 'notval'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -782,7 +782,7 @@ describe('check_awards', () => {
   it('in operator array mismatch', () => {
     connection.results.add('karma', { todo: { 'notes.test@val': '1 if in' } })
     connection.notes.test = ['other']
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -790,7 +790,7 @@ describe('check_awards', () => {
   it('unknown operator is ignored', () => {
     connection.results.add('karma', { todo: { 'notes.test': '1 if foo bar' } })
     connection.notes.test = 'abcd'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -798,7 +798,7 @@ describe('check_awards', () => {
   it('truthy note without if/wants condition is awarded', () => {
     connection.results.add('karma', { todo: { 'notes.test': '1' } })
     connection.notes.test = 'something'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
@@ -807,14 +807,14 @@ describe('check_awards', () => {
       todo: { 'notes.test': '1 if in list val' },
     })
     connection.notes.test = ['other', 'val']
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('falsy note fails truth test', () => {
     connection.results.add('karma', { todo: { 'notes.test': '1' } })
     connection.notes.test = 0
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -822,7 +822,7 @@ describe('check_awards', () => {
   it('wants mismatch is not awarded', () => {
     connection.results.add('karma', { todo: { 'notes.test@val': '1' } })
     connection.notes.test = 'notval'
-    plugin.check_awards(connection)
+    plugin.checkAwards(connection)
     const k = connection.results.get('karma')
     assert.ok(!k.pass || k.pass.length === 0)
   })
@@ -831,7 +831,7 @@ describe('check_awards', () => {
 describe('apply_award', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     connection.results.add(plugin, { score: 0 })
   })
 
@@ -840,69 +840,69 @@ describe('apply_award', () => {
     connection.logerror = () => {
       called = true
     }
-    plugin.apply_award(connection, 'test', 'NaN')
+    plugin.applyAward(connection, 'test', 'NaN')
     assert.ok(called)
   })
 
   it('trims notes. prefix', () => {
-    plugin.apply_award(connection, 'notes.test', 1)
+    plugin.applyAward(connection, 'notes.test', 1)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('trims results. prefix', () => {
-    plugin.apply_award(connection, 'results.test', 1)
+    plugin.applyAward(connection, 'results.test', 1)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('trims transaction.results. prefix', () => {
-    plugin.apply_award(connection, 'transaction.results.test', 1)
+    plugin.applyAward(connection, 'transaction.results.test', 1)
     assert.strictEqual('test', connection.results.get('karma').pass[0])
   })
 
   it('trims rcpt_to. phase prefix', () => {
-    plugin.apply_award(connection, 'results.rcpt_to.qmd', 1)
+    plugin.applyAward(connection, 'results.rcpt_to.qmd', 1)
     assert.strictEqual('qmd', connection.results.get('karma').pass[0])
   })
 
   it('trims mail_from. phase prefix', () => {
-    plugin.apply_award(connection, 'results.mail_from.something', 1)
+    plugin.applyAward(connection, 'results.mail_from.something', 1)
     assert.strictEqual('something', connection.results.get('karma').pass[0])
   })
 
   it('trims connect. phase prefix', () => {
-    plugin.apply_award(connection, 'results.connect.rdns', 1)
+    plugin.applyAward(connection, 'results.connect.rdns', 1)
     assert.strictEqual('rdns', connection.results.get('karma').pass[0])
   })
 
   it('trims data. phase prefix', () => {
-    plugin.apply_award(connection, 'results.data.headers', -1)
+    plugin.applyAward(connection, 'results.data.headers', -1)
     assert.strictEqual('headers', connection.results.get('karma').fail[0])
   })
 
   it('negative award goes to fail', () => {
-    plugin.apply_award(connection, 'notes.test', -1)
+    plugin.applyAward(connection, 'notes.test', -1)
     assert.strictEqual('test', connection.results.get('karma').fail[0])
   })
 
   it('keeps bare names with no recognized prefix', () => {
-    plugin.apply_award(connection, 'bare_key', 1)
+    plugin.applyAward(connection, 'bare_key', 1)
     assert.strictEqual('bare_key', connection.results.get('karma').pass[0])
   })
 })
 
 describe('check_syntax_RcptTo', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('valid RCPT TO syntax is accepted', () => {
-    connection.current_line = 'RCPT TO:<user@example.com>'
-    plugin.check_syntax_RcptTo(connection)
+    connection.currentLine = 'RCPT TO:<user@example.com>'
+    plugin.checkSyntaxRcptto(connection)
     assert.strictEqual(undefined, connection.results.get('karma'))
   })
 
   it('illegal space in RCPT TO is flagged', () => {
-    connection.current_line = 'RCPT TO: <user@example.com>'
-    plugin.check_syntax_RcptTo(connection)
+    connection.currentLine = 'RCPT TO: <user@example.com>'
+    plugin.checkSyntaxRcptto(connection)
     assert.strictEqual(
       'rfc5321.RcptTo',
       connection.results.get('karma').fail[0],
@@ -912,25 +912,25 @@ describe('check_syntax_RcptTo', () => {
 
 describe('apply_tarpit', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('disabled tarpit calls next immediately', async () => {
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', 0, resolve),
+      plugin.applyTarpit(connection, 'connect', 0, resolve),
     )
   })
 
   it('tarpit enabled, score=0 skips delay', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', 0, resolve),
+      plugin.applyTarpit(connection, 'connect', 0, resolve),
     )
   })
 
   it('tarpit enabled, positive score skips delay', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', 1, resolve),
+      plugin.applyTarpit(connection, 'connect', 1, resolve),
     )
   })
 
@@ -938,7 +938,7 @@ describe('apply_tarpit', () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     const beforeAll = Date.now()
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', -1, resolve),
+      plugin.applyTarpit(connection, 'connect', -1, resolve),
     )
     assert.ok(Date.now() >= beforeAll)
   })
@@ -946,7 +946,7 @@ describe('apply_tarpit', () => {
   it('delay is capped at max', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', -2, resolve),
+      plugin.applyTarpit(connection, 'connect', -2, resolve),
     )
   })
 
@@ -954,7 +954,7 @@ describe('apply_tarpit', () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     connection.results.add(plugin, { score: -2 })
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', -2, resolve),
+      plugin.applyTarpit(connection, 'connect', -2, resolve),
     )
   })
 
@@ -962,17 +962,17 @@ describe('apply_tarpit', () => {
     plugin.cfg.tarpit = { max: 5, delay: 0.001 } // 1ms static
     const start = Date.now()
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'connect', -1, resolve),
+      plugin.applyTarpit(connection, 'connect', -1, resolve),
     )
     assert.ok(Date.now() - start < 500) // completed without excessive wait
   })
 
   it('MSA port routes through tarpit_delay_msa', async () => {
-    plugin.cfg.tarpit = { max: 5, max_msa: 2 }
+    plugin.cfg.tarpit = { max: 5, maxMsa: 2 }
     connection.results.add('karma', { good: 0, bad: 0 })
     connection.local.port = 587
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'ehlo', -3, resolve),
+      plugin.applyTarpit(connection, 'ehlo', -3, resolve),
     )
   })
 
@@ -980,7 +980,7 @@ describe('apply_tarpit', () => {
     plugin.cfg.tarpit = { max: 5, delay: 1 }
     const start = Date.now()
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'reset_transaction', -10, resolve),
+      plugin.applyTarpit(connection, 'reset_transaction', -10, resolve),
     )
     assert.ok(Date.now() - start < 500)
   })
@@ -989,7 +989,7 @@ describe('apply_tarpit', () => {
     plugin.cfg.tarpit = { max: 5, delay: 1 }
     const start = Date.now()
     await new Promise((resolve) =>
-      plugin.apply_tarpit(connection, 'queue', -10, resolve),
+      plugin.applyTarpit(connection, 'queue', -10, resolve),
     )
     assert.ok(Date.now() - start < 500)
   })
@@ -998,37 +998,37 @@ describe('apply_tarpit', () => {
 describe('tarpit_delay_msa', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
-    plugin.cfg.tarpit = { max: 5, max_msa: 2 }
+    ;({ plugin, connection } = _setUp())
+    plugin.cfg.tarpit = { max: 5, maxMsa: 2 }
   })
 
   it('delay is capped at max_msa with no history', () => {
     connection.results.add('karma', { good: 0, bad: 0 })
     const k = connection.results.get('karma')
-    assert.strictEqual(2, plugin.tarpit_delay_msa(connection, 3, k))
+    assert.strictEqual(2, plugin.tarpitDelayMsa(connection, 3, k))
   })
 
   it('good history reduces delay', () => {
     connection.results.add('karma', { good: 5, bad: 0 })
     const k = connection.results.get('karma')
-    assert.strictEqual(1, plugin.tarpit_delay_msa(connection, 3, k))
+    assert.strictEqual(1, plugin.tarpitDelayMsa(connection, 3, k))
   })
 
   it('positive ASN score reduces delay', () => {
     connection.results.add('karma', { good: 0, bad: 0 })
-    connection.results.add('asn', { asn: 1234, asn_score: 10 })
+    connection.results.add('asn', { asn: 1234, asnScore: 10 })
     const k = connection.results.get('karma')
-    assert.strictEqual(1, plugin.tarpit_delay_msa(connection, 3, k))
+    assert.strictEqual(1, plugin.tarpitDelayMsa(connection, 3, k))
   })
 })
 
 describe('should_we_deny', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('no karma results calls next cleanly', async () => {
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1036,7 +1036,7 @@ describe('should_we_deny', () => {
   it('undefined score (NaN) resets and calls next', async () => {
     connection.results.add(plugin, { test: 'blah' })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1044,7 +1044,7 @@ describe('should_we_deny', () => {
   it('invalid score string (NaN) resets and calls next', async () => {
     connection.results.add(plugin, { score: 'blah' })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1053,17 +1053,17 @@ describe('should_we_deny', () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     connection.results.add(plugin, { score: -1 })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(undefined, rc)
   })
 
   it('score below threshold on deny hook issues DENY', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    plugin.deny_hooks = ['connect']
+    plugin.denyHooks = ['connect']
     connection.results.add(plugin, { score: -6 })
     const [rc, msg] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(constants.DENY, rc)
     assert.ok(msg)
@@ -1071,10 +1071,10 @@ describe('should_we_deny', () => {
 
   it('score below threshold on non-deny hook passes through', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    plugin.deny_hooks = ['helo']
+    plugin.denyHooks = ['helo']
     connection.results.add(plugin, { score: -6 })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1082,10 +1082,10 @@ describe('should_we_deny', () => {
   it('custom negative threshold is used when configured', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     plugin.cfg.thresholds = { negative: -3 }
-    plugin.deny_hooks = ['connect']
+    plugin.denyHooks = ['connect']
     connection.results.add(plugin, { score: -4 })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(constants.DENY, rc)
   })
@@ -1093,10 +1093,10 @@ describe('should_we_deny', () => {
   it('custom deny message has score interpolated', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
     plugin.cfg.deny = { message: 'bad score {score} for {uuid}' }
-    plugin.deny_hooks = ['connect']
+    plugin.denyHooks = ['connect']
     connection.results.add(plugin, { score: -6 })
     const [rc, msg] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'connect'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'connect'),
     )
     assert.strictEqual(constants.DENY, rc)
     assert.ok(msg.includes('-6'))
@@ -1104,13 +1104,13 @@ describe('should_we_deny', () => {
 
   it('cached DENYSOFT yields DENYSOFT, not DENY', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    plugin.deny_hooks = ['data']
+    plugin.denyHooks = ['data']
     connection.results.add(plugin, {
       score: -6,
-      deny_rc: constants.DENYSOFT,
+      denyRc: constants.DENYSOFT,
     })
     const [rc, msg] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'data'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'data'),
     )
     assert.strictEqual(constants.DENYSOFT, rc)
     assert.ok(msg)
@@ -1118,26 +1118,26 @@ describe('should_we_deny', () => {
 
   it('cached DENY still yields DENY', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    plugin.deny_hooks = ['data']
+    plugin.denyHooks = ['data']
     connection.results.add(plugin, {
       score: -6,
-      deny_rc: constants.DENY,
+      denyRc: constants.DENY,
     })
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'data'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'data'),
     )
     assert.strictEqual(constants.DENY, rc)
   })
 
   it('rspamd DENYSOFT intercept then deny hook yields DENYSOFT end-to-end', async () => {
     plugin.cfg.tarpit = { max: 1, delay: 0 }
-    plugin.deny_hooks = ['queue']
-    plugin.deny_exclude_plugins = []
-    plugin.deny_exclude_hooks = []
+    plugin.denyHooks = ['queue']
+    plugin.denyExcludePlugins = []
+    plugin.denyExcludeHooks = []
     plugin.rspamdDenyAsns = []
 
     // simulate rspamd's intercepted DENYSOFT
-    plugin.hook_deny(() => {}, connection, [
+    plugin.hookDeny(() => {}, connection, [
       constants.DENYSOFT,
       'Try again later',
       'rspamd',
@@ -1149,7 +1149,7 @@ describe('should_we_deny', () => {
     connection.results.incr(plugin, { score: -5 })
 
     const [rc] = await new Promise((resolve) =>
-      plugin.should_we_deny((...args) => resolve(args), connection, 'queue'),
+      plugin.shouldWeDeny((...args) => resolve(args), connection, 'queue'),
     )
     assert.strictEqual(constants.DENYSOFT, rc)
   })
@@ -1157,26 +1157,26 @@ describe('should_we_deny', () => {
 
 describe('result_as_array', () => {
   let plugin
-  beforeEach(() => ({ plugin } = _set_up()))
+  beforeEach(() => ({ plugin } = _setUp()))
 
   it('wraps string in array', () => {
-    assert.deepStrictEqual(['hello'], plugin.result_as_array('hello'))
+    assert.deepStrictEqual(['hello'], plugin.resultAsArray('hello'))
   })
 
   it('wraps number in array', () => {
-    assert.deepStrictEqual([42], plugin.result_as_array(42))
+    assert.deepStrictEqual([42], plugin.resultAsArray(42))
   })
 
   it('wraps boolean in array', () => {
-    assert.deepStrictEqual([true], plugin.result_as_array(true))
+    assert.deepStrictEqual([true], plugin.resultAsArray(true))
   })
 
   it('returns array as-is', () => {
-    assert.deepStrictEqual([1, 2, 3], plugin.result_as_array([1, 2, 3]))
+    assert.deepStrictEqual([1, 2, 3], plugin.resultAsArray([1, 2, 3]))
   })
 
   it('converts object values to array', () => {
-    assert.deepStrictEqual([1, 2], plugin.result_as_array({ a: 1, b: 2 }))
+    assert.deepStrictEqual([1, 2], plugin.resultAsArray({ a: 1, b: 2 }))
   })
 
   it('unknown type calls loginfo and returns value', () => {
@@ -1184,7 +1184,7 @@ describe('result_as_array', () => {
     plugin.loginfo = () => {
       called = true
     }
-    const result = plugin.result_as_array(undefined)
+    const result = plugin.resultAsArray(undefined)
     assert.ok(called)
     assert.strictEqual(undefined, result)
   })
@@ -1192,10 +1192,10 @@ describe('result_as_array', () => {
 
 describe('check_result_equal', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('matching value is scored', () => {
-    plugin.check_result_equal(
+    plugin.checkResultEqual(
       ['clean'],
       makeAward({ value: 'clean', award: 2 }),
       connection,
@@ -1205,7 +1205,7 @@ describe('check_result_equal', () => {
   })
 
   it('non-matching value is not scored', () => {
-    plugin.check_result_equal(
+    plugin.checkResultEqual(
       ['clean'],
       makeAward({ value: 'dirty' }),
       connection,
@@ -1214,7 +1214,7 @@ describe('check_result_equal', () => {
   })
 
   it('value "true" matches any truthy element', () => {
-    plugin.check_result_equal(
+    plugin.checkResultEqual(
       ['anything'],
       makeAward({ value: 'true', award: 1 }),
       connection,
@@ -1223,7 +1223,7 @@ describe('check_result_equal', () => {
   })
 
   it('value "true" does not match falsy element', () => {
-    plugin.check_result_equal(
+    plugin.checkResultEqual(
       [null],
       makeAward({ value: 'true', award: 1 }),
       connection,
@@ -1234,10 +1234,10 @@ describe('check_result_equal', () => {
 
 describe('check_result_gt', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('value above threshold is scored', () => {
-    plugin.check_result_gt(
+    plugin.checkResultGt(
       [4],
       makeAward({ id: 5, operator: 'gt', value: 3, award: 3 }),
       connection,
@@ -1247,7 +1247,7 @@ describe('check_result_gt', () => {
   })
 
   it('value at threshold is not scored', () => {
-    plugin.check_result_gt(
+    plugin.checkResultGt(
       [3],
       makeAward({ operator: 'gt', value: 3 }),
       connection,
@@ -1258,10 +1258,10 @@ describe('check_result_gt', () => {
 
 describe('check_result_lt', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('value below threshold is scored', () => {
-    plugin.check_result_lt(
+    plugin.checkResultLt(
       [4],
       makeAward({ id: 2, operator: 'lt', value: 5, award: 3 }),
       connection,
@@ -1271,7 +1271,7 @@ describe('check_result_lt', () => {
   })
 
   it('value at threshold is not scored', () => {
-    plugin.check_result_lt(
+    plugin.checkResultLt(
       [4],
       makeAward({ operator: 'lt', value: 3 }),
       connection,
@@ -1282,10 +1282,10 @@ describe('check_result_lt', () => {
 
 describe('check_result_match', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('matching pattern is scored', () => {
-    plugin.check_result_match(
+    plugin.checkResultMatch(
       ['isphishing'],
       makeAward({ value: 'phish', award: 2 }),
       connection,
@@ -1294,7 +1294,7 @@ describe('check_result_match', () => {
   })
 
   it('non-matching pattern is not scored', () => {
-    plugin.check_result_match(
+    plugin.checkResultMatch(
       ['clean'],
       makeAward({ value: 'dirty' }),
       connection,
@@ -1303,7 +1303,7 @@ describe('check_result_match', () => {
   })
 
   it('partial FCrDNS match is scored', () => {
-    plugin.check_result_match(
+    plugin.checkResultMatch(
       ['mail-yk0-f182.google.com'],
       makeAward({ id: 89, value: 'google.com', award: 2 }),
       connection,
@@ -1315,12 +1315,12 @@ describe('check_result_match', () => {
 
 describe('check_result_length', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   const base = { operator: 'length', reason: 'testing' }
 
   it('eq match on array length is scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b', 'c'],
       makeAward({ ...base, value: 'eq 3' }),
       connection,
@@ -1329,7 +1329,7 @@ describe('check_result_length', () => {
   })
 
   it('eq mismatch is not scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b'],
       makeAward({ ...base, value: 'eq 3' }),
       connection,
@@ -1338,7 +1338,7 @@ describe('check_result_length', () => {
   })
 
   it('gt match is scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b', 'c', 'd'],
       makeAward({ ...base, value: 'gt 3' }),
       connection,
@@ -1347,7 +1347,7 @@ describe('check_result_length', () => {
   })
 
   it('gt mismatch (at threshold) is not scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b', 'c'],
       makeAward({ ...base, value: 'gt 3' }),
       connection,
@@ -1356,7 +1356,7 @@ describe('check_result_length', () => {
   })
 
   it('lt match is scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b'],
       makeAward({ ...base, value: 'lt 3' }),
       connection,
@@ -1365,7 +1365,7 @@ describe('check_result_length', () => {
   })
 
   it('lt mismatch (at threshold) is not scored', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a', 'b', 'c'],
       makeAward({ ...base, value: 'lt 3' }),
       connection,
@@ -1374,7 +1374,7 @@ describe('check_result_length', () => {
   })
 
   it('gt 0 fires when a single value is present', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['dnsbl.sorbs.net'],
       makeAward({ ...base, value: 'gt 0' }),
       connection,
@@ -1383,7 +1383,7 @@ describe('check_result_length', () => {
   })
 
   it('invalid operator is recorded as error', () => {
-    plugin.check_result_length(
+    plugin.checkResultLength(
       ['a'],
       makeAward({ ...base, value: 'invalid 3' }),
       connection,
@@ -1394,10 +1394,10 @@ describe('check_result_length', () => {
 
 describe('check_result_exists', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('non-empty result is scored', () => {
-    plugin.check_result_exists(
+    plugin.checkResultExists(
       ['3'],
       makeAward({ operator: 'exists', value: 'any' }),
       connection,
@@ -1406,7 +1406,7 @@ describe('check_result_exists', () => {
   })
 
   it('empty result is not scored', () => {
-    plugin.check_result_exists(
+    plugin.checkResultExists(
       [],
       makeAward({ operator: 'exists', value: '' }),
       connection,
@@ -1415,7 +1415,7 @@ describe('check_result_exists', () => {
   })
 
   it('invalid operator is recorded as error', () => {
-    plugin.check_result_exists(
+    plugin.checkResultExists(
       ['item'],
       makeAward({ operator: 'exists', value: 'invalid' }),
       connection,
@@ -1426,23 +1426,23 @@ describe('check_result_exists', () => {
 
 describe('check_result_asn', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('returns early when no asn_awards configured', () => {
-    plugin.check_result_asn('1234', connection)
+    plugin.checkResultAsn('1234', connection)
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 
   it('returns early when ASN not in asn_awards', () => {
-    plugin.cfg.asn_awards = { 5678: -2 }
-    plugin.check_result_asn('1234', connection)
+    plugin.cfg.asnAwards = { 5678: -2 }
+    plugin.checkResultAsn('1234', connection)
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 
   it('scores matching ASN', () => {
-    plugin.cfg.asn_awards = { 1234: -3 }
+    plugin.cfg.asnAwards = { 1234: -3 }
     connection.results.add(plugin, { score: 0 })
-    plugin.check_result_asn('1234', connection)
+    plugin.checkResultAsn('1234', connection)
     assert.strictEqual(-3, connection.results.store.karma.score)
     assert.ok(connection.results.store.karma.fail.includes('asn_awards'))
   })
@@ -1450,40 +1450,40 @@ describe('check_result_asn', () => {
 
 describe('preparse_result_awards', () => {
   let plugin
-  beforeEach(() => ({ plugin } = _set_up()))
+  beforeEach(() => ({ plugin } = _setUp()))
 
   it('organizes awards by plugin and property', () => {
-    plugin.cfg.result_awards = {
+    plugin.cfg.resultAwards = {
       1: 'geoip | country | equals | CN | -2 | spam country | 0',
       2: 'geoip | distance | gt | 4000 | -1 | too far | 0',
     }
-    plugin.preparse_result_awards()
-    assert.ok(plugin.result_awards.geoip)
-    assert.ok(plugin.result_awards.geoip.country)
-    assert.strictEqual(1, plugin.result_awards.geoip.country.length)
-    assert.strictEqual('equals', plugin.result_awards.geoip.country[0].operator)
-    assert.ok(plugin.result_awards.geoip.distance)
-    assert.strictEqual('gt', plugin.result_awards.geoip.distance[0].operator)
+    plugin.preparseResultAwards()
+    assert.ok(plugin.resultAwards.geoip)
+    assert.ok(plugin.resultAwards.geoip.country)
+    assert.strictEqual(1, plugin.resultAwards.geoip.country.length)
+    assert.strictEqual('equals', plugin.resultAwards.geoip.country[0].operator)
+    assert.ok(plugin.resultAwards.geoip.distance)
+    assert.strictEqual('gt', plugin.resultAwards.geoip.distance[0].operator)
   })
 
   it('stores originating plugin name on each award', () => {
-    plugin.cfg.result_awards = {
+    plugin.cfg.resultAwards = {
       1: 'auth | fail | equals | true | -1 | bad auth | 0',
     }
-    plugin.preparse_result_awards()
-    assert.strictEqual('auth', plugin.result_awards.auth.fail[0].plugin)
+    plugin.preparseResultAwards()
+    assert.strictEqual('auth', plugin.resultAwards.auth.fail[0].plugin)
   })
 })
 
 describe('check_result', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('geoip country is scored', () => {
-    plugin.cfg.result_awards = { 1: 'geoip | country | equals | CN | 2' }
-    plugin.preparse_result_awards()
+    plugin.cfg.resultAwards = { 1: 'geoip | country | equals | CN | 2' }
+    plugin.preparseResultAwards()
     connection.results.add({ name: 'geoip' }, { country: 'CN' })
-    plugin.check_result(
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"country":"CN"}}',
     )
@@ -1492,12 +1492,12 @@ describe('check_result', () => {
   })
 
   it('dnsbl listing is scored', () => {
-    plugin.cfg.result_awards = {
+    plugin.cfg.resultAwards = {
       2: 'dnsbl | fail | equals | dnsbl.sorbs.net | -5',
     }
-    plugin.preparse_result_awards()
+    plugin.preparseResultAwards()
     connection.results.add({ name: 'dnsbl' }, { fail: 'dnsbl.sorbs.net' })
-    plugin.check_result(
+    plugin.checkResult(
       connection,
       '{"plugin":"dnsbl","result":{"fail":"dnsbl.sorbs.net"}}',
     )
@@ -1505,8 +1505,8 @@ describe('check_result', () => {
   })
 
   it('emit key is skipped', () => {
-    plugin.result_awards = {}
-    plugin.check_result(
+    plugin.resultAwards = {}
+    plugin.checkResult(
       connection,
       '{"plugin":"testplugin","result":{"emit":true}}',
     )
@@ -1514,8 +1514,8 @@ describe('check_result', () => {
   })
 
   it('unknown plugin is skipped', () => {
-    plugin.result_awards = {}
-    plugin.check_result(
+    plugin.resultAwards = {}
+    plugin.checkResult(
       connection,
       '{"plugin":"unknown","result":{"pass":"test"}}',
     )
@@ -1523,9 +1523,9 @@ describe('check_result', () => {
   })
 
   it('match operator is dispatched', () => {
-    plugin.cfg.result_awards = { 3: 'dnsbl | fail | match | sorbs | -3' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 3: 'dnsbl | fail | match | sorbs | -3' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"dnsbl","result":{"fail":"dnsbl.sorbs.net"}}',
     )
@@ -1533,9 +1533,9 @@ describe('check_result', () => {
   })
 
   it('lt operator is dispatched', () => {
-    plugin.cfg.result_awards = { 4: 'geoip | distance | lt | 1000 | 1' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 4: 'geoip | distance | lt | 1000 | 1' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"distance":500}}',
     )
@@ -1543,9 +1543,9 @@ describe('check_result', () => {
   })
 
   it('gt operator is dispatched', () => {
-    plugin.cfg.result_awards = { 5: 'geoip | distance | gt | 3000 | -1' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 5: 'geoip | distance | gt | 3000 | -1' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"distance":5000}}',
     )
@@ -1553,9 +1553,9 @@ describe('check_result', () => {
   })
 
   it('length operator is dispatched', () => {
-    plugin.cfg.result_awards = { 6: 'dnsbl | fail | length | gt 0 | -2' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 6: 'dnsbl | fail | length | gt 0 | -2' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"dnsbl","result":{"fail":"dnsbl.sorbs.net"}}',
     )
@@ -1563,9 +1563,9 @@ describe('check_result', () => {
   })
 
   it('empty object result is skipped', () => {
-    plugin.cfg.result_awards = { 1: 'geoip | country | equals | CN | 2' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 1: 'geoip | country | equals | CN | 2' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"country":{}}}',
     )
@@ -1573,9 +1573,9 @@ describe('check_result', () => {
   })
 
   it('empty string result is skipped', () => {
-    plugin.cfg.result_awards = { 1: 'geoip | country | equals | CN | 2' }
-    plugin.preparse_result_awards()
-    plugin.check_result(
+    plugin.cfg.resultAwards = { 1: 'geoip | country | equals | CN | 2' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"country":""}}',
     )
@@ -1583,19 +1583,19 @@ describe('check_result', () => {
   })
 
   it('empty array result is skipped', () => {
-    plugin.cfg.result_awards = { 1: 'geoip | fail | equals | CN | 2' }
-    plugin.preparse_result_awards()
-    plugin.check_result(connection, '{"plugin":"geoip","result":{"fail":[]}}')
+    plugin.cfg.resultAwards = { 1: 'geoip | fail | equals | CN | 2' }
+    plugin.preparseResultAwards()
+    plugin.checkResult(connection, '{"plugin":"geoip","result":{"fail":[]}}')
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 
   it('asn result is routed to check_result_asn', () => {
     let called = false
-    plugin.check_result_asn = () => {
+    plugin.checkResultAsn = () => {
       called = true
     }
-    plugin.result_awards = {}
-    plugin.check_result(
+    plugin.resultAwards = {}
+    plugin.checkResult(
       connection,
       '{"plugin":"geoip","result":{"asn":"1234"}}',
     )
@@ -1603,34 +1603,34 @@ describe('check_result', () => {
   })
 
   it('malformed JSON does not throw', () => {
-    plugin.result_awards = {}
+    plugin.resultAwards = {}
     let errLogged = false
     connection.logerror = () => {
       errLogged = true
     }
-    assert.doesNotThrow(() => plugin.check_result(connection, 'not json {{{'))
+    assert.doesNotThrow(() => plugin.checkResult(connection, 'not json {{{'))
     assert.ok(errLogged)
   })
 
   it('non-object payload is ignored', () => {
-    plugin.result_awards = {}
-    assert.doesNotThrow(() => plugin.check_result(connection, '"a string"'))
-    assert.doesNotThrow(() => plugin.check_result(connection, 'null'))
-    assert.doesNotThrow(() => plugin.check_result(connection, '42'))
+    plugin.resultAwards = {}
+    assert.doesNotThrow(() => plugin.checkResult(connection, '"a string"'))
+    assert.doesNotThrow(() => plugin.checkResult(connection, 'null'))
+    assert.doesNotThrow(() => plugin.checkResult(connection, '42'))
   })
 
   it('payload missing plugin field is ignored', () => {
-    plugin.result_awards = {}
+    plugin.resultAwards = {}
     assert.doesNotThrow(() =>
-      plugin.check_result(connection, '{"result":{"fail":"x"}}'),
+      plugin.checkResult(connection, '{"result":{"fail":"x"}}'),
     )
   })
 
   it('invalid regex in award does not throw', () => {
-    plugin.cfg.result_awards = { 1: 'dnsbl | fail | match | [unclosed | -1' }
-    plugin.preparse_result_awards()
+    plugin.cfg.resultAwards = { 1: 'dnsbl | fail | match | [unclosed | -1' }
+    plugin.preparseResultAwards()
     assert.doesNotThrow(() =>
-      plugin.check_result(
+      plugin.checkResult(
         connection,
         '{"plugin":"dnsbl","result":{"fail":"x"}}',
       ),
@@ -1639,22 +1639,22 @@ describe('check_result', () => {
   })
 
   it('repeated auth-plugin events are scored more than once', () => {
-    plugin.cfg.result_awards = { 1: 'auth | fail | equals | true | -1' }
-    plugin.preparse_result_awards()
+    plugin.cfg.resultAwards = { 1: 'auth | fail | equals | true | -1' }
+    plugin.preparseResultAwards()
     const payload = '{"plugin":"auth","result":{"fail":true}}'
-    plugin.check_result(connection, payload)
-    plugin.check_result(connection, payload)
+    plugin.checkResult(connection, payload)
+    plugin.checkResult(connection, payload)
     assert.strictEqual(-2, connection.results.store.karma.score)
   })
 })
 
 describe('check_spammy_tld', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('.top TLD is scored', () => {
-    plugin.cfg.spammy_tlds = { top: -3 }
-    plugin.check_spammy_tld(
+    plugin.cfg.spammyTlds = { top: -3 }
+    plugin.checkSpammyTld(
       new Address('spamy@er7diogt.rrnsale.top'),
       connection,
     )
@@ -1663,58 +1663,58 @@ describe('check_spammy_tld', () => {
   })
 
   it('.rocks TLD is scored', () => {
-    plugin.cfg.spammy_tlds = { rocks: '-2' }
-    plugin.check_spammy_tld(new Address('spamy@foo.rocks'), connection)
+    plugin.cfg.spammyTlds = { rocks: '-2' }
+    plugin.checkSpammyTld(new Address('spamy@foo.rocks'), connection)
     assert.strictEqual(-2, connection.results.store.karma.score)
   })
 
   it('null sender (bounce) is skipped', () => {
-    plugin.cfg.spammy_tlds = { top: -3 }
-    plugin.check_spammy_tld(new Address('<>'), connection)
+    plugin.cfg.spammyTlds = { top: -3 }
+    plugin.checkSpammyTld(new Address('<>'), connection)
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 
   it('non-spammy TLD is not scored', () => {
-    plugin.cfg.spammy_tlds = { top: -3 }
-    plugin.check_spammy_tld(new Address('user@example.com'), connection)
+    plugin.cfg.spammyTlds = { top: -3 }
+    plugin.checkSpammyTld(new Address('user@example.com'), connection)
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 
   it('sa.com suffix matches *.sa.com sender', () => {
-    plugin.cfg.spammy_tlds = { 'sa.com': -3 }
-    plugin.check_spammy_tld(new Address('spam@phish.sa.com'), connection)
+    plugin.cfg.spammyTlds = { 'sa.com': -3 }
+    plugin.checkSpammyTld(new Address('spam@phish.sa.com'), connection)
     assert.strictEqual(-3, connection.results.store.karma.score)
     assert.strictEqual('spammy.TLD', connection.results.store.karma.fail[0])
   })
 
   it('deep subdomain matches sa.com suffix', () => {
-    plugin.cfg.spammy_tlds = { 'sa.com': -3 }
-    plugin.check_spammy_tld(new Address('spam@a.b.sa.com'), connection)
+    plugin.cfg.spammyTlds = { 'sa.com': -3 }
+    plugin.checkSpammyTld(new Address('spam@a.b.sa.com'), connection)
     assert.strictEqual(-3, connection.results.store.karma.score)
   })
 
   it('most-specific suffix wins over broader TLD', () => {
-    plugin.cfg.spammy_tlds = { 'sa.com': -3, com: -1 }
-    plugin.check_spammy_tld(new Address('spam@phish.sa.com'), connection)
+    plugin.cfg.spammyTlds = { 'sa.com': -3, com: -1 }
+    plugin.checkSpammyTld(new Address('spam@phish.sa.com'), connection)
     assert.strictEqual(-3, connection.results.store.karma.score)
   })
 
   it('sa.com suffix does not match unrelated .com sender', () => {
-    plugin.cfg.spammy_tlds = { 'sa.com': -3 }
-    plugin.check_spammy_tld(new Address('user@example.com'), connection)
+    plugin.cfg.spammyTlds = { 'sa.com': -3 }
+    plugin.checkSpammyTld(new Address('user@example.com'), connection)
     assert.strictEqual(undefined, connection.results.store.karma)
   })
 })
 
 describe('tls', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('unconfigured TLS does nothing', async () => {
     connection.tls.enabled = true
-    connection.current_line = 'MAIL FROM:<foo@test.com>'
+    connection.currentLine = 'MAIL FROM:<foo@test.com>'
     await new Promise((resolve) =>
-      plugin.hook_mail(resolve, connection, [new Address('foo@test.com')]),
+      plugin.hookMail(resolve, connection, [new Address('foo@test.com')]),
     )
     assert.strictEqual(undefined, connection.results.store.karma)
   })
@@ -1722,9 +1722,9 @@ describe('tls', () => {
   it('enabled TLS is scored positively', async () => {
     plugin.cfg.tls = { set: 2, unset: -4 }
     connection.tls.enabled = true
-    connection.current_line = 'MAIL FROM:<foo@test.com>'
+    connection.currentLine = 'MAIL FROM:<foo@test.com>'
     await new Promise((resolve) =>
-      plugin.hook_mail(resolve, connection, [new Address('foo@test.com')]),
+      plugin.hookMail(resolve, connection, [new Address('foo@test.com')]),
     )
     assert.strictEqual(2, connection.results.store.karma.score)
   })
@@ -1732,9 +1732,9 @@ describe('tls', () => {
   it('disabled TLS is scored negatively', async () => {
     plugin.cfg.tls = { set: 2, unset: -4 }
     connection.tls.enabled = false
-    connection.current_line = 'MAIL FROM:<foo@test.com>'
+    connection.currentLine = 'MAIL FROM:<foo@test.com>'
     await new Promise((resolve) =>
-      plugin.hook_mail(resolve, connection, [new Address('foo@test.com')]),
+      plugin.hookMail(resolve, connection, [new Address('foo@test.com')]),
     )
     assert.strictEqual(-4, connection.results.store.karma.score)
   })
@@ -1742,11 +1742,11 @@ describe('tls', () => {
 
 describe('skipping hooks', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('notes.disable_karma skips all hooks', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.notes.disable_karma = true
+    connection.notes.disableKarma = true
     function next(rc) {
       assert.strictEqual(undefined, rc)
     }
@@ -1755,22 +1755,22 @@ describe('skipping hooks', () => {
       done()
     }
 
-    plugin.hook_deny(next, connection)
-    plugin.hook_connect(next, connection)
-    plugin.hook_ehlo(next, connection)
-    plugin.hook_vrfy(next, connection)
-    plugin.hook_noop(next, connection)
-    plugin.hook_data(next, connection)
-    plugin.hook_queue(next, connection)
-    plugin.hook_queue_outbound(next, connection)
-    plugin.hook_reset_transaction(next, connection)
-    plugin.hook_unrecognized_command(last, connection, ['foo'])
+    plugin.hookDeny(next, connection)
+    plugin.hookConnect(next, connection)
+    plugin.hookEhlo(next, connection)
+    plugin.hookVrfy(next, connection)
+    plugin.hookNoop(next, connection)
+    plugin.hookData(next, connection)
+    plugin.hookQueue(next, connection)
+    plugin.hookQueueOutbound(next, connection)
+    plugin.hookResetTransaction(next, connection)
+    plugin.hookUnrecognizedCommand(last, connection, ['foo'])
 
 }))
 
   it('private IP skips all hooks', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.remote.is_private = true
+    connection.remote.isPrivate = true
     function next(rc) {
       assert.strictEqual(undefined, rc)
     }
@@ -1779,51 +1779,51 @@ describe('skipping hooks', () => {
       done()
     }
 
-    plugin.hook_deny(next, connection)
-    plugin.hook_connect(next, connection)
-    plugin.hook_ehlo(next, connection)
-    plugin.hook_vrfy(next, connection)
-    plugin.hook_noop(next, connection)
-    plugin.hook_data(next, connection)
-    plugin.hook_queue(next, connection)
-    plugin.hook_queue_outbound(next, connection)
-    plugin.hook_reset_transaction(next, connection)
-    plugin.hook_unrecognized_command(last, connection, ['foo'])
+    plugin.hookDeny(next, connection)
+    plugin.hookConnect(next, connection)
+    plugin.hookEhlo(next, connection)
+    plugin.hookVrfy(next, connection)
+    plugin.hookNoop(next, connection)
+    plugin.hookData(next, connection)
+    plugin.hookQueue(next, connection)
+    plugin.hookQueueOutbound(next, connection)
+    plugin.hookResetTransaction(next, connection)
+    plugin.hookUnrecognizedCommand(last, connection, ['foo'])
 
 }))
 })
 
 describe('hook_connect', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('calls should_we_deny', async () => {
     const [rc] = await new Promise((resolve) =>
-      plugin.hook_connect((...args) => resolve(args), connection),
+      plugin.hookConnect((...args) => resolve(args), connection),
     )
     assert.strictEqual(undefined, rc)
   })
 
   it('calls check_asn when ASN key is present', () => {
     let called = false
-    plugin.check_asn = () => {
+    plugin.checkAsn = () => {
       called = true
     }
     plugin.cfg.asn = { enable: true }
     connection.results.add('asn', { asn: 1234 })
-    plugin.hook_connect(stub, connection)
+    plugin.hookConnect(stub, connection)
     assert.ok(called)
   })
 })
 
 describe('hook_mail', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('invalid MAIL FROM syntax is flagged', async () => {
-    connection.current_line = 'MAIL FROM: <user@example.com>'
+    connection.currentLine = 'MAIL FROM: <user@example.com>'
     await new Promise((resolve) =>
-      plugin.hook_mail(resolve, connection, [
+      plugin.hookMail(resolve, connection, [
         new Address('<user@example.com>'),
       ]),
     )
@@ -1834,9 +1834,9 @@ describe('hook_mail', () => {
   })
 
   it('valid MAIL FROM syntax is accepted', async () => {
-    connection.current_line = 'MAIL FROM:<user@example.com>'
+    connection.currentLine = 'MAIL FROM:<user@example.com>'
     await new Promise((resolve) =>
-      plugin.hook_mail(resolve, connection, [
+      plugin.hookMail(resolve, connection, [
         new Address('<user@example.com>'),
       ]),
     )
@@ -1846,13 +1846,13 @@ describe('hook_mail', () => {
 
 describe('hook_rcpt', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('matching from/rcpt user is flagged', async () => {
-    connection.transaction.mail_from = new Address('<user@example.com>')
-    connection.current_line = 'RCPT TO:<user@other.com>'
+    connection.transaction.mailFrom = new Address('<user@example.com>')
+    connection.currentLine = 'RCPT TO:<user@other.com>'
     await new Promise((resolve) =>
-      plugin.hook_rcpt(resolve, connection, [new Address('<user@other.com>')]),
+      plugin.hookRcpt(resolve, connection, [new Address('<user@other.com>')]),
     )
     assert.ok(connection.results.get('karma').fail.includes('env_user_match'))
   })
@@ -1860,13 +1860,13 @@ describe('hook_rcpt', () => {
 
 describe('hook_rcpt_ok', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('matching from/rcpt user is flagged', async () => {
-    connection.transaction.mail_from = new Address('<user@example.com>')
-    connection.current_line = 'RCPT TO:<user@other.com>'
+    connection.transaction.mailFrom = new Address('<user@example.com>')
+    connection.currentLine = 'RCPT TO:<user@other.com>'
     await new Promise((resolve) =>
-      plugin.hook_rcpt_ok(resolve, connection, new Address('<user@other.com>')),
+      plugin.hookRcptOk(resolve, connection, new Address('<user@other.com>')),
     )
     assert.ok(connection.results.get('karma').fail.includes('env_user_match'))
   })
@@ -1874,11 +1874,11 @@ describe('hook_rcpt_ok', () => {
 
 describe('hook_queue_outbound', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('calls should_we_deny', async () => {
     const [rc] = await new Promise((resolve) =>
-      plugin.hook_queue_outbound((...args) => resolve(args), connection),
+      plugin.hookQueueOutbound((...args) => resolve(args), connection),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1886,11 +1886,11 @@ describe('hook_queue_outbound', () => {
 
 describe('hook_unrecognized_command', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('STARTTLS is passed through without penalty', () => {
     let rc
-    plugin.hook_unrecognized_command(
+    plugin.hookUnrecognizedCommand(
       (r) => {
         rc = r
       },
@@ -1904,7 +1904,7 @@ describe('hook_unrecognized_command', () => {
   it('authenticating connection is passed through', () => {
     connection.notes.authenticating = true
     let rc
-    plugin.hook_unrecognized_command(
+    plugin.hookUnrecognizedCommand(
       (r) => {
         rc = r
       },
@@ -1916,7 +1916,7 @@ describe('hook_unrecognized_command', () => {
 
   it('unknown command is penalized', () => {
     connection.results.add(plugin, { score: 0 })
-    plugin.hook_unrecognized_command(stub, connection, ['FROBBLE'])
+    plugin.hookUnrecognizedCommand(stub, connection, ['FROBBLE'])
     assert.strictEqual(-1, connection.results.get('karma').score)
     assert.ok(
       connection.results.get('karma').fail.some((f) => f.includes('FROBBLE')),
@@ -1926,12 +1926,12 @@ describe('hook_unrecognized_command', () => {
 
 describe('hook_data_post', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   it('skips private IP', async () => {
-    connection.remote.is_private = true
+    connection.remote.isPrivate = true
     const [rc] = await new Promise((resolve) =>
-      plugin.hook_data_post((...args) => resolve(args), connection),
+      plugin.hookDataPost((...args) => resolve(args), connection),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -1939,7 +1939,7 @@ describe('hook_data_post', () => {
   it('adds X-Haraka-Karma header and calls should_we_deny', async () => {
     connection.results.add(plugin, { score: 1 })
     const [rc] = await new Promise((resolve) =>
-      plugin.hook_data_post((...args) => resolve(args), connection),
+      plugin.hookDataPost((...args) => resolve(args), connection),
     )
     assert.strictEqual(undefined, rc)
     assert.ok(connection.transaction.header.get('X-Haraka-Karma'))
@@ -1949,7 +1949,7 @@ describe('hook_data_post', () => {
 describe('increment', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.db = { hIncrBy: () => {} }
   })
 
@@ -1982,15 +1982,15 @@ describe('increment', () => {
 describe('hook_disconnect', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.db = { hIncrBy: () => {} }
-    plugin.redis_unsubscribe = () => {}
+    plugin.redisUnsubscribe = () => {}
   })
 
   it('skips private IP', async () => {
-    connection.remote.is_private = true
+    connection.remote.isPrivate = true
     const [rc] = await new Promise((resolve) =>
-      plugin.hook_disconnect((...args) => resolve(args), connection),
+      plugin.hookDisconnect((...args) => resolve(args), connection),
     )
     assert.strictEqual(undefined, rc)
   })
@@ -2002,7 +2002,7 @@ describe('hook_disconnect', () => {
     plugin.db.hIncrBy = () => {
       called++
     }
-    await new Promise((resolve) => plugin.hook_disconnect(resolve, connection))
+    await new Promise((resolve) => plugin.hookDisconnect(resolve, connection))
     assert.strictEqual(1, called)
   })
 
@@ -2013,12 +2013,12 @@ describe('hook_disconnect', () => {
     plugin.db.hIncrBy = () => {
       called++
     }
-    await new Promise((resolve) => plugin.hook_disconnect(resolve, connection))
+    await new Promise((resolve) => plugin.hookDisconnect(resolve, connection))
     assert.strictEqual(1, called)
   })
 
   it('logs error for missing karma results', async () => {
-    await new Promise((resolve) => plugin.hook_disconnect(resolve, connection))
+    await new Promise((resolve) => plugin.hookDisconnect(resolve, connection))
     assert.strictEqual(
       'karma results missing',
       connection.results.get('karma').err[0],
@@ -2028,7 +2028,7 @@ describe('hook_disconnect', () => {
   it('no thresholds logs no action', async () => {
     connection.results.add(plugin, { score: 1 })
     plugin.cfg.thresholds = undefined
-    await new Promise((resolve) => plugin.hook_disconnect(resolve, connection))
+    await new Promise((resolve) => plugin.hookDisconnect(resolve, connection))
     assert.strictEqual('no action', connection.results.get('karma').msg[0])
   })
 })
@@ -2036,53 +2036,53 @@ describe('hook_disconnect', () => {
 describe('check_asn', () => {
   let plugin, connection
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.db = {
       hGetAll: () => Promise.resolve({}),
       hIncrBy: () => {},
     }
-    plugin.init_asn = () => {}
+    plugin.initAsn = () => {}
   })
 
   it('inits ASN when no history', async () => {
     let called = false
-    plugin.init_asn = () => {
+    plugin.initAsn = () => {
       called = true
     }
-    plugin.check_asn(connection, 'as1234')
+    plugin.checkAsn(connection, 'as1234')
     await new Promise((resolve) => setTimeout(resolve, 10))
     assert.ok(called)
   })
 
   it('applies positive ASN score from history', async () => {
     plugin.db.hGetAll = () => Promise.resolve({ good: 10, bad: 0 })
-    plugin.check_asn(connection, 'as1234')
+    plugin.checkAsn(connection, 'as1234')
     await new Promise((resolve) => setTimeout(resolve, 10))
     const r = connection.results.get('karma')
-    assert.strictEqual(10, r.asn_score)
+    assert.strictEqual(10, r.asnScore)
     assert.ok(r.pass.includes('asn:history'))
   })
 
   it('applies all_good pass for good history', async () => {
     plugin.db.hGetAll = () => Promise.resolve({ good: 10, bad: 0 })
-    plugin.check_asn(connection, 'as1234')
+    plugin.checkAsn(connection, 'as1234')
     await new Promise((resolve) => setTimeout(resolve, 10))
     assert.ok(connection.results.get('karma').pass.includes('asn:all_good'))
   })
 
   it('applies negative ASN score and all_bad for bad history', async () => {
     plugin.db.hGetAll = () => Promise.resolve({ good: 0, bad: 10 })
-    plugin.check_asn(connection, 'as1234')
+    plugin.checkAsn(connection, 'as1234')
     await new Promise((resolve) => setTimeout(resolve, 10))
     const r = connection.results.get('karma')
-    assert.strictEqual(-10, r.asn_score)
+    assert.strictEqual(-10, r.asnScore)
     assert.ok(r.fail.includes('asn:history'))
     assert.ok(r.fail.includes('asn:all_bad'))
   })
 
   it('handles Redis error gracefully', async () => {
     plugin.db.hGetAll = () => Promise.reject(new Error('redis error'))
-    plugin.check_asn(connection, 'as1234')
+    plugin.checkAsn(connection, 'as1234')
     await new Promise((resolve) => setTimeout(resolve, 10))
     assert.ok(connection.results.get('karma').err)
   })
@@ -2101,7 +2101,7 @@ describe('redis helpers', () => {
   })
 
   beforeEach(() => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.db = db
   })
 
@@ -2110,7 +2110,7 @@ describe('redis helpers', () => {
   })
 
   it('init_ip writes hash and sets expiry', async () => {
-    await plugin.init_ip('karma|test_init_ip', '1.2.3.4', 3600)
+    await plugin.initIp('karma|test_init_ip', '1.2.3.4', 3600)
     const result = await db.hGetAll('karma|test_init_ip')
     assert.strictEqual(result.bad, '0')
     assert.strictEqual(result.good, '0')
@@ -2121,29 +2121,29 @@ describe('redis helpers', () => {
   it('get_asn_key returns key for configured ASN', () => {
     plugin.cfg.asn = { enable: true }
     connection.results.add('asn', { asn: 1234 })
-    assert.strictEqual('as1234', plugin.get_asn_key(connection))
+    assert.strictEqual('as1234', plugin.getAsnKey(connection))
   })
 
   it('get_asn_key returns undefined when asn disabled', () => {
     plugin.cfg.asn = { enable: false }
     connection.results.add('asn', { asn: 1234 })
-    assert.strictEqual(undefined, plugin.get_asn_key(connection))
+    assert.strictEqual(undefined, plugin.getAsnKey(connection))
   })
 
   it('get_asn_key falls back to geoip results', () => {
     plugin.cfg.asn = { enable: true }
     connection.results.add('geoip', { asn: 5678 })
-    assert.strictEqual('as5678', plugin.get_asn_key(connection))
+    assert.strictEqual('as5678', plugin.getAsnKey(connection))
   })
 
   it('get_asn_key returns undefined for NaN asn', () => {
     plugin.cfg.asn = { enable: true }
     connection.results.add('asn', { asn: 'notanumber' })
-    assert.strictEqual(undefined, plugin.get_asn_key(connection))
+    assert.strictEqual(undefined, plugin.getAsnKey(connection))
   })
 
   it('init_asn executes without error', () => {
-    plugin.init_asn('as9999', 3600)
+    plugin.initAsn('as9999', 3600)
   })
 })
 
@@ -2161,15 +2161,15 @@ describe('ip_history_from_redis', () => {
   })
 
   beforeEach(async () => {
-    ;({ plugin, connection } = _set_up())
+    ;({ plugin, connection } = _setUp())
     plugin.db = db
-    plugin.cfg.redis = { expire_days: 60 }
+    plugin.cfg.redis = { expireDays: 60 }
     await db.del(dbkey)
   })
 
   it('inits IP when no history found', async () => {
     await new Promise((resolve) =>
-      plugin.ip_history_from_redis(resolve, connection),
+      plugin.ipHistoryFromRedis(resolve, connection),
     )
     const result = await db.hGetAll(dbkey)
     assert.strictEqual(result.connections, '1')
@@ -2178,7 +2178,7 @@ describe('ip_history_from_redis', () => {
   it('loads good history and sets all_good', async () => {
     await db.hSet(dbkey, { good: 10, bad: 0, connections: 5 })
     await new Promise((resolve) =>
-      plugin.ip_history_from_redis(resolve, connection),
+      plugin.ipHistoryFromRedis(resolve, connection),
     )
     const r = connection.results.get('karma')
     assert.strictEqual(r.good, '10')
@@ -2189,7 +2189,7 @@ describe('ip_history_from_redis', () => {
   it('loads bad history and sets all_bad', async () => {
     await db.hSet(dbkey, { good: 0, bad: 10, connections: 5 })
     await new Promise((resolve) =>
-      plugin.ip_history_from_redis(resolve, connection),
+      plugin.ipHistoryFromRedis(resolve, connection),
     )
     assert.ok(connection.results.get('karma').fail.includes('all_bad'))
   })
@@ -2199,7 +2199,7 @@ describe('ip_history_from_redis', () => {
     badDb.on('error', () => {})
     plugin.db = badDb
     await new Promise((resolve) =>
-      plugin.ip_history_from_redis(resolve, connection),
+      plugin.ipHistoryFromRedis(resolve, connection),
     )
     assert.ok(connection.results.get('karma').err)
   })
@@ -2207,14 +2207,14 @@ describe('ip_history_from_redis', () => {
   it('skips when db is unavailable', async () => {
     plugin.db = null
     await new Promise((resolve) =>
-      plugin.ip_history_from_redis(resolve, connection),
+      plugin.ipHistoryFromRedis(resolve, connection),
     )
   })
 })
 
 describe('other hooks', () => {
   let plugin, connection
-  beforeEach(() => ({ plugin, connection } = _set_up()))
+  beforeEach(() => ({ plugin, connection } = _setUp()))
 
   for (const hookName of [
     'hook_helo',

@@ -2,7 +2,7 @@ const api = {}
 import utilModule from 'node:util'
 import notesModule from '@tarakamail/notes'
 import utilsModule from '@tarakamail/utils'
-import email_messageModule from '@tarakamail/email-message'
+import emailMessagemodule from '@tarakamail/email-message'
 
 // An SMTP Transaction
 
@@ -10,68 +10,68 @@ const util = utilModule
 
 const Notes = notesModule
 const utils = utilsModule
-const message = email_messageModule
+const message = emailMessagemodule
 
 class Transaction {
     constructor(uuid, cfg = {}) {
         this.uuid = uuid || utils.uuid()
         this.cfg = cfg
-        this.mail_from = null
-        this.rcpt_to = []
-        this.header_lines = []
-        this.data_lines = []
-        this.attachment_start_hooks = []
+        this.mailFrom = null
+        this.rcptTo = []
+        this.headerLines = []
+        this.dataLines = []
+        this.attachmentStartHooks = []
         this.banner = null
-        this.body_filters = []
-        this.data_bytes = 0
-        this.header_pos = 0
-        this.found_hb_sep = false
+        this.bodyFilters = []
+        this.dataBytes = 0
+        this.headerPos = 0
+        this.foundHbSep = false
         this.body = null
-        this.parse_body = false
+        this.parseBody = false
         this.notes = new Notes()
-        this.notes.skip_plugins = []
+        this.notes.skipPlugins = []
         this.header = new message.Header()
-        this.message_stream = new message.stream(this.cfg, this.uuid, this.header.header_list)
-        this.discard_data = false
+        this.messageStream = new message.stream(this.cfg, this.uuid, this.header.headerList)
+        this.discardData = false
         this.resetting = false
-        this.rcpt_count = {
+        this.rcptCount = {
             accept: 0,
             tempfail: 0,
             reject: 0,
         }
-        this.msg_status = undefined
-        this.data_post_start = null
-        this.data_post_delay = 0
+        this.msgStatus = undefined
+        this.dataPostStart = null
+        this.dataPostDelay = 0
         this.encoding = 'utf8'
-        this.mime_part_count = 0
+        this.mimePartCount = 0
     }
 
-    ensure_body() {
+    ensureBody() {
         if (this.body) return
 
         this.body = new message.Body(this.header)
-        this.body.on('mime_boundary', () => this.incr_mime_count())
+        this.body.on('mime_boundary', () => this.incrMimeCount())
 
-        for (const hook of this.attachment_start_hooks) {
+        for (const hook of this.attachmentStartHooks) {
             this.body.on('attachment_start', hook)
         }
 
-        if (this.banner) this.body.set_banner(this.banner)
+        if (this.banner) this.body.setBanner(this.banner)
 
-        for (const o of this.body_filters) {
-            this.body.add_filter((ct, enc, buf) => {
+        for (const o of this.bodyFilters) {
+            this.body.addFilter((ct, enc, buf) => {
                 if (!ct) return buf
-                const ct_lc = String(ct).toLowerCase().trim()
-                const re_match = util.types.isRegExp(o.ct_match) && o.ct_match.test(ct_lc)
-                const ct_begins = ct_lc.indexOf(String(o.ct_match).toLowerCase()) === 0
-                if (re_match || ct_begins) return o.filter(ct, enc, buf) || buf
+                const ctLc = String(ct).toLowerCase().trim()
+                const reMatch = util.types.isRegExp(o.ctMatch) && o.ctMatch.test(ctLc)
+                const ctBegins = ctLc.indexOf(String(o.ctMatch).toLowerCase()) === 0
+                if (reMatch || ctBegins) return o.filter(ct, enc, buf) || buf
                 return buf
             })
         }
     }
 
     // Removes the CR of a CRLF newline at the end of the buffer.
-    remove_final_cr(data) {
+    removeFinalCr(data) {
         if (data.length < 2) return data
         if (!Buffer.isBuffer(data)) data = Buffer.from(data)
 
@@ -84,7 +84,7 @@ class Transaction {
 
     // Duplicates any '.' chars at the beginning of a line (dot-stuffing) and
     // ensures all newlines are CRLF.
-    add_dot_stuffing_and_ensure_crlf_newlines(data) {
+    addDotStuffingAndEnsureCrlfNewlines(data) {
         if (!data.length) return data
         if (!Buffer.isBuffer(data)) data = Buffer.from(data)
 
@@ -94,174 +94,174 @@ class Transaction {
         // speed because we're about to fill it with data, and the remainder of
         // the space we don't fill will be sliced away before we return this.
         const output = Buffer.allocUnsafe(data.length * 2)
-        let output_pos = 0
+        let outputPos = 0
 
-        let input_pos = 0
-        let next_dot = data.indexOf(0x2e)
-        let next_lf = data.indexOf(0x0a)
-        while (next_dot !== -1 || next_lf !== -1) {
-            const run_end = next_dot !== -1 && (next_lf === -1 || next_dot < next_lf) ? next_dot : next_lf
+        let inputPos = 0
+        let nextDot = data.indexOf(0x2e)
+        let nextLf = data.indexOf(0x0a)
+        while (nextDot !== -1 || nextLf !== -1) {
+            const runEnd = nextDot !== -1 && (nextLf === -1 || nextDot < nextLf) ? nextDot : nextLf
 
             // Copy up to whichever comes first, '.' or '\n' (but don't
             // copy the '.' or '\n' itself).
-            data.copy(output, output_pos, input_pos, run_end)
-            output_pos += run_end - input_pos
+            data.copy(output, outputPos, inputPos, runEnd)
+            outputPos += runEnd - inputPos
 
-            if (data[run_end] === 0x2e && (run_end === 0 || data[run_end - 1] === 0x0a)) {
+            if (data[runEnd] === 0x2e && (runEnd === 0 || data[runEnd - 1] === 0x0a)) {
                 // Replace /^\./ with '..'
-                output[output_pos++] = 0x2e
-            } else if (data[run_end] === 0x0a && (run_end === 0 || data[run_end - 1] !== 0x0d)) {
+                output[outputPos++] = 0x2e
+            } else if (data[runEnd] === 0x0a && (runEnd === 0 || data[runEnd - 1] !== 0x0d)) {
                 // Replace /\r?\n/ with '\r\n'
-                output[output_pos++] = 0x0d
+                output[outputPos++] = 0x0d
             }
-            output[output_pos++] = data[run_end]
+            output[outputPos++] = data[runEnd]
 
-            input_pos = run_end + 1
+            inputPos = runEnd + 1
 
-            if (run_end === next_dot) {
-                next_dot = data.indexOf(0x2e, input_pos)
+            if (runEnd === nextDot) {
+                nextDot = data.indexOf(0x2e, inputPos)
             } else {
-                next_lf = data.indexOf(0x0a, input_pos)
+                nextLf = data.indexOf(0x0a, inputPos)
             }
         }
 
-        if (input_pos < data.length) {
-            data.copy(output, output_pos, input_pos)
-            output_pos += data.length - input_pos
+        if (inputPos < data.length) {
+            data.copy(output, outputPos, inputPos)
+            outputPos += data.length - inputPos
         }
 
-        return output.slice(0, output_pos)
+        return output.slice(0, outputPos)
     }
 
-    add_data(line) {
+    addData(line) {
         if (typeof line === 'string') {
             // This shouldn't ever happen.
             line = Buffer.from(line, this.encoding)
         }
         // is this the end of headers line?
-        if (this.header_pos === 0 && (line[0] === 0x0a || (line[0] === 0x0d && line[1] === 0x0a))) {
-            this.header.parse(this.header_lines)
-            this.header_pos = this.header.header_list ? this.header.header_list.length : -1
-            this.found_hb_sep = true
-            if (this.parse_body) this.ensure_body()
-        } else if (this.header_pos === 0) {
+        if (this.headerPos === 0 && (line[0] === 0x0a || (line[0] === 0x0d && line[1] === 0x0a))) {
+            this.header.parse(this.headerLines)
+            this.headerPos = this.header.headerList ? this.header.headerList.length : -1
+            this.foundHbSep = true
+            if (this.parseBody) this.ensureBody()
+        } else if (this.headerPos === 0) {
             // Build up headers
-            if (this.header_lines.length < (this.cfg?.headers?.max_lines || 1000)) {
+            if (this.headerLines.length < (this.cfg?.headers?.maxLines || 1000)) {
                 if (line[0] === 0x2e) line = line.slice(1) // Strip leading '.'
-                this.header_lines.push(line.toString(this.encoding).replace(/\r\n$/, '\n'))
+                this.headerLines.push(line.toString(this.encoding).replace(/\r\n$/, '\n'))
             }
-        } else if (this.parse_body) {
-            this.ensure_body()
-            let new_line = line
-            if (new_line[0] === 0x2e) new_line = new_line.slice(1) // Strip leading "."
+        } else if (this.parseBody) {
+            this.ensureBody()
+            let newLine = line
+            if (newLine[0] === 0x2e) newLine = newLine.slice(1) // Strip leading "."
 
-            line = this.add_dot_stuffing_and_ensure_crlf_newlines(this.body.parse_more(this.remove_final_cr(new_line)))
+            line = this.addDotStuffingAndEnsureCrlfNewlines(this.body.parseMore(this.removeFinalCr(newLine)))
 
             if (!line.length) return // buffering for banners
         }
 
-        if (!this.discard_data) this.message_stream.add_line(line)
+        if (!this.discardData) this.messageStream.addLine(line)
     }
 
-    end_data(cb) {
-        if (!this.found_hb_sep && this.header_lines.length) {
+    endData(cb) {
+        if (!this.foundHbSep && this.headerLines.length) {
             // Headers not parsed yet - must be a busted email
             // Strategy: Find the first line that doesn't look like a header.
             // Treat anything before that as headers, anything after as body.
-            let header_pos = 0
-            for (let i = 0; i < this.header_lines.length; i++) {
+            let headerPos = 0
+            for (let i = 0; i < this.headerLines.length; i++) {
                 // Anything that doesn't match a header or continuation
-                if (!/^(?:([^\s:]*):\s*([\s\S]*)$|[ \t])/.test(this.header_lines[i])) {
+                if (!/^(?:([^\s:]*):\s*([\s\S]*)$|[ \t])/.test(this.headerLines[i])) {
                     break
                 }
-                header_pos = i
+                headerPos = i
             }
-            const body_lines = this.header_lines.splice(header_pos + 1)
-            this.header.parse(this.header_lines)
-            this.header_pos = this.header.header_list ? this.header.header_list.length : -1
-            this.found_hb_sep = true
+            const bodyLines = this.headerLines.splice(headerPos + 1)
+            this.header.parse(this.headerLines)
+            this.headerPos = this.header.headerList ? this.header.headerList.length : -1
+            this.foundHbSep = true
 
             // We MUST add an empty line to the message_stream so that it knows
             // where the headers end. Otherwise it skips everything.
-            if (!this.discard_data) this.message_stream.add_line(Buffer.from('\r\n'))
+            if (!this.discardData) this.messageStream.addLine(Buffer.from('\r\n'))
 
-            if (this.parse_body) {
-                this.ensure_body()
-                for (const bodyLine of body_lines) {
-                    this.body.parse_more(bodyLine)
+            if (this.parseBody) {
+                this.ensureBody()
+                for (const bodyLine of bodyLines) {
+                    this.body.parseMore(bodyLine)
                 }
             }
 
-            for (const bodyLine of body_lines) {
-                if (!this.discard_data) this.message_stream.add_line(Buffer.from(`${bodyLine}\n`))
+            for (const bodyLine of bodyLines) {
+                if (!this.discardData) this.messageStream.addLine(Buffer.from(`${bodyLine}\n`))
             }
         }
-        if (this.header_pos && this.parse_body) {
-            const line = this.add_dot_stuffing_and_ensure_crlf_newlines(this.body.parse_end())
+        if (this.headerPos && this.parseBody) {
+            const line = this.addDotStuffingAndEnsureCrlfNewlines(this.body.parseEnd())
             if (line.length) {
-                this.body.force_end()
+                this.body.forceEnd()
 
-                if (!this.discard_data) this.message_stream.add_line(line)
+                if (!this.discardData) this.messageStream.addLine(line)
             }
         }
 
-        if (this.discard_data) {
+        if (this.discardData) {
             cb()
         } else {
-            this.message_stream.add_line_end(cb)
+            this.messageStream.addLineEnd(cb)
         }
     }
 
-    add_header(key, value) {
-        this.header.add_end(key, value)
-        if (this.found_hb_sep) this.reset_headers()
+    addHeader(key, value) {
+        this.header.addEnd(key, value)
+        if (this.foundHbSep) this.resetHeaders()
     }
 
-    add_leading_header(key, value) {
+    addLeadingHeader(key, value) {
         this.header.add(key, value)
-        if (this.found_hb_sep) this.reset_headers()
+        if (this.foundHbSep) this.resetHeaders()
     }
 
-    reset_headers() {
-        this.header_pos = this.header.header_list ? this.header.header_list.length : -1
+    resetHeaders() {
+        this.headerPos = this.header.headerList ? this.header.headerList.length : -1
     }
 
-    remove_header(key) {
+    removeHeader(key) {
         this.header.remove(key)
-        if (this.found_hb_sep) this.reset_headers()
+        if (this.foundHbSep) this.resetHeaders()
     }
 
-    attachment_hooks(start) {
-        this.parse_body = true
-        this.attachment_start_hooks.push(start)
+    attachmentHooks(start) {
+        this.parseBody = true
+        this.attachmentStartHooks.push(start)
     }
 
-    set_banner(text, html) {
+    setBanner(text, html) {
         // throw "transaction.set_banner is currently non-functional";
-        this.parse_body = true
+        this.parseBody = true
         if (!html) {
             html = text.replace(/\n/g, '<br/>\n')
         }
         this.banner = [text, html]
     }
 
-    add_body_filter(ct_match, filter) {
-        this.parse_body = true
-        this.body_filters.push({ ct_match, filter })
+    addBodyFilter(ctMatch, filter) {
+        this.parseBody = true
+        this.bodyFilters.push({ ctMatch, filter })
         if (this.body) {
-            this.body.add_filter((ct, enc, buf) => {
+            this.body.addFilter((ct, enc, buf) => {
                 if (!ct) return buf
-                const ct_lc = String(ct).toLowerCase().trim()
-                const re_match = util.types.isRegExp(ct_match) && ct_match.test(ct_lc)
-                const ct_begins = ct_lc.indexOf(String(ct_match).toLowerCase()) === 0
-                if (re_match || ct_begins) return filter(ct, enc, buf) || buf
+                const ctLc = String(ct).toLowerCase().trim()
+                const reMatch = util.types.isRegExp(ctMatch) && ctMatch.test(ctLc)
+                const ctBegins = ctLc.indexOf(String(ctMatch).toLowerCase()) === 0
+                if (reMatch || ctBegins) return filter(ct, enc, buf) || buf
                 return buf
             })
         }
     }
 
-    incr_mime_count() {
-        this.mime_part_count++
+    incrMimeCount() {
+        this.mimePartCount++
     }
 }
 
@@ -272,7 +272,7 @@ api.createTransaction = (uuid, cfg) => {
 }
 
 export default api
-const exported_Transaction = api.Transaction
-export { exported_Transaction as Transaction }
-const exported_createTransaction = api.createTransaction
-export { exported_createTransaction as createTransaction }
+const exportedTransaction = api.Transaction
+export { exportedTransaction as Transaction }
+const exportedCreatetransaction = api.createTransaction
+export { exportedCreatetransaction as createTransaction }

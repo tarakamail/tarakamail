@@ -24,7 +24,7 @@ describe('AttachmentStream', () => {
             reject(err)
           }
         })
-        stream.emit_data(chunk)
+        stream.emitData(chunk)
       }))
 
     it('buffers data while paused', () => {
@@ -32,8 +32,8 @@ describe('AttachmentStream', () => {
       stream.on('data', (data) => received.push(data))
 
       stream.pause()
-      stream.emit_data(Buffer.from('a'))
-      stream.emit_data(Buffer.from('b'))
+      stream.emitData(Buffer.from('a'))
+      stream.emitData(Buffer.from('b'))
 
       assert.equal(received.length, 0)
     })
@@ -52,9 +52,9 @@ describe('AttachmentStream', () => {
         })
 
         stream.pause()
-        stream.emit_data(Buffer.from('a'))
-        stream.emit_data(Buffer.from('b'))
-        stream.emit_end(false) // deferred — paused
+        stream.emitData(Buffer.from('a'))
+        stream.emitData(Buffer.from('b'))
+        stream.emitEnd(false) // deferred — paused
 
         stream.resume()
       }))
@@ -85,11 +85,11 @@ describe('AttachmentStream', () => {
         s.on('data', (d) => received.push(d))
 
         s.pause()
-        s.emit_data(Buffer.alloc(8)) // ok
-        s.emit_data(Buffer.alloc(8)) // 8 + 8 > 10 — abort
+        s.emitData(Buffer.alloc(8)) // ok
+        s.emitData(Buffer.alloc(8)) // 8 + 8 > 10 — abort
 
         // After abort, further emits and resume should be no-ops
-        s.emit_data(Buffer.alloc(8))
+        s.emitData(Buffer.alloc(8))
         s.resume()
 
         setImmediate(() => {
@@ -144,7 +144,7 @@ describe('AttachmentStream', () => {
     it('emits end immediately when not paused', () =>
       new Promise((resolve) => {
         stream.on('end', resolve)
-        stream.emit_end()
+        stream.emitEnd()
       }))
 
     it('defers end when paused', () =>
@@ -156,7 +156,7 @@ describe('AttachmentStream', () => {
         })
 
         stream.pause()
-        stream.emit_end()
+        stream.emitEnd()
         try {
           assert.ok(!endFired)
         } catch (err) {
@@ -171,7 +171,7 @@ describe('AttachmentStream', () => {
       new Promise((resolve) => {
         stream.on('end', resolve)
         stream.pause()
-        stream.emit_end(true)
+        stream.emitEnd(true)
       }))
 
     it('destroy', () => {
@@ -191,7 +191,7 @@ describe('AttachmentStream', () => {
             reject(err)
           }
         })
-        stream.emit_data(Buffer.from('hello'))
+        stream.emitData(Buffer.from('hello'))
       }))
 
     it('rejects non-binary encodings', () => {

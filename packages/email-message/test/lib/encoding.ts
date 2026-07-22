@@ -12,7 +12,7 @@ describe('encoding', () => {
     const data = Buffer.from('hello')
     // Force failure by passing an invalid encoding
 
-    const result = encoding.try_convert(data, 'NONEXISTENT-ENCODING')
+    const result = encoding.tryConvert(data, 'NONEXISTENT-ENCODING')
     assert.equal(result, 'hello')
   })
 
@@ -29,8 +29,8 @@ describe('encoding', () => {
       '\n',
       // 0xE9 = é in ISO-8859-1
       Buffer.from([0x43, 0x61, 0x66, 0xe9]),
-    ].forEach((line) => body.parse_more(line))
-    body.parse_end()
+    ].forEach((line) => body.parseMore(line))
+    body.parseEnd()
 
     assert.ok(body.bodytext.includes('Caf'))
     assert.ok(
@@ -46,8 +46,8 @@ describe('encoding', () => {
       'Content-Transfer-Encoding: 8bit\n',
       '\n',
       Buffer.from('Hello World'),
-    ].forEach((line) => body.parse_more(line))
-    body.parse_end()
+    ].forEach((line) => body.parseMore(line))
+    body.parseEnd()
 
     assert.equal(body.bodytext, 'Hello World')
   })
@@ -74,8 +74,8 @@ describe('encoding', () => {
       'Content-Transfer-Encoding: 8bit\n',
       '\n',
       Buffer.from('Test'),
-    ].forEach((line) => body.parse_more(line))
-    body.parse_end()
+    ].forEach((line) => body.parseMore(line))
+    body.parseEnd()
 
     assert.ok(body.bodytext.length > 0)
     assert.ok(body.bodytext.includes('Test'))
@@ -89,11 +89,11 @@ describe('encoding', () => {
       'Content-Transfer-Encoding: 8bit\n',
       '\n',
       Buffer.from('ASCII text'),
-    ].forEach((line) => body.parse_more(line))
-    body.parse_end()
+    ].forEach((line) => body.parseMore(line))
+    body.parseEnd()
 
     assert.ok(body.bodytext.length > 0)
-    assert.equal(body.body_encoding, 'broken//FAKE-ENCODING')
+    assert.equal(body.bodyEncoding, 'broken//FAKE-ENCODING')
   })
 
   it('handles toString fallback gracefully', () => {
@@ -104,10 +104,10 @@ describe('encoding', () => {
       'Content-Transfer-Encoding: 8bit\n',
       '\n',
       Buffer.from('Plain ASCII'),
-    ].forEach((line) => body.parse_more(line))
-    body.parse_end()
+    ].forEach((line) => body.parseMore(line))
+    body.parseEnd()
 
     assert.equal(body.bodytext, 'Plain ASCII')
-    assert.equal(body.body_encoding, 'broken//INVALID')
+    assert.equal(body.bodyEncoding, 'broken//INVALID')
   })
 })

@@ -23,7 +23,7 @@ beforeEach(() => {
   reader = makePlugin('index', { register: false })
 
   // replace vm-compiled functions with instrumented versions for coverage tracking
-  if (process.env.HARAKA_COVERAGE) {
+  if (process.env.harakaCoverage) {
     Object.assign(reader, mod)
   }
 })
@@ -41,7 +41,7 @@ describe('register', () => {
   it('loads log.reader.ini', () => {
     reader.register()
     assert.deepEqual(reader.cfg, {
-      main: { allow_rules_endpoint: false },
+      main: { allowRulesEndpoint: false },
       log: {
         file: '/var/log/haraka.log',
       },
@@ -50,9 +50,9 @@ describe('register', () => {
 
   it('loads karma.ini', () => {
     reader.register()
-    reader.config = reader.config.module_config(fixtureRoot)
-    reader.load_karma_ini()
-    assert.equal(reader.karma_cfg.tarpit.delay, 0)
+    reader.config = reader.config.moduleConfig(fixtureRoot)
+    reader.loadKarmaIni()
+    assert.equal(reader.karmaCfg.tarpit.delay, 0)
   })
 })
 
@@ -406,8 +406,8 @@ describe('grepLog', () => {
   beforeEach(() => {
     reader = makePlugin('index', { register: false })
     reader.register()
-    reader.config = reader.config.module_config(fixtureRoot)
-    reader.load_karma_ini()
+    reader.config = reader.config.moduleConfig(fixtureRoot)
+    reader.loadKarmaIni()
   })
 
   it('reads matching connection entries from a log file', async () => {
@@ -463,8 +463,8 @@ describe('asHtml', () => {
   beforeEach(() => {
     reader = makePlugin('index', { register: false })
     reader.register()
-    reader.config = reader.config.module_config(fixtureRoot)
-    reader.load_karma_ini()
+    reader.config = reader.config.moduleConfig(fixtureRoot)
+    reader.loadKarmaIni()
   })
 
   it('formats a block of log lines for HTML presentation', async () => {
@@ -672,7 +672,7 @@ describe('get_logs input validation', () => {
 
   it('accepts a canonical Haraka UUID', () => {
     const res = mockRes()
-    reader.get_logs(
+    reader.getLogs(
       { params: { uuid: '3E6A027F-8307-4DA4-B105-2A39EC4B58D4' } },
       res,
     )
@@ -682,7 +682,7 @@ describe('get_logs input validation', () => {
 
   it('accepts a canonical UUID with transaction suffix', () => {
     const res = mockRes()
-    reader.get_logs(
+    reader.getLogs(
       { params: { uuid: '3E6A027F-8307-4DA4-B105-2A39EC4B58D4.12' } },
       res,
     )
@@ -694,7 +694,7 @@ describe('get_logs input validation', () => {
     const res = mockRes()
     // passes the old loose /^[0-9A-F\-.]{12,40}$/i but is a grep pattern
     // that would wildcard-match unrelated connections' log lines
-    reader.get_logs(
+    reader.getLogs(
       { params: { uuid: '........-....-....-....-............' } },
       res,
     )
@@ -704,14 +704,14 @@ describe('get_logs input validation', () => {
 
   it('rejects a leading-dash (grep arg-injection) uuid', () => {
     const res = mockRes()
-    reader.get_logs({ params: { uuid: '--------------------' } }, res)
+    reader.getLogs({ params: { uuid: '--------------------' } }, res)
     assert.equal(res.statusCode, 400)
     assert.equal(grepCalls.length, 0)
   })
 
   it('rejects a uuid with no dashes', () => {
     const res = mockRes()
-    reader.get_logs({ params: { uuid: 'deadbeefdeadbeef' } }, res)
+    reader.getLogs({ params: { uuid: 'deadbeefdeadbeef' } }, res)
     assert.equal(res.statusCode, 400)
     assert.equal(grepCalls.length, 0)
   })
@@ -721,27 +721,27 @@ describe('get_rules', () => {
   beforeEach(() => {
     reader = makePlugin('index', { register: false })
     reader.register()
-    reader.result_awards = { 1: { award: -7, reason: 'test' } }
+    reader.resultAwards = { 1: { award: -7, reason: 'test' } }
   })
 
   it('is forbidden by default (secure by default)', () => {
     const res = mockRes()
-    reader.get_rules({}, res)
+    reader.getRules({}, res)
     assert.equal(res.statusCode, 403)
     assert.ok(/Forbidden/.test(res.body))
   })
 
   it('stays forbidden when explicitly disabled', () => {
-    reader.cfg.main.allow_rules_endpoint = false
+    reader.cfg.main.allowRulesEndpoint = false
     const res = mockRes()
-    reader.get_rules({}, res)
+    reader.getRules({}, res)
     assert.equal(res.statusCode, 403)
   })
 
   it('serves rules JSON only when explicitly enabled', () => {
-    reader.cfg.main.allow_rules_endpoint = true
+    reader.cfg.main.allowRulesEndpoint = true
     const res = mockRes()
-    reader.get_rules({}, res)
+    reader.getRules({}, res)
     assert.equal(res.statusCode, 200)
     assert.deepEqual(JSON.parse(res.body), {
       1: { award: -7, reason: 'test' },

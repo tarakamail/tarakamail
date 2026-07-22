@@ -40,7 +40,7 @@ import { createWildDuckPluginHandler } from './lib/plugins'
 
 
 
-DSN.rcpt_too_fast = () =>
+DSN.rcptTooFast = () =>
     DSN.create(
         450,
         'The user you are trying to contact is receiving mail at a rate that\nprevents additional messages from being delivered. Please resend your\nmessage at a later time. If the user is able to receive mail at that\ntime, your message will be delivered.',
@@ -49,7 +49,7 @@ DSN.rcpt_too_fast = () =>
     );
 
 // default mbox_full is 450
-DSN.mbox_full_554 = () => DSN.create(554, 'Mailbox full', 2, 2);
+DSN.mboxFull554 = () => DSN.create(554, 'Mailbox full', 2, 2);
 
 const defaultSpamRejectMessage =
     'Our system has detected that this message is likely unsolicited mail.\nTo reduce the amount of spam this message has been blocked.';
@@ -57,27 +57,27 @@ const defaultSpamRejectMessage =
 function register() {
     const plugin = this;
     plugin.logdebug('Initializing WildDuck plugin.');
-    plugin.load_wildduck_cfg();
+    plugin.loadWildduckCfg();
 
-    plugin.register_hook('init_master', 'open_database');
-    plugin.register_hook('init_child', 'open_database');
+    plugin.registerHook('init_master', 'open_database');
+    plugin.registerHook('init_child', 'open_database');
 
     plugin.resolver = async (name, rr) => await dns.promises.resolve(name, rr);
 };
 
-function load_wildduck_cfg() {
+function loadWildduckCfg() {
     this.cfg = this.config.get(
         'wildduck.yaml',
         {
             booleans: ['attachments.decodeBase64', 'sender.enabled']
         },
         () => {
-            this.load_wildduck_cfg();
+            this.loadWildduckCfg();
         }
     );
 };
 
-function open_database(next, server) {
+function openDatabase(next, server) {
     const plugin = this;
 
     plugin.srsRewriter = new SRS({
@@ -105,14 +105,14 @@ function open_database(next, server) {
     plugin.loggelf = message => {
         if (typeof message === 'string') {
             message = {
-                short_message: message
+                shortMessage: message
             };
         }
         message = message || {};
 
         const component = (plugin.cfg.gelf && plugin.cfg.gelf.component) || 'mx';
-        if (!message.short_message || message.short_message.indexOf(component.toUpperCase()) !== 0) {
-            message.short_message = component.toUpperCase() + ' ' + (message.short_message || '');
+        if (!message.shortMessage || message.shortMessage.indexOf(component.toUpperCase()) !== 0) {
+            message.shortMessage = component.toUpperCase() + ' ' + (message.shortMessage || '');
         }
 
         message.facility = component; // facility is deprecated but set by the driver if not provided
@@ -201,7 +201,7 @@ function open_database(next, server) {
     tryCreateConnection();
 };
 
-function normalize_address(address) {
+function normalizeAddress(address) {
     if (/^SRS\d+=/i.test(address.user)) {
         // Try to fix case-mangled addresses where the intermediate MTA converts user part to lower case
         // and thus breaks hash verification
@@ -217,7 +217,7 @@ function normalize_address(address) {
     return tools.normalizeAddress(address.address());
 };
 
-async function increment_forward_counters(connection) {
+async function incrementForwardCounters(connection) {
     const plugin = this;
     const txn = connection.transaction;
 
@@ -237,7 +237,7 @@ async function increment_forward_counters(connection) {
     }
 };
 
-async function handle_forwarding_address(connection, address, addressData) {
+async function handleForwardingAddress(connection, address, addressData) {
     const plugin = this;
     const txn = connection.transaction;
 
@@ -263,12 +263,12 @@ async function handle_forwarding_address(connection, address, addressData) {
         err.resolution = {
             _stack: err.stack,
             _forward: 'yes',
-            _rate_limit: 'yes',
+            _rateLimit: 'yes',
             _selector: 'user',
 
             _failure: 'yes',
-            _failure_msg: 'rate limit check failed',
-            _err_code: err.code
+            _failureMsg: 'rate limit check failed',
+            _errCode: err.code
         };
         err.code = err.code || 'RateLimit';
         throw err;
@@ -293,14 +293,14 @@ async function handle_forwarding_address(connection, address, addressData) {
         const error = new Error('Rate limit hit');
         error.resolution = {
             _forward: 'yes',
-            _rate_limit: 'yes',
+            _rateLimit: 'yes',
             _selector: 'user',
             _error: 'too many attempts'
         };
         txn.notes.rejectCode = 'RATE_LIMIT';
 
         error.responseAction = DENY;
-        error.responseMessage = DSN.rcpt_too_fast();
+        error.responseMessage = DSN.rcptTooFast();
         throw error;
     }
 
@@ -311,12 +311,12 @@ async function handle_forwarding_address(connection, address, addressData) {
         error.resolution = {
             _address: addressData._id.toString(),
             _error: 'disabled forwarded address',
-            _disabled_forwarded: 'yes'
+            _disabledForwarded: 'yes'
         };
         txn.notes.rejectCode = 'MBOX_DISABLED';
 
         error.responseAction = DENY;
-        error.responseMessage = DSN.mbox_disabled();
+        error.responseMessage = DSN.mboxDisabled();
         throw error;
     }
 
@@ -370,14 +370,14 @@ async function handle_forwarding_address(connection, address, addressData) {
     return {
         resolution: {
             _forward: 'yes',
-            _rcpt_accepted: 'yes',
-            _forward_to: forwardTargets.join('\n') || 'empty_list',
+            _rcptAccepted: 'yes',
+            _forwardTo: forwardTargets.join('\n') || 'empty_list',
             _address: addressData.address
         }
     };
 };
 
-function hook_deny(next, connection, params) {
+function hookDeny(next, connection, params) {
     const plugin = this;
     const txn = connection.transaction;
     const remoteIp = connection.remote.ip;
@@ -404,7 +404,7 @@ function hook_deny(next, connection, params) {
             break;
         default:
             // all recipients failed
-            rcpts = txn.rcpt_to || [];
+            rcpts = txn.rcptTo || [];
             if (!rcpts.length) {
                 rcpts = [false];
             }
@@ -426,25 +426,25 @@ function hook_deny(next, connection, params) {
         }
 
         const logdata = {
-            short_message: '[DENY:' + txn.notes.sender + '] ' + txn.uuid,
-            _mail_action: 'deny',
+            shortMessage: '[DENY:' + txn.notes.sender + '] ' + txn.uuid,
+            _mailAction: 'deny',
             _from: txn.notes.sender,
             _subject: subject,
-            _queue_id: txn.uuid,
+            _queueId: txn.uuid,
             _ip: remoteIp,
             _proto: txn.notes.transmissionType,
             _to: address,
             _user: user,
             _rejector: params && params[2],
-            _reject_code: txn.notes.rejectCode || (params && params[2]) || 'UNKNOWN'
+            _rejectCode: txn.notes.rejectCode || (params && params[2]) || 'UNKNOWN'
         };
 
         const headerFrom = plugin.getHeaderFrom(txn);
         if (headerFrom) {
-            logdata._header_from = headerFrom.address;
-            logdata._header_from_name = headerFrom.provided && headerFrom.provided.name;
+            logdata._headerFrom = headerFrom.address;
+            logdata._headerFromName = headerFrom.provided && headerFrom.provided.name;
 
-            let fromHeadersValue = txn.header.get_all('From').join('; ');
+            let fromHeadersValue = txn.header.getAll('From').join('; ');
 
             try {
                 fromHeadersValue = libmime.decodeWords(fromHeadersValue);
@@ -452,7 +452,7 @@ function hook_deny(next, connection, params) {
                 // return as is
             }
 
-            logdata._header_from_value = fromHeadersValue;
+            logdata._headerFromValue = fromHeadersValue;
         }
 
         const err = params && params[1];
@@ -474,7 +474,7 @@ function hook_deny(next, connection, params) {
     next();
 };
 
-function hook_max_data_exceeded(next, connection) {
+function hookMaxDataExceeded(next, connection) {
     const plugin = this;
 
     const txn = connection.transaction;
@@ -485,7 +485,7 @@ function hook_max_data_exceeded(next, connection) {
         return;
     }
 
-    let rcpts = txn.rcpt_to || [];
+    let rcpts = txn.rcptTo || [];
     if (!rcpts.length) {
         rcpts = [false];
     }
@@ -506,15 +506,15 @@ function hook_max_data_exceeded(next, connection) {
         }
 
         const logdata = {
-            short_message: '[DENY:' + txn.notes.sender + '] ' + txn.uuid,
-            _mail_action: 'deny',
+            shortMessage: '[DENY:' + txn.notes.sender + '] ' + txn.uuid,
+            _mailAction: 'deny',
             _from: txn.notes.sender,
-            _queue_id: txn.uuid,
+            _queueId: txn.uuid,
             _ip: remoteIp,
             _proto: txn.notes.transmissionType,
             _to: address,
             _user: user,
-            _reject_code: 'max_data_exceeded'
+            _rejectCode: 'max_data_exceeded'
         };
 
         plugin.loggelf(logdata);
@@ -523,7 +523,7 @@ function hook_max_data_exceeded(next, connection) {
     next();
 };
 
-async function init_wildduck_transaction(connection) {
+async function initWildduckTransaction(connection) {
     const txn = connection.transaction;
 
     // could be false on rcpt hook if mail hook didn't run
@@ -542,7 +542,7 @@ async function init_wildduck_transaction(connection) {
     txn.notes.transmissionType = []
         .concat(connection.greeting === 'EHLO' ? 'E' : [])
         .concat('SMTP')
-        .concat(connection.tls_cipher ? 'S' : [])
+        .concat(connection.tlsCipher ? 'S' : [])
         .join('');
 
     try {
@@ -557,10 +557,10 @@ async function init_wildduck_transaction(connection) {
     }
 };
 
-function hook_mail(next, connection, params) {
+function hookMail(next, connection, params) {
     const plugin = this;
 
-    plugin.init_wildduck_transaction(connection).then(() => {
+    plugin.initWildduckTransaction(connection).then(() => {
         hookMail(plugin, connection, params)
             .then(() => {
                 next();
@@ -569,11 +569,11 @@ function hook_mail(next, connection, params) {
     });
 };
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
     return hookDataPost(next, this, connection);
 };
 
-function hook_rcpt(next, connection, params) {
+function hookRcpt(next, connection, params) {
     const plugin = this;
     const txn = connection.transaction;
 
@@ -584,8 +584,8 @@ function hook_rcpt(next, connection, params) {
 
     const runHandler = () => {
         clearTimeout(tryTimer);
-        plugin.init_wildduck_transaction(connection).then(() => {
-            plugin.real_rcpt_handler(
+        plugin.initWildduckTransaction(connection).then(() => {
+            plugin.realRcptHandler(
                 (...args) => {
                     clearTimeout(waitTimeout);
                     if (returned) {
@@ -638,7 +638,7 @@ function hook_rcpt(next, connection, params) {
     runCheck();
 };
 
-function real_rcpt_handler(next, connection, params) {
+function realRcptHandler(next, connection, params) {
     const plugin = this;
     const txn = connection.transaction;
     const remoteIp = connection.remote.ip;
@@ -649,10 +649,10 @@ function real_rcpt_handler(next, connection, params) {
     if (/\*/.test(rcpt.user)) {
         // Using * is not allowed in addresses
         txn.notes.rejectCode = 'NO_SUCH_USER';
-        return next(DENY, DSN.no_such_user());
+        return next(DENY, DSN.noSuchUser());
     }
 
-    const address = plugin.normalize_address(rcpt);
+    const address = plugin.normalizeAddress(rcpt);
 
     recipients.add(address);
 
@@ -660,11 +660,11 @@ function real_rcpt_handler(next, connection, params) {
     const hookDone = (...args) => {
         if (resolution) {
             const message = {
-                short_message: '[RCPT TO:' + rcpt.address() + '] ' + txn.uuid,
-                _mail_action: 'rcpt_to',
+                shortMessage: '[RCPT TO:' + rcpt.address() + '] ' + txn.uuid,
+                _mailAction: 'rcpt_to',
                 _from: txn.notes.sender,
                 _to: rcpt.address(),
-                _queue_id: txn.uuid,
+                _queueId: txn.uuid,
                 _ip: remoteIp,
                 _proto: txn.notes.transmissionType
             };
@@ -695,7 +695,7 @@ function real_rcpt_handler(next, connection, params) {
                     _error: 'missing domain'
                 };
                 txn.notes.rejectCode = 'NO_SUCH_USER';
-                return hookDone(DENY, DSN.no_such_user());
+                return hookDone(DENY, DSN.noSuchUser());
             }
 
             reversed = reversed.join('@');
@@ -706,11 +706,11 @@ function real_rcpt_handler(next, connection, params) {
                 _srs: 'yes',
 
                 _failure: 'yes',
-                _failure_msg: 'srs check failed',
-                _err_code: err.code
+                _failureMsg: 'srs check failed',
+                _errCode: err.code
             };
             txn.notes.rejectCode = 'NO_SUCH_USER';
-            return hookDone(DENY, DSN.no_such_user());
+            return hookDone(DENY, DSN.noSuchUser());
         }
 
         if (reversed) {
@@ -722,12 +722,12 @@ function real_rcpt_handler(next, connection, params) {
                     resolution = {
                         _stack: err.stack,
                         _srs: 'yes',
-                        _rate_limit: 'yes',
+                        _rateLimit: 'yes',
                         _selector: selector,
 
                         _failure: 'yes',
-                        _failure_msg: 'rate limit check failed',
-                        _err_code: err.code
+                        _failureMsg: 'rate limit check failed',
+                        _errCode: err.code
                     };
                     err.code = err.code || 'RateLimit';
                     return hookDone(err);
@@ -736,12 +736,12 @@ function real_rcpt_handler(next, connection, params) {
                 if (!success) {
                     resolution = {
                         _srs: 'yes',
-                        _rate_limit: 'yes',
+                        _rateLimit: 'yes',
                         _selector: selector,
                         _error: 'too many attempts'
                     };
                     txn.notes.rejectCode = 'RATE_LIMIT';
-                    return hookDone(DENYSOFT, DSN.rcpt_too_fast());
+                    return hookDone(DENYSOFT, DSN.rcptTooFast());
                 }
 
                 // update rate limit for this address after delivery
@@ -753,8 +753,8 @@ function real_rcpt_handler(next, connection, params) {
 
                 resolution = {
                     _srs: 'yes',
-                    _rcpt_accepted: 'yes',
-                    _forward_to: reversed
+                    _rcptAccepted: 'yes',
+                    _forwardTo: reversed
                 };
 
                 txn.notes.rejectCode = false;
@@ -774,14 +774,14 @@ function real_rcpt_handler(next, connection, params) {
             if (err) {
                 resolution = {
                     _stack: err.stack,
-                    _rate_limit: 'yes',
+                    _rateLimit: 'yes',
                     _selector: selector,
                     _user: userData._id.toString(),
-                    _default_address: rcpt.address() !== userData.address ? userData.address : '',
+                    _defaultAddress: rcpt.address() !== userData.address ? userData.address : '',
 
-                    _failure_msg: 'rate limit check failed',
+                    _failureMsg: 'rate limit check failed',
                     _failure: 'yes',
-                    _err_code: err.code
+                    _errCode: err.code
                 };
                 err.code = err.code || 'RateLimit';
                 return hookDone(err);
@@ -789,14 +789,14 @@ function real_rcpt_handler(next, connection, params) {
 
             if (!success) {
                 resolution = {
-                    _rate_limit: 'yes',
+                    _rateLimit: 'yes',
                     _selector: selector,
                     _error: 'too many attempts',
                     _user: userData._id.toString(),
-                    _default_address: rcpt.address() !== userData.address ? userData.address : ''
+                    _defaultAddress: rcpt.address() !== userData.address ? userData.address : ''
                 };
                 txn.notes.rejectCode = 'RATE_LIMIT';
-                return hookDone(DENYSOFT, DSN.rcpt_too_fast());
+                return hookDone(DENYSOFT, DSN.rcptTooFast());
             }
 
             // update rate limit for this address after delivery
@@ -824,13 +824,13 @@ function real_rcpt_handler(next, connection, params) {
             (err, addressData) => {
                 if (err) {
                     resolution = {
-                        full_message: err.stack,
+                        fullMessage: err.stack,
                         _api: 'resolveAddress',
-                        _db_query: 'address:' + address,
+                        _dbQuery: 'address:' + address,
 
-                        _failure_msg: 'failed to resolve an address',
+                        _failureMsg: 'failed to resolve an address',
                         _failure: 'yes',
-                        _err_code: err.code
+                        _errCode: err.code
                     };
                     err.code = err.code || 'ResolveAddress';
                     return hookDone(err);
@@ -839,12 +839,12 @@ function real_rcpt_handler(next, connection, params) {
                 if (addressData && addressData.address && addressData.address.includes('*')) {
                     // wildcard/catchall address received email
                     const originalRcptHeaderName = plugin.cfg?.originalRcptHeader || 'X-Original-Rcpt';
-                    txn.add_header(originalRcptHeaderName, address);
+                    txn.addHeader(originalRcptHeaderName, address);
                 }
 
                 if (addressData && addressData.targets) {
                     return plugin
-                        .handle_forwarding_address(connection, address, addressData)
+                        .handleForwardingAddress(connection, address, addressData)
                         .then(result => {
                             if (result && result.resolution) {
                                 resolution = result.resolution;
@@ -867,10 +867,10 @@ function real_rcpt_handler(next, connection, params) {
                     connection.logdebug(plugin, 'No such user ' + address);
                     resolution = {
                         _error: 'no such user',
-                        _unknown_user: 'yes'
+                        _unknownUser: 'yes'
                     };
                     txn.notes.rejectCode = 'NO_SUCH_USER';
-                    return hookDone(DENY, DSN.no_such_user());
+                    return hookDone(DENY, DSN.noSuchUser());
                 }
 
                 plugin.db.userHandler.get(
@@ -895,13 +895,13 @@ function real_rcpt_handler(next, connection, params) {
                     (err, userData) => {
                         if (err) {
                             resolution = {
-                                full_message: err.stack,
+                                fullMessage: err.stack,
                                 _api: 'getUser',
-                                _db_query: 'user:' + addressData.user,
+                                _dbQuery: 'user:' + addressData.user,
 
                                 _error: 'failed to fetch user',
                                 _failure: 'yes',
-                                _err_code: err.code
+                                _errCode: err.code
                             };
                             err.code = err.code || 'GetUserData';
                             return hookDone(err);
@@ -910,10 +910,10 @@ function real_rcpt_handler(next, connection, params) {
                         if (!userData) {
                             resolution = {
                                 _error: 'no such user',
-                                _unknown_user: 'yes'
+                                _unknownUser: 'yes'
                             };
                             txn.notes.rejectCode = 'NO_SUCH_USER';
-                            return hookDone(DENY, DSN.no_such_user());
+                            return hookDone(DENY, DSN.noSuchUser());
                         }
 
                         if (userData.disabled) {
@@ -921,10 +921,10 @@ function real_rcpt_handler(next, connection, params) {
                             resolution = {
                                 _user: userData._id.toString(),
                                 _error: 'disabled user',
-                                _disabled_user: 'yes'
+                                _disabledUser: 'yes'
                             };
                             txn.notes.rejectCode = 'MBOX_DISABLED';
-                            return hookDone(DENY, DSN.mbox_disabled());
+                            return hookDone(DENY, DSN.mboxDisabled());
                         }
 
                         // max quota for the user
@@ -934,14 +934,14 @@ function real_rcpt_handler(next, connection, params) {
                             resolution = {
                                 _user: userData._id.toString(),
                                 _error: 'user over quota',
-                                _over_quota: 'yes',
-                                _max_quota: quota,
-                                _quota_source: userData.quota ? 'user' : 'config',
-                                _storage_used: userData.storageUsed,
-                                _default_address: rcpt.address() !== userData.address ? userData.address : ''
+                                _overQuota: 'yes',
+                                _maxQuota: quota,
+                                _quotaSource: userData.quota ? 'user' : 'config',
+                                _storageUsed: userData.storageUsed,
+                                _defaultAddress: rcpt.address() !== userData.address ? userData.address : ''
                             };
                             txn.notes.rejectCode = 'MBOX_FULL';
-                            return hookDone(DENY, DSN.mbox_full_554());
+                            return hookDone(DENY, DSN.mboxFull554());
                         }
 
                         checkIpRateLimit(userData, () => {
@@ -951,14 +951,14 @@ function real_rcpt_handler(next, connection, params) {
                                 if (err) {
                                     resolution = {
                                         _stack: err.stack,
-                                        _rate_limit: 'yes',
+                                        _rateLimit: 'yes',
                                         _selector: selector,
                                         _user: userData._id.toString(),
-                                        _default_address: rcpt.address() !== userData.address ? userData.address : '',
+                                        _defaultAddress: rcpt.address() !== userData.address ? userData.address : '',
 
-                                        _failure_msg: 'rate limit check failed',
+                                        _failureMsg: 'rate limit check failed',
                                         _failure: 'yes',
-                                        _err_code: err.code
+                                        _errCode: err.code
                                     };
                                     err.code = err.code || 'RateLimit';
                                     return hookDone(err);
@@ -966,14 +966,14 @@ function real_rcpt_handler(next, connection, params) {
 
                                 if (!success) {
                                     resolution = {
-                                        _rate_limit: 'yes',
+                                        _rateLimit: 'yes',
                                         _selector: selector,
                                         _error: 'too many attempts',
                                         _user: userData._id.toString(),
-                                        _default_address: rcpt.address() !== userData.address ? userData.address : ''
+                                        _defaultAddress: rcpt.address() !== userData.address ? userData.address : ''
                                     };
                                     txn.notes.rejectCode = 'RATE_LIMIT';
-                                    return hookDone(DENYSOFT, DSN.rcpt_too_fast());
+                                    return hookDone(DENYSOFT, DSN.rcptTooFast());
                                 }
 
                                 connection.loginfo(plugin, 'RESOLVED rcpt=' + rcpt.address() + ' user=' + userData.address + '[' + userData._id + ']');
@@ -988,8 +988,8 @@ function real_rcpt_handler(next, connection, params) {
 
                                 resolution = {
                                     _user: userData._id.toString(),
-                                    _rcpt_accepted: 'yes',
-                                    _default_address: rcpt.address() !== userData.address ? userData.address : ''
+                                    _rcptAccepted: 'yes',
+                                    _defaultAddress: rcpt.address() !== userData.address ? userData.address : ''
                                 };
                                 txn.notes.rejectCode = false;
                                 hookDone(OK);
@@ -1010,11 +1010,11 @@ function real_rcpt_handler(next, connection, params) {
                 resolution = {
                     _stack: err.stack,
                     _api: 'getDomaincache',
-                    _db_query: 'domain:' + addressDomain,
+                    _dbQuery: 'domain:' + addressDomain,
 
-                    _failure_msg: 'failed to resolve domain in domain cache',
+                    _failureMsg: 'failed to resolve domain in domain cache',
                     _failure: 'yes',
-                    _err_code: err.code
+                    _errCode: err.code
                 };
                 err.code = err.code || 'GetDomainCache';
                 return hookDone(err);
@@ -1023,14 +1023,14 @@ function real_rcpt_handler(next, connection, params) {
             if (!data) {
                 resolution = {
                     _api: 'getDomaincache',
-                    _db_query: 'domain:' + addressDomain,
+                    _dbQuery: 'domain:' + addressDomain,
 
                     _error: 'domain not found in domain cache',
                     _failure: 'yes'
                 };
 
                 // domain not found
-                return hookDone(DENY, DSN.addr_bad_dest_mbox());
+                return hookDone(DENY, DSN.addrBadDestMbox());
             }
 
             return resolveAddress();
@@ -1040,7 +1040,7 @@ function real_rcpt_handler(next, connection, params) {
     }
 };
 
-function hook_queue(next, connection) {
+function hookQueue(next, connection) {
     const plugin = this;
     const txn = connection.transaction;
     const queueId = txn.uuid;
@@ -1142,21 +1142,21 @@ function hook_queue(next, connection) {
             }
 
             const message = {
-                short_message: '[PROCESS] ' + queueId,
-                _mail_action: 'process',
-                _queue_id: queueId,
+                shortMessage: '[PROCESS] ' + queueId,
+                _mailAction: 'process',
+                _queueId: queueId,
                 _ip: remoteIp,
-                _message_id: messageId.trim(),
-                _spam_score: rspamd ? rspamd.score : '',
-                _spam_action: rspamd ? rspamd.action : '',
+                _messageId: messageId.trim(),
+                _spamScore: rspamd ? rspamd.score : '',
+                _spamAction: rspamd ? rspamd.action : '',
                 _from: envelopeFrom,
                 _subject: subject
             };
 
             if (headerFrom) {
-                message._header_from = headerFrom.address;
-                message._header_from_name = headerFrom.provided && headerFrom.provided.name;
-                message._header_from_value = txn.header.get_all('From').join('; ');
+                message._headerFrom = headerFrom.address;
+                message._headerFromName = headerFrom.provided && headerFrom.provided.name;
+                message._headerFromValue = txn.header.getAll('From').join('; ');
             }
 
             Object.keys(resolution).forEach(key => {
@@ -1165,7 +1165,7 @@ function hook_queue(next, connection) {
                 }
             });
 
-            message._spam_tests = this.rspamdSymbols(txn)
+            message._spamTests = this.rspamdSymbols(txn)
                 .map(symbol => `${symbol.key}=${symbol.score}`)
                 .join(', ');
 
@@ -1179,22 +1179,22 @@ function hook_queue(next, connection) {
         new Promise((resolve, reject) => {
             // buffer message chunks by draining the stream
             collector.on('data', () => false); //just drain
-            txn.message_stream.once('error', err => collector.emit('error', err));
+            txn.messageStream.once('error', err => collector.emit('error', err));
             collector.once('end', () => resolve(true));
 
             collector.once('error', err => {
                 connection.logerror(plugin, 'PIPEFAIL error=' + err.message);
                 sendLogEntry({
-                    full_message: err.stack,
+                    fullMessage: err.stack,
                     _error: 'pipefail processing input',
                     _failure: 'yes',
-                    _err_code: err.code
+                    _errCode: err.code
                 });
                 txn.notes.rejectCode = 'ERRQ01';
                 reject(new Error('Failed to queue message [ERRQ01]'));
             });
 
-            txn.message_stream.pipe(collector);
+            txn.messageStream.pipe(collector);
         });
 
     const referencedUsers = plugin.getReferencedUsers(txn);
@@ -1218,15 +1218,15 @@ function hook_queue(next, connection) {
             connection.loginfo(plugin, 'FORWARDSKIP score=' + JSON.stringify(rspamd.score) + ' required=' + plugin.rspamd.forwardSkip);
 
             const message = {
-                short_message: '[Skip forward] ' + queueId,
-                _mail_action: 'forward',
-                _forward_skipped: 'yes',
-                _spam_score: rspamd ? rspamd.score : '',
-                _spam_action: rspamd ? rspamd.action : '',
-                _spam_allowed: plugin.rspamd.forwardSkip
+                shortMessage: '[Skip forward] ' + queueId,
+                _mailAction: 'forward',
+                _forwardSkipped: 'yes',
+                _spamScore: rspamd ? rspamd.score : '',
+                _spamAction: rspamd ? rspamd.action : '',
+                _spamAllowed: plugin.rspamd.forwardSkip
             };
 
-            message._spam_tests = this.rspamdSymbols(txn)
+            message._spamTests = this.rspamdSymbols(txn)
                 .map(symbol => `${symbol.key}=${symbol.score}`)
                 .join(', ');
 
@@ -1277,13 +1277,13 @@ function hook_queue(next, connection) {
                     if (err) {
                         err.code = err.code || 'ERRCOMPOSE';
                         sendLogEntry({
-                            short_message: '[Failed forward] ' + queueId,
+                            shortMessage: '[Failed forward] ' + queueId,
                             _stack: err.stack,
 
-                            _failure_msg: 'failed to store message',
-                            _mail_action: 'forward',
+                            _failureMsg: 'failed to store message',
+                            _mailAction: 'forward',
                             _failure: 'yes',
-                            _err_code: err.code
+                            _errCode: err.code
                         });
                     }
                     returnInfo = [err, ...args];
@@ -1291,18 +1291,18 @@ function hook_queue(next, connection) {
                 }
 
                 sendLogEntry({
-                    short_message: '[Queued forward] ' + queueId,
-                    _mail_action: 'forward',
-                    _target_queue_id: args[0].id,
-                    _target_address: targets.map(target => ((target && target.value) || target).toString().replace(/\?.*$/, '')).join('\n')
+                    shortMessage: '[Queued forward] ' + queueId,
+                    _mailAction: 'forward',
+                    _targetQueueId: args[0].id,
+                    _targetAddress: targets.map(target => ((target && target.value) || target).toString().replace(/\?.*$/, '')).join('\n')
                 });
 
                 plugin.loggelf({
-                    _queue_id: args[0].id,
+                    _queueId: args[0].id,
 
-                    short_message: '[QUEUED] ' + args[0].id,
+                    shortMessage: '[QUEUED] ' + args[0].id,
 
-                    _parent_queue_id: queueId,
+                    _parentQueueId: queueId,
                     _from: txn.notes.sender,
                     _to: targets.map(target => ((target && target.value) || target).toString().replace(/\?.*$/, '')).join('\n'),
 
@@ -1316,7 +1316,7 @@ function hook_queue(next, connection) {
 
                 try {
                     if (txn.notes.targets && txn.notes.targets.forwardCounters) {
-                        await plugin.increment_forward_counters(connection);
+                        await plugin.incrementForwardCounters(connection);
                     }
                 } catch (err) {
                     connection.logerror(plugin, err.message);
@@ -1325,15 +1325,15 @@ function hook_queue(next, connection) {
             });
 
             if (message) {
-                txn.message_stream.once('error', err => message.emit('error', err));
+                txn.messageStream.once('error', err => message.emit('error', err));
                 message.once('error', err => {
                     connection.logerror(plugin, 'QUEUEERROR Failed to retrieve message. error=' + err.message);
                     sendLogEntry({
-                        full_message: err.stack,
+                        fullMessage: err.stack,
 
                         _error: 'failed to retrieve message from input',
                         _failure: 'yes',
-                        _err_code: err.code
+                        _errCode: err.code
                     });
                     txn.notes.rejectCode = 'ERRQ04';
                     return reject(new Error('Failed to queue message [ERRQ04]'));
@@ -1342,7 +1342,7 @@ function hook_queue(next, connection) {
                 message.once('end', () => resolve(returnInfo || true));
 
                 // pipe the message to the collector object to gather message chunks for further processing
-                txn.message_stream.pipe(collector).pipe(message);
+                txn.messageStream.pipe(collector).pipe(message);
             }
         });
     };
@@ -1392,18 +1392,18 @@ function hook_queue(next, connection) {
                 }
 
                 sendLogEntry({
-                    short_message: '[Queued autoreply] ' + queueId,
-                    _mail_action: 'autoreply',
-                    _target_queue_id: result.id,
-                    _target_address: addressData.address
+                    shortMessage: '[Queued autoreply] ' + queueId,
+                    _mailAction: 'autoreply',
+                    _targetQueueId: result.id,
+                    _targetAddress: addressData.address
                 });
 
                 plugin.loggelf({
-                    _queue_id: result.id,
+                    _queueId: result.id,
 
-                    short_message: '[QUEUED] ' + result.id,
+                    shortMessage: '[QUEUED] ' + result.id,
 
-                    _parent_queue_id: queueId,
+                    _parentQueueId: queueId,
                     _from: addressData.address,
                     _to: addressData.address,
 
@@ -1417,15 +1417,15 @@ function hook_queue(next, connection) {
             } catch (err) {
                 connection.lognotice(plugin, 'AUTOREPLY ERROR target=' + txn.notes.sender + ' error=' + err.message);
                 sendLogEntry({
-                    short_message: '[Autoreply error] ' + queueId,
-                    _mail_action: 'autoreply',
-                    _target_address: addressData.address,
-                    _parent_queue_id: queueId,
+                    shortMessage: '[Autoreply error] ' + queueId,
+                    _mailAction: 'autoreply',
+                    _targetAddress: addressData.address,
+                    _parentQueueId: queueId,
                     _from: addressData.address,
                     _to: addressData.address,
                     _failure: 'yes',
                     _error: err.message,
-                    _err_code: err.code
+                    _errCode: err.code
                 });
             }
         }
@@ -1453,7 +1453,7 @@ function hook_queue(next, connection) {
             connection.logdebug(plugin, 'Filtering message for ' + recipient);
 
             sendLogEntry({
-                short_message: '[MX FILTER-HANDLER] Started storing message',
+                shortMessage: '[MX FILTER-HANDLER] Started storing message',
                 _user: userData._id.toString(),
                 _to: recipient
             });
@@ -1486,7 +1486,7 @@ function hook_queue(next, connection) {
                 });
 
                 sendLogEntry({
-                    short_message: '[MX FILTER-HANDLER] Finished storing message',
+                    shortMessage: '[MX FILTER-HANDLER] Finished storing message',
                     _user: userData._id.toString(),
                     _to: recipient,
                     _elapsed: start - Date.now()
@@ -1510,19 +1510,19 @@ function hook_queue(next, connection) {
                 if (response.attachments && response.attachments.length) {
                     response.attachments.forEach(attachment => {
                         sendLogEntry({
-                            short_message: '[ATT] ' + attachment.id,
+                            shortMessage: '[ATT] ' + attachment.id,
                             _user: userData._id.toString(),
                             _to: recipient,
-                            _mail_action: 'attachment',
-                            _attachment_id: attachment.id,
-                            _encoded_sha256: attachment.encodedSha256,
+                            _mailAction: 'attachment',
+                            _attachmentId: attachment.id,
+                            _encodedSha256: attachment.encodedSha256,
                             _filename: attachment.filename,
-                            _content_type: attachment.contentType,
-                            _attachment_disposition: attachment.disposition,
-                            _attachment_size: attachment.size,
-                            _attachment_encoding: attachment.transferEncoding,
-                            _attachment_count: response.attachments.length,
-                            _attachment_sha256: attachment.fileContentHash
+                            _contentType: attachment.contentType,
+                            _attachmentDisposition: attachment.disposition,
+                            _attachmentSize: attachment.size,
+                            _attachmentEncoding: attachment.transferEncoding,
+                            _attachmentCount: response.attachments.length,
+                            _attachmentSha256: attachment.fileContentHash
                         });
                     });
                 }
@@ -1531,19 +1531,19 @@ function hook_queue(next, connection) {
                     response.filterResults.forEach(entry => {
                         if (entry.forward) {
                             sendLogEntry({
-                                short_message: '[Queued forward] ' + queueId,
+                                shortMessage: '[Queued forward] ' + queueId,
                                 _user: userData._id.toString(),
                                 _to: recipient,
-                                _mail_action: 'forward',
-                                _target_queue_id: entry['forward-queue-id'],
-                                _target_address: entry.forward
+                                _mailAction: 'forward',
+                                _targetQueueId: entry['forward-queue-id'],
+                                _targetAddress: entry.forward
                             });
 
                             plugin.loggelf({
-                                short_message: '[QUEUED] ' + entry['forward-queue-id'],
-                                _queue_id: entry['forward-queue-id'],
+                                shortMessage: '[QUEUED] ' + entry['forward-queue-id'],
+                                _queueId: entry['forward-queue-id'],
 
-                                _parent_queue_id: queueId,
+                                _parentQueueId: queueId,
                                 _from: recipient,
                                 _to: entry.forward,
 
@@ -1557,19 +1557,19 @@ function hook_queue(next, connection) {
 
                         if (entry.autoreply) {
                             sendLogEntry({
-                                short_message: '[Queued autoreply] ' + queueId,
-                                _mail_action: 'autoreply',
+                                shortMessage: '[Queued autoreply] ' + queueId,
+                                _mailAction: 'autoreply',
                                 _user: userData._id.toString(),
                                 _to: recipient,
-                                _target_queue_id: entry['autoreply-queue-id'],
-                                _target_address: entry.autoreply
+                                _targetQueueId: entry['autoreply-queue-id'],
+                                _targetAddress: entry.autoreply
                             });
 
                             plugin.loggelf({
-                                short_message: '[QUEUED] ' + entry['autoreply-queue-id'],
-                                _queue_id: entry['autoreply-queue-id'],
+                                shortMessage: '[QUEUED] ' + entry['autoreply-queue-id'],
+                                _queueId: entry['autoreply-queue-id'],
 
-                                _parent_queue_id: queueId,
+                                _parentQueueId: queueId,
                                 _from: recipient,
                                 _to: entry.autoreply,
 
@@ -1625,13 +1625,13 @@ function hook_queue(next, connection) {
                             _user: userData._id.toString(),
                             _to: recipient,
                             _filter: filterMessages.length ? filterMessages.join('\n') : '',
-                            _filter_is_spam: isSpam ? 'yes' : 'no',
-                            _filters_matching: matchingFilters ? matchingFilters.join('\n') : '',
+                            _filterIsSpam: isSpam ? 'yes' : 'no',
+                            _filtersMatching: matchingFilters ? matchingFilters.join('\n') : '',
 
-                            _no_store: 'yes',
-                            _failure_msg: 'message dropped',
+                            _noStore: 'yes',
+                            _failureMsg: 'message dropped',
                             _dropped: 'yes',
-                            _err_code: response.error.code
+                            _errCode: response.error.code
                         });
 
                         connection.loginfo(
@@ -1642,18 +1642,18 @@ function hook_queue(next, connection) {
                         // appears as accepted
                     } else {
                         sendLogEntry({
-                            full_message: response.error.stack,
+                            fullMessage: response.error.stack,
 
                             _user: userData._id.toString(),
                             _to: recipient,
                             _filter: filterMessages.length ? filterMessages.join('\n') : '',
-                            _filter_is_spam: isSpam ? 'yes' : 'no',
-                            _filters_matching: matchingFilters ? matchingFilters.join('\n') : '',
+                            _filterIsSpam: isSpam ? 'yes' : 'no',
+                            _filtersMatching: matchingFilters ? matchingFilters.join('\n') : '',
 
-                            _no_store: 'yes',
+                            _noStore: 'yes',
                             _error: 'failed to store message',
                             _failure: 'yes',
-                            _err_code: response.error.code
+                            _errCode: response.error.code
                         });
 
                         connection.loginfo(
@@ -1669,32 +1669,32 @@ function hook_queue(next, connection) {
                         _user: userData._id.toString(),
                         _to: recipient,
                         _stored: 'yes',
-                        _store_result: response.response,
+                        _storeResult: response.response,
                         _filter: filterMessages.length ? filterMessages.join('\n') : '',
-                        _filter_is_spam: isSpam ? 'yes' : 'no',
-                        _filters_matching: matchingFilters ? matchingFilters.join('\n') : '',
+                        _filterIsSpam: isSpam ? 'yes' : 'no',
+                        _filtersMatching: matchingFilters ? matchingFilters.join('\n') : '',
 
-                        _stored_mailbox: targetMailbox && targetMailbox.mailbox,
-                        _stored_path: targetMailbox && targetMailbox.path,
-                        _stored_uid: targetMailbox && targetMailbox.uid,
+                        _storedMailbox: targetMailbox && targetMailbox.mailbox,
+                        _storedPath: targetMailbox && targetMailbox.path,
+                        _storedUid: targetMailbox && targetMailbox.uid,
 
-                        _stored_id: targetId,
-                        _stored_size: response.size
+                        _storedId: targetId,
+                        _storedSize: response.size
                     });
 
                     connection.loginfo(plugin, 'STORED rcpt=' + recipient + ' user=' + userData.address + '[' + userData._id + '] result=' + response.response);
                 }
             } catch (err) {
                 sendLogEntry({
-                    full_message: err.stack,
+                    fullMessage: err.stack,
 
                     _user: userData._id.toString(),
                     _address: recipient,
 
-                    _no_store: 'yes',
+                    _noStore: 'yes',
                     _error: 'failed to store message',
                     _failure: 'yes',
-                    _err_code: err.code
+                    _errCode: err.code
                 });
 
                 switch (err.code) {
@@ -1717,7 +1717,7 @@ function hook_queue(next, connection) {
         await updateRateLimits();
 
         sendLogEntry({
-            short_message: '[MX RATE-LIMITS] Updated rate limits'
+            shortMessage: '[MX RATE-LIMITS] Updated rate limits'
         });
 
         return [OK, 'Message processed'];
@@ -1740,11 +1740,11 @@ function hook_queue(next, connection) {
             return await storeMessages();
         } catch (err) {
             sendLogEntry({
-                full_message: err.stack,
-                _no_store: 'yes',
+                fullMessage: err.stack,
+                _noStore: 'yes',
                 _error: 'failed to store message',
                 _failure: 'yes',
-                _err_code: err.code
+                _errCode: err.code
             });
 
             connection.loginfo(plugin, 'DEFERRED error=' + err.message);
@@ -1816,7 +1816,7 @@ let updateRateLimit = async (plugin, connection, selector, key, limit) => {
 
 function getHeaderFrom(txn) {
     const fromAddresses = new Map();
-    [].concat(txn.header.get_all('From') || []).forEach(entry => {
+    [].concat(txn.header.getAll('From') || []).forEach(entry => {
         const walk = addresses => {
             addresses.forEach(address => {
                 if (address.address) {
@@ -1850,8 +1850,8 @@ function getReferencedUsers(txn) {
     const referencedUsers = new Set();
 
     []
-        .concat(txn.header.get_all('To') || [])
-        .concat(txn.header.get_all('Cc') || [])
+        .concat(txn.header.getAll('To') || [])
+        .concat(txn.header.getAll('Cc') || [])
         .forEach(entry => {
             const walk = addresses => {
                 addresses.forEach(address => {
@@ -1975,7 +1975,7 @@ function dsnSpamResponse(txn, key) {
     return DSN.create(550, message, 7, 1);
 };
 
-export { checkRateLimit, checkRspamdBlacklist, checkRspamdSoftlist, dsnSpamResponse, getHeaderFrom, getReferencedUsers, handle_forwarding_address, hook_data_post, hook_deny, hook_mail, hook_max_data_exceeded, hook_queue, hook_rcpt, increment_forward_counters, init_wildduck_transaction, load_wildduck_cfg, normalize_address, open_database, real_rcpt_handler, register, rspamdSymbols, updateRateLimit }
+export { checkRateLimit, checkRspamdBlacklist, checkRspamdSoftlist, dsnSpamResponse, getHeaderFrom, getReferencedUsers, handleForwardingAddress, hookDataPost, hookDeny, hookMail, hookMaxDataExceeded, hookQueue, hookRcpt, incrementForwardCounters, initWildduckTransaction, loadWildduckCfg, normalizeAddress, openDatabase, realRcptHandler, register, rspamdSymbols, updateRateLimit }
 
-const plugin = { checkRateLimit, checkRspamdBlacklist, checkRspamdSoftlist, dsnSpamResponse, getHeaderFrom, getReferencedUsers, handle_forwarding_address, hook_data_post, hook_deny, hook_mail, hook_max_data_exceeded, hook_queue, hook_rcpt, increment_forward_counters, init_wildduck_transaction, load_wildduck_cfg, normalize_address, open_database, real_rcpt_handler, register, rspamdSymbols, updateRateLimit }
+const plugin = { checkRateLimit, checkRspamdBlacklist, checkRspamdSoftlist, dsnSpamResponse, getHeaderFrom, getReferencedUsers, handleForwardingAddress, hookDataPost, hookDeny, hookMail, hookMaxDataExceeded, hookQueue, hookRcpt, incrementForwardCounters, initWildduckTransaction, loadWildduckCfg, normalizeAddress, openDatabase, realRcptHandler, register, rspamdSymbols, updateRateLimit }
 export default plugin

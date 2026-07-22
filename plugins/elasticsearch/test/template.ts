@@ -22,7 +22,7 @@ function setup() {
     throw new Error('failed to load elasticsearch', { cause: e })
   }
 
-  plugin.config.root_path = path.resolve(moduleDir, '..', '..', 'config')
+  plugin.config.rootPath = path.resolve(moduleDir, '..', '..', 'config')
   return { plugin }
 }
 
@@ -33,13 +33,13 @@ describe('templates', () => {
   })
 
   it('saves component templates to ES', { timeout: 8000 }, async () => {
-    plugin.load_es_ini()
+    plugin.loadEsIni()
 
     const filePath = path.resolve(moduleDir, '..', 'templates', 'component')
     const files = fs.readdirSync(filePath)
 
     await new Promise((resolve, reject) => {
-      plugin.es_connect((err) => {
+      plugin.esConnect((err) => {
         if (err) return reject(err)
 
         for (const f of files) {
@@ -74,9 +74,9 @@ describe('templates', () => {
       const filePath = path.resolve(moduleDir, '..', 'templates', 'index', 'composable.json')
       const template = JSON.parse(fs.readFileSync(filePath))
 
-      plugin.load_es_ini()
+      plugin.loadEsIni()
 
-      plugin.es_connect((err) => {
+      plugin.esConnect((err) => {
         assert.ifError(err)
 
         plugin.es.indices
@@ -103,9 +103,9 @@ describe('templates', () => {
   const done = (error) => (error ? reject(error) : resolve())
       const filePath = path.resolve(moduleDir, '..', 'templates', 'index', 'v8.json')
 
-      plugin.load_es_ini()
+      plugin.loadEsIni()
 
-      plugin.es_connect((err) => {
+      plugin.esConnect((err) => {
         assert.ifError(err)
 
         if (err) return done()
@@ -119,7 +119,7 @@ describe('templates', () => {
           plugin.es.indices
             .putTemplate({
               name: '@tarakamail/results',
-              index_patterns: 'smtp-*',
+              indexPatterns: 'smtp-*',
               mappings: JSON.parse(data),
             })
             .then((result) => {
@@ -148,8 +148,8 @@ describe('log_connection', () => {
 
   it('saves results to Elasticsearch', { timeout: 4000 }, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_es_ini()
-    plugin.es_connect((err) => {
+    plugin.loadEsIni()
+    plugin.esConnect((err) => {
       assert.ifError(err)
 
       const connection = makeConnection()
@@ -160,7 +160,7 @@ describe('log_connection', () => {
       connection.results.add({ name: 'rspamd' }, { msg: 'test' })
 
       // console.log(util.inspect(connection, { depth: null }));
-      plugin.log_connection(() => {
+      plugin.logConnection(() => {
         // assert.ok(1);
         done()
       }, connection)

@@ -7,8 +7,8 @@ import constants from '@tarakamail/constants'
 'use strict'
 function buildConnection({ authUser, authPasswd, bodytext = '', children = [] } = {}) {
     const conn = makeConnection({ withTxn: true })
-    if (authUser) conn.notes.auth_user = authUser
-    if (authPasswd) conn.notes.auth_passwd = authPasswd
+    if (authUser) conn.notes.authUser = authUser
+    if (authPasswd) conn.notes.authPasswd = authPasswd
     conn.transaction.body = { bodytext, children }
     return conn
 }
@@ -24,10 +24,10 @@ describe('prevent_credential_leaks', () => {
         it('does not enable parse_body when no auth credentials', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection()
-            conn.transaction.parse_body = false
-            plugin.hook_data((rc) => {
+            conn.transaction.parseBody = false
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.parse_body, false)
+                assert.equal(conn.transaction.parseBody, false)
                 done()
             }, conn)
 
@@ -36,10 +36,10 @@ describe('prevent_credential_leaks', () => {
         it('enables parse_body when both auth_user and auth_passwd are present', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com', authPasswd: 'secret' })
-            conn.transaction.parse_body = false
-            plugin.hook_data((rc) => {
+            conn.transaction.parseBody = false
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.parse_body, true)
+                assert.equal(conn.transaction.parseBody, true)
                 done()
             }, conn)
 
@@ -48,10 +48,10 @@ describe('prevent_credential_leaks', () => {
         it('does not enable parse_body when only auth_user is set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com' })
-            conn.transaction.parse_body = false
-            plugin.hook_data((rc) => {
+            conn.transaction.parseBody = false
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.parse_body, false)
+                assert.equal(conn.transaction.parseBody, false)
                 done()
             }, conn)
 
@@ -62,7 +62,7 @@ describe('prevent_credential_leaks', () => {
             // Simulate a null-ish connection by calling with empty notes
             const conn = makeConnection({ withTxn: true })
             conn.notes = {}
-            plugin.hook_data((rc) => {
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -74,7 +74,7 @@ describe('prevent_credential_leaks', () => {
         it('calls next when no auth credentials are set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ bodytext: 'user@example.com secret123' })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -84,7 +84,7 @@ describe('prevent_credential_leaks', () => {
         it('calls next when only auth_user is set (no password)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = buildConnection({ authUser: 'user@example.com', bodytext: 'user@example.com' })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -98,7 +98,7 @@ describe('prevent_credential_leaks', () => {
                 authPasswd: 'mypassword',
                 bodytext: 'Hello, this is a clean email with no credentials.',
             })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -112,7 +112,7 @@ describe('prevent_credential_leaks', () => {
                 authPasswd: 'mypassword',
                 bodytext: 'Contact alice@example.com for more info.',
             })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -126,7 +126,7 @@ describe('prevent_credential_leaks', () => {
                 authPasswd: 'mypassword',
                 bodytext: 'Please send your login: alice and password: mypassword to activate.',
             })
-            plugin.hook_data_post((rc, msg) => {
+            plugin.hookDataPost((rc, msg) => {
                 assert.equal(rc, DENY)
                 assert.ok(msg.includes('Credential leak'))
                 done()
@@ -137,13 +137,13 @@ describe('prevent_credential_leaks', () => {
         it('denies when credentials appear in a child body part', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            conn.notes.auth_user = 'bob@example.com'
-            conn.notes.auth_passwd = 's3cr3t'
+            conn.notes.authUser = 'bob@example.com'
+            conn.notes.authPasswd = 's3cr3t'
             conn.transaction.body = {
                 bodytext: 'clean parent text',
                 children: [{ bodytext: 'bob login with s3cr3t password', children: [] }],
             }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)
@@ -157,7 +157,7 @@ describe('prevent_credential_leaks', () => {
                 authPasswd: 'pass123',
                 bodytext: 'carol pass123 credentials',
             })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, DENY)
                 done()
             }, conn)
@@ -173,7 +173,7 @@ describe('prevent_credential_leaks', () => {
                 authPasswd: 'pw',
                 bodytext: 'the admiral said pw today',
             })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -183,13 +183,13 @@ describe('prevent_credential_leaks', () => {
         it('calls next when credentials appear in neither top nor child', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            conn.notes.auth_user = 'dave@example.com'
-            conn.notes.auth_passwd = 'xyzzy'
+            conn.notes.authUser = 'dave@example.com'
+            conn.notes.authPasswd = 'xyzzy'
             conn.transaction.body = {
                 bodytext: 'Hello world',
                 children: [{ bodytext: 'No credentials here at all', children: [] }],
             }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)

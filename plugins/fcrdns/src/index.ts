@@ -2,7 +2,7 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 
 import dns, { promises as dnsPromises } from 'node:dns'
 import net from 'node:net'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import tlds from '@tarakamail/tld'
 
 // built in node modules
@@ -15,14 +15,14 @@ const resolver = new Resolver()
 
 
 function register() {
-  this.load_fcrdns_ini()
+  this.loadFcrdnsIni()
 
-  this.register_hook('connect_init', 'initialize_fcrdns')
-  this.register_hook('lookup_rdns', 'do_dns_lookups')
-  this.register_hook('data', 'add_message_headers')
+  this.registerHook('connect_init', 'initialize_fcrdns')
+  this.registerHook('lookup_rdns', 'do_dns_lookups')
+  this.registerHook('data', 'add_message_headers')
 }
 
-function load_fcrdns_ini() {
+function loadFcrdnsIni() {
   const plugin = this
   plugin.cfg = plugin.config.get(
     'fcrdns.ini',
@@ -35,7 +35,7 @@ function load_fcrdns_ini() {
       ],
     },
     function () {
-      plugin.load_fcrdns_ini()
+      plugin.loadFcrdnsIni()
     },
   )
 
@@ -44,46 +44,46 @@ function load_fcrdns_ini() {
   }
 }
 
-function initialize_fcrdns(next, connection) {
+function initializeFcrdns(next, connection) {
   // always init, so results.get is deterministic
   connection.results.add(this, {
     fcrdns: [], // PTR host names that resolve to this IP
-    invalid_tlds: [], // rDNS names with invalid TLDs
-    other_ips: [], // IPs from names that didn't match
-    ptr_names: [], // Array of host names from PTR query
-    ptr_multidomain: false, // Multiple host names in different domains
-    has_rdns: false, // does IP have PTR records?
-    ptr_name_has_ips: false, // PTR host has IP address(es)
-    ptr_name_to_ip: {}, // host names and their IP addresses
-    generic_rdns: false, // is_generic_rdns() classified this PTR generic
+    invalidTlds: [], // rDNS names with invalid TLDs
+    otherIps: [], // IPs from names that didn't match
+    ptrNames: [], // Array of host names from PTR query
+    ptrMultidomain: false, // Multiple host names in different domains
+    hasRdns: false, // does IP have PTR records?
+    ptrNameHasIps: false, // PTR host has IP address(es)
+    ptrNameToIp: {}, // host names and their IP addresses
+    genericRdns: false, // is_generic_rdns() classified this PTR generic
   })
 
   next()
 }
 
-async function resolve_ptr_names(ptr_names, connection, next) {
+async function resolvePtrNames(ptrNames, connection, next) {
   // Fetch A & AAAA records for each PTR host name
   const promises = []
   const forwardNames = []
 
-  for (const ptr_domain of ptr_names) {
+  for (const ptrDomain of ptrNames) {
     // Make sure TLD is valid
-    if (!tlds.get_organizational_domain(ptr_domain.toLowerCase())) {
-      connection.results.add(this, { fail: `valid_tld(${ptr_domain})` })
-      connection.results.push(this, { invalid_tlds: ptr_domain })
-      if (!this.cfg.reject.invalid_tld) continue
-      if (this.is_whitelisted(connection)) continue
-      if (net_utils.is_private_ip(connection.remote.ip)) continue
+    if (!tlds.getOrganizationalDomain(ptrDomain.toLowerCase())) {
+      connection.results.add(this, { fail: `valid_tld(${ptrDomain})` })
+      connection.results.push(this, { invalidTlds: ptrDomain })
+      if (!this.cfg.reject.invalidTld) continue
+      if (this.isWhitelisted(connection)) continue
+      if (netUtils.isPrivateIp(connection.remote.ip)) continue
       return next(
         DENY,
-        `client [${connection.remote.ip}] rejected; invalid TLD in rDNS (${ptr_domain})`,
+        `client [${connection.remote.ip}] rejected; invalid TLD in rDNS (${ptrDomain})`,
       )
     }
 
-    connection.logdebug(this, `PTRdomain: ${ptr_domain}`)
+    connection.logdebug(this, `PTRdomain: ${ptrDomain}`)
 
-    forwardNames.push(ptr_domain.toLowerCase())
-    promises.push(net_utils.getHostIPs(ptr_domain.toLowerCase()))
+    forwardNames.push(ptrDomain.toLowerCase())
+    promises.push(netUtils.getHostIPs(ptrDomain.toLowerCase()))
   }
 
   const ipsPerHost = await Promise.all(promises)
@@ -96,12 +96,12 @@ async function resolve_ptr_names(ptr_names, connection, next) {
     }
   }
 
-  connection.results.add(this, { ptr_name_to_ip: resultsByForwardName })
-  return this.check_fcrdns(connection, resultsByForwardName, next)
+  connection.results.add(this, { ptrNameToIp: resultsByForwardName })
+  return this.checkFcrdns(connection, resultsByForwardName, next)
 }
 
-async function do_dns_lookups(next, connection) {
-  if (connection.remote.is_private) {
+async function doDnsLookups(next, connection) {
+  if (connection.remote.isPrivate) {
     connection.results.add(this, { skip: 'private_ip' })
     return next()
   }
@@ -110,8 +110,8 @@ async function do_dns_lookups(next, connection) {
 
   const timer = setTimeout(() => {
     connection.results.add(this, { err: 'timeout', emit: true })
-    if (!this.cfg.reject.no_rdns) return nextOnce()
-    if (this.is_whitelisted(connection)) return nextOnce()
+    if (!this.cfg.reject.noRdns) return nextOnce()
+    if (this.isWhitelisted(connection)) return nextOnce()
     nextOnce(DENYSOFT, `client [${rip}] rDNS lookup timeout`)
   }, this.cfg.main.timeout * 1000)
 
@@ -125,25 +125,25 @@ async function do_dns_lookups(next, connection) {
   }
 
   try {
-    const ptr_names = await resolver.reverse(rip)
+    const ptrNames = await resolver.reverse(rip)
     if (calledNext) return // timed out
 
     connection.logdebug(this, `rdns.reverse(${rip})`)
 
-    connection.results.add(this, { ptr_names })
-    connection.results.add(this, { has_rdns: true })
+    connection.results.add(this, { ptrNames })
+    connection.results.add(this, { hasRdns: true })
 
-    await this.resolve_ptr_names(ptr_names, connection, nextOnce)
+    await this.resolvePtrNames(ptrNames, connection, nextOnce)
   } catch (err) {
-    this.handle_ptr_error(connection, err, nextOnce)
+    this.handlePtrError(connection, err, nextOnce)
   }
 }
 
-function add_message_headers(next, connection) {
+function addMessageHeaders(next, connection) {
   const txn = connection.transaction
 
-  txn.remove_header('X-Haraka-FCrDNS')
-  txn.remove_header('X-Haraka-rDNS-OtherIPs')
+  txn.removeHeader('X-Haraka-FCrDNS')
+  txn.removeHeader('X-Haraka-rDNS-OtherIPs')
 
   const fcrdns = connection.results.get('fcrdns')
   if (!fcrdns) {
@@ -152,15 +152,15 @@ function add_message_headers(next, connection) {
   }
 
   if (fcrdns.fcrdns?.length) {
-    txn.add_header('X-Haraka-FCrDNS', fcrdns.fcrdns.join(' '))
+    txn.addHeader('X-Haraka-FCrDNS', fcrdns.fcrdns.join(' '))
   }
-  if (fcrdns.other_ips?.length) {
-    txn.add_header('X-Haraka-rDNS-OtherIPs', fcrdns.other_ips.join(' '))
+  if (fcrdns.otherIps?.length) {
+    txn.addHeader('X-Haraka-rDNS-OtherIPs', fcrdns.otherIps.join(' '))
   }
   next()
 }
 
-function handle_ptr_error(connection, err, next) {
+function handlePtrError(connection, err, next) {
   const rip = connection.remote.ip
   const errorCode = err?.code || 'unknown'
 
@@ -169,47 +169,47 @@ function handle_ptr_error(connection, err, next) {
     case dns.NXDOMAIN:
     case dns.NODATA:
       connection.results.add(this, { fail: 'has_rdns', emit: true })
-      if (!this.cfg.reject.no_rdns) return next()
-      if (this.is_whitelisted(connection)) return next()
+      if (!this.cfg.reject.noRdns) return next()
+      if (this.isWhitelisted(connection)) return next()
       return next(DENY, `client [${rip}] rejected; no rDNS`)
   }
 
   connection.results.add(this, { err: errorCode })
 
-  if (!this.cfg.reject.no_rdns) return next()
-  if (this.is_whitelisted(connection)) return next()
+  if (!this.cfg.reject.noRdns) return next()
+  if (this.isWhitelisted(connection)) return next()
 
   next(DENYSOFT, `client [${rip}] rDNS lookup error (${errorCode})`)
 }
 
-function check_fcrdns(connection, results, next) {
-  let last_domain
+function checkFcrdns(connection, results, next) {
+  let lastDomain
   for (const [fdom, ips] of Object.entries(results)) {
     // mail.example.com
     if (!fdom) continue
-    const org_domain = tlds.get_organizational_domain(fdom) // example.com
+    const orgDomain = tlds.getOrganizationalDomain(fdom) // example.com
 
     // Multiple domains?
-    if (last_domain && last_domain !== org_domain) {
-      connection.results.add(this, { ptr_multidomain: true })
+    if (lastDomain && lastDomain !== orgDomain) {
+      connection.results.add(this, { ptrMultidomain: true })
     } else {
-      last_domain = org_domain
+      lastDomain = orgDomain
     }
 
     // FCrDNS? PTR -> (A | AAAA) 3. PTR comparison
-    this.ptr_compare(ips, connection, fdom)
+    this.ptrCompare(ips, connection, fdom)
 
     // only set ptr_name_has_ips when the PTR resolved to >= 1 forward addresses.
     if (ips?.length) {
-      connection.results.add(this, { ptr_name_has_ips: true })
+      connection.results.add(this, { ptrNameHasIps: true })
     }
 
-    const isGeneric = this.is_generic_rdns(connection, fdom)
-    if (isGeneric) connection.results.add(this, { generic_rdns: true })
+    const isGeneric = this.isGenericRdns(connection, fdom)
+    if (isGeneric) connection.results.add(this, { genericRdns: true })
     if (
       isGeneric &&
-      this.cfg.reject.generic_rdns &&
-      !this.is_whitelisted(connection)
+      this.cfg.reject.genericRdns &&
+      !this.isWhitelisted(connection)
     ) {
       return next(
         DENY,
@@ -219,82 +219,82 @@ function check_fcrdns(connection, results, next) {
     }
   }
 
-  this.log_summary(connection)
-  this.save_auth_results(connection)
+  this.logSummary(connection)
+  this.saveAuthResults(connection)
 
   const r = connection.results.get('fcrdns')
   if (!r) return next()
   if (r.fcrdns?.length) return next()
 
-  if (this.cfg.reject.no_fcrdns) {
+  if (this.cfg.reject.noFcrdns) {
     return next(DENY, 'Sorry, no FCrDNS match found')
   }
   next()
 }
 
-function ptr_compare(ip_list, connection, domain) {
-  if (!ip_list || !ip_list.length) return false
+function ptrCompare(ipList, connection, domain) {
+  if (!ipList || !ipList.length) return false
 
-  if (ip_list.includes(connection.remote.ip)) {
+  if (ipList.includes(connection.remote.ip)) {
     connection.results.add(this, { pass: 'fcrdns' })
     connection.results.push(this, { fcrdns: domain })
     return true
   }
 
-  const ip_list_v4 = ip_list.filter(net.isIPv4)
+  const ipListV4 = ipList.filter(net.isIPv4)
   if (
-    ip_list_v4.length &&
-    net_utils.same_ipv4_network(connection.remote.ip, ip_list_v4)
+    ipListV4.length &&
+    netUtils.sameIpv4Network(connection.remote.ip, ipListV4)
   ) {
     connection.results.add(this, { pass: 'fcrdns(net)' })
     connection.results.push(this, { fcrdns: domain })
     return true
   }
 
-  for (const ip of ip_list) {
-    connection.results.push(this, { other_ips: ip })
+  for (const ip of ipList) {
+    connection.results.push(this, { otherIps: ip })
   }
   return false
 }
 
-function save_auth_results(connection) {
+function saveAuthResults(connection) {
   const r = connection.results.get('fcrdns')
   if (!r) return
 
   if (r.fcrdns && r.fcrdns.length) {
-    connection.auth_results('iprev=pass')
+    connection.authResults('iprev=pass')
     return true
   }
-  if (!r.has_rdns) {
-    connection.auth_results('iprev=permerror')
+  if (!r.hasRdns) {
+    connection.authResults('iprev=permerror')
     return false
   }
   if (r.err?.length) {
-    connection.auth_results('iprev=temperror')
+    connection.authResults('iprev=temperror')
     return false
   }
-  connection.auth_results('iprev=fail')
+  connection.authResults('iprev=fail')
   return false
 }
 
-function is_generic_rdns(connection, domain) {
+function isGenericRdns(connection, domain) {
   if (!domain) return false
 
-  if (!net_utils.is_ip_in_str(connection.remote.ip, domain)) {
+  if (!netUtils.isIpInStr(connection.remote.ip, domain)) {
     connection.results.add(this, { pass: 'is_generic_rdns' })
     return false
   }
 
   connection.results.add(this, { fail: 'is_generic_rdns' })
 
-  const orgDom = tlds.get_organizational_domain(domain)
+  const orgDom = tlds.getOrganizationalDomain(domain)
   if (!orgDom) {
     connection.loginfo(this, `no org domain for: ${domain}`)
     return false
   }
 
-  const host_part = domain.split('.').slice(0, orgDom.split('.').length + 1)
-  if (/(?:static|business)/.test(host_part)) {
+  const hostPart = domain.split('.').slice(0, orgDom.split('.').length + 1)
+  if (/(?:static|business)/.test(hostPart)) {
     // Allow some obvious generic but static ranges
     // EHLO/HELO checks will still catch out hosts that use generic rDNS there
     connection.loginfo(this, 'allowing generic static rDNS')
@@ -310,7 +310,7 @@ function hostNamesAsStr(list) {
   return list.join(',')
 }
 
-function log_summary(connection) {
+function logSummary(connection) {
   if (!connection) return // connection went away
   const r = connection.results.get('fcrdns')
   if (!r) return
@@ -318,19 +318,19 @@ function log_summary(connection) {
   connection.loginfo(
     this,
     `ip=${connection.remote.ip} ` +
-      ` rdns="${hostNamesAsStr(r.ptr_names)}" rdns_len=${r.ptr_names.length}` +
+      ` rdns="${hostNamesAsStr(r.ptrNames)}" rdns_len=${r.ptrNames.length}` +
       ` fcrdns="${hostNamesAsStr(r.fcrdns)}" fcrdns_len=${r.fcrdns.length}` +
-      ` other_ips_len=${r.other_ips.length} invalid_tlds=${r.invalid_tlds.length}` +
-      ` generic_rdns=${r.generic_rdns ? 'true' : 'false'}`,
+      ` other_ips_len=${r.otherIps.length} invalid_tlds=${r.invalidTlds.length}` +
+      ` generic_rdns=${r.genericRdns ? 'true' : 'false'}`,
   )
 }
 
-function is_whitelisted(connection) {
+function isWhitelisted(connection) {
   // allow rdns_acccess whitelist to override
-  return connection.notes.rdns_access === 'white'
+  return connection.notes.rdnsAccess === 'white'
 }
 
-export { add_message_headers, check_fcrdns, do_dns_lookups, handle_ptr_error, initialize_fcrdns, is_generic_rdns, is_whitelisted, load_fcrdns_ini, log_summary, ptr_compare, register, resolve_ptr_names, save_auth_results }
+export { addMessageHeaders, checkFcrdns, doDnsLookups, handlePtrError, initializeFcrdns, isGenericRdns, isWhitelisted, loadFcrdnsIni, logSummary, ptrCompare, register, resolvePtrNames, saveAuthResults }
 
-const plugin = { add_message_headers, check_fcrdns, do_dns_lookups, handle_ptr_error, initialize_fcrdns, is_generic_rdns, is_whitelisted, load_fcrdns_ini, log_summary, ptr_compare, register, resolve_ptr_names, save_auth_results }
+const plugin = { addMessageHeaders, checkFcrdns, doDnsLookups, handlePtrError, initializeFcrdns, isGenericRdns, isWhitelisted, loadFcrdnsIni, logSummary, ptrCompare, register, resolvePtrNames, saveAuthResults }
 export default plugin

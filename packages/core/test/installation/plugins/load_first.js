@@ -1,3 +1,3 @@
 exports.register = () => {}
 
-exports.loaded_first = true
+exports.loadedFirst = true

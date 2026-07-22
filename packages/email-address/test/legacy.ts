@@ -49,7 +49,7 @@ describe('SUNSET 2027: asLegacy wrapper', () => {
   it('passes every other member straight through', () => {
     const w = asLegacy(new Address('<Foo@Example.com>'))
     assert.equal(w.user, 'Foo')
-    assert.equal(w.original_host, 'Example.com')
+    assert.equal(w.originalHost, 'Example.com')
     assert.equal(w.isNull(), false)
     assert.equal(w.format(), '<Foo@Example.com>')
     assert.equal(w.toString(), '<Foo@Example.com>')

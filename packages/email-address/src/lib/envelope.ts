@@ -4,7 +4,7 @@
 // productions of §4.1.2 plus the address-literal alternatives of
 // §4.1.3 (delegated to ./literals.js).
 
-import { Cursor, parseError, ATEXT_RE, QTEXT_RE, QUOTED_PAIR_RE, SUB_DOMAIN_RE } from './cursor'
+import { Cursor, parseError, atextRe, qtextRe, quotedPairRe, subDomainRe } from './cursor'
 import { parseAddressLiteral } from './literals'
 
 function parseEnvelopeAddress(addr, opts) {
@@ -44,10 +44,10 @@ function parseAtDomain(cursor) {
 }
 
 function parseEnvelopeMailbox(cursor) {
-  const local_part = parseLocalPart(cursor)
+  const localPart = parseLocalPart(cursor)
   cursor.expect('@')
   const domain = parseNonLocalPart(cursor)
-  return { local_part, domain }
+  return { localPart, domain }
 }
 
 function parseLocalPart(cursor) {
@@ -56,12 +56,12 @@ function parseLocalPart(cursor) {
 
 function parseDotString(cursor) {
   const start = cursor.pos
-  if (!cursor.match(ATEXT_RE)) {
+  if (!cursor.match(atextRe)) {
     throw parseError('expected atom in local-part', cursor)
   }
   while (cursor.peek() === '.') {
     cursor.consume(1)
-    if (!cursor.match(ATEXT_RE)) {
+    if (!cursor.match(atextRe)) {
       throw parseError('expected atom after "."', cursor)
     }
   }
@@ -81,12 +81,12 @@ function parseQuotedString(cursor) {
       return cursor.input.slice(start, cursor.pos)
     }
     if (c === '\\') {
-      if (!cursor.match(QUOTED_PAIR_RE)) {
+      if (!cursor.match(quotedPairRe)) {
         throw parseError('invalid quoted-pair', cursor)
       }
       continue
     }
-    if (!cursor.match(QTEXT_RE)) {
+    if (!cursor.match(qtextRe)) {
       throw parseError('invalid character in quoted-string', cursor)
     }
   }
@@ -108,7 +108,7 @@ function parseDomain(cursor) {
 
 function parseLabel(cursor) {
   const labelStart = cursor.pos
-  if (!cursor.match(SUB_DOMAIN_RE)) {
+  if (!cursor.match(subDomainRe)) {
     throw parseError('expected sub-domain', cursor)
   }
   // RFC-1035 §2.3.4 / RFC-5321 §4.5.3.1.1: labels are at most 63 octets.

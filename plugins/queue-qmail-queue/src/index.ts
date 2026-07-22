@@ -7,26 +7,26 @@ import fs from 'node:fs'
 
 
 export function register () {
-    this.queue_exec = this.config.get('qmail-queue.path') || '/var/qmail/bin/qmail-queue'
-    if (!fs.existsSync(this.queue_exec)) {
-        throw new Error(`Cannot find qmail-queue binary (${this.queue_exec})`)
+    this.queueExec = this.config.get('qmail-queue.path') || '/var/qmail/bin/qmail-queue'
+    if (!fs.existsSync(this.queueExec)) {
+        throw new Error(`Cannot find qmail-queue binary (${this.queueExec})`)
     }
 
-    this.load_qmail_queue_ini()
+    this.loadQmailQueueIni()
 
-    if (this.cfg.main.enable_outbound) {
-        this.register_hook('queue_outbound', 'hook_queue')
+    if (this.cfg.main.enableOutbound) {
+        this.registerHook('queue_outbound', 'hook_queue')
     }
 }
 
-export function load_qmail_queue_ini () {
+export function loadQmailQueueIni () {
     this.cfg = this.config.get(
         'qmail-queue.ini',
         {
             booleans: ['+main.enable_outbound'],
         },
         () => {
-            this.load_qmail_queue_ini()
+            this.loadQmailQueueIni()
         },
     )
 }
@@ -35,32 +35,32 @@ export function load_qmail_queue_ini () {
 // Built dynamically, sized to exactly the bytes needed.
 //   doesn't emit zero padding after the terminating NUL.
 //   encodes non-ASCII (SMTPUTF8) addresses correctly
-export function build_envelope (transaction) {
+export function buildEnvelope (transaction) {
     const NUL = Buffer.from([0])
-    const parts = [Buffer.from('F'), Buffer.from(transaction.mail_from.address), NUL]
-    for (const rcpt of transaction.rcpt_to) {
+    const parts = [Buffer.from('F'), Buffer.from(transaction.mailFrom.address), NUL]
+    for (const rcpt of transaction.rcptTo) {
         parts.push(Buffer.from('T'), Buffer.from(rcpt.address), NUL)
     }
     parts.push(NUL)
     return Buffer.concat(parts)
 }
 
-export function hook_queue (next, connection) {
+export function hookQueue (next, connection) {
     const plugin = this
 
     const txn = connection?.transaction
     if (!txn) return next()
 
-    const q_wants = txn.notes.get('queue.wants')
-    if (q_wants && q_wants !== 'qmail-queue') return next()
+    const qWants = txn.notes.get('queue.wants')
+    if (qWants && qWants !== 'qmail-queue') return next()
 
-    const qmail_queue = childproc.spawn(
-        this.queue_exec, // process name
+    const qmailQueue = childproc.spawn(
+        this.queueExec, // process name
         [], // arguments
         { stdio: ['pipe', 'pipe', process.stderr] },
     )
 
-    qmail_queue.on('exit', function finished(code) {
+    qmailQueue.on('exit', function finished(code) {
         if (code !== 0) {
             connection.logerror(plugin, `Unable to queue message to qmail-queue: ${code}`)
             next()
@@ -69,15 +69,15 @@ export function hook_queue (next, connection) {
         }
     })
 
-    connection.transaction.message_stream.pipe(qmail_queue.stdin, {
-        line_endings: '\n',
+    connection.transaction.messageStream.pipe(qmailQueue.stdin, {
+        lineEndings: '\n',
     })
 
-    qmail_queue.stdin.on('close', () => {
+    qmailQueue.stdin.on('close', () => {
         if (!connection?.transaction) {
             plugin.logerror('Transaction went away while delivering mail to qmail-queue')
             try {
-                qmail_queue.stdout.end()
+                qmailQueue.stdout.end()
             } catch (err) {
                 if (err.code !== 'ENOTCONN') {
                     // Ignore ENOTCONN and re throw anything else
@@ -89,11 +89,11 @@ export function hook_queue (next, connection) {
             return
         }
         plugin.loginfo('Message Stream sent to qmail. Now sending envelope')
-        const buf = plugin.build_envelope(connection.transaction)
-        qmail_queue.stdout.on('error', () => {}) // stdout throws an error on close
-        qmail_queue.stdout.end(buf)
+        const buf = plugin.buildEnvelope(connection.transaction)
+        qmailQueue.stdout.on('error', () => {}) // stdout throws an error on close
+        qmailQueue.stdout.end(buf)
     })
 }
 
-const plugin = { build_envelope, hook_queue, load_qmail_queue_ini, register }
+const plugin = { buildEnvelope, hookQueue, loadQmailQueueIni, register }
 export default plugin

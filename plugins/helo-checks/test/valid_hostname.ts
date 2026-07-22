@@ -10,7 +10,7 @@ describe('valid_hostname', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    plugin.cfg.check.valid_hostname = true
+    plugin.cfg.check.validHostname = true
   })
 
   it('passes for a valid FQDN', async () => {
@@ -29,7 +29,7 @@ describe('valid_hostname', () => {
   })
 
   it('fails (no reject) for invalid TLD', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     const r = await callHook(
       plugin,
       'valid_hostname',
@@ -41,7 +41,7 @@ describe('valid_hostname', () => {
   })
 
   it('DENYs invalid TLD when reject=true', async () => {
-    plugin.cfg.reject.valid_hostname = true
+    plugin.cfg.reject.validHostname = true
     const r = await callHook(
       plugin,
       'valid_hostname',
@@ -58,20 +58,20 @@ describe('valid_hostname', () => {
   })
 
   it('fails when helo has no dot (single label)', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     const r = await callHook(plugin, 'valid_hostname', connection, 'localhost')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'valid_hostname(no_dot)')
   })
 
   it('DENYs when helo has no dot and reject=true', async () => {
-    plugin.cfg.reject.valid_hostname = true
+    plugin.cfg.reject.validHostname = true
     const r = await callHook(plugin, 'valid_hostname', connection, 'localhost')
     assertDeny(r, /FQDN or address literal/, DENY)
   })
 
   it('fails an exempt-looking TLD when skip.tlds is empty (default)', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     const r = await callHook(plugin, 'valid_hostname', connection, 'workstation.local')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'valid_hostname')
@@ -92,27 +92,27 @@ describe('valid_hostname', () => {
   })
 
   it('fails (no reject) when helo contains non-ASCII characters', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     const r = await callHook(plugin, 'valid_hostname', connection, 'café.example')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'valid_hostname(not_ascii)')
   })
 
   it('DENYs non-ASCII helo when reject=true (RFC 5321 §2.3.5)', async () => {
-    plugin.cfg.reject.valid_hostname = true
+    plugin.cfg.reject.validHostname = true
     const r = await callHook(plugin, 'valid_hostname', connection, 'üöä.example')
     assertDeny(r, undefined, DENY)
     assertResult(connection, plugin, 'fail', 'valid_hostname(not_ascii)')
   })
 
   it('Detects non-ASCII helo (RFC 5321 §2.3.5)', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     await callHook(plugin, 'valid_hostname', connection, 'exaöple')
     assertResult(connection, plugin, 'fail', 'valid_hostname(not_ascii)')
   })
 
   it('Detects non-ASCII helo with dot (RFC 5321 §2.3.5)', async () => {
-    plugin.cfg.reject.valid_hostname = false
+    plugin.cfg.reject.validHostname = false
     await callHook(plugin, 'valid_hostname', connection, 'host.exaöple')
     assertResult(connection, plugin, 'fail', 'valid_hostname(not_ascii)')
   })

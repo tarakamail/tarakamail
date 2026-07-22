@@ -26,19 +26,19 @@ function isWhitespace(cc) {
 }
 
 // `[\w_-]` — the charset and language token characters, indexed by char code.
-const TOKEN_CHAR = new Uint8Array(128)
-for (let c = 0x30; c <= 0x39; c++) TOKEN_CHAR[c] = 1 // 0-9
-for (let c = 0x41; c <= 0x5a; c++) TOKEN_CHAR[c] = 1 // A-Z
-for (let c = 0x61; c <= 0x7a; c++) TOKEN_CHAR[c] = 1 // a-z
-TOKEN_CHAR[0x5f] = 1 // _
-TOKEN_CHAR[0x2d] = 1 // -
+const tokenChar = new Uint8Array(128)
+for (let c = 0x30; c <= 0x39; c++) tokenChar[c] = 1 // 0-9
+for (let c = 0x41; c <= 0x5a; c++) tokenChar[c] = 1 // A-Z
+for (let c = 0x61; c <= 0x7a; c++) tokenChar[c] = 1 // a-z
+tokenChar[0x5f] = 1 // _
+tokenChar[0x2d] = 1 // -
 
 const EQ = 0x3d // =
 const QUESTION = 0x3f // ?
 const STAR = 0x2a // *
 
 function isToken(cc) {
-  return cc < 128 && TOKEN_CHAR[cc] === 1
+  return cc < 128 && tokenChar[cc] === 1
 }
 
 // Parse an encoded-word at `start`, where str[start..] begins `=?`. Returns

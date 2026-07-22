@@ -17,7 +17,7 @@ function initWss(plugin, sent) {
     { readyState: WebSocket.OPEN, send: (m) => sent.push(JSON.parse(m)) },
   ])
   return new Promise((resolve) => {
-    plugin.hook_init_wss(() => resolve(wss), { http: { wss } })
+    plugin.hookInitWss(() => resolve(wss), { http: { wss } })
   })
 }
 
@@ -25,7 +25,7 @@ function initWss(plugin, sent) {
 // callback, so result payloads can be fed in without a live redis.
 async function captureResultHandler(plugin) {
   let handler
-  plugin.redis_module = {
+  plugin.redisModule = {
     createClient: () => ({
     on() {},
     connect: async () => {},
@@ -35,7 +35,7 @@ async function captureResultHandler(plugin) {
     }),
   }
   plugin.redisCfg = { pubsub: {} }
-  await new Promise((resolve) => plugin.redis_subscribe_all_results(resolve))
+  await new Promise((resolve) => plugin.redisSubscribeAllResults(resolve))
   return handler
 }
 
@@ -51,49 +51,49 @@ describe('watch', function () {
   it('loads watch.ini', function () {
     const plugin = makePlugin('watch', { register: false })
     plugin.server = { notes: {} }
-    plugin.load_watch_ini()
+    plugin.loadWatchIni()
     assert.equal(plugin.cfg.main.sampling, false)
   })
 
   it('loads sticky cells from watch.ini', function () {
     const plugin = makePlugin('watch', { register: false })
-    plugin.load_watch_ini()
-    assert.ok(plugin.sticky_cells.has('uribl'))
+    plugin.loadWatchIni()
+    assert.ok(plugin.stickyCells.has('uribl'))
   })
 
   it('inherits from haraka-plugin-redis', function () {
     const plugin = makePlugin('watch', { register: false })
     plugin.inherits('@tarakamail/plugin-redis')
-    assert.ok(plugin.get_redis_sub_channel)
+    assert.ok(plugin.getRedisSubChannel)
     // console.log(plugin);
   })
 
   it('ignores results that are not objects', function () {
-    assert.equal(typeof watch.redis_subscribe_all_results, 'function')
+    assert.equal(typeof watch.redisSubscribeAllResults, 'function')
   })
 
   describe('plugin name mapping', function () {
     it('coalesces queue/auth plugin names', function () {
-      assert.equal(watch.get_plugin_name('queue/smtp_forward'), 'queue')
-      assert.equal(watch.get_plugin_name('auth/auth_vpopmaild'), 'auth')
+      assert.equal(watch.getPluginName('queue/smtp_forward'), 'queue')
+      assert.equal(watch.getPluginName('auth/auth_vpopmaild'), 'auth')
     })
 
     it('maps known aliases', function () {
-      assert.equal(watch.get_plugin_name('connect.fcrdns'), 'fcrdns')
-      assert.equal(watch.get_plugin_name('connect.p0f'), 'p0f')
-      assert.equal(watch.get_plugin_name('data.headers'), 'headers')
-      assert.equal(watch.get_plugin_name('outbound'), 'queue')
-      assert.equal(watch.get_plugin_name('dkim_verify'), 'dkim')
-      assert.equal(watch.get_plugin_name('dkim_sign'), 'dkim')
-      assert.equal(watch.get_plugin_name('dmarc-perl'), 'dmarc')
-      assert.equal(watch.get_plugin_name('data.dmarc'), 'dmarc')
+      assert.equal(watch.getPluginName('connect.fcrdns'), 'fcrdns')
+      assert.equal(watch.getPluginName('connect.p0f'), 'p0f')
+      assert.equal(watch.getPluginName('data.headers'), 'headers')
+      assert.equal(watch.getPluginName('outbound'), 'queue')
+      assert.equal(watch.getPluginName('dkim_verify'), 'dkim')
+      assert.equal(watch.getPluginName('dkim_sign'), 'dkim')
+      assert.equal(watch.getPluginName('dmarc-perl'), 'dmarc')
+      assert.equal(watch.getPluginName('data.dmarc'), 'dmarc')
     })
   })
 
   describe('format helpers', function () {
     it('formats recipient status', function () {
       assert.deepEqual(
-        watch.format_recipient({
+        watch.formatRecipient({
           address: 'user@example.net',
           action: 'reject',
         }),
@@ -104,7 +104,7 @@ describe('watch', function () {
         },
       )
       assert.deepEqual(
-        watch.format_recipient({
+        watch.formatRecipient({
           address: 'user@example.net',
           action: 'accept',
         }),
@@ -117,40 +117,40 @@ describe('watch', function () {
     })
 
     it('formats default pass/fail/err', function () {
-      assert.deepEqual(watch.format_default({ pass: 'ok' }), {
+      assert.deepEqual(watch.formatDefault({ pass: 'ok' }), {
         classy: 'bg_green',
         title: 'ok',
       })
-      assert.deepEqual(watch.format_default({ fail: 'no' }), {
+      assert.deepEqual(watch.formatDefault({ fail: 'no' }), {
         classy: 'bg_red',
         title: 'no',
       })
-      assert.deepEqual(watch.format_default({ err: 'temp' }), {
+      assert.deepEqual(watch.formatDefault({ err: 'temp' }), {
         classy: 'bg_yellow',
         title: 'temp',
       })
     })
 
     it('formats fcrdns/asn/p0f/bounce helpers', function () {
-      assert.deepEqual(watch.format_fcrdns({ pass: true }), {
+      assert.deepEqual(watch.formatFcrdns({ pass: true }), {
         classy: 'bg_green',
       })
-      assert.deepEqual(watch.format_fcrdns({ fail: 'bad ptr' }), {
+      assert.deepEqual(watch.formatFcrdns({ fail: 'bad ptr' }), {
         title: 'bad ptr',
         classy: 'bg_lred',
       })
-      assert.deepEqual(watch.format_fcrdns({ fcrdns: ['a', 'b'] }), {
+      assert.deepEqual(watch.formatFcrdns({ fcrdns: ['a', 'b'] }), {
         title: 'a b',
       })
 
-      assert.deepEqual(watch.format_asn({ pass: true }), { classy: 'bg_green' })
-      assert.deepEqual(watch.format_asn({ asn: 'AS123', net: 'example net' }), {
+      assert.deepEqual(watch.formatAsn({ pass: true }), { classy: 'bg_green' })
+      assert.deepEqual(watch.formatAsn({ asn: 'AS123', net: 'example net' }), {
         newval: 'AS123',
         title: 'example net',
       })
 
       assert.deepEqual(
-        watch.format_p0f({ os_name: 'Windows', os_flavor: '10', distance: 3 }),
+        watch.formatP0f({ osName: 'Windows', osFlavor: '10', distance: 3 }),
         {
           title: 'Windows 10, 3 hops',
           newval: 'Windows',
@@ -158,58 +158,58 @@ describe('watch', function () {
         },
       )
 
-      assert.deepEqual(watch.format_bounce({ isa: 'no' }), {
+      assert.deepEqual(watch.formatBounce({ isa: 'no' }), {
         classy: 'bg_lgreen',
         title: 'not a bounce',
       })
     })
 
     it('formats helo and remote host data', function () {
-      const helo = watch.format_helo('ABC.1', { host: 'mail.example.net' })
+      const helo = watch.formatHelo('ABC.1', { host: 'mail.example.net' })
       assert.equal(helo.uuid, 'ABC.1')
       assert.equal(helo.helo.newval, 'mail.example.net')
       assert.equal(helo.helo.classy, 'bg_white')
 
-      const remote = watch.format_remote_host('ABC.1', {
+      const remote = watch.formatRemoteHost('ABC.1', {
         host: 'DNSERROR',
         ip: '192.0.2.1',
       })
-      assert.equal(remote.remote_host.newval, '192.0.2.1')
-      assert.equal(remote.remote_host.title, '192.0.2.1')
+      assert.equal(remote.remoteHost.newval, '192.0.2.1')
+      assert.equal(remote.remoteHost.title, '192.0.2.1')
     })
   })
 
   describe('classification and title', function () {
     it('classifies dmarc and spf results', function () {
       assert.equal(
-        watch.get_class('dmarc', {
+        watch.getClass('dmarc', {
           result: 'fail',
           reason: [{ comment: 'no policy' }],
         }),
         'bg_yellow',
       )
 
-      assert.equal(watch.get_class('spf', { result: 'Pass' }), 'bg_green')
-      assert.equal(watch.get_class('spf', { result: 'Neutral' }), 'bg_lgreen')
-      assert.equal(watch.get_class('spf', { result: 'Fail' }), 'bg_red')
+      assert.equal(watch.getClass('spf', { result: 'Pass' }), 'bg_green')
+      assert.equal(watch.getClass('spf', { result: 'Neutral' }), 'bg_lgreen')
+      assert.equal(watch.getClass('spf', { result: 'Fail' }), 'bg_red')
     })
 
     it('classifies karma fallback and relay defaults', function () {
-      assert.equal(watch.get_class('karma', { history: 3 }), 'bg_green')
+      assert.equal(watch.getClass('karma', { history: 3 }), 'bg_green')
       assert.equal(
-        watch.get_class('relay', { pass: ['ok'], fail: [], err: [] }),
+        watch.getClass('relay', { pass: ['ok'], fail: [], err: [] }),
         'bg_green',
       )
       assert.equal(
-        watch.get_class('unknown', { pass: [], fail: ['no'], err: [] }),
+        watch.getClass('unknown', { pass: [], fail: ['no'], err: [] }),
         'bg_red',
       )
     })
 
     it('returns titles for queue and dmarc', function () {
-      assert.equal(watch.get_title('queue', { human: 'queued' }), 'queued')
+      assert.equal(watch.getTitle('queue', { human: 'queued' }), 'queued')
       assert.equal(
-        watch.get_title('dmarc', {
+        watch.getTitle('dmarc', {
           result: 'fail',
           disposition: 'reject',
           reason: [{ comment: 'bad' }],
@@ -224,7 +224,7 @@ describe('watch', function () {
       const plugin = makePlugin('watch', { register: false })
 
       assert.deepEqual(
-        plugin.format_any('access', { whitelist: true, pass: 'ok' }),
+        plugin.formatAny('access', { whitelist: true, pass: 'ok' }),
         {
           classy: 'bg_green',
           title: 'ok',
@@ -232,7 +232,7 @@ describe('watch', function () {
       )
 
       assert.deepEqual(
-        plugin.format_any('connect.geoip', {
+        plugin.formatAny('connect.geoip', {
           human: 'US / CA',
           distance: '5000',
         }),
@@ -244,7 +244,7 @@ describe('watch', function () {
       )
 
       assert.deepEqual(
-        plugin.format_any('tls', { enabled: true, verified: false }),
+        plugin.formatAny('tls', { enabled: true, verified: false }),
         {
           classy: 'bg_lgreen',
           title: JSON.stringify({ enabled: true, verified: false }),
@@ -252,7 +252,7 @@ describe('watch', function () {
       )
 
       assert.deepEqual(
-        plugin.format_any('mail_from', { address: 'sender@example.net' }),
+        plugin.formatAny('mail_from', { address: 'sender@example.net' }),
         {
           newval: 'sender@example.net',
           classy: 'black',
@@ -266,22 +266,22 @@ describe('watch', function () {
 
       // ACL hits drive red/green
       assert.deepEqual(
-        plugin.format_any('access', { whitelist: true, pass: 'conn:allow' }),
+        plugin.formatAny('access', { whitelist: true, pass: 'conn:allow' }),
         { classy: 'bg_green', title: 'conn:allow' },
       )
       assert.deepEqual(
-        plugin.format_any('access', { blacklist: true, fail: 'any(evil.com)' }),
+        plugin.formatAny('access', { blacklist: true, fail: 'any(evil.com)' }),
         { classy: 'bg_red', title: 'any(evil.com)' },
       )
       // an address whitelist pass (no flag) is still green
       assert.equal(
-        plugin.format_any('access', { pass: 'mail:allow' }).classy,
+        plugin.formatAny('access', { pass: 'mail:allow' }).classy,
         'bg_green',
       )
       // a soft fail with no ACL hit (e.g. invalid HELO domain) is a warning,
       // not a block
       assert.deepEqual(
-        plugin.format_any('access', { fail: 'invalid domain: GUEST' }),
+        plugin.formatAny('access', { fail: 'invalid domain: GUEST' }),
         { classy: 'bg_yellow', title: 'invalid domain: GUEST' },
       )
     })
@@ -289,14 +289,14 @@ describe('watch', function () {
     it('formats score-based plugins', function () {
       const plugin = makePlugin('watch', { register: false })
 
-      assert.deepEqual(plugin.format_any('karma', { score: -9 }), {
+      assert.deepEqual(plugin.formatAny('karma', { score: -9 }), {
         classy: 'bg_red',
         title: -9,
       })
 
       // spamassassin publishes `score` (not `hits`)
       assert.equal(
-        plugin.format_any('spamassassin', { score: -6.8 }).classy,
+        plugin.formatAny('spamassassin', { score: -6.8 }).classy,
         'bg_dgreen',
       )
     })
@@ -307,29 +307,29 @@ describe('watch', function () {
       // rspamd emits {symbols} afterAll the scored result; spamassassin emits
       // skip/emit. neither carries a score, so they must be no-op cells, not
       // a grey fallback that clobbers the color
-      assert.deepEqual(plugin.format_any('rspamd', { symbols: ['A', 'B'] }), {})
+      assert.deepEqual(plugin.formatAny('rspamd', { symbols: ['A', 'B'] }), {})
       assert.deepEqual(
-        plugin.format_any('spamassassin', { skip: 'authed' }),
+        plugin.formatAny('spamassassin', { skip: 'authed' }),
         {},
       )
 
       // errors still surface as yellow
       assert.equal(
-        plugin.format_any('rspamd', { err: 'timeout' }).classy,
+        plugin.formatAny('rspamd', { err: 'timeout' }).classy,
         'bg_yellow',
       )
       assert.equal(
-        plugin.format_any('spamassassin', { err: 'socket' }).classy,
+        plugin.formatAny('spamassassin', { err: 'socket' }).classy,
         'bg_yellow',
       )
     })
 
     it('scales rspamd intensity from dark green to dark red', function () {
       const plugin = makePlugin('watch', { register: false })
-      const classy = (r) => plugin.format_any('rspamd', r).classy
+      const classy = (r) => plugin.formatAny('rspamd', r).classy
 
       assert.equal(classy({ score: 1, action: 'greylist' }), 'bg_grey')
-      assert.equal(classy({ score: 1, is_skipped: true }), '')
+      assert.equal(classy({ score: 1, isSkipped: true }), '')
       assert.equal(classy({ score: 1, action: 'reject' }), 'bg_dred')
       assert.equal(classy({ score: -9 }), 'bg_dgreen')
       assert.equal(classy({ score: -1 }), 'bg_green')
@@ -342,7 +342,7 @@ describe('watch', function () {
 
     it('scales spamassassin intensity from dark green to dark red', function () {
       const plugin = makePlugin('watch', { register: false })
-      const classy = (r) => plugin.format_any('spamassassin', r).classy
+      const classy = (r) => plugin.formatAny('spamassassin', r).classy
 
       assert.equal(classy({ score: -9 }), 'bg_dgreen')
       assert.equal(classy({ score: -0.5 }), 'bg_green')
@@ -355,8 +355,8 @@ describe('watch', function () {
 
     it('falls back to get_title/get_class when plugin is unknown', function () {
       const plugin = makePlugin('watch', { register: false })
-      const res = plugin.format_any('unknown', {
-        human_html: 'human',
+      const res = plugin.formatAny('unknown', {
+        humanHtml: 'human',
         pass: ['ok'],
         fail: [],
         err: [],
@@ -369,79 +369,79 @@ describe('watch', function () {
       const plugin = makePlugin('watch', { register: false })
 
       assert.deepEqual(
-        plugin.format_any('spf', { scope: 'mfrom', result: 'Fail' }),
+        plugin.formatAny('spf', { scope: 'mfrom', result: 'Fail' }),
         { title: 'Fail', scope: 'mfrom', classy: 'bg_red' },
       )
       assert.equal(
-        plugin.format_any('spf', { scope: 'mfrom', result: 'None' }).classy,
+        plugin.formatAny('spf', { scope: 'mfrom', result: 'None' }).classy,
         'bg_lgrey',
       )
       assert.equal(
-        plugin.format_any('spf', { scope: 'mfrom', result: 'SoftFail' }).classy,
+        plugin.formatAny('spf', { scope: 'mfrom', result: 'SoftFail' }).classy,
         'bg_yellow',
       )
-      assert.deepEqual(plugin.format_any('spf', { skip: true }), {
+      assert.deepEqual(plugin.formatAny('spf', { skip: true }), {
         classy: 'bg_yellow',
       })
 
       assert.deepEqual(
-        plugin.format_any('rcpt_to', {
+        plugin.formatAny('rcpt_to', {
           recipient: { address: 'u@example.net', action: 'accept' },
         }),
         { newval: 'u@example.net', classy: 'bg_green', title: 'u@example.net' },
       )
 
-      assert.deepEqual(plugin.format_any('relay', { pass: 'ok' }), {
+      assert.deepEqual(plugin.formatAny('relay', { pass: 'ok' }), {
         classy: 'bg_green',
         title: 'ok',
       })
-      assert.deepEqual(plugin.format_any('relay', { skip: true }), {})
+      assert.deepEqual(plugin.formatAny('relay', { skip: true }), {})
 
-      assert.deepEqual(plugin.format_any('headers', { fail: 'direct-to-mx' }), {
+      assert.deepEqual(plugin.formatAny('headers', { fail: 'direct-to-mx' }), {
         classy: 'bg_lred',
       })
-      assert.deepEqual(plugin.format_any('headers', { fail: 'from_match' }), {
+      assert.deepEqual(plugin.formatAny('headers', { fail: 'from_match' }), {
         classy: 'bg_yellow',
       })
 
       // modern dkim plugin publishes as 'dkim'; legacy dkim_verify/dkim_sign
       // normalize to the same formatter
-      assert.deepEqual(plugin.format_any('dkim', { pass: 'ok' }), {
+      assert.deepEqual(plugin.formatAny('dkim', { pass: 'ok' }), {
         classy: 'bg_green',
         title: 'ok',
       })
-      assert.deepEqual(plugin.format_any('dkim_verify', { pass: 'ok' }), {
+      assert.deepEqual(plugin.formatAny('dkim_verify', { pass: 'ok' }), {
         classy: 'bg_green',
         title: 'ok',
       })
-      assert.deepEqual(plugin.format_any('dkim', { err: 'timeout' }), {
+      assert.deepEqual(plugin.formatAny('dkim', { err: 'timeout' }), {
         classy: 'bg_yellow',
         title: 'timeout',
       })
 
-      assert.deepEqual(plugin.format_any('dmarc', { pass: 'aligned' }), {
+      assert.deepEqual(plugin.formatAny('dmarc', { pass: 'aligned' }), {
         classy: 'bg_green',
         title: 'aligned',
       })
-      assert.deepEqual(plugin.format_any('dmarc', { dmarc: 'none' }), {
+      assert.deepEqual(plugin.formatAny('dmarc', { dmarc: 'none' }), {
         classy: 'bg_grey',
         title: 'none',
       })
-      assert.deepEqual(plugin.format_any('dmarc', { fail: 'unaligned' }), {
+      assert.deepEqual(plugin.formatAny('dmarc', { fail: 'unaligned' }), {
         classy: 'bg_red',
         title: 'unaligned',
       })
 
-      assert.deepEqual(plugin.format_any('queue', { pass: 'queued' }), {
+      assert.deepEqual(plugin.formatAny('queue', { pass: 'queued' }), {
         classy: 'bg_green',
         title: 'queued',
       })
-      assert.deepEqual(plugin.format_any('queue', { fail: 'rejected' }), {
+      assert.deepEqual(plugin.formatAny('queue', { fail: 'rejected' }), {
         classy: 'bg_red',
         title: 'rejected',
       })
       assert.deepEqual(
-        plugin.format_any('queue', { fail: 'deferred', soft: true }),
+        plugin.formatAny('queue', { fail: 'deferred', soft: true }),
         {
           classy: 'bg_yellow',
           title: 'deferred',
@@ -452,37 +452,37 @@ describe('watch', function () {
     it('formats geoip, p0f, uribl and karma score tiers', function () {
       const plugin = makePlugin('watch', { register: false })
 
-      assert.deepEqual(plugin.format_any('geoip', { human: 'United' }), {
+      assert.deepEqual(plugin.formatAny('geoip', { human: 'United' }), {
         title: 'United',
         newval: 'United',
       })
       assert.equal(
-        plugin.format_any('geoip', { human: 'Nearby', distance: '500' }).classy,
+        plugin.formatAny('geoip', { human: 'Nearby', distance: '500' }).classy,
         'bg_green',
       )
 
       assert.deepEqual(
-        plugin.format_any('p0f', {
-          os_name: 'FreeBSD',
-          os_flavor: '13',
+        plugin.formatAny('p0f', {
+          osName: 'FreeBSD',
+          osFlavor: '13',
           distance: 2,
         }),
         { title: 'FreeBSD 13, 2 hops', newval: 'FreeBSD', classy: 'bg_green' },
       )
 
-      assert.deepEqual(plugin.format_any('uribl', { fail: 'listed' }), {
+      assert.deepEqual(plugin.formatAny('uribl', { fail: 'listed' }), {
         title: 'listed',
         classy: 'bg_lred',
       })
 
-      assert.equal(plugin.format_any('karma', { score: -5 }).classy, 'bg_lred')
+      assert.equal(plugin.formatAny('karma', { score: -5 }).classy, 'bg_lred')
       assert.equal(
-        plugin.format_any('karma', { score: -1 }).classy,
+        plugin.formatAny('karma', { score: -1 }).classy,
         'bg_yellow',
       )
-      assert.equal(plugin.format_any('karma', { score: 5 }).classy, 'bg_green')
-      assert.equal(plugin.format_any('karma', { score: 1 }).classy, 'bg_lgreen')
-      assert.deepEqual(plugin.format_any('karma', { pass: true }), {
+      assert.equal(plugin.formatAny('karma', { score: 5 }).classy, 'bg_green')
+      assert.equal(plugin.formatAny('karma', { score: 1 }).classy, 'bg_lgreen')
+      assert.deepEqual(plugin.formatAny('karma', { pass: true }), {
         classy: 'bg_green',
       })
     })
@@ -490,61 +490,61 @@ describe('watch', function () {
 
   describe('get_class and get_title branches', function () {
     it('classifies dmarc, karma and spf variants', function () {
-      assert.equal(watch.get_class('dmarc', {}), 'got')
-      assert.equal(watch.get_class('dmarc', { result: 'pass' }), 'bg_green')
-      assert.equal(watch.get_class('dmarc', { result: 'fail' }), 'bg_red')
+      assert.equal(watch.getClass('dmarc', {}), 'got')
+      assert.equal(watch.getClass('dmarc', { result: 'pass' }), 'bg_green')
+      assert.equal(watch.getClass('dmarc', { result: 'fail' }), 'bg_red')
 
-      assert.equal(watch.get_class('karma', { score: 5 }), 'bg_green')
-      assert.equal(watch.get_class('karma', { score: 2 }), 'bg_lgreen')
-      assert.equal(watch.get_class('karma', { score: -5 }), 'bg_red')
-      assert.equal(watch.get_class('karma', { score: -1 }), 'bg_lred')
-      assert.equal(watch.get_class('karma', { score: 0 }), 'bg_yellow')
-      assert.equal(watch.get_class('karma', { history: 5 }), 'bg_green')
-      assert.equal(watch.get_class('karma', { history: 0 }), 'bg_yellow')
-      assert.equal(watch.get_class('karma', { history: -2 }), 'bg_red')
+      assert.equal(watch.getClass('karma', { score: 5 }), 'bg_green')
+      assert.equal(watch.getClass('karma', { score: 2 }), 'bg_lgreen')
+      assert.equal(watch.getClass('karma', { score: -5 }), 'bg_red')
+      assert.equal(watch.getClass('karma', { score: -1 }), 'bg_lred')
+      assert.equal(watch.getClass('karma', { score: 0 }), 'bg_yellow')
+      assert.equal(watch.getClass('karma', { history: 5 }), 'bg_green')
+      assert.equal(watch.getClass('karma', { history: 0 }), 'bg_yellow')
+      assert.equal(watch.getClass('karma', { history: -2 }), 'bg_red')
 
-      assert.equal(watch.get_class('spf', { result: 'error' }), 'bg_yellow')
-      assert.equal(watch.get_class('spf', { result: 'None' }), '')
+      assert.equal(watch.getClass('spf', { result: 'error' }), 'bg_yellow')
+      assert.equal(watch.getClass('spf', { result: 'None' }), '')
     })
 
     it('classifies relay, host_list and default fallbacks', function () {
       assert.equal(
-        watch.get_class('relay', { pass: ['a'], fail: ['b'], err: [] }),
+        watch.getClass('relay', { pass: ['a'], fail: ['b'], err: [] }),
         'bg_lgreen',
       )
       assert.equal(
-        watch.get_class('relay', { pass: [], fail: [], err: ['e'] }),
+        watch.getClass('relay', { pass: [], fail: [], err: ['e'] }),
         'bg_yellow',
       )
       assert.equal(
-        watch.get_class('rcpt_to.in_host_list', { pass: ['a'], fail: [] }),
+        watch.getClass('rcpt_to.in_host_list', { pass: ['a'], fail: [] }),
         'bg_green',
       )
       assert.equal(
-        watch.get_class('unknown', { pass: [], fail: [], err: [] }),
+        watch.getClass('unknown', { pass: [], fail: [], err: [] }),
         'bg_lgrey',
       )
     })
 
     it('returns default titles', function () {
-      assert.equal(watch.get_title('dmarc', { result: 'pass' }), 'pass')
-      assert.equal(watch.get_title('unknown', { human_html: 'h' }), 'h')
+      assert.equal(watch.getTitle('dmarc', { result: 'pass' }), 'pass')
+      assert.equal(watch.getTitle('unknown', { humanHtml: 'h' }), 'h')
     })
   })
 
   describe('more format helpers', function () {
     it('handles recipient, fcrdns, asn, p0f and bounce edges', function () {
       assert.deepEqual(
-        watch.format_recipient({ address: 'u@example.net', action: 'queue' }),
+        watch.formatRecipient({ address: 'u@example.net', action: 'queue' }),
         { newval: 'u@example.net', classy: 'black', title: 'u@example.net' },
       )
-      assert.deepEqual(watch.format_recipient(), {
+      assert.deepEqual(watch.formatRecipient(), {
         newval: '',
         classy: 'black',
         title: '',
       })
       assert.deepEqual(
-        watch.format_recipient({
+        watch.formatRecipient({
           address: 'very.long.local.part.name@example.net',
           action: 'ACCEPT',
         }),
@@ -555,37 +555,37 @@ describe('watch', function () {
         },
       )
 
-      assert.deepEqual(watch.format_fcrdns({ fcrdns: 'mail.example.net' }), {
+      assert.deepEqual(watch.formatFcrdns({ fcrdns: 'mail.example.net' }), {
         title: 'mail.example.net',
       })
-      assert.deepEqual(watch.format_fcrdns({}), {})
-      assert.deepEqual(watch.format_asn({}), {})
+      assert.deepEqual(watch.formatFcrdns({}), {})
+      assert.deepEqual(watch.formatAsn({}), {})
 
-      assert.deepEqual(watch.format_p0f(null), {})
-      assert.deepEqual(watch.format_bounce({ fail: ['x'], human: 'bounced' }), {
+      assert.deepEqual(watch.formatP0f(null), {})
+      assert.deepEqual(watch.formatBounce({ fail: ['x'], human: 'bounced' }), {
         classy: 'bg_red',
         title: 'bounced',
       })
-      assert.deepEqual(watch.format_bounce({}), { classy: 'bg_green' })
+      assert.deepEqual(watch.formatBounce({}), { classy: 'bg_green' })
     })
 
     it('shortens long helo and remote host values', function () {
       const long = 'very.long.subdomain.chain.example.net'
-      const helo = watch.format_helo('ABC.1', { host: long })
+      const helo = watch.formatHelo('ABC.1', { host: long })
       assert.ok(helo.helo.newval.startsWith('...'))
       assert.equal(helo.helo.title, long)
 
-      const remote = watch.format_remote_host('ABC.1', {
+      const remote = watch.formatRemoteHost('ABC.1', {
         host: long,
         ip: '192.0.2.1',
       })
-      assert.ok(remote.remote_host.newval.includes('...'))
-      assert.ok(remote.remote_host.newval.endsWith('/ 192.0.2.1'))
+      assert.ok(remote.remoteHost.newval.includes('...'))
+      assert.ok(remote.remoteHost.newval.endsWith('/ 192.0.2.1'))
     })
 
     it('format_results carries spf scope', function () {
       const plugin = makePlugin('watch', { register: false })
-      const res = plugin.format_results('spf', {
+      const res = plugin.formatResults('spf', {
         scope: 'helo',
         result: 'Pass',
       })
@@ -596,7 +596,7 @@ describe('watch', function () {
   describe('http and websocket hooks', function () {
     it('hook_init_http serves config and static assets', async function () {
       const plugin = makePlugin('watch', { register: false })
-      plugin.load_watch_ini()
+      plugin.loadWatchIni()
       plugin.cfg.wss = { url: 'wss://watch.example.net' }
 
       const routes = {}
@@ -617,7 +617,7 @@ describe('watch', function () {
         },
       }
 
-      await new Promise((resolve) => plugin.hook_init_http(resolve, server))
+      await new Promise((resolve) => plugin.hookInitHttp(resolve, server))
 
       assert.ok(routes['/watch/wss_conf'])
       assert.ok(staticDir.endsWith('html'))
@@ -633,7 +633,7 @@ describe('watch', function () {
       )
       assert.deepEqual(JSON.parse(body), {
         sampling: false,
-        wss_url: 'wss://watch.example.net',
+        wssUrl: 'wss://watch.example.net',
       })
     })
 
@@ -666,7 +666,7 @@ describe('watch', function () {
       await initWss(plugin, sent)
 
       await new Promise((resolve) =>
-        plugin.w_deny(resolve, connection, [
+        plugin.wDeny(resolve, connection, [
           DENY,
           null,
           'access',
@@ -677,14 +677,14 @@ describe('watch', function () {
       )
       assert.equal(sent.at(-1).access.classy, 'bg_dred')
       assert.equal(
-        sent.at(-1).remote_host.newval,
+        sent.at(-1).remoteHost.newval,
         'mail.example.net / 192.0.2.5',
       )
       // a deny does not end the connection, so the port must stay lit
-      assert.equal(sent.at(-1).local_port, undefined)
+      assert.equal(sent.at(-1).localPort, undefined)
 
       await new Promise((resolve) =>
-        plugin.w_deny(resolve, connection, [
+        plugin.wDeny(resolve, connection, [
           DENYSOFT,
           null,
           'access',
@@ -705,7 +705,7 @@ describe('watch', function () {
       // todo.uuid but no connection.uuid (see Haraka outbound/hmail.js)
       const outbound = { todo: { uuid: 'TX-1' }, logdebug() {} }
       await new Promise((resolve) =>
-        plugin.w_deny(resolve, outbound, [
+        plugin.wDeny(resolve, outbound, [
           DENY,
           null,
           'access',
@@ -723,7 +723,7 @@ describe('watch', function () {
       await initWss(plugin, sent)
 
       await new Promise((resolve) =>
-        plugin.queue_ok(resolve, connection, 'ok 1 qp 2'),
+        plugin.queueOk(resolve, connection, 'ok 1 qp 2'),
       )
       assert.deepEqual(sent.at(-1), {
         uuid: 'TX-1',
@@ -736,7 +736,7 @@ describe('watch', function () {
     async function setup() {
       const sent = []
       const plugin = makePlugin('watch', { register: false })
-      plugin.load_watch_ini()
+      plugin.loadWatchIni()
       await initWss(plugin, sent)
       const handler = await captureResultHandler(plugin)
       const fire = (payload, channel = 'result-ABC') =>
@@ -749,7 +749,7 @@ describe('watch', function () {
 
       fire({ plugin: 'local', result: { port: 465 } })
       assert.deepEqual(sent, [
-        { uuid: 'ABC', local_port: { newval: 465 } },
+        { uuid: 'ABC', localPort: { newval: 465 } },
         { uuid: 'ABC', tls: { classy: 'bg_green' } },
       ])
 
@@ -758,7 +758,7 @@ describe('watch', function () {
       assert.deepEqual(sent, [
         {
           uuid: 'ABC',
-          remote_host: {
+          remoteHost: {
             newval: 'mx.test / 192.0.2.9',
             title: 'mx.test / 192.0.2.9',
           },
@@ -774,7 +774,7 @@ describe('watch', function () {
       assert.deepEqual(sent[0], {
         uuid: 'ABC',
         queue: { newval: '2.0' },
-        local_port: { classy: 'bg_white', title: 'disconnected' },
+        localPort: { classy: 'bg_white', title: 'disconnected' },
       })
     })
 
@@ -811,7 +811,7 @@ describe('watch', function () {
       }
 
       await new Promise((resolve) =>
-        plugin.w_deny(resolve, connection, [
+        plugin.wDeny(resolve, connection, [
           DENY,
           null,
           'uribl',
@@ -844,7 +844,7 @@ describe('watch', function () {
       }
 
       await new Promise((resolve) =>
-        plugin.w_deny(resolve, connection, [
+        plugin.wDeny(resolve, connection, [
           DENY,
           null,
           'uribl',
@@ -872,7 +872,7 @@ describe('watch', function () {
       const { sent, plugin } = await setup()
       const deny = (txn, code) =>
         new Promise((resolve) =>
-          plugin.w_deny(
+          plugin.wDeny(
             resolve,
             {
               uuid: 'ABC',
@@ -915,7 +915,7 @@ describe('watch', function () {
       fire({ plugin: 'known-senders', result: { sender: 'a@b.net' } })
       fire({ plugin: 'mail_from.is_resolvable', result: { msg: 'noted' } })
       fire({ plugin: 'rcpt_to.in_host_list', result: { skip: 'n/a' } })
-      fire({ plugin: 'limit', result: { concurrent_count: 1 } })
+      fire({ plugin: 'limit', result: { concurrentCount: 1 } })
       fire({ plugin: 'relay', result: { skip: 'not relaying' } })
 
       assert.equal(sent.length, 0)
@@ -924,14 +924,14 @@ describe('watch', function () {
     it('lights the asn cell from karma asn_score', async function () {
       const { sent, fire } = await setup()
 
-      fire({ plugin: 'karma', result: { asn_score: 1177089 } })
+      fire({ plugin: 'karma', result: { asnScore: 1177089 } })
       assert.deepEqual(sent.at(-1), {
         uuid: 'ABC',
         asn: { classy: 'bg_lgreen' },
       })
 
       sent.length = 0
-      fire({ plugin: 'karma', result: { asn_score: -42 } })
+      fire({ plugin: 'karma', result: { asnScore: -42 } })
       assert.deepEqual(sent.at(-1), { uuid: 'ABC', asn: { classy: 'bg_lred' } })
 
       // a karma score colors the karma cell, not asn
@@ -942,7 +942,7 @@ describe('watch', function () {
 
       // an asn_score of zero leaves the cell untouched
       sent.length = 0
-      fire({ plugin: 'karma', result: { asn_score: 0 } })
+      fire({ plugin: 'karma', result: { asnScore: 0 } })
       assert.equal(sent.length, 0)
     })
   })

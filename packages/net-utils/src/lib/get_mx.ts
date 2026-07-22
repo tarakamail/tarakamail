@@ -7,8 +7,8 @@ const api = {}
 
 
 const dns = getDnsResolver()
-api.get_mx = async (raw_domain, cb) => {
-  const domain = normalizeDomain(raw_domain)
+api.getMx = async (rawDomain, cb) => {
+  const domain = normalizeDomain(rawDomain)
 
   try {
     let exchanges = await dns.resolveMx(domain)
@@ -19,19 +19,19 @@ api.get_mx = async (raw_domain, cb) => {
     }
     // no MX record(s), fall through
   } catch (err) {
-    if (fatal_mx_err(err)) {
+    if (fatalMxErr(err)) {
       if (cb) return cb(err, [])
       throw err
     }
     // non-terminal DNS failure, fall through
   }
 
-  const exchanges = await api.get_implicit_mx(domain)
+  const exchanges = await api.getImplicitMx(domain)
   if (cb) return cb(null, exchanges)
   return exchanges
 }
 
-api.get_implicit_mx = async (domain) => {
+api.getImplicitMx = async (domain) => {
   // console.log(`No MX for ${domain}, trying AAAA & A records`)
 
   const r = await Promise.allSettled([dns.resolve6(domain), dns.resolve4(domain)])
@@ -41,7 +41,7 @@ api.get_implicit_mx = async (domain) => {
     .flatMap((a) => a.value.map((ip) => new HarakaMx(ip, domain)))
 }
 
-api.resolve_mx_hosts = async (mxes) => {
+api.resolveMxHosts = async (mxes) => {
   // for the given list of MX exchanges, resolve the hostnames to IPs
   const promises = []
 
@@ -61,13 +61,13 @@ api.resolve_mx_hosts = async (mxes) => {
     promises.push(
       dns
         .resolve6(mx.exchange)
-        .then((ips) => ips.map((ip) => ({ ...mx, exchange: ip, from_dns: mx.exchange }))),
+        .then((ips) => ips.map((ip) => ({ ...mx, exchange: ip, fromDns: mx.exchange }))),
     )
 
     promises.push(
       dns
         .resolve4(mx.exchange)
-        .then((ips) => ips.map((ip) => ({ ...mx, exchange: ip, from_dns: mx.exchange }))),
+        .then((ips) => ips.map((ip) => ({ ...mx, exchange: ip, fromDns: mx.exchange }))),
     )
   }
 
@@ -82,8 +82,8 @@ function sanitize(str, { replacement = '' } = {}) {
   return String(str ?? '').replace(/[\x00-\x1f\x7f]/g, replacement)
 }
 
-function normalizeDomain(raw_domain) {
-  let domain = raw_domain
+function normalizeDomain(rawDomain) {
+  let domain = rawDomain
 
   if (/@/.test(domain)) {
     domain = domain.split('@').pop()
@@ -94,13 +94,13 @@ function normalizeDomain(raw_domain) {
     // is punycode IDN with ACE, ASCII Compatible Encoding
   } else if (ascii && ascii !== domain) {
     domain = ascii
-    console.log(`\tACE encoded '${sanitize(raw_domain)}' to '${domain}'`)
+    console.log(`\tACE encoded '${sanitize(rawDomain)}' to '${domain}'`)
   }
 
   return domain
 }
 
-function fatal_mx_err(err) {
+function fatalMxErr(err) {
   switch (err.code) {
     case 'ENODATA':
     case 'ENOTFOUND':
@@ -112,6 +112,6 @@ function fatal_mx_err(err) {
 }
 
 export default api
-export const get_implicit_mx = api.get_implicit_mx
-export const get_mx = api.get_mx
-export const resolve_mx_hosts = api.resolve_mx_hosts
+export const getImplicitMx = api.getImplicitMx
+export const getMx = api.getMx
+export const resolveMxHosts = api.resolveMxHosts

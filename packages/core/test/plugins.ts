@@ -75,17 +75,17 @@ describe('plugin', () => {
         )
 
         try {
-            managers[0].set_builtin_plugins({
-                isolated: async () => ({ register() { this.register_hook('connect', 'from_a') }, from_a() {} }),
+            managers[0].setBuiltinPlugins({
+                isolated: async () => ({ register() { this.registerHook('connect', 'from_a') }, fromA() {} }),
             })
-            managers[1].set_builtin_plugins({
-                isolated: async () => ({ register() { this.register_hook('connect', 'from_b') }, from_b() {} }),
+            managers[1].setBuiltinPlugins({
+                isolated: async () => ({ register() { this.registerHook('connect', 'from_b') }, fromB() {} }),
             })
-            await Promise.all(managers.map((manager) => manager.load_plugins(['isolated'])))
+            await Promise.all(managers.map((manager) => manager.loadPlugins(['isolated'])))
 
-            assert.equal(managers[0].registered_hooks.connect[0].method, 'from_a')
-            assert.equal(managers[1].registered_hooks.connect[0].method, 'from_b')
-            assert.notEqual(managers[0].registered_plugins.isolated, managers[1].registered_plugins.isolated)
+            assert.equal(managers[0].registeredHooks.connect[0].method, 'fromA')
+            assert.equal(managers[1].registeredHooks.connect[0].method, 'fromB')
+            assert.notEqual(managers[0].registeredPlugins.isolated, managers[1].registeredPlugins.isolated)
             assert.equal(managers[0].server.notes.instance, 0)
             assert.equal(managers[1].server.notes.instance, 1)
 
@@ -144,12 +144,12 @@ describe('plugin', () => {
         })
 
         it('CORE plugin: (tls)', () => {
-            plugin.set_builtin_plugins({ tls: async () => ({}) })
+            plugin.setBuiltinPlugins({ tls: async () => ({}) })
             try {
                 const p = new plugin.Plugin('tls')
-                assert.equal(p.plugin_path, 'builtin:tls')
+                assert.equal(p.pluginPath, 'builtin:tls')
             } finally {
-                plugin.set_builtin_plugins({})
+                plugin.setBuiltinPlugins({})
             }
         })
 
@@ -159,7 +159,7 @@ describe('plugin', () => {
 
             const p = new plugin.Plugin('tls')
 
-            assert.equal(p.plugin_path, path.resolve(__dirname, 'installation', 'plugins', 'tls.js'))
+            assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'tls.js'))
         })
 
         it('INSTALLED node_modules package plugin: (test-plugin)', () => {
@@ -169,7 +169,7 @@ describe('plugin', () => {
             const p = new plugin.Plugin('test-plugin')
 
             assert.equal(
-                p.plugin_path,
+                p.pluginPath,
                 path.resolve(__dirname, 'installation', 'node_modules', 'test-plugin', 'package.json'),
             )
             assert.ok(p.hasPackageJson)
@@ -186,7 +186,7 @@ describe('plugin', () => {
             const p = new plugin.Plugin('@tarakamail/plugin-redis')
 
             assert.equal(
-                p.plugin_path,
+                p.pluginPath,
                 path.resolve(__dirname, '..', 'node_modules', '@tarakamail/plugin-redis', 'package.json'),
             )
             assert.ok(p.hasPackageJson)
@@ -198,7 +198,7 @@ describe('plugin', () => {
 
             const p = new plugin.Plugin('load_first')
 
-            assert.equal(p.plugin_path, path.resolve(__dirname, 'installation', 'plugins', 'load_first.js'))
+            assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'load_first.js'))
             try {
                 p._compile()
                 assert.ok(true, 'compiles OK')
@@ -206,7 +206,7 @@ describe('plugin', () => {
                 console.error(e.stack)
                 assert.ok(false, 'compiles OK')
             }
-            assert.ok(p.loaded_first)
+            assert.ok(p.loadedFirst)
         })
 
         it('INSTALLED plugins folder plugin: (folder_plugin)', () => {
@@ -216,7 +216,7 @@ describe('plugin', () => {
             const p = new plugin.Plugin('folder_plugin')
 
             assert.equal(
-                p.plugin_path,
+                p.pluginPath,
                 path.resolve(__dirname, 'installation', 'plugins', 'folder_plugin', 'package.json'),
             )
             assert.ok(p.hasPackageJson)
@@ -235,7 +235,7 @@ describe('plugin', () => {
 
             const p = new plugin.Plugin('inherits')
 
-            assert.equal(p.plugin_path, path.resolve(__dirname, 'installation', 'plugins', 'inherits.js'))
+            assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'inherits.js'))
             try {
                 p._compile()
                 assert.ok(true, 'compiles OK')
@@ -244,7 +244,7 @@ describe('plugin', () => {
                 assert.ok(false, 'compiles OK')
             }
             p.register()
-            assert.ok(p.base.base_plugin)
+            assert.ok(p.base.basePlugin)
         })
     })
 
@@ -260,13 +260,13 @@ describe('plugin', () => {
         })
 
         it('CORE plugin: (tls)', () => {
-            plugin.set_builtin_plugins({ tls: async () => ({}) })
+            plugin.setBuiltinPlugins({ tls: async () => ({}) })
             try {
                 const p = new plugin.Plugin('tls')
-                assert.equal(p.config.root_path, path.resolve(__dirname, '..', 'config'))
-                assert.equal(p.config.overrides_path, undefined)
+                assert.equal(p.config.rootPath, path.resolve(__dirname, '..', 'config'))
+                assert.equal(p.config.overridesPath, undefined)
             } finally {
-                plugin.set_builtin_plugins({})
+                plugin.setBuiltinPlugins({})
             }
         })
 
@@ -276,10 +276,10 @@ describe('plugin', () => {
 
             const p = new plugin.Plugin('tls')
 
-            assert.equal(p.config.root_path, path.resolve(__dirname, '..', 'config'))
-            assert.equal(p.config.overrides_path, path.resolve(__dirname, 'installation', 'config'))
-            const tls_ini = p.config.get('tls.ini')
-            assert.equal(tls_ini.main.ciphers, 'test')
+            assert.equal(p.config.rootPath, path.resolve(__dirname, '..', 'config'))
+            assert.equal(p.config.overridesPath, path.resolve(__dirname, 'installation', 'config'))
+            const tlsIni = p.config.get('tls.ini')
+            assert.equal(tlsIni.main.ciphers, 'test')
         })
 
         it('INSTALLED node_modules package plugin: (test-plugin)', () => {
@@ -289,53 +289,53 @@ describe('plugin', () => {
             const p = new plugin.Plugin('test-plugin')
 
             assert.equal(
-                p.config.root_path,
+                p.config.rootPath,
                 path.resolve(__dirname, 'installation', 'node_modules', 'test-plugin', 'config'),
             )
-            assert.equal(p.config.overrides_path, path.resolve(__dirname, 'installation', 'config'))
+            assert.equal(p.config.overridesPath, path.resolve(__dirname, 'installation', 'config'))
         })
     })
 
     describe('built-in ESM registry', () => {
         afterEach(() => {
-            plugin.set_builtin_plugins({})
-            plugin.registered_plugins = {}
-            plugin.registered_hooks = {}
-            plugin.plugin_list = []
+            plugin.setBuiltinPlugins({})
+            plugin.registeredPlugins = {}
+            plugin.registeredHooks = {}
+            plugin.pluginList = []
         })
 
         it('preloads inheritance and preserves priority hook ordering', async () => {
             const base = {
                 register() {
-                    this.register_hook('connect', 'base_hook', 10)
+                    this.registerHook('connect', 'base_hook', 10)
                 },
-                base_hook() {},
-                inherited_method() {
+                baseHook() {},
+                inheritedMethod() {
                     return 'inherited'
                 },
             }
             const child = {
                 register() {
                     this.inherits('base')
-                    this.register_hook('connect', 'child_hook', 20)
+                    this.registerHook('connect', 'child_hook', 20)
                 },
-                child_hook() {},
+                childHook() {},
             }
 
-            plugin.set_builtin_plugins({
+            plugin.setBuiltinPlugins({
                 base: async () => ({ default: base, ...base }),
                 child: async () => ({ default: child, ...child }),
             })
-            await plugin.load_plugins(['child'])
+            await plugin.loadPlugins(['child'])
 
-            assert.equal(plugin.registered_plugins.child.plugin_path, 'builtin:child')
-            assert.equal(plugin.registered_plugins.child.inherited_method(), 'inherited')
-            assert.ok(plugin.registered_plugins.child.base.base)
+            assert.equal(plugin.registeredPlugins.child.pluginPath, 'builtin:child')
+            assert.equal(plugin.registeredPlugins.child.inheritedMethod(), 'inherited')
+            assert.ok(plugin.registeredPlugins.child.base.base)
             assert.deepEqual(
-                plugin.registered_hooks.connect.map(({ method, priority }) => [method, priority]),
+                plugin.registeredHooks.connect.map(({ method, priority }) => [method, priority]),
                 [
-                    ['base_hook', 10],
-                    ['child_hook', 20],
+                    ['baseHook', 10],
+                    ['childHook', 20],
                 ],
             )
         })
@@ -343,7 +343,7 @@ describe('plugin', () => {
         it('keeps the established missing-plugin error', async () => {
             let error
             try {
-                await plugin.load_plugin('optional-plugin-that-is-not-installed')
+                await plugin.loadPlugin('optional-plugin-that-is-not-installed')
             } catch (caught) {
                 error = caught
             }

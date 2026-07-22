@@ -37,7 +37,7 @@ describe('CJS entry point', () => {
 
   it('round-trips an IDN through punycode encoding', () => {
     const a = new cjsModule.Address('<u@δοκιμή.gr>')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
     assert.match(a.host, /^u?xn--/)
   })
 

@@ -5,7 +5,7 @@ import { Address } from '@tarakamail/email-address'
 import assert from 'node:assert/strict'
 
 import fixtures from '@tarakamail/test-fixtures'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import dnsConfig from '@tarakamail/net-utils/dns-config'
 
 const { makeConnection, makePlugin } = fixtures
@@ -41,7 +41,7 @@ describe('mail_from.is_resolvable', () => {
 
   describe('hook_mail', () => {
     it('Allow - mail_from without host', async () => {
-      await plugin.hook_mail(next, connection, [{}])
+      await plugin.hookMail(next, connection, [{}])
 
       assert.equal(txt.results.get(plugin).skip[0], 'null host')
       assert.equal(next.calls.length, 1)
@@ -49,7 +49,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENY - No MX for your FROM address', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@nonexistent.invalid>'),
       ])
 
@@ -59,9 +59,9 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENYSOFT - No MX for your FROM address', async () => {
-      plugin.reject_no_mx = 'defer'
+      plugin.rejectNoMx = 'defer'
 
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@nonexistent.invalid>'),
       ])
 
@@ -71,9 +71,9 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('Allow - No MX for your FROM address (reject_no_mx=no)', async () => {
-      plugin.reject_no_mx = 'no'
+      plugin.rejectNoMx = 'no'
 
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@nonexistent.invalid>'),
       ])
 
@@ -83,14 +83,14 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('Allow - MX is an IP address (implicit MX, allow_mx_ip)', async () => {
-      plugin.cfg.main.allow_mx_ip = true
+      plugin.cfg.main.allowMxIp = true
 
       const dns = await fixtures.dns.start({
         'implicit.example': { a: ['192.0.2.10'] },
       })
       const restore = dns.patch(dnsConfig)
       try {
-        await plugin.hook_mail(next, connection, [
+        await plugin.hookMail(next, connection, [
           new Address('<test@implicit.example>'),
         ])
       } finally {
@@ -109,7 +109,7 @@ describe('mail_from.is_resolvable', () => {
       })
       const restore = dns.patch(dnsConfig)
       try {
-        await plugin.hook_mail(next, connection, [
+        await plugin.hookMail(next, connection, [
           new Address('<test@implicit.example>'),
         ])
       } finally {
@@ -126,7 +126,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('Allow - valid MX hostname that resolves', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@gmail.com>'),
       ])
 
@@ -158,7 +158,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENYSOFT - SERVFAIL resolving MX', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@servfail.example>'),
       ])
 
@@ -170,7 +170,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENYSOFT - REFUSED resolving MX', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@refused.example>'),
       ])
 
@@ -186,22 +186,22 @@ describe('mail_from.is_resolvable', () => {
   // transaction. Audit S1.
   describe('hook_mail - DNS timeout', () => {
 
-    let original_get_mx
+    let originalGetMx
 
     beforeEach(() => {
-      original_get_mx = net_utils.get_mx
+      originalGetMx = netUtils.getMx
       // Never-resolving promise simulates a hung resolver.
-      net_utils.get_mx = () => new Promise(() => {})
+      netUtils.getMx = () => new Promise(() => {})
     })
 
     afterEach(() => {
-      net_utils.get_mx = original_get_mx
+      netUtils.getMx = originalGetMx
     })
 
     it('DENYSOFT - hung MX lookup is bounded by timeout_ms', async () => {
-      plugin.dns_timeout_ms = 25
+      plugin.dnsTimeoutMs = 25
       const start = Date.now()
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@example.com>'),
       ])
       const elapsed = Date.now() - start
@@ -236,7 +236,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENY - Null MX (RFC 7505) is denied with sec_null_mx_sender DSN', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@null-mx.example>'),
       ])
       assert.ok(txt.results.has(plugin, 'fail', 'null_mx'))
@@ -246,8 +246,8 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('Allow - Null MX with reject_no_mx=no falls through', async () => {
-      plugin.reject_no_mx = 'no'
-      await plugin.hook_mail(next, connection, [
+      plugin.rejectNoMx = 'no'
+      await plugin.hookMail(next, connection, [
         new Address('<test@null-mx.example>'),
       ])
       assert.ok(txt.results.has(plugin, 'fail', 'null_mx'))
@@ -255,7 +255,7 @@ describe('mail_from.is_resolvable', () => {
     })
 
     it('DENY - MX target resolves only to bogus IPs', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@bogus.example>'),
       ])
       assert.ok(txt.results.has(plugin, 'fail', 'has_fwd_dns'))
@@ -269,8 +269,8 @@ describe('mail_from.is_resolvable', () => {
       // allow_mx_ip true, but the only MX exchange is 127.0.0.2 (bogus).
       // The allow_mx_ip loop falls through; nothing left to resolve;
       // reject with "No valid MX".
-      plugin.cfg.main.allow_mx_ip = true
-      await plugin.hook_mail(next, connection, [
+      plugin.cfg.main.allowMxIp = true
+      await plugin.hookMail(next, connection, [
         new Address('<test@ipmx.example>'),
       ])
       assert.ok(txt.results.has(plugin, 'fail', 'has_fwd_dns'))
@@ -287,21 +287,21 @@ describe('mail_from.is_resolvable', () => {
     // Promise.allSettled. We monkey-patch it here to confirm the catch
     // returns DENYSOFT with the expected error code.
 
-    let original_resolve
+    let originalResolve
 
     beforeEach(() => {
-      original_resolve = net_utils.resolve_mx_hosts
+      originalResolve = netUtils.resolveMxHosts
       const err = new Error('boom')
       err.code = 'EFAIL'
-      net_utils.resolve_mx_hosts = () => Promise.reject(err)
+      netUtils.resolveMxHosts = () => Promise.reject(err)
     })
 
     afterEach(() => {
-      net_utils.resolve_mx_hosts = original_resolve
+      netUtils.resolveMxHosts = originalResolve
     })
 
     it('DENYSOFT when resolve_mx_hosts rejects', async () => {
-      await plugin.hook_mail(next, connection, [
+      await plugin.hookMail(next, connection, [
         new Address('<test@gmail.com>'),
       ])
       assert.equal(next.calls[0][0], DENYSOFT)
@@ -316,18 +316,18 @@ describe('mail_from.is_resolvable', () => {
       // exercise the arrow function that's otherwise only fired by
       // haraka-config when the ini file changes.
       let savedCb
-      const original_get = plugin.config.get
+      const originalGet = plugin.config.get
       plugin.config.get = (name, opts, cb) => {
         savedCb = cb
-        return original_get.call(plugin.config, name, opts, () => {})
+        return originalGet.call(plugin.config, name, opts, () => {})
       }
       try {
-        plugin.load_ini()
+        plugin.loadIni()
         assert.equal(typeof savedCb, 'function')
         // calling the watchCb should re-run load_ini without throwing
         assert.doesNotThrow(() => savedCb())
       } finally {
-        plugin.config.get = original_get
+        plugin.config.get = originalGet
       }
     })
   })

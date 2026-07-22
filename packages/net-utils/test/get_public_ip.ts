@@ -10,7 +10,7 @@ const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 
 const api = {}
 
-function has_stun() {
+function hasStun() {
   try {
     require('@msimerson/stun')
   } catch (ignore) {
@@ -20,22 +20,22 @@ function has_stun() {
   return true
 }
 
-let net_utils_mod
+let netUtilsMod
 
 beforeEach(() => {
-  net_utils_mod = getPublicIp
-  net_utils_mod.config = net_utils_mod.config.module_config(moduleDir)
+  netUtilsMod = getPublicIp
+  netUtilsMod.config = netUtilsMod.config.moduleConfig(moduleDir)
 })
 
 describe('get_public_ip', () => {
   it('is accessible via main nu', () => {
-        assert.equal(typeof nu.get_public_ip, 'function')
+        assert.equal(typeof nu.getPublicIp, 'function')
   })
 
   it('cached', () =>
     new Promise((resolve) => {
-      net_utils_mod.public_ip = '1.1.1.1'
-      net_utils_mod.get_public_ip((err, ip) => {
+      netUtilsMod.publicIp = '1.1.1.1'
+      netUtilsMod.getPublicIp((err, ip) => {
         assert.equal(null, err)
         assert.equal('1.1.1.1', ip)
         resolve()
@@ -43,16 +43,16 @@ describe('get_public_ip', () => {
     }))
 
   it('cached, async', async () => {
-    net_utils_mod.public_ip = '1.1.1.1'
-    const ip = await net_utils_mod.get_public_ip()
+    netUtilsMod.publicIp = '1.1.1.1'
+    const ip = await netUtilsMod.getPublicIp()
     assert.equal('1.1.1.1', ip)
   })
 
   it('normal', () =>
     new Promise((resolve) => {
-      net_utils_mod.public_ip = undefined
-      net_utils_mod.get_public_ip((err, ip) => {
-        if (!has_stun()) return resolve()
+      netUtilsMod.publicIp = undefined
+      netUtilsMod.getPublicIp((err, ip) => {
+        if (!hasStun()) return resolve()
         if (err) {
           console.error(err)
         } else {
@@ -65,12 +65,12 @@ describe('get_public_ip', () => {
     }))
 
   it('normal, async', async () => {
-    net_utils_mod.public_ip = undefined
+    netUtilsMod.publicIp = undefined
 
-    if (!has_stun()) return
+    if (!hasStun()) return
 
     try {
-      const ip = await net_utils_mod.get_public_ip()
+      const ip = await netUtilsMod.getPublicIp()
       console.log(`stun success: ${ip}`)
       assert.ok(ip, ip)
     } catch (e) {
@@ -79,16 +79,16 @@ describe('get_public_ip', () => {
   })
 
   it('honors smtp.ini main.public_ip override (skips STUN)', async () => {
-    net_utils_mod.public_ip = undefined
-    const origConfig = net_utils_mod.config
-    net_utils_mod.config = {
-      get: () => ({ main: { public_ip: '203.0.113.42' } }),
+    netUtilsMod.publicIp = undefined
+    const origConfig = netUtilsMod.config
+    netUtilsMod.config = {
+      get: () => ({ main: { publicIp: '203.0.113.42' } }),
     }
     try {
-      const ip = await net_utils_mod.get_public_ip()
+      const ip = await netUtilsMod.getPublicIp()
       assert.equal(ip, '203.0.113.42')
     } finally {
-      net_utils_mod.config = origConfig
+      netUtilsMod.config = origConfig
     }
   })
 })

@@ -31,10 +31,10 @@ describe('block_me', () => {
         it('enables body parsing and calls next', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            conn.transaction.parse_body = false
-            plugin.hook_data((rc) => {
+            conn.transaction.parseBody = false
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.parse_body, true)
+                assert.equal(conn.transaction.parseBody, true)
                 done()
             }, conn)
 
@@ -45,7 +45,7 @@ describe('block_me', () => {
         it('calls next when not relaying', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -57,7 +57,7 @@ describe('block_me', () => {
             const conn = makeConnection()
             conn.relaying = true
             conn.transaction = null
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -70,7 +70,7 @@ describe('block_me', () => {
                 relaying: true,
                 rcptTo: ['blocklist@example.com', 'other@example.com'],
             })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -80,7 +80,7 @@ describe('block_me', () => {
         it('calls next when recipient does not match configured address', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ relaying: true, rcptTo: ['other@example.com'] })
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -94,7 +94,7 @@ describe('block_me', () => {
                 mailFrom: 'notallowed@example.com',
                 rcptTo: ['blocklist@example.com'],
             })
-            plugin.hook_data_post((rc, msg) => {
+            plugin.hookDataPost((rc, msg) => {
                 assert.equal(rc, DENY)
                 assert.ok(msg.includes('not allowed'))
                 done()
@@ -110,10 +110,10 @@ describe('block_me', () => {
                 rcptTo: ['blocklist@example.com'],
             })
             conn.transaction.body = { bodytext: 'No from header here', children: [] }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
                 // note should not be set since no From header
-                assert.equal(conn.transaction.notes.block_me, undefined)
+                assert.equal(conn.transaction.notes.blockMe, undefined)
                 done()
             }, conn)
 
@@ -130,9 +130,9 @@ describe('block_me', () => {
                 bodytext: 'From: Test User <block_target@example.com>',
                 children: [],
             }
-            plugin.hook_data_post((rc) => {
+            plugin.hookDataPost((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(conn.transaction.notes.block_me, 1)
+                assert.equal(conn.transaction.notes.blockMe, 1)
                 done()
             }, conn)
 
@@ -143,8 +143,8 @@ describe('block_me', () => {
         it('returns OK when block_me note is set on transaction', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            conn.transaction.notes.block_me = 1
-            plugin.hook_queue((rc) => {
+            conn.transaction.notes.blockMe = 1
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, OK)
                 done()
             }, conn)
@@ -154,7 +154,7 @@ describe('block_me', () => {
         it('calls next when block_me note is not set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const conn = makeConnection({ withTxn: true })
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)

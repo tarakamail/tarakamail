@@ -6,10 +6,10 @@ import constantsModule from '@tarakamail/constants'
 import outboundModule from '../../src/outbound'
 import configModule from '../../src/outbound/config'
 import tlsModule from '../../src/outbound/tls'
-import tls_socketModule from '../../src/tls_socket'
+import tlsSocketmodule from '../../src/tls_socket'
 import streamModule from 'node:stream'
 import transactionModule from '../../src/transaction'
-import email_addressModule from '@tarakamail/email-address'
+import emailAddressmodule from '@tarakamail/email-address'
 import pluginsModule from '../../src/plugins'
 import utilsModule from '@tarakamail/utils'
 import osModule from 'node:os'
@@ -66,29 +66,29 @@ describe('outbound', () => {
     it('set_temp_fail_intervals coverage', () => {
         const config = configModule
         assert.deepEqual(
-            config.cfg.temp_fail_intervals,
+            config.cfg.tempFailIntervals,
             [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072],
         )
 
-        config.cfg.temp_fail_intervals = '10s, 1m*2'
-        config.set_temp_fail_intervals()
-        assert.deepEqual(config.cfg.temp_fail_intervals, [10, 60, 60])
+        config.cfg.tempFailIntervals = '10s, 1m*2'
+        config.setTempFailIntervals()
+        assert.deepEqual(config.cfg.tempFailIntervals, [10, 60, 60])
 
-        config.cfg.temp_fail_intervals = '30s, 1m, 5m, 9m, 15m*3, 30m*2, 1h*3, 2h*3, 1d'
-        config.set_temp_fail_intervals()
+        config.cfg.tempFailIntervals = '30s, 1m, 5m, 9m, 15m*3, 30m*2, 1h*3, 2h*3, 1d'
+        config.setTempFailIntervals()
         assert.deepEqual(
-            config.cfg.temp_fail_intervals,
+            config.cfg.tempFailIntervals,
             [30, 60, 300, 540, 900, 900, 900, 1800, 1800, 3600, 3600, 3600, 7200, 7200, 7200, 86400],
         )
 
-        config.cfg.temp_fail_intervals = 'none'
-        config.set_temp_fail_intervals()
-        assert.deepEqual(config.cfg.temp_fail_intervals, [])
+        config.cfg.tempFailIntervals = 'none'
+        config.setTempFailIntervals()
+        assert.deepEqual(config.cfg.tempFailIntervals, [])
 
-        config.cfg.temp_fail_intervals = '60 min'
-        config.set_temp_fail_intervals()
+        config.cfg.tempFailIntervals = '60 min'
+        config.setTempFailIntervals()
         assert.deepEqual(
-            config.cfg.temp_fail_intervals,
+            config.cfg.tempFailIntervals,
             [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072],
         )
     })
@@ -99,16 +99,16 @@ describe('outbound', () => {
         beforeEach(async () => {
             outbound = outboundModule
             obtls = tlsModule
-            const tls_socket = tls_socketModule
+            const tlsSocket = tlsSocketmodule
 
-            outbound.config = outbound.config.module_config(testRoot)
-            obtls.test_config(tls_socket.config.module_config(testRoot), outbound.config)
+            outbound.config = outbound.config.moduleConfig(testRoot)
+            obtls.testConfig(tlsSocket.config.moduleConfig(testRoot), outbound.config)
             await new Promise((resolve) => obtls.init(resolve))
         })
 
         it('gets TLS properties from tls.ini.outbound', () => {
-            const tls_config = obtls.get_tls_options({ exchange: 'mail.example.com' })
-            assert.deepEqual(tls_config, {
+            const tlsConfig = obtls.getTlsOptions({ exchange: 'mail.example.com' })
+            assert.deepEqual(tlsConfig, {
                 servername: 'mail.example.com',
                 key: fs.readFileSync(path.join(testRoot, 'config', 'outbound_tls_key.pem')),
                 cert: fs.readFileSync(path.join(testRoot, 'config', 'outbound_tls_cert.pem')),
@@ -118,9 +118,9 @@ describe('outbound', () => {
                 rejectUnauthorized: false,
                 requestCert: false,
                 honorCipherOrder: false,
-                redis: { disable_for_failed_hosts: false },
-                no_tls_hosts: ['127.0.0.2', '192.168.31.1/24'],
-                force_tls_hosts: ['first.example.com', 'second.example.net'],
+                redis: { disableForFailedHosts: false },
+                noTlsHosts: ['127.0.0.2', '192.168.31.1/24'],
+                forceTlsHosts: ['first.example.com', 'second.example.net'],
             })
         })
     })
@@ -144,9 +144,9 @@ describe('outbound', () => {
             )
             const target = path.join(queueDir, 'plain')
             const fd = fs.openSync(target, 'w')
-            const ws = new fs.createWriteStream(target, { fd, flags: constants.WRITE_EXCL })
+            const ws = new fs.createWriteStream(target, { fd, flags: constants.writeExcl })
             ws.on('error', (e) => console.error(e))
-            outbound.build_todo(todo, ws, () => {
+            outbound.buildTodo(todo, ws, () => {
                 ws.write(Buffer.from('This is the message body'))
                 fs.fsync(fd, () => ws.close())
             })
@@ -159,9 +159,9 @@ describe('outbound', () => {
             )
             const target = path.join(queueDir, 'multibyte')
             const fd = fs.openSync(target, 'w')
-            const ws = new fs.WriteStream(target, { fd, flags: constants.WRITE_EXCL })
+            const ws = new fs.WriteStream(target, { fd, flags: constants.writeExcl })
             ws.on('error', (e) => console.error(e))
-            outbound.build_todo(todo, ws, () => {
+            outbound.buildTodo(todo, ws, () => {
                 ws.write(Buffer.from('This is the message body'))
                 fs.fsync(fd, () => ws.close())
             })
@@ -170,10 +170,10 @@ describe('outbound', () => {
 
         it('waits for drain when stream backpressure is applied', async () => {
             const todo = {
-                queue_time: Date.now(),
+                queueTime: Date.now(),
                 domain: 'example.com',
-                rcpt_to: [],
-                mail_from: {},
+                rcptTo: [],
+                mailFrom: {},
                 notes: {},
                 uuid: 'u1',
             }
@@ -193,7 +193,7 @@ describe('outbound', () => {
                         })
                     },
                 }
-                outbound.build_todo(todo, ws, () => {})
+                outbound.buildTodo(todo, ws, () => {})
             })
 
             assert.equal(drained, true)
@@ -220,24 +220,24 @@ describe('outbound', () => {
         it('yields to setImmediate beforeAll opening process_delivery pipes', async () => {
             const stream = streamModule
             const Transaction = transactionModule
-            const Address = email_addressModule.Address
+            const Address = emailAddressmodule.Address
             const outbound = outboundModule
             const plugins = pluginsModule
 
             const txn = Transaction.createTransaction()
-            const origRunHooks = plugins.run_hooks
-            const origProcessDelivery = outbound.process_delivery
-            const origPush = outbound.delivery_queue.push
+            const origRunHooks = plugins.runHooks
+            const origProcessDelivery = outbound.processDelivery
+            const origPush = outbound.deliveryQueue.push
             try {
-                outbound.process_delivery = async (_okPaths, _todo, hmails) => hmails.push({ queued: true })
-                outbound.delivery_queue.push = () => {}
-                txn.mail_from = new Address('<from@example.com>')
-                txn.rcpt_to = [new Address('<to@example.com>')]
-                txn.message_stream.add_line(Buffer.from('From: from@example.com\r\n'))
-                txn.message_stream.add_line(Buffer.from('To: to@example.com\r\n'))
-                txn.message_stream.add_line(Buffer.from('\r\n'))
-                txn.message_stream.add_line(Buffer.from('body\r\n'))
-                await new Promise((r) => txn.message_stream.add_line_end(r))
+                outbound.processDelivery = async (_okPaths, _todo, hmails) => hmails.push({ queued: true })
+                outbound.deliveryQueue.push = () => {}
+                txn.mailFrom = new Address('<from@example.com>')
+                txn.rcptTo = [new Address('<to@example.com>')]
+                txn.messageStream.addLine(Buffer.from('From: from@example.com\r\n'))
+                txn.messageStream.addLine(Buffer.from('To: to@example.com\r\n'))
+                txn.messageStream.addLine(Buffer.from('\r\n'))
+                txn.messageStream.addLine(Buffer.from('body\r\n'))
+                await new Promise((r) => txn.messageStream.addLineEnd(r))
 
                 // Start a pipe on the message_stream and fire a synchronous callback
                 // beforeAll it drains — this models what dkim_verify does.
@@ -252,7 +252,7 @@ describe('outbound', () => {
                             cb()
                         },
                     })
-                    txn.message_stream.pipe(verifier)
+                    txn.messageStream.pipe(verifier)
                 })
                 await verifierFiredCb
 
@@ -262,30 +262,30 @@ describe('outbound', () => {
                 await new Promise((resolve, reject) => {
                     // Stub the heavy bits: we only care that the chain doesn't throw
                     // "Cannot pipe while currently piping" beforeAll queuing happens.
-                    plugins.run_hooks = (hook, obj) => {
+                    plugins.runHooks = (hook, obj) => {
                         if (hook === 'pre_send_trans_email') {
                             // Mimic empty-hook synchronous callback (no plugins)
-                            obj.pre_send_trans_email_respond(constants.cont).catch(reject)
+                            obj.preSendTransEmailRespond(constants.cont).catch(reject)
                         } else {
                             origRunHooks.call(plugins, hook, obj)
                         }
                     }
 
-                    outbound.send_trans_email(txn, (retval) => {
+                    outbound.sendTransEmail(txn, (retval) => {
                         if (retval === constants.ok) resolve()
                         else reject(new Error(`unexpected retval ${retval}`))
                     })
                 })
             } finally {
-                plugins.run_hooks = origRunHooks
-                outbound.process_delivery = origProcessDelivery
-                outbound.delivery_queue.push = origPush
-                txn.message_stream.destroy()
+                plugins.runHooks = origRunHooks
+                outbound.processDelivery = origProcessDelivery
+                outbound.deliveryQueue.push = origPush
+                txn.messageStream.destroy()
             }
         })
 
         it('adds missing Message-Id/Date and prepends Received beforeAll queueing', async () => {
-            const Address = email_addressModule.Address
+            const Address = emailAddressmodule.Address
             const outbound = outboundModule
             const plugins = pluginsModule
 
@@ -295,20 +295,20 @@ describe('outbound', () => {
             const transaction = {
                 uuid: 'txn-add-headers',
                 header: {
-                    get_all() {
+                    getAll() {
                         return []
                     },
                     get() {
                         return null
                     },
                 },
-                rcpt_to: [new Address('<user@example.com>')],
+                rcptTo: [new Address('<user@example.com>')],
                 notes: {},
-                add_header(name, value) {
+                addHeader(name, value) {
                     added.push([name, value])
                 },
-                remove_header() {},
-                add_leading_header(name, value) {
+                removeHeader() {},
+                addLeadingHeader(name, value) {
                     leading.push([name, value])
                 },
                 results: {
@@ -316,24 +316,24 @@ describe('outbound', () => {
                 },
             }
 
-            const originalRunHooks = plugins.run_hooks
-            const originalProcessDelivery = outbound.process_delivery
-            const originalPush = outbound.delivery_queue.push
-            outbound.delivery_queue.push = (hmail) => {
+            const originalRunHooks = plugins.runHooks
+            const originalProcessDelivery = outbound.processDelivery
+            const originalPush = outbound.deliveryQueue.push
+            outbound.deliveryQueue.push = (hmail) => {
                 queued.push(hmail)
             }
-            outbound.process_delivery = async (_okPaths, _todo, hmails) => {
+            outbound.processDelivery = async (_okPaths, _todo, hmails) => {
                 hmails.push({ queued: true })
             }
-            plugins.run_hooks = (hook, conn) => {
+            plugins.runHooks = (hook, conn) => {
                 if (hook === 'pre_send_trans_email') {
-                    conn.pre_send_trans_email_respond(constants.cont)
+                    conn.preSendTransEmailRespond(constants.cont)
                 }
             }
 
             try {
                 const result = await new Promise((resolve) => {
-                    outbound.send_trans_email(transaction, (retval, msg) => resolve({ retval, msg }))
+                    outbound.sendTransEmail(transaction, (retval, msg) => resolve({ retval, msg }))
                 })
 
                 assert.equal(result.retval, constants.ok)
@@ -349,49 +349,49 @@ describe('outbound', () => {
                 )
                 assert.equal(leading[0][0], 'Received')
             } finally {
-                plugins.run_hooks = originalRunHooks
-                outbound.process_delivery = originalProcessDelivery
-                outbound.delivery_queue.push = originalPush
+                plugins.runHooks = originalRunHooks
+                outbound.processDelivery = originalProcessDelivery
+                outbound.deliveryQueue.push = originalPush
             }
         })
     })
 
     describe('timer_queue', () => {
-        let ob_timer_queue
+        let obTimerQueue
 
         beforeEach(() => {
             outboundModule
             const { TimerQueue } = utilsModule
-            ob_timer_queue = new TimerQueue(500)
+            obTimerQueue = new TimerQueue(500)
         })
 
         afterEach(() => {
-            ob_timer_queue.shutdown()
+            obTimerQueue.shutdown()
         })
 
         it('has initial length of 0', () => {
-            assert.equal(ob_timer_queue.length(), 0)
+            assert.equal(obTimerQueue.length(), 0)
         })
 
         it('can add items', () => {
-            ob_timer_queue.add('1', 1000)
-            ob_timer_queue.add('2', 2000)
-            assert.equal(ob_timer_queue.length(), 2)
+            obTimerQueue.add('1', 1000)
+            obTimerQueue.add('2', 2000)
+            assert.equal(obTimerQueue.length(), 2)
         })
 
         it('can drain items', () => {
-            ob_timer_queue.add('1', 1000)
-            ob_timer_queue.add('2', 2000)
-            ob_timer_queue.drain()
-            assert.equal(ob_timer_queue.length(), 0)
+            obTimerQueue.add('1', 1000)
+            obTimerQueue.add('2', 2000)
+            obTimerQueue.drain()
+            assert.equal(obTimerQueue.length(), 0)
         })
 
         it('can discard items by id', () => {
-            ob_timer_queue.add('1', 1000)
-            ob_timer_queue.add('2', 2000)
-            ob_timer_queue.discard('2')
-            assert.equal(ob_timer_queue.length(), 1)
-            assert.equal(ob_timer_queue.queue[0].id, '1')
+            obTimerQueue.add('1', 1000)
+            obTimerQueue.add('2', 2000)
+            obTimerQueue.discard('2')
+            assert.equal(obTimerQueue.length(), 1)
+            assert.equal(obTimerQueue.queue[0].id, '1')
         })
     })
 })

@@ -1,9 +1,9 @@
 function register() {
     const plugin = this;
-    plugin.load_milter_ini();
+    plugin.loadMilterIni();
 }
 
-function load_milter_ini() {
+function loadMilterIni() {
     const plugin = this;
 
     plugin.cfg = plugin.config.get('milter.ini', {
@@ -14,11 +14,11 @@ function load_milter_ini() {
         ]
     },
     function () {
-        plugin.load_example_ini();
+        plugin.loadExampleIni();
     });
 }
 
-export { load_milter_ini, register }
+export { loadMilterIni, register }
 
-const plugin = { load_milter_ini, register }
+const plugin = { loadMilterIni, register }
 export default plugin

@@ -14,7 +14,7 @@ describe('toobusy', () => {
     describe('register', () => {
         it('registers connect hook with correct priority', () => {
             const hooks = []
-            plugin.register_hook = function (hook, name, priority) {
+            plugin.registerHook = function (hook, name, priority) {
                 hooks.push({ hook, name, priority })
             }
 
@@ -135,7 +135,7 @@ describe('toobusy', () => {
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
-            plugin.check_busy(function (...args) {
+            plugin.checkBusy(function (...args) {
                 assert.equal(args.length, 0, 'should call next with no arguments')
                 done()
             })
@@ -147,14 +147,14 @@ describe('toobusy', () => {
             plugin.config.get = () => '70'
             plugin.loadConfig()
 
-            plugin.check_busy(function () {
+            plugin.checkBusy(function () {
                 done()
             })
 
 }))
 
         it('is a callable function', () => {
-            assert.equal(typeof plugin.check_busy, 'function')
+            assert.equal(typeof plugin.checkBusy, 'function')
         })
 
         it('does not log when not busy', () => new Promise((resolve, reject) => {
@@ -167,8 +167,8 @@ describe('toobusy', () => {
                 logCount++
             }
 
-            plugin.check_busy(function () {
-                plugin.check_busy(function () {
+            plugin.checkBusy(function () {
+                plugin.checkBusy(function () {
                     assert.equal(logCount, 0, 'should not log when not busy')
                     done()
                 })
@@ -186,7 +186,7 @@ describe('toobusy', () => {
             }
 
             assert.doesNotThrow(() => {
-                plugin.check_busy(nextFn)
+                plugin.checkBusy(nextFn)
             })
 
 }))
@@ -197,7 +197,7 @@ describe('toobusy', () => {
             plugin.loadConfig()
 
             const conn = makeConnection()
-            plugin.check_busy.call(conn, function () {
+            plugin.checkBusy.call(conn, function () {
                 done()
             })
 

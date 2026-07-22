@@ -10,7 +10,7 @@ describe('proto_mismatch', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    plugin.cfg.check.proto_mismatch = true
+    plugin.cfg.check.protoMismatch = true
   })
 
   it('returns next() when no prior helo_host is recorded', async () => {
@@ -21,7 +21,7 @@ describe('proto_mismatch', () => {
   it('fails (no reject) when esmtp=false and proto=esmtp', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = false
-    plugin.cfg.reject.proto_mismatch = false
+    plugin.cfg.reject.protoMismatch = false
     const r = await callHook(plugin, 'proto_mismatch', connection, 'anything', 'esmtp')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'proto_mismatch(esmtp)')
@@ -37,7 +37,7 @@ describe('proto_mismatch', () => {
   it('DENYs (proto=esmtp arg) when reject=true', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = false
-    plugin.cfg.reject.proto_mismatch = true
+    plugin.cfg.reject.protoMismatch = true
     const r = await callHook(plugin, 'proto_mismatch', connection, 'anything', 'esmtp')
     assertDeny(r, /EHLO protocol mismatch/, DENY)
   })
@@ -45,7 +45,7 @@ describe('proto_mismatch', () => {
   it('DENYs (proto=smtp arg) with HELO wording when reject=true', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = true
-    plugin.cfg.reject.proto_mismatch = true
+    plugin.cfg.reject.protoMismatch = true
     const r = await callHook(plugin, 'proto_mismatch', connection, 'anything', 'smtp')
     assertDeny(r, /HELO protocol mismatch/, DENY)
   })
@@ -53,7 +53,7 @@ describe('proto_mismatch', () => {
   it('proto_mismatch_smtp forwards proto=smtp', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = true // smtp arg + esmtp=true -> mismatch
-    plugin.cfg.reject.proto_mismatch = false
+    plugin.cfg.reject.protoMismatch = false
     const r = await callHook(plugin, 'proto_mismatch_smtp', connection, 'host')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'proto_mismatch(smtp)')
@@ -62,7 +62,7 @@ describe('proto_mismatch', () => {
   it('proto_mismatch_esmtp forwards proto=esmtp', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = false // esmtp arg + esmtp=false -> mismatch
-    plugin.cfg.reject.proto_mismatch = false
+    plugin.cfg.reject.protoMismatch = false
     const r = await callHook(plugin, 'proto_mismatch_esmtp', connection, 'host')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'proto_mismatch(esmtp)')
@@ -71,7 +71,7 @@ describe('proto_mismatch', () => {
   it('DENY message uses EHLO when proto=esmtp', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     connection.esmtp = false
-    plugin.cfg.reject.proto_mismatch = true
+    plugin.cfg.reject.protoMismatch = true
     const r = await callHook(plugin, 'proto_mismatch_esmtp', connection, 'host')
     assertDeny(r, /EHLO protocol mismatch/, DENY)
   })

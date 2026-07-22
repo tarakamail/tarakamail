@@ -7,15 +7,15 @@ function getProfiler() {
     return (prof ??= require('v8-profiler'))
 }
 
-export const hook_connect_init = (next, conn) => {
+export const hookConnectInit = (next, conn) => {
     getProfiler().startProfiling(`Connection from: ${conn.remote.ip}`)
     next()
 }
 
-export const hook_disconnect = (next, conn) => {
+export const hookDisconnect = (next, conn) => {
     getProfiler().stopProfiling(`Connection from: ${conn.remote.ip}`)
     next()
 }
 
-const plugin = { hook_connect_init, hook_disconnect }
+const plugin = { hookConnectInit, hookDisconnect }
 export default plugin

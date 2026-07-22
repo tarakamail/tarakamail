@@ -1,8 +1,8 @@
 import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 
 import url from 'node:url'
-import smtp_client_mod from '@tarakamail/core/smtp_client'
-import tls_socket from '@tarakamail/core/tls_socket'
+import smtpClientMod from '@tarakamail/core/smtp_client'
+import tlsSocket from '@tarakamail/core/tls_socket'
 
 'use strict'
 // Forward to an SMTP server
@@ -12,32 +12,32 @@ import tls_socket from '@tarakamail/core/tls_socket'
 
 
 export function register () {
-    this.load_errs = []
+    this.loadErrs = []
 
-    this.load_smtp_forward_ini()
+    this.loadSmtpForwardIni()
 
-    if (this.load_errs.length > 0) return
+    if (this.loadErrs.length > 0) return
 
-    if (this.cfg.main.check_sender) {
-        this.register_hook('mail', 'check_sender')
+    if (this.cfg.main.checkSender) {
+        this.registerHook('mail', 'check_sender')
     }
 
-    if (this.cfg.main.check_recipient) {
-        this.register_hook('rcpt', 'check_recipient')
+    if (this.cfg.main.checkRecipient) {
+        this.registerHook('rcpt', 'check_recipient')
     }
 
-    this.register_hook('queue', 'queue_forward')
+    this.registerHook('queue', 'queue_forward')
 
-    if (this.cfg.main.enable_outbound) {
+    if (this.cfg.main.enableOutbound) {
         // deliver local message via smtp forward when relaying=true
-        this.register_hook('queue_outbound', 'queue_forward')
+        this.registerHook('queue_outbound', 'queue_forward')
     }
 
     // may specify more specific [per-domain] outbound routes
-    this.register_hook('get_mx', 'get_mx')
+    this.registerHook('get_mx', 'get_mx')
 }
 
-export function load_smtp_forward_ini () {
+export function loadSmtpForwardIni () {
     this.cfg = this.config.get(
         'smtp_forward.ini',
         {
@@ -55,26 +55,26 @@ export function load_smtp_forward_ini () {
             ],
         },
         () => {
-            this.load_smtp_forward_ini()
+            this.loadSmtpForwardIni()
         },
     )
 
     // Build backend TLS options from tls.ini [main] + this plugin's [tls] section.
     // Re-derived on every (re)load so SIGHUP picks up edits.
-    this.tls_options = tls_socket.load_plugin_tls_options(this.cfg.tls || {})
+    this.tlsOptions = tlsSocket.loadPluginTlsOptions(this.cfg.tls || {})
 }
 
-export function get_config (conn) {
+export function getConfig (conn) {
     if (!conn.transaction) return this.cfg.main
 
     let dom, address
-    if (this.cfg.main.domain_selector === 'mail_from') {
-        if (!conn.transaction.mail_from) return this.cfg.main
-        dom = conn.transaction.mail_from.host
-        address = conn.transaction.mail_from.address
+    if (this.cfg.main.domainSelector === 'mail_from') {
+        if (!conn.transaction.mailFrom) return this.cfg.main
+        dom = conn.transaction.mailFrom.host
+        address = conn.transaction.mailFrom.address
     } else {
-        if (!conn.transaction.rcpt_to[0]) return this.cfg.main
-        dom = conn.transaction.rcpt_to[0].host
+        if (!conn.transaction.rcptTo[0]) return this.cfg.main
+        dom = conn.transaction.rcptTo[0].host
     }
 
     if (address && this.cfg[address]) return this.cfg[address]
@@ -84,13 +84,13 @@ export function get_config (conn) {
     return this.cfg[dom]
 }
 
-export function is_outbound_enabled (dom_cfg) {
-    if ('enable_outbound' in dom_cfg) return dom_cfg.enable_outbound // per-domain flag
+export function isOutboundEnabled (domCfg) {
+    if ('enableOutbound' in domCfg) return domCfg.enableOutbound // per-domain flag
 
-    return this.cfg.main.enable_outbound // follow the global configuration
+    return this.cfg.main.enableOutbound // follow the global configuration
 }
 
-export function check_sender (next, connection, params) {
+export function checkSender (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -104,7 +104,7 @@ export function check_sender (next, connection, params) {
     if (!this.cfg[domain]) return next()
 
     // domain is defined in smtp_forward.ini
-    txn.notes.local_sender = true
+    txn.notes.localSender = true
 
     if (!connection.relaying) {
         txn.results.add(this, { fail: 'mail_from!spoof' })
@@ -115,38 +115,38 @@ export function check_sender (next, connection, params) {
     next()
 }
 
-export function set_queue (connection, queue_wanted, domain) {
-    let dom_cfg = this.cfg[domain]
-    if (dom_cfg === undefined) dom_cfg = {}
+export function setQueue (connection, queueWanted, domain) {
+    let domCfg = this.cfg[domain]
+    if (domCfg === undefined) domCfg = {}
 
-    if (!queue_wanted) queue_wanted = dom_cfg.queue || this.cfg.main.queue
-    if (!queue_wanted) return true
+    if (!queueWanted) queueWanted = domCfg.queue || this.cfg.main.queue
+    if (!queueWanted) return true
 
-    let dst_host = dom_cfg.host || this.cfg.main.host
-    if (dst_host) dst_host = `smtp://${dst_host}`
+    let dstHost = domCfg.host || this.cfg.main.host
+    if (dstHost) dstHost = `smtp://${dstHost}`
 
     const notes = connection?.transaction?.notes
     if (!notes) return false
     if (!notes.get('queue.wants')) {
-        notes.set('queue.wants', queue_wanted)
-        if (dst_host) notes.set('queue.next_hop', dst_host)
+        notes.set('queue.wants', queueWanted)
+        if (dstHost) notes.set('queue.next_hop', dstHost)
         return true
     }
 
     // multiple recipients with same destination
-    if (notes.get('queue.wants') === queue_wanted) {
-        if (!dst_host) return true
+    if (notes.get('queue.wants') === queueWanted) {
+        if (!dstHost) return true
 
-        const next_hop = notes.get('queue.next_hop')
-        if (!next_hop) return true
-        if (next_hop === dst_host) return true
+        const nextHop = notes.get('queue.next_hop')
+        if (!nextHop) return true
+        if (nextHop === dstHost) return true
     }
 
     // multiple recipients with different forward host, soft deny
     return false
 }
 
-export function check_recipient (next, connection, params) {
+export function checkRecipient (next, connection, params) {
     const txn = connection?.transaction
     if (!txn) return
 
@@ -156,15 +156,15 @@ export function check_recipient (next, connection, params) {
         return next()
     }
 
-    if (connection.relaying && txn.notes.local_sender) {
-        this.set_queue(connection, 'outbound')
+    if (connection.relaying && txn.notes.localSender) {
+        this.setQueue(connection, 'outbound')
         txn.results.add(this, { pass: 'relaying local_sender' })
         return next(OK)
     }
 
     const domain = rcpt.host.toLowerCase()
     if (this.cfg[domain] !== undefined) {
-        if (this.set_queue(connection, 'smtp_forward', domain)) {
+        if (this.setQueue(connection, 'smtp_forward', domain)) {
             txn.results.add(this, { pass: 'rcpt_to' })
             return next(OK)
         }
@@ -178,14 +178,14 @@ export function check_recipient (next, connection, params) {
     next()
 }
 
-export function auth (cfg, connection, smtp_client) {
+export function auth (cfg, connection, smtpClient) {
     connection.loginfo(this, `Configuring authentication for SMTP server ${cfg.host}:${cfg.port}`)
-    smtp_client.on('capabilities', () => {
+    smtpClient.on('capabilities', () => {
         connection.loginfo(this, 'capabilities received')
 
-        if ('secured' in smtp_client) {
+        if ('secured' in smtpClient) {
             connection.loginfo(this, 'secured is pending')
-            if (smtp_client.secured === false) {
+            if (smtpClient.secured === false) {
                 connection.loginfo(this, 'Waiting for STARTTLS to complete. AUTH postponed')
                 return
             }
@@ -196,39 +196,39 @@ export function auth (cfg, connection, smtp_client) {
             return buffer.toString('base64')
         }
 
-        if (cfg.auth_type === 'plain') {
-            connection.loginfo(this, `Authenticating with AUTH PLAIN ${cfg.auth_user}`)
-            smtp_client.send_command('AUTH', `PLAIN ${base64(`\0${cfg.auth_user}\0${cfg.auth_pass}`)}`)
+        if (cfg.authType === 'plain') {
+            connection.loginfo(this, `Authenticating with AUTH PLAIN ${cfg.authUser}`)
+            smtpClient.sendCommand('AUTH', `PLAIN ${base64(`\0${cfg.authUser}\0${cfg.authPass}`)}`)
             return
         }
 
-        if (cfg.auth_type === 'login') {
-            smtp_client.authenticating = true
-            smtp_client.authenticated = false
+        if (cfg.authType === 'login') {
+            smtpClient.authenticating = true
+            smtpClient.authenticated = false
 
-            connection.loginfo(this, `Authenticating with AUTH LOGIN ${cfg.auth_user}`)
-            smtp_client.send_command('AUTH', 'LOGIN')
-            smtp_client.on('auth', () => {
+            connection.loginfo(this, `Authenticating with AUTH LOGIN ${cfg.authUser}`)
+            smtpClient.sendCommand('AUTH', 'LOGIN')
+            smtpClient.on('auth', () => {
                 // do nothing
             })
-            smtp_client.on('auth_username', () => {
-                smtp_client.send_command(base64(cfg.auth_user))
+            smtpClient.on('auth_username', () => {
+                smtpClient.sendCommand(base64(cfg.authUser))
             })
-            smtp_client.on('auth_password', () => {
-                smtp_client.send_command(base64(cfg.auth_pass))
+            smtpClient.on('auth_password', () => {
+                smtpClient.sendCommand(base64(cfg.authPass))
             })
         }
     })
 }
 
-export function forward_enabled (conn, dom_cfg) {
-    const q_wants = conn.transaction.notes.get('queue.wants')
-    if (q_wants && q_wants !== 'smtp_forward') {
-        conn.logdebug(this, `skipping, unwanted (${q_wants})`)
+export function forwardEnabled (conn, domCfg) {
+    const qWants = conn.transaction.notes.get('queue.wants')
+    if (qWants && qWants !== 'smtp_forward') {
+        conn.logdebug(this, `skipping, unwanted (${qWants})`)
         return false
     }
 
-    if (conn.relaying && !this.is_outbound_enabled(dom_cfg)) {
+    if (conn.relaying && !this.isOutboundEnabled(domCfg)) {
         conn.logdebug(this, 'skipping, outbound disabled')
         return false
     }
@@ -236,118 +236,118 @@ export function forward_enabled (conn, dom_cfg) {
     return true
 }
 
-export function queue_forward (next, connection) {
+export function queueForward (next, connection) {
     const plugin = this
     if (connection.remote.closed) return
     const txn = connection?.transaction
 
-    const cfg = plugin.get_config(connection)
-    if (!plugin.forward_enabled(connection, cfg)) return next()
+    const cfg = plugin.getConfig(connection)
+    if (!plugin.forwardEnabled(connection, cfg)) return next()
 
-    smtp_client_mod.get_client_plugin(plugin, connection, cfg, (err, smtp_client) => {
-        smtp_client.next = next
+    smtpClientMod.getClientPlugin(plugin, connection, cfg, (err, smtpClient) => {
+        smtpClient.next = next
 
         let rcpt = 0
 
-        if (cfg.auth_user) plugin.auth(cfg, connection, smtp_client)
+        if (cfg.authUser) plugin.auth(cfg, connection, smtpClient)
 
         connection.loginfo(
             plugin,
-            `forwarding to ${cfg.forwarding_host_pool ? 'host_pool' : `${cfg.host}:${cfg.port}`}`,
+            `forwarding to ${cfg.forwardingHostPool ? 'host_pool' : `${cfg.host}:${cfg.port}`}`,
         )
 
-        function get_rs() {
+        function getRs() {
             return txn?.results ?? connection.results
         }
 
-        function dead_sender() {
-            if (smtp_client.is_dead_sender(plugin, connection)) {
-                get_rs().add(plugin, { err: 'dead sender' })
+        function deadSender() {
+            if (smtpClient.isDeadSender(plugin, connection)) {
+                getRs().add(plugin, { err: 'dead sender' })
                 return true
             }
             return false
         }
 
-        function send_rcpt() {
-            if (dead_sender() || !txn) return
-            if (rcpt === txn.rcpt_to.length) {
-                smtp_client.send_command('DATA')
+        function sendRcpt() {
+            if (deadSender() || !txn) return
+            if (rcpt === txn.rcptTo.length) {
+                smtpClient.sendCommand('DATA')
                 return
             }
-            smtp_client.send_command('RCPT', `TO:${txn.rcpt_to[rcpt].format(!smtp_client.smtputf8)}`)
+            smtpClient.sendCommand('RCPT', `TO:${txn.rcptTo[rcpt].format(!smtpClient.smtputf8)}`)
             rcpt++
         }
 
-        smtp_client.on('mail', send_rcpt)
+        smtpClient.on('mail', sendRcpt)
 
-        if (cfg.one_message_per_rcpt) {
-            smtp_client.on('rcpt', () => {
-                smtp_client.send_command('DATA')
+        if (cfg.oneMessagePerRcpt) {
+            smtpClient.on('rcpt', () => {
+                smtpClient.sendCommand('DATA')
             })
         } else {
-            smtp_client.on('rcpt', send_rcpt)
+            smtpClient.on('rcpt', sendRcpt)
         }
 
-        smtp_client.on('data', () => {
-            if (dead_sender()) return
-            smtp_client.start_data(txn.message_stream)
+        smtpClient.on('data', () => {
+            if (deadSender()) return
+            smtpClient.startData(txn.messageStream)
         })
 
-        smtp_client.on('dot', () => {
-            if (dead_sender() || !txn) return
+        smtpClient.on('dot', () => {
+            if (deadSender() || !txn) return
 
-            get_rs().add(plugin, { pass: smtp_client.response })
-            if (rcpt < txn.rcpt_to.length) {
-                smtp_client.send_command('RSET')
+            getRs().add(plugin, { pass: smtpClient.response })
+            if (rcpt < txn.rcptTo.length) {
+                smtpClient.sendCommand('RSET')
                 return
             }
-            smtp_client.call_next(OK, smtp_client.response)
-            smtp_client.release()
+            smtpClient.callNext(OK, smtpClient.response)
+            smtpClient.release()
         })
 
-        smtp_client.on('rset', () => {
-            if (dead_sender() || !txn) return
-            smtp_client.send_command('MAIL', `FROM:${txn.mail_from}`)
+        smtpClient.on('rset', () => {
+            if (deadSender() || !txn) return
+            smtpClient.sendCommand('MAIL', `FROM:${txn.mailFrom}`)
         })
 
-        smtp_client.on('bad_code', (code, msg) => {
-            if (dead_sender() || !txn) return
-            smtp_client.call_next(code && code[0] === '5' ? DENY : DENYSOFT, msg)
-            smtp_client.release()
+        smtpClient.on('bad_code', (code, msg) => {
+            if (deadSender() || !txn) return
+            smtpClient.callNext(code && code[0] === '5' ? DENY : DENYSOFT, msg)
+            smtpClient.release()
         })
     })
 }
 
-export const get_mx_next_hop = (next_hop) => {
+export const getMxNextHop = (nextHop) => {
     // queue.wants && queue.next_hop are mechanisms for fine-grained MX routing.
     // Plugins can specify a queue to perform the delivery as well as a route. A
     // plugin that uses this is qmail-deliverable, which can direct email delivery
     // via smtp_forward, outbound (SMTP), and outbound (LMTP).
-    const dest = new url.URL(next_hop)
+    const dest = new url.URL(nextHop)
     const mx = {
         priority: 0,
         port: dest.port || (dest.protocol === 'lmtp:' ? 24 : 25),
         exchange: dest.hostname,
     }
-    if (dest.protocol === 'lmtp:') mx.using_lmtp = true
+    if (dest.protocol === 'lmtp:') mx.usingLmtp = true
     if (dest.username) {
-        mx.auth_type = 'plain'
-        mx.auth_user = dest.username
-        mx.auth_pass = dest.password
+        mx.authType = 'plain'
+        mx.authUser = dest.username
+        mx.authPass = dest.password
     }
     return mx
 }
 
-export function get_mx (next, hmail, domain) {
+export function getMx (next, hmail, domain) {
     const qw = hmail.todo.notes.get('queue.wants')
     if (qw && !['smtp_forward', 'outbound'].includes(qw)) return next()
 
     if (qw === 'smtp_forward' && hmail.todo.notes.get('queue.next_hop')) {
-        return next(OK, this.get_mx_next_hop(hmail.todo.notes.get('queue.next_hop')))
+        return next(OK, this.getMxNextHop(hmail.todo.notes.get('queue.next_hop')))
     }
 
     const dom =
-        this.cfg.main.domain_selector === 'mail_from' ? hmail.todo.mail_from.host.toLowerCase() : domain.toLowerCase()
+        this.cfg.main.domainSelector === 'mail_from' ? hmail.todo.mailFrom.host.toLowerCase() : domain.toLowerCase()
     const cfg = this.cfg[dom]
 
     if (cfg === undefined) {
@@ -355,7 +355,7 @@ export function get_mx (next, hmail, domain) {
         return next()
     }
 
-    const mx_opts = ['auth_type', 'auth_user', 'auth_pass', 'bind', 'bind_helo', 'using_lmtp']
+    const mxOpts = ['authType', 'authUser', 'authPass', 'bind', 'bindHelo', 'usingLmtp']
 
     const mx = {
         priority: 0,
@@ -364,7 +364,7 @@ export function get_mx (next, hmail, domain) {
     }
 
     // apply auth/mx options
-    for (const o of mx_opts) {
+    for (const o of mxOpts) {
         if (cfg[o] === undefined) continue
         mx[o] = this.cfg[dom][o]
     }
@@ -372,5 +372,5 @@ export function get_mx (next, hmail, domain) {
     next(OK, mx)
 }
 
-const plugin = { auth, check_recipient, check_sender, forward_enabled, get_config, get_mx, get_mx_next_hop, is_outbound_enabled, load_smtp_forward_ini, queue_forward, register, set_queue }
+const plugin = { auth, checkRecipient, checkSender, forwardEnabled, getConfig, getMx, getMxNextHop, isOutboundEnabled, loadSmtpForwardIni, queueForward, register, setQueue }
 export default plugin

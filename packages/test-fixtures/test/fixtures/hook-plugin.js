@@ -1,39 +1,39 @@
 exports.register = function () {
-  this.register_hook('rcpt', 'hook_rcpt_echo')
-  this.register_hook('connect', 'connect_echo')
-  this.register_hook('helo', 'helo_echo')
-  this.register_hook('mail', 'mail_echo')
-  this.register_hook('data_post', 'data_post_async')
-  this.register_hook('queue', 'queue_returns_array')
+  this.registerHook('rcpt', 'hookRcptEcho')
+  this.registerHook('connect', 'connectEcho')
+  this.registerHook('helo', 'heloEcho')
+  this.registerHook('mail', 'mailEcho')
+  this.registerHook('data_post', 'dataPostAsync')
+  this.registerHook('queue', 'queueReturnsArray')
 }
 
-exports.hook_rcpt_echo = function (next, connection, params) {
+exports.hookRcptEcho = function (next, connection, params) {
   const [rc, msg] = params ?? []
   next(rc, msg)
 }
 
-exports.connect_echo = function (next, connection) {
-  connection.notes.last_connect = true
+exports.connectEcho = function (next, connection) {
+  connection.notes.lastConnect = true
   next()
 }
 
-exports.helo_echo = function (next, connection, host) {
-  connection.notes.last_helo = host
+exports.heloEcho = function (next, connection, host) {
+  connection.notes.lastHelo = host
   next()
 }
 
-exports.mail_echo = function (next, connection, params) {
+exports.mailEcho = function (next, connection, params) {
   const [addr] = params
-  connection.notes.last_mail_from = addr?.address
+  connection.notes.lastMailFrom = addr?.address
   next()
 }
 
-exports.data_post_async = async function (connection) {
-  connection.notes.last_data_post = true
+exports.dataPostAsync = async function (connection) {
+  connection.notes.lastDataPost = true
   return { rc: 902, msg: 'no thanks' }
 }
 
-exports.queue_returns_array = async function (connection) {
-  connection.notes.last_queue = true
+exports.queueReturnsArray = async function (connection) {
+  connection.notes.lastQueue = true
   return [903, 'try later']
 }

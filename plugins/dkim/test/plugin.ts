@@ -34,7 +34,7 @@ import utils from '@tarakamail/utils'
 
 // The 512-bit RSA key stored in test/config/dkim/example.com/private.
 // Its value is produced by load_key(), which calls config.get(file, 'data').join('\n').
-const insecure_512b_test_key =
+const insecure512bTestKey =
   '-----BEGIN RSA PRIVATE KEY-----\nMIGqAgEAAiEAsw3E27MbZuxmWpYfjNX5XzKTMxIv8bIAU/MpjiJE5rkCAwEAAQIg\nIVsyTj96nlzx4HRRIlqGXw7wx3C+vGhoM/Ql/eFXRVECEQDbUYF19fyzPDKAqb7p\nEu5tAhEA0QBD5Ns4QgpC8m1Qob05/QIQf1jWWU5aSyC7GmZ2ChQKCQIQIACNZNaY\nZ6xQkfRhG1LxNQIRAIyKwDCULf7Jl5ygc1MIIdk=\n-----END RSA PRIVATE KEY-----'
 
 // ─── Shared setup ────────────────────────────────────────────────────────────
@@ -44,8 +44,8 @@ let connection
 
 beforeEach(() => {
   plugin = makePlugin('dkim', { register: false })
-  plugin.config.root_path = path.resolve(moduleDir, 'config')
-  delete plugin.config.overrides_path
+  plugin.config.rootPath = path.resolve(moduleDir, 'config')
+  delete plugin.config.overridesPath
 
   connection = makeConnection({ withTxn: true })
 })
@@ -58,12 +58,12 @@ describe('plugin', () => {
   })
 
   it('loads dkim.ini', () => {
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     assert.ok(plugin.cfg)
   })
 
   it('initializes sign.enabled boolean', () => {
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     assert.equal(plugin.cfg.sign.enabled, true, JSON.stringify(plugin.cfg))
   })
 })
@@ -93,7 +93,7 @@ const expectedCfg = {
     enabled: true,
     timeout: 9,
   },
-  headers_to_sign: [
+  headersToSign: [
     'from',
     'sender',
     'reply-to',
@@ -108,7 +108,7 @@ const expectedCfg = {
 
 describe('register', () => {
   beforeEach(() => {
-    plugin.config.root_path = path.resolve(moduleDir, 'config')
+    plugin.config.rootPath = path.resolve(moduleDir, 'config')
   })
 
   it('registers and populates cfg', () => {
@@ -120,12 +120,12 @@ describe('register', () => {
 
 describe('load_dkim_ini', () => {
   beforeEach(() => {
-    plugin.config.root_path = path.resolve(moduleDir, 'config')
+    plugin.config.rootPath = path.resolve(moduleDir, 'config')
   })
 
   it('loads dkim.ini and populates cfg', () => {
     assert.equal(plugin.cfg, undefined)
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     assert.deepEqual(plugin.cfg, expectedCfg)
   })
 })
@@ -134,47 +134,47 @@ describe('load_dkim_ini', () => {
 
 describe('get_sender_domain', () => {
   beforeEach(() => {
-    connection.transaction.mail_from = {}
+    connection.transaction.mailFrom = {}
   })
 
   it('no transaction returns undefined', () => {
     delete connection.transaction
-    assert.equal(plugin.get_sender_domain(connection), undefined)
+    assert.equal(plugin.getSenderDomain(connection), undefined)
   })
 
   it('no headers returns undefined', () => {
-    assert.equal(plugin.get_sender_domain(connection), undefined)
+    assert.equal(plugin.getSenderDomain(connection), undefined)
   })
 
   it('no From header returns undefined', () => {
-    connection.transaction.header.add('Date', utils.date_to_str(new Date()))
-    assert.equal(plugin.get_sender_domain(connection), undefined)
+    connection.transaction.header.add('Date', utils.dateToStr(new Date()))
+    assert.equal(plugin.getSenderDomain(connection), undefined)
   })
 
   it('no From header but env MAIL FROM returns envelope domain', () => {
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    assert.equal(plugin.get_sender_domain(connection), 'example.com')
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    assert.equal(plugin.getSenderDomain(connection), 'example.com')
   })
 
   it('env MAIL FROM domain is lowercased', () => {
-    connection.transaction.mail_from = new Address('<test@Example.cOm>')
-    assert.equal(plugin.get_sender_domain(connection), 'example.com')
+    connection.transaction.mailFrom = new Address('<test@Example.cOm>')
+    assert.equal(plugin.getSenderDomain(connection), 'example.com')
   })
 
   it('From header that is not an FQDN returns undefined from key dir lookup', async () => {
     connection.transaction.header.add('From', 'root (Cron Daemon)')
-    const r = plugin.get_sender_domain(connection)
-    assert.equal(await plugin.get_key_dir(connection, r), undefined)
+    const r = plugin.getSenderDomain(connection)
+    assert.equal(await plugin.getKeyDir(connection, r), undefined)
   })
 
   it('simple From header returns domain', () => {
     connection.transaction.header.add('From', 'John Doe <jdoe@example.com>')
-    assert.equal(plugin.get_sender_domain(connection), 'example.com')
+    assert.equal(plugin.getSenderDomain(connection), 'example.com')
   })
 
   it('From header domain is lowercased', () => {
     connection.transaction.header.add('From', 'John Doe <jdoe@Example.Com>')
-    assert.equal(plugin.get_sender_domain(connection), 'example.com')
+    assert.equal(plugin.getSenderDomain(connection), 'example.com')
   })
 
   it('quoted-name From header returns domain', () => {
@@ -182,7 +182,7 @@ describe('get_sender_domain', () => {
       'From',
       '"Joe Q. Public" <john.q.public@example.com>',
     )
-    assert.equal(plugin.get_sender_domain(connection), 'example.com')
+    assert.equal(plugin.getSenderDomain(connection), 'example.com')
   })
 
   it('From header with RFC 5322 comments returns domain', () => {
@@ -190,7 +190,7 @@ describe('get_sender_domain', () => {
       'From',
       'Pete(A nice \\) chap) <pete(his account)@silly.test(his host)>',
     )
-    assert.equal(plugin.get_sender_domain(connection), 'silly.test')
+    assert.equal(plugin.getSenderDomain(connection), 'silly.test')
   })
 
   it('multi-address From uses Sender header domain', () => {
@@ -199,7 +199,7 @@ describe('get_sender_domain', () => {
       'ben@example.com,carol@example.com',
     )
     connection.transaction.header.add('Sender', 'dave@example.net')
-    assert.equal(plugin.get_sender_domain(connection), 'example.net')
+    assert.equal(plugin.getSenderDomain(connection), 'example.net')
   })
 
   it('RFC 6854 group syntax From falls back to Sender header', () => {
@@ -209,7 +209,7 @@ describe('get_sender_domain', () => {
       'Managing Partners:ben@example.com,carol@example.com;',
     )
     connection.transaction.header.add('Sender', 'dave@example.net')
-    assert.equal(plugin.get_sender_domain(connection), 'example.net')
+    assert.equal(plugin.getSenderDomain(connection), 'example.net')
   })
 })
 
@@ -217,21 +217,21 @@ describe('get_sender_domain', () => {
 
 describe('get_key_dir', () => {
   it('empty domain returns undefined dir', async () => {
-    assert.equal(await plugin.get_key_dir(connection, ''), undefined)
+    assert.equal(await plugin.getKeyDir(connection, ''), undefined)
   })
 
   it('domain with no key dir returns undefined', async () => {
-    connection.transaction.mail_from = new Address('<matt@non-exist.com>')
+    connection.transaction.mailFrom = new Address('<matt@non-exist.com>')
     assert.equal(
-      await plugin.get_key_dir(connection, 'non-exist.com'),
+      await plugin.getKeyDir(connection, 'non-exist.com'),
       undefined,
     )
   })
 
   it('resolves example.com key dir from the explicit config root', async () => {
-    connection.transaction.mail_from = new Address('<matt@example.com>')
+    connection.transaction.mailFrom = new Address('<matt@example.com>')
     const expected = path.resolve(moduleDir, 'config', 'dkim', 'example.com')
-    assert.equal(await plugin.get_key_dir(connection, 'example.com'), expected)
+    assert.equal(await plugin.getKeyDir(connection, 'example.com'), expected)
   })
 
   it('does not walk into a single-label TLD directory', async () => {
@@ -239,11 +239,11 @@ describe('get_key_dir', () => {
     // single-label dir that the old walk would have matched for any *.com.
     const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'tarakamail-dkim-root-'))
     const tldDir = path.join(tempRoot, 'com')
-    plugin.dkim_key_dir = tempRoot
+    plugin.dkimKeyDir = tempRoot
     await fs.mkdir(tldDir)
     try {
       assert.equal(
-        await plugin.get_key_dir(connection, 'unmatched.com'),
+        await plugin.getKeyDir(connection, 'unmatched.com'),
         undefined,
       )
     } finally {
@@ -257,17 +257,17 @@ describe('get_key_dir', () => {
 describe('get_headers_to_sign', () => {
   it('no configuration returns [from]', () => {
     plugin.cfg = { sign: {} }
-    assert.deepEqual(plugin.get_headers_to_sign(), ['from'])
+    assert.deepEqual(plugin.getHeadersToSign(), ['from'])
   })
 
   it('from,subject configuration returns both', () => {
     plugin.cfg = { sign: { headers: 'from,subject' } }
-    assert.deepEqual(plugin.get_headers_to_sign(), ['from', 'subject'])
+    assert.deepEqual(plugin.getHeadersToSign(), ['from', 'subject'])
   })
 
   it('subject-only configuration appends from', () => {
     plugin.cfg = { sign: { headers: 'subject' } }
-    assert.deepEqual(plugin.get_headers_to_sign(), ['subject', 'from'])
+    assert.deepEqual(plugin.getHeadersToSign(), ['subject', 'from'])
   })
 })
 
@@ -276,28 +276,28 @@ describe('get_headers_to_sign', () => {
 describe('get_sign_properties', () => {
   beforeEach(() => {
     // root_path must point to test/config so load_key can find dkim/example.com/private
-    plugin.config.root_path = path.resolve(moduleDir, 'config')
-    plugin.load_dkim_ini()
-    plugin.load_dkim_default_key()
+    plugin.config.rootPath = path.resolve(moduleDir, 'config')
+    plugin.loadDkimIni()
+    plugin.loadDkimDefaultKey()
   })
 
   it('example.com domain resolves to per-domain key', async () => {
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    const props = await plugin.get_sign_properties(connection)
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    const props = await plugin.getSignProperties(connection)
     assert.deepEqual(props, {
       domain: 'example.com',
       selector: 'aug2019',
-      private_key: insecure_512b_test_key,
+      privateKey: insecure512bTestKey,
     })
   })
 
   it('no domain discovered falls back to default key', async () => {
-    connection.transaction.mail_from = {}
-    const props = await plugin.get_sign_properties(connection)
+    connection.transaction.mailFrom = {}
+    const props = await plugin.getSignProperties(connection)
     assert.deepEqual(props, {
       domain: plugin.cfg.sign.domain,
       selector: plugin.cfg.sign.selector,
-      private_key: plugin.private_key,
+      privateKey: plugin.privateKey,
     })
   })
 })
@@ -306,13 +306,13 @@ describe('get_sign_properties', () => {
 
 describe('has_key_data', () => {
   it('empty props returns false', () => {
-    assert.equal(plugin.has_key_data(connection, {}), false)
+    assert.equal(plugin.hasKeyData(connection, {}), false)
   })
 
   it('missing selector returns false', () => {
     assert.equal(
-      plugin.has_key_data(connection, {
-        private_key: 'key',
+      plugin.hasKeyData(connection, {
+        privateKey: 'key',
         domain: 'example.com',
       }),
       false,
@@ -321,8 +321,8 @@ describe('has_key_data', () => {
 
   it('missing domain returns false', () => {
     assert.equal(
-      plugin.has_key_data(connection, {
-        private_key: 'key',
+      plugin.hasKeyData(connection, {
+        privateKey: 'key',
         selector: 'sel',
       }),
       false,
@@ -331,10 +331,10 @@ describe('has_key_data', () => {
 
   it('fully populated props returns true', () => {
     assert.equal(
-      plugin.has_key_data(connection, {
+      plugin.hasKeyData(connection, {
         selector: 'foo',
         domain: 'bar',
-        private_key: 'anything',
+        privateKey: 'anything',
       }),
       true,
     )
@@ -352,7 +352,7 @@ describe('load_key', () => {
       'example.com',
       'private',
     )
-    assert.equal(plugin.load_key(testKey), insecure_512b_test_key)
+    assert.equal(plugin.loadKey(testKey), insecure512bTestKey)
   })
 })
 
@@ -377,7 +377,7 @@ function buildSignedEmail(headerLines, body) {
     const props = {
       selector: 'testkey',
       domain: 'example.com',
-      private_key: rsa1024PrivateKey,
+      privateKey: rsa1024PrivateKey,
       headers: ['from'],
     }
     const signer = new DKIMSignStream(props, header, (err, val) => {
@@ -393,11 +393,11 @@ function buildSignedEmail(headerLines, body) {
 // Uses an invalid HARAKA path so get_key_dir falls back to the default key.
 function makeSignPlugin() {
   const p = makePlugin('dkim', { register: false })
-  p.config.root_path = path.resolve(moduleDir, 'config')
-  delete p.config.overrides_path
+  p.config.rootPath = path.resolve(moduleDir, 'config')
+  delete p.config.overridesPath
   p.register()
-  p.private_key = rsa1024PrivateKey // override 512-bit key with usable key
-  p.dkim_key_dir = path.join(moduleDir, 'fixtures') // no domain key dir here → falls back
+  p.privateKey = rsa1024PrivateKey // override 512-bit key with usable key
+  p.dkimKeyDir = path.join(moduleDir, 'fixtures') // no domain key dir here → falls back
   return p
 }
 
@@ -410,27 +410,27 @@ afterEach(() => {
 describe('hook_pre_send_trans_email', () => {
   it('skips when sign.enabled is false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.sign.enabled = false
-    plugin.hook_pre_send_trans_email(() => done(), connection)
+    plugin.hookPreSendTransEmail(() => done(), connection)
 
 }))
 
   it('skips when transaction is absent', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.sign.enabled = true
     delete connection.transaction
-    plugin.hook_pre_send_trans_email(() => done(), connection)
+    plugin.hookPreSendTransEmail(() => done(), connection)
 
 }))
 
   it('skips when already signed', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.sign.enabled = true
-    connection.transaction.notes.dkim_signed = true
-    plugin.hook_pre_send_trans_email(() => done(), connection)
+    connection.transaction.notes.dkimSigned = true
+    plugin.hookPreSendTransEmail(() => done(), connection)
 
 }))
 
@@ -439,19 +439,19 @@ describe('hook_pre_send_trans_email', () => {
     const plugin = makeSignPlugin()
 
     const conn = makeConnection({ withTxn: true })
-    conn.transaction.mail_from = new Address('<test@example.com>')
+    conn.transaction.mailFrom = new Address('<test@example.com>')
     conn.transaction.header.add('From', 'test@example.com')
 
     const pass = new PassThrough()
-    conn.transaction.message_stream = pass
+    conn.transaction.messageStream = pass
     pass.write(Buffer.from('From: test@example.com\r\n\r\nHello world\r\n'))
     pass.end()
 
-    plugin.hook_pre_send_trans_email(() => {
+    plugin.hookPreSendTransEmail(() => {
       const sig = conn.transaction.header.get('DKIM-Signature')
       assert.ok(sig, 'DKIM-Signature header must be present afterAll signing')
       assert.ok(
-        conn.transaction.notes.dkim_signed,
+        conn.transaction.notes.dkimSigned,
         'dkim_signed note must be set',
       )
       done()
@@ -461,15 +461,15 @@ describe('hook_pre_send_trans_email', () => {
 
   it('skips when no key data available', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.sign.enabled = true
     plugin.cfg.sign.domain = undefined
     plugin.cfg.sign.selector = undefined
-    plugin.private_key = undefined
-    plugin.dkim_key_dir = path.join(moduleDir, 'fixtures')
+    plugin.privateKey = undefined
+    plugin.dkimKeyDir = path.join(moduleDir, 'fixtures')
 
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    plugin.hook_pre_send_trans_email(() => {
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    plugin.hookPreSendTransEmail(() => {
       const sig = connection.transaction.header.get('DKIM-Signature')
       assert.equal(
         sig,
@@ -487,30 +487,30 @@ describe('hook_pre_send_trans_email', () => {
 describe('dkim_verify', () => {
   it('skips when verify.enabled is false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.verify.enabled = false
-    plugin.dkim_verify(() => done(), connection)
+    plugin.dkimVerify(() => done(), connection)
 
 }))
 
   it('skips when transaction is absent', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.verify.enabled = true
     delete connection.transaction
-    plugin.dkim_verify(() => done(), connection)
+    plugin.dkimVerify(() => done(), connection)
 
 }))
 
   it('returns no/bad signature when email has no DKIM-Signature', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.verify.enabled = true
 
     const pass = new PassThrough()
-    connection.transaction.message_stream = pass
+    connection.transaction.messageStream = pass
 
-    plugin.dkim_verify((code) => {
+    plugin.dkimVerify((code) => {
       assert.equal(code, CONT, 'next must be called with CONT for no-sig')
       done()
     }, connection)
@@ -527,14 +527,14 @@ describe('dkim_verify', () => {
           return [[`v=DKIM1; k=rsa; p=${rsa1024PublicKeyDer}`]]
         })
 
-        plugin.load_dkim_ini()
+        plugin.loadDkimIni()
         plugin.cfg.verify.enabled = true
 
         const pass = new PassThrough()
-        connection.transaction.message_stream = pass
+        connection.transaction.messageStream = pass
 
-        plugin.dkim_verify(() => {
-          const notes = connection.transaction.notes.dkim_results
+        plugin.dkimVerify(() => {
+          const notes = connection.transaction.notes.dkimResults
           assert.ok(notes, 'dkim_results must be set on transaction notes')
           assert.equal(
             notes[0].result,
@@ -569,14 +569,14 @@ describe('dkim_verify', () => {
           return [[`v=DKIM1; k=rsa; p=${wrongKey}`]]
         })
 
-        plugin.load_dkim_ini()
+        plugin.loadDkimIni()
         plugin.cfg.verify.enabled = true
 
         const pass = new PassThrough()
-        connection.transaction.message_stream = pass
+        connection.transaction.messageStream = pass
 
-        plugin.dkim_verify(() => {
-          const notes = connection.transaction.notes.dkim_results
+        plugin.dkimVerify(() => {
+          const notes = connection.transaction.notes.dkimResults
           assert.ok(notes)
           assert.equal(notes[0].result, 'fail')
           done()
@@ -596,13 +596,13 @@ describe('dkim_verify', () => {
           return [[`v=DKIM1; k=rsa; p=${rsa1024PublicKeyDer}`]]
         })
 
-        plugin.load_dkim_ini()
+        plugin.loadDkimIni()
         plugin.cfg.verify.enabled = true
 
         const pass = new PassThrough()
-        connection.transaction.message_stream = pass
+        connection.transaction.messageStream = pass
 
-        plugin.dkim_verify(() => {
+        plugin.dkimVerify(() => {
           const results = connection.transaction.results.get(plugin)
           assert.ok(results, 'results must be stored')
           assert.ok(results.pass, 'pass domain must be stored')
@@ -618,7 +618,7 @@ describe('dkim_verify', () => {
   // Regression for haraka/message-stream#22.
   it('calls message_stream.unpipe() afterAll verify completes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.load_dkim_ini()
+    plugin.loadDkimIni()
     plugin.cfg.verify.enabled = true
 
     const pass = new PassThrough()
@@ -628,9 +628,9 @@ describe('dkim_verify', () => {
       unpipeCalls++
       return origUnpipe(...args)
     }
-    connection.transaction.message_stream = pass
+    connection.transaction.messageStream = pass
 
-    plugin.dkim_verify(() => {
+    plugin.dkimVerify(() => {
       assert.ok(unpipeCalls >= 1, 'unpipe() must be called beforeAll next()')
       done()
     }, connection)
@@ -651,7 +651,7 @@ describe('hook_pre_send_trans_email unpipe', () => {
     plugin.cfg.sign.selector = 'mail'
 
     const conn = makeConnection({ withTxn: true })
-    conn.transaction.mail_from = new Address('<test@example.com>')
+    conn.transaction.mailFrom = new Address('<test@example.com>')
     conn.transaction.header.add('From', 'test@example.com')
 
     const pass = new PassThrough()
@@ -661,11 +661,11 @@ describe('hook_pre_send_trans_email unpipe', () => {
       unpipeCalls++
       return origUnpipe(...args)
     }
-    conn.transaction.message_stream = pass
+    conn.transaction.messageStream = pass
     pass.write(Buffer.from('From: test@example.com\r\n\r\nHello world\r\n'))
     pass.end()
 
-    plugin.hook_pre_send_trans_email(() => {
+    plugin.hookPreSendTransEmail(() => {
       assert.ok(unpipeCalls >= 1, 'unpipe() must be called beforeAll next()')
       done()
     }, conn)

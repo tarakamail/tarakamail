@@ -9,7 +9,7 @@ import TimerQueueModule from './lib/timer_queue'
 const api = {}
 
 
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const unsafeKeys = new Set(['__proto__', 'constructor', 'prototype'])
 
 api.rfc1869 = rfc1869Module
 api.FsyncWriteStream = FsyncWriteStreamModule
@@ -17,13 +17,13 @@ api.TimerQueue = TimerQueueModule
 
 api.uuid = () => crypto.randomUUID().toUpperCase()
 
-api.in_array = function (item, array) {
+api.inArray = function (item, array) {
   if (!array) return false
   if (!Array.isArray(array)) return false
   return array.includes(item)
 }
 
-api.to_object = function (array) {
+api.toObject = function (array) {
   if (typeof array === 'string') {
     array = array.split(/[\s,;]+/)
   }
@@ -40,7 +40,7 @@ api.to_object = function (array) {
   return rv
 }
 
-api.sort_keys = function (obj) {
+api.sortKeys = function (obj) {
   return Object.keys(obj).sort()
 }
 
@@ -57,7 +57,7 @@ api.extend = function (target, ...sources) {
   for (const source of sources) {
     if (!source) continue
     for (const [key, val] of Object.entries(source)) {
-      if (UNSAFE_KEYS.has(key)) continue
+      if (unsafeKeys.has(key)) continue
       target[key] = val
     }
   }
@@ -98,7 +98,7 @@ function _pad(num, n, p) {
 
 api.pad = _pad
 
-api.date_to_str = function (d) {
+api.dateToStr = function (d) {
   // https://www.rfc-editor.org/rfc/rfc2822#section-3.3
   return `${_daynames[d.getDay()]}, ${_pad(d.getDate(), 2)} \
 ${_monnames[d.getMonth()]} ${d.getFullYear()} \
@@ -107,7 +107,7 @@ ${_pad(d.getSeconds(), 2)} \
 ${d.toString().match(/\sGMT([+-]\d+)/)[1]}`
 }
 
-api.node_min = function (min, cur) {
+api.nodeMin = function (min, cur) {
   const wants = min.split('.')
   const has = (cur || process.version.substring(1)).split('.')
 
@@ -140,7 +140,7 @@ api.prettySize = function (size) {
   return `${(size / Math.pow(1024, i)).toFixed(2) * 1}${units[i]}`
 }
 
-api.valid_regexes = function (list, file) {
+api.validRegexes = function (list, file) {
   // list: an array of regexes. file: the file name containing the regex list
   const valid = []
   for (let i = 0; i < list.length; i++) {
@@ -155,7 +155,7 @@ api.valid_regexes = function (list, file) {
   return valid // returns a list of valid regexes
 }
 
-api.regexp_escape = function (text) {
+api.regexpEscape = function (text) {
   return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')
 }
 
@@ -179,7 +179,7 @@ api.unbase64 = function (str) {
 }
 
 // SMTP AUTH CRAM-MD5 challenge-response. challenge is base64-encoded per RFC 2195.
-api.cram_md5_response = function (username, password, challenge) {
+api.cramMd5Response = function (username, password, challenge) {
   const decoded = api.unbase64(challenge)
   const digest = crypto
     .createHmac('md5', password)
@@ -209,28 +209,28 @@ api.shuffle = function (array) {
   return array
 }
 
-api.elapsed = function (start, decimal_places) {
+api.elapsed = function (start, decimalPlaces) {
   const diff = (Date.now() - start) / 1000 // in seconds
 
-  if (decimal_places === undefined) {
-    decimal_places = diff > 5 ? 0 : diff > 2 ? 1 : 2
+  if (decimalPlaces === undefined) {
+    decimalPlaces = diff > 5 ? 0 : diff > 2 ? 1 : 2
   } else {
-    decimal_places = parseInt(decimal_places)
-    if (isNaN(decimal_places)) {
-      decimal_places = 2
+    decimalPlaces = parseInt(decimalPlaces)
+    if (isNaN(decimalPlaces)) {
+      decimalPlaces = 2
     }
   }
-  return diff.toFixed(decimal_places)
+  return diff.toFixed(decimalPlaces)
 }
 
-api.wildcard_to_regexp = function (str) {
+api.wildcardToRegexp = function (str) {
   return `${str
     .replace(/[-[\]/{}()*+?.,\\^$|#\s]/g, '\\$&')
     .replaceAll('\\*', '.*')
     .replaceAll('\\?', '.')}$`
 }
 
-api.line_regexp = /^([^\n]*\n)/
+api.lineRegexp = /^([^\n]*\n)/
 
 api.copyDir = function (srcPath, dstPath) {
   api.mkDir(dstPath)
@@ -322,29 +322,29 @@ export const TimerQueue = api.TimerQueue
 export const base64 = api.base64
 export const copyDir = api.copyDir
 export const copyFile = api.copyFile
-export const cram_md5_response = api.cram_md5_response
+export const cramMd5Response = api.cramMd5Response
 export const createFile = api.createFile
-export const date_to_str = api.date_to_str
+export const dateToStr = api.dateToStr
 export const elapsed = api.elapsed
 export const existsSync = api.existsSync
 export const extend = api.extend
 export const getGitCommitId = api.getGitCommitId
 export const getVersion = api.getVersion
-export const in_array = api.in_array
+export const inArray = api.inArray
 export const indexOfLF = api.indexOfLF
-export const line_regexp = api.line_regexp
+export const lineRegexp = api.lineRegexp
 export const mkDir = api.mkDir
-export const node_min = api.node_min
+export const nodeMin = api.nodeMin
 export const pad = api.pad
 export const prettySize = api.prettySize
-export const regexp_escape = api.regexp_escape
+export const regexpEscape = api.regexpEscape
 export const rfc1869 = api.rfc1869
 export const sanitize = api.sanitize
 export const shuffle = api.shuffle
-export const sort_keys = api.sort_keys
-export const to_object = api.to_object
+export const sortKeys = api.sortKeys
+export const toObject = api.toObject
 export const unbase64 = api.unbase64
 export const uniq = api.uniq
 export const uuid = api.uuid
-export const valid_regexes = api.valid_regexes
-export const wildcard_to_regexp = api.wildcard_to_regexp
+export const validRegexes = api.validRegexes
+export const wildcardToRegexp = api.wildcardToRegexp

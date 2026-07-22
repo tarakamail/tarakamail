@@ -39,8 +39,8 @@ describe('createRuntime', () => {
 
     a.tls.certsByHost.set('*.marker', 'a')
     b.tls.certsByHost.set('*.marker', 'b')
-    a.plugins.registered_plugins.onlyA = { name: 'onlyA' }
-    b.plugins.registered_plugins.onlyB = { name: 'onlyB' }
+    a.plugins.registeredPlugins.onlyA = { name: 'onlyA' }
+    b.plugins.registeredPlugins.onlyB = { name: 'onlyB' }
 
     const listeners = [net.createServer(), net.createServer()]
     a.server.listeners.push(listeners[0])
@@ -52,12 +52,12 @@ describe('createRuntime', () => {
       ),
     )
 
-    assert.notEqual(a.config.root_path, b.config.root_path)
-    assert.notEqual(a.outbound.queue_dir, b.outbound.queue_dir)
+    assert.notEqual(a.config.rootPath, b.config.rootPath)
+    assert.notEqual(a.outbound.queueDir, b.outbound.queueDir)
     assert.equal(a.tls.certsByHost['*'].marker, 'a')
     assert.equal(b.tls.certsByHost['*'].marker, 'b')
-    assert.deepEqual(Object.keys(a.plugins.registered_plugins), ['onlyA'])
-    assert.deepEqual(Object.keys(b.plugins.registered_plugins), ['onlyB'])
+    assert.deepEqual(Object.keys(a.plugins.registeredPlugins), ['onlyA'])
+    assert.deepEqual(Object.keys(b.plugins.registeredPlugins), ['onlyB'])
     assert.notEqual(a.services.redis.url, b.services.redis.url)
     assert.notEqual(listeners[0].address().port, listeners[1].address().port)
 

@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import assert from 'node:assert'
 import path from 'node:path'
-import tls_socket from '@tarakamail/core/tls_socket'
+import tlsSocket from '@tarakamail/core/tls_socket'
 import { describe, it, beforeEach, afterEach, beforeAll } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import constants from '@tarakamail/constants'
@@ -19,14 +19,14 @@ describe('queue/smtp_proxy', () => {
 
     beforeEach(() => {
         plugin = makePlugin('queue/smtp_proxy', { register: false })
-        plugin.load_smtp_proxy_ini()
+        plugin.loadSmtpProxyIni()
         conn = makeConnection({ withTxn: true })
     })
 
     describe('hook_rset', () => {
         it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_rset((rc) => {
+            plugin.hookRset((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -36,14 +36,14 @@ describe('queue/smtp_proxy', () => {
         it('releases smtp_client and calls next() when smtp_client exists', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             let released = false
-            conn.notes.smtp_client = {
+            conn.notes.smtpClient = {
                 release: () => {
                     released = true
                 },
             }
-            plugin.hook_rset(() => {
+            plugin.hookRset(() => {
                 assert.equal(released, true)
-                assert.equal(conn.notes.smtp_client, undefined)
+                assert.equal(conn.notes.smtpClient, undefined)
                 done()
             }, conn)
 
@@ -53,7 +53,7 @@ describe('queue/smtp_proxy', () => {
     describe('hook_quit', () => {
         it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_quit((rc) => {
+            plugin.hookQuit((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -61,14 +61,14 @@ describe('queue/smtp_proxy', () => {
 }))
 
         it('is the same function as hook_rset', () => {
-            assert.equal(plugin.hook_rset, plugin.hook_quit)
+            assert.equal(plugin.hookRset, plugin.hookQuit)
         })
     })
 
     describe('hook_disconnect', () => {
         it('calls next() when no smtp_client in notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_disconnect((rc) => {
+            plugin.hookDisconnect((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -79,18 +79,18 @@ describe('queue/smtp_proxy', () => {
   const done = (error) => (error ? reject(error) : resolve())
             let released = false
             let callNextCalled = false
-            conn.notes.smtp_client = {
+            conn.notes.smtpClient = {
                 release: () => {
                     released = true
                 },
-                call_next: () => {
+                callNext: () => {
                     callNextCalled = true
                 },
             }
-            plugin.hook_disconnect(() => {
+            plugin.hookDisconnect(() => {
                 assert.equal(released, true)
                 assert.equal(callNextCalled, true)
-                assert.equal(conn.notes.smtp_client, undefined)
+                assert.equal(conn.notes.smtpClient, undefined)
                 done()
             }, conn)
 
@@ -101,7 +101,7 @@ describe('queue/smtp_proxy', () => {
         it('calls next() when transaction is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const connNoTxn = makeConnection()
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, connNoTxn)
@@ -110,7 +110,7 @@ describe('queue/smtp_proxy', () => {
 
         it('calls next() when smtp_client is not in notes', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_queue((rc) => {
+            plugin.hookQueue((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -122,33 +122,33 @@ describe('queue/smtp_proxy', () => {
         let origTlsConfig, origTlsCfg
 
         beforeEach(() => {
-            origTlsConfig = tls_socket.config
-            origTlsCfg = tls_socket.cfg
-            tls_socket.config = config.module_config(__dirname)
-            tls_socket.cfg = undefined
+            origTlsConfig = tlsSocket.config
+            origTlsCfg = tlsSocket.cfg
+            tlsSocket.config = config.moduleConfig(__dirname)
+            tlsSocket.cfg = undefined
             // re-derive with test/config in scope
-            plugin.load_smtp_proxy_ini()
+            plugin.loadSmtpProxyIni()
         })
 
         afterEach(() => {
-            tls_socket.config = origTlsConfig
-            tls_socket.cfg = origTlsCfg
+            tlsSocket.config = origTlsConfig
+            tlsSocket.cfg = origTlsCfg
         })
 
         it('populates tls_options from tls.ini [main]', () => {
-            assert.ok(plugin.tls_options)
-            assert.equal(plugin.tls_options.rejectUnauthorized, false)
-            assert.equal(plugin.tls_options.minVersion, 'TLSv1')
-            assert.ok(plugin.tls_options.ciphers)
-            assert.ok(Array.isArray(plugin.tls_options.no_tls_hosts))
-            assert.ok(Array.isArray(plugin.tls_options.force_tls_hosts))
+            assert.ok(plugin.tlsOptions)
+            assert.equal(plugin.tlsOptions.rejectUnauthorized, false)
+            assert.equal(plugin.tlsOptions.minVersion, 'TLSv1')
+            assert.ok(plugin.tlsOptions.ciphers)
+            assert.ok(Array.isArray(plugin.tlsOptions.noTlsHosts))
+            assert.ok(Array.isArray(plugin.tlsOptions.forceTlsHosts))
         })
 
         it('reload re-derives tls_options', () => {
-            const first = plugin.tls_options
-            plugin.load_smtp_proxy_ini()
-            assert.ok(plugin.tls_options)
-            assert.notEqual(plugin.tls_options, first)
+            const first = plugin.tlsOptions
+            plugin.loadSmtpProxyIni()
+            assert.ok(plugin.tlsOptions)
+            assert.notEqual(plugin.tlsOptions, first)
         })
     })
 })

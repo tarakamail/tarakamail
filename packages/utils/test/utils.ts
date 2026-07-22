@@ -52,18 +52,18 @@ describe('uniq', () => {
 
 describe('valid_regexes', () => {
   it('two valid', () => {
-    const re_list = ['.*\\.exam\\.ple', '.*\\.example\\.com']
-    assert.deepEqual(re_list, utils.valid_regexes(re_list))
+    const reList = ['.*\\.exam\\.ple', '.*\\.example\\.com']
+    assert.deepEqual(reList, utils.validRegexes(reList))
   })
 
   it('one valid, one invalid', () => {
-    const re_list = ['*.exam.ple', '.*\\.example\\.com']
-    assert.deepEqual(['.*\\.example\\.com'], utils.valid_regexes(re_list))
+    const reList = ['*.exam.ple', '.*\\.example\\.com']
+    assert.deepEqual(['.*\\.example\\.com'], utils.validRegexes(reList))
   })
 
   it('one valid, two invalid', () => {
-    const re_list = ['[', '*.exam.ple', '.*\\.example\\.com']
-    assert.deepEqual(['.*\\.example\\.com'], utils.valid_regexes(re_list))
+    const reList = ['[', '*.exam.ple', '.*\\.example\\.com']
+    assert.deepEqual(['.*\\.example\\.com'], utils.validRegexes(reList))
   })
 })
 
@@ -86,7 +86,7 @@ describe('cram_md5_response', () => {
     const challenge = utils.base64('<1896.697170952@postoffice.reston.mci.net>')
     const expected = utils.base64('tim b913a602c7eda7a495b4e6e7334d3890')
     assert.equal(
-      utils.cram_md5_response('tim', 'tanstaaftanstaaf', challenge),
+      utils.cramMd5Response('tim', 'tanstaaftanstaaf', challenge),
       expected,
     )
   })
@@ -94,31 +94,31 @@ describe('cram_md5_response', () => {
 
 describe('to_object', () => {
   it('string', () => {
-    assert.deepEqual(utils.to_object('matt,test'), { matt: true, test: true })
+    assert.deepEqual(utils.toObject('matt,test'), { matt: true, test: true })
   })
 
   it('array', () => {
-    assert.deepEqual(utils.to_object(['matt', 'test']), {
+    assert.deepEqual(utils.toObject(['matt', 'test']), {
       matt: true,
       test: true,
     })
   })
 
   it('throws when input is neither string nor array', () => {
-    assert.throws(() => utils.to_object(42), /string or array/)
-    assert.throws(() => utils.to_object({}), /string or array/)
-    assert.throws(() => utils.to_object(null), /string or array/)
+    assert.throws(() => utils.toObject(42), /string or array/)
+    assert.throws(() => utils.toObject({}), /string or array/)
+    assert.throws(() => utils.toObject(null), /string or array/)
   })
 
   it('skips undefined elements in array input', () => {
-    assert.deepEqual(utils.to_object(['a', undefined, 'b']), {
+    assert.deepEqual(utils.toObject(['a', undefined, 'b']), {
       a: true,
       b: true,
     })
   })
 
   it('splits on whitespace, comma, semicolon (mixed delimiters)', () => {
-    assert.deepEqual(utils.to_object('a, b;c\td'), {
+    assert.deepEqual(utils.toObject('a, b;c\td'), {
       a: true,
       b: true,
       c: true,
@@ -129,16 +129,16 @@ describe('to_object', () => {
 
 describe('sort_keys', () => {
   it('returns object keys sorted alphabetically', () => {
-    assert.deepEqual(utils.sort_keys({ b: 1, a: 2, c: 3 }), ['a', 'b', 'c'])
+    assert.deepEqual(utils.sortKeys({ b: 1, a: 2, c: 3 }), ['a', 'b', 'c'])
   })
 
   it('returns [] for an empty object', () => {
-    assert.deepEqual(utils.sort_keys({}), [])
+    assert.deepEqual(utils.sortKeys({}), [])
   })
 
   it('sorts lexicographically (default String comparison)', () => {
     // Default Array.sort is lexicographic, so '10' < '2' < 'a'.
-    assert.deepEqual(utils.sort_keys({ 10: 'x', 2: 'y', a: 'z' }), [
+    assert.deepEqual(utils.sortKeys({ 10: 'x', 2: 'y', a: 'z' }), [
       '10',
       '2',
       'a',
@@ -166,29 +166,29 @@ describe('ISODate', () => {
 describe('regexp_escape', () => {
   it('escapes all regex metacharacters', () => {
     const meta = '-[]{}()*+?.,\\^$|#\t '
-    const escaped = utils.regexp_escape(meta)
+    const escaped = utils.regexpEscape(meta)
     // Every meta char now backslash-prefixed; a RegExp built from it must
     // match the literal input.
     assert.ok(new RegExp(`^${escaped}$`).test(meta))
   })
 
   it('leaves plain strings unchanged', () => {
-    assert.equal(utils.regexp_escape('hello world'), 'hello\\ world')
-    assert.equal(utils.regexp_escape('abcXYZ123'), 'abcXYZ123')
+    assert.equal(utils.regexpEscape('hello world'), 'hello\\ world')
+    assert.equal(utils.regexpEscape('abcXYZ123'), 'abcXYZ123')
   })
 
   it('escapes a regex special char so it matches literally', () => {
-    const pattern = new RegExp(utils.regexp_escape('a.b'))
+    const pattern = new RegExp(utils.regexpEscape('a.b'))
     assert.ok(pattern.test('a.b'))
     assert.ok(!pattern.test('axb'))
   })
 
   // imported from plugin-headers
   it('escapes all regex metacharacters', () => {
-    assert.equal(utils.regexp_escape('a.b'), 'a\\.b')
-    assert.equal(utils.regexp_escape('a.b.c.d'), 'a\\.b\\.c\\.d')
-    assert.equal(utils.regexp_escape('foo[bar]'), 'foo\\[bar\\]')
-    assert.equal(utils.regexp_escape('a+b*c?'), 'a\\+b\\*c\\?')
+    assert.equal(utils.regexpEscape('a.b'), 'a\\.b')
+    assert.equal(utils.regexpEscape('a.b.c.d'), 'a\\.b\\.c\\.d')
+    assert.equal(utils.regexpEscape('foo[bar]'), 'foo\\[bar\\]')
+    assert.equal(utils.regexpEscape('a+b*c?'), 'a\\+b\\*c\\?')
   })
 })
 
@@ -318,15 +318,15 @@ describe('extend', () => {
 
 describe('wildcard_to_regexp', () => {
   it('replaces multiple stars', () => {
-    assert.equal(utils.wildcard_to_regexp('*.example.*'), '.*\\.example\\..*$')
+    assert.equal(utils.wildcardToRegexp('*.example.*'), '.*\\.example\\..*$')
   })
 
   it('replaces multiple question marks', () => {
-    assert.equal(utils.wildcard_to_regexp('a?b?c'), 'a.b.c$')
+    assert.equal(utils.wildcardToRegexp('a?b?c'), 'a.b.c$')
   })
 
   it('mixes stars and question marks', () => {
-    const r = utils.wildcard_to_regexp('*.?.*')
+    const r = utils.wildcardToRegexp('*.?.*')
     assert.equal(r, '.*\\..\\..*$')
     assert.ok(new RegExp(r).test('foo.x.bar'))
   })
@@ -334,28 +334,28 @@ describe('wildcard_to_regexp', () => {
 
 describe('node_min', () => {
   it('node is new enough', () => {
-    assert.ok(utils.node_min('0.8.0', '0.10.0'))
-    assert.ok(utils.node_min('0.10.0', '0.10.0'))
-    assert.ok(utils.node_min('0.10.0', '0.10.1'))
-    assert.ok(utils.node_min('0.10.0', '0.12.0'))
-    assert.ok(utils.node_min('0.10.0', '1.0.0'))
-    assert.ok(utils.node_min('0.10', '1.0'))
-    assert.ok(utils.node_min('18.0.0', '18.0.1'))
+    assert.ok(utils.nodeMin('0.8.0', '0.10.0'))
+    assert.ok(utils.nodeMin('0.10.0', '0.10.0'))
+    assert.ok(utils.nodeMin('0.10.0', '0.10.1'))
+    assert.ok(utils.nodeMin('0.10.0', '0.12.0'))
+    assert.ok(utils.nodeMin('0.10.0', '1.0.0'))
+    assert.ok(utils.nodeMin('0.10', '1.0'))
+    assert.ok(utils.nodeMin('18.0.0', '18.0.1'))
   })
 
   it('node is too old', () => {
-    assert.ok(!utils.node_min('0.12.0', '0.10.0'))
-    assert.ok(!utils.node_min('1.0.0', '0.8.0'))
-    assert.ok(!utils.node_min('1.0.0', '0.10.0'))
-    assert.ok(!utils.node_min('1.0.0', '0.12.0'))
-    assert.ok(!utils.node_min('20.0.1', '18.0.1'))
+    assert.ok(!utils.nodeMin('0.12.0', '0.10.0'))
+    assert.ok(!utils.nodeMin('1.0.0', '0.8.0'))
+    assert.ok(!utils.nodeMin('1.0.0', '0.10.0'))
+    assert.ok(!utils.nodeMin('1.0.0', '0.12.0'))
+    assert.ok(!utils.nodeMin('20.0.1', '18.0.1'))
   })
 
   it('falls back to process.version when cur is omitted', () => {
     // Project targets Node 20+, so any tiny minimum must compare true.
-    assert.ok(utils.node_min('0.0.1'))
+    assert.ok(utils.nodeMin('0.0.1'))
     // And a ridiculous future version must compare false.
-    assert.ok(!utils.node_min('999.0.0'))
+    assert.ok(!utils.nodeMin('999.0.0'))
   })
 })
 
@@ -437,7 +437,7 @@ describe('date_to_str', () => {
     testDate = new Date(
       testDate.getTime() + testDate.getTimezoneOffset() * 60 * 1000,
     )
-    const r = utils.date_to_str(testDate).substring(0, 25) // strip TZ offset
+    const r = utils.dateToStr(testDate).substring(0, 25) // strip TZ offset
     assert.equal(r, 'Sat, 01 Jan 2022 00:00:00')
   })
 })
@@ -445,22 +445,22 @@ describe('date_to_str', () => {
 describe('in_array', () => {
   const testArr = [1, '2', 5]
   it('returns false when item missing', () => {
-    assert.equal(utils.in_array(2, testArr), false)
+    assert.equal(utils.inArray(2, testArr), false)
   })
 
   it('returns true when item is present', () => {
-    assert.equal(utils.in_array('2', testArr), true)
+    assert.equal(utils.inArray('2', testArr), true)
   })
 
   it('returns false when array argument is missing/falsy', () => {
-    assert.equal(utils.in_array(1, undefined), false)
-    assert.equal(utils.in_array(1, null), false)
-    assert.equal(utils.in_array(1, 0), false)
+    assert.equal(utils.inArray(1, undefined), false)
+    assert.equal(utils.inArray(1, null), false)
+    assert.equal(utils.inArray(1, 0), false)
   })
 
   it('returns false when array argument is not an array', () => {
-    assert.equal(utils.in_array('foo', 'foo,bar'), false)
-    assert.equal(utils.in_array(1, { 0: 1, length: 1 }), false)
+    assert.equal(utils.inArray('foo', 'foo,bar'), false)
+    assert.equal(utils.inArray(1, { 0: 1, length: 1 }), false)
   })
 })
 

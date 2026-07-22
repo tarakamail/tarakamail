@@ -11,14 +11,14 @@ const expectOk = (input, want) => {
 
   if ('original_host' in want) {
     assert.equal(
-      address.original_host,
-      want.original_host,
+      address.originalHost,
+      want.originalHost,
       `original_host for ${JSON.stringify(input)}`,
     )
   }
 
   if ('is_utf8' in want) {
-    assert.equal(address.is_utf8, want.is_utf8, `is_utf8 for ${JSON.stringify(input)}`)
+    assert.equal(address.isUtf8, want.isUtf8, `is_utf8 for ${JSON.stringify(input)}`)
   }
 
   return address
@@ -139,7 +139,7 @@ describe('Address parsing — routes and address literals', () => {
     const address = expectOk('<u@[IPv6:::1]>', {
       user: 'u',
       host: '[ipv6:::1]',
-      original_host: '[IPv6:::1]',
+      originalHost: '[IPv6:::1]',
     })
     assert.equal(address.format(), '<u@[IPv6:::1]>')
   })
@@ -148,12 +148,12 @@ describe('Address parsing — routes and address literals', () => {
     expectOk('<u@[IPv6:2001:db8::1]>', {
       user: 'u',
       host: '[ipv6:2001:db8::1]',
-      original_host: '[IPv6:2001:db8::1]',
+      originalHost: '[IPv6:2001:db8::1]',
     })
     expectOk('<u@[IPv6:fe80::1]>', {
       user: 'u',
       host: '[ipv6:fe80::1]',
-      original_host: '[IPv6:fe80::1]',
+      originalHost: '[IPv6:fe80::1]',
     })
   })
 })
@@ -162,7 +162,7 @@ describe('Address parsing — host normalization and internationalization', () =
   it('lowercases the host and preserves original_host', () => {
     const address = new Address('<u@ExAmPlE.CoM>')
     assert.equal(address.host, 'example.com')
-    assert.equal(address.original_host, 'ExAmPlE.CoM')
+    assert.equal(address.originalHost, 'ExAmPlE.CoM')
   })
 
   const idnCases = [
@@ -171,8 +171,8 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: 'андрис',
         host: 'xn--80aalaxjd5d.xn--c1avg',
-        original_host: 'уайлддак.орг',
-        is_utf8: true,
+        originalHost: 'уайлддак.орг',
+        isUtf8: true,
       },
     ],
     [
@@ -180,7 +180,7 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: 'δοκιμή',
         host: 'xn--hxajbheg2az3al.xn--jxalpdlp',
-        original_host: 'παράδειγμα.δοκιμή',
+        originalHost: 'παράδειγμα.δοκιμή',
       },
     ],
     [
@@ -188,7 +188,7 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: '我買',
         host: 'xn--hoqu73a.xn--j6w193g',
-        original_host: '屋企.香港',
+        originalHost: '屋企.香港',
       },
     ],
     [
@@ -196,7 +196,7 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: '二ノ宮',
         host: 'xn--5rtw95l.xn--wgv71a',
-        original_host: '黒川.日本',
+        originalHost: '黒川.日本',
       },
     ],
     [
@@ -204,7 +204,7 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: 'медведь',
         host: 'xn----8sbaac5cahfb0b0a.xn--p1ai',
-        original_host: 'с-балалайкой.рф',
+        originalHost: 'с-балалайкой.рф',
       },
     ],
     [
@@ -212,7 +212,7 @@ describe('Address parsing — host normalization and internationalization', () =
       {
         user: 'संपर्क',
         host: 'xn--c2bd4bq1db8d.xn--h2brj9c',
-        original_host: 'डाटामेल.भारत',
+        originalHost: 'डाटामेल.भारत',
       },
     ],
   ]
@@ -225,7 +225,7 @@ describe('Address parsing — host normalization and internationalization', () =
 
   it('ASCII domains leave is_utf8 unset', () => {
     const address = new Address('<u@example.com>')
-    assert.equal(address.is_utf8, undefined)
+    assert.equal(address.isUtf8, undefined)
   })
 })
 

@@ -23,29 +23,29 @@ describe('in_list', () => {
           [phase]: { 'matt@exam.ple': true, 'matt@example.com': true },
         },
       }
-      assert.equal(plugin.in_list(type, phase, 'matt@exam.ple'), true)
-      assert.equal(plugin.in_list(type, phase, 'matt@example.com'), true)
-      assert.equal(plugin.in_list(type, phase, 'matt@non-exist'), false)
+      assert.equal(plugin.inList(type, phase, 'matt@exam.ple'), true)
+      assert.equal(plugin.inList(type, phase, 'matt@example.com'), true)
+      assert.equal(plugin.inList(type, phase, 'matt@non-exist'), false)
     })
   }
 
   it('lowercases the address beforeAll lookup', () => {
     plugin.list = { white: { mail: { 'matt@exam.ple': true } } }
-    assert.equal(plugin.in_list('white', 'mail', 'MATT@exam.ple'), true)
+    assert.equal(plugin.inList('white', 'mail', 'MATT@exam.ple'), true)
   })
 
   it('returns false when phase is undefined', () => {
     plugin.list = { white: { mail: {} } }
     assert.equal(
-      plugin.in_list('white', 'bogus_phase', 'user@example.com'),
+      plugin.inList('white', 'bogus_phase', 'user@example.com'),
       false,
     )
   })
 
   it('returns false when address is empty', () => {
     plugin.list = { white: { mail: {} } }
-    assert.equal(plugin.in_list('white', 'mail', ''), false)
-    assert.equal(plugin.in_list('white', 'mail', undefined), false)
+    assert.equal(plugin.inList('white', 'mail', ''), false)
+    assert.equal(plugin.inList('white', 'mail', undefined), false)
   })
 })
 
@@ -57,12 +57,12 @@ describe('in_re_list', () => {
 
   for (const { type, phase } of cases) {
     it(`${type}, ${phase}`, () => {
-      plugin.list_re = {
+      plugin.listRe = {
         [type]: { [phase]: [/^(.*exam.ple)$/i, /^(.*example.com)$/i] },
       }
-      assert.equal(plugin.in_re_list(type, phase, 'matt@exam.ple'), true)
-      assert.equal(plugin.in_re_list(type, phase, 'matt@example.com'), true)
-      assert.equal(plugin.in_re_list(type, phase, 'matt@non-exist'), false)
+      assert.equal(plugin.inReList(type, phase, 'matt@exam.ple'), true)
+      assert.equal(plugin.inReList(type, phase, 'matt@example.com'), true)
+      assert.equal(plugin.inReList(type, phase, 'matt@non-exist'), false)
     })
   }
 
@@ -72,12 +72,12 @@ describe('in_re_list', () => {
     // so the "empty file" debug fired on every check and a per-match debug
     // line was never produced.
     const logs = []
-    plugin.list_re = {
+    plugin.listRe = {
       white: { mail: [new RegExp('^(.*@example\\.com)$', 'i')] },
     }
     plugin.logdebug = (msg) => logs.push(msg)
 
-    plugin.in_re_list('white', 'mail', 'user@example.com')
+    plugin.inReList('white', 'mail', 'user@example.com')
 
     const joined = logs.join(' | ')
     assert.ok(
@@ -98,10 +98,10 @@ describe('load_file', () => {
   })
 
   it('case normalizing', () => {
-    plugin.load_file('white', 'rcpt')
-    assert.equal(plugin.in_list('white', 'rcpt', 'admin2@example.com'), true)
-    assert.equal(plugin.in_list('white', 'rcpt', 'admin2@example.com'), true) // was ADMIN2@EXAMPLE.com
-    assert.equal(plugin.in_list('white', 'rcpt', 'admin1@example.com'), true) // was admin3@EXAMPLE.com
+    plugin.loadFile('white', 'rcpt')
+    assert.equal(plugin.inList('white', 'rcpt', 'admin2@example.com'), true)
+    assert.equal(plugin.inList('white', 'rcpt', 'admin2@example.com'), true) // was ADMIN2@EXAMPLE.com
+    assert.equal(plugin.inList('white', 'rcpt', 'admin1@example.com'), true) // was admin3@EXAMPLE.com
   })
 })
 
@@ -112,13 +112,13 @@ describe('load_re_file', () => {
   })
 
   it('whitelist', () => {
-    plugin.load_re_file('white', 'mail')
-    assert.ok(plugin.list_re)
+    plugin.loadReFile('white', 'mail')
+    assert.ok(plugin.listRe)
     assert.equal(
-      plugin.in_re_list('white', 'mail', 'list@harakamail.com'),
+      plugin.inReList('white', 'mail', 'list@harakamail.com'),
       true,
     )
-    assert.equal(plugin.in_re_list('white', 'mail', 'list@harail.com'), false)
-    assert.equal(plugin.in_re_list('white', 'mail', 'LIST@harail.com'), false)
+    assert.equal(plugin.inReList('white', 'mail', 'list@harail.com'), false)
+    assert.equal(plugin.inReList('white', 'mail', 'LIST@harail.com'), false)
   })
 })

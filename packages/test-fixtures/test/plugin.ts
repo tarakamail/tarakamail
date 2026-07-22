@@ -61,35 +61,35 @@ describe('plugin', () => {
     })
 
     it('returns a path for a .js plugin', () => {
-      const result = plugin._get_plugin_path(path.join('test', 'fixtures', 'mock-plugin'))
+      const result = plugin._getPluginPath(path.join('test', 'fixtures', 'mock-plugin'))
       assert.ok(result)
       assert.ok(result.endsWith('.js'))
     })
 
     it('returns an absolute path', () => {
-      const result = plugin._get_plugin_path(path.join('test', 'fixtures', 'mock-plugin'))
+      const result = plugin._getPluginPath(path.join('test', 'fixtures', 'mock-plugin'))
       assert.ok(path.isAbsolute(result))
     })
 
     it('returns a path ending in package.json for a dir plugin', () => {
-      const result = plugin._get_plugin_path(path.join('test', 'fixtures', 'mock-plugin-dir'))
+      const result = plugin._getPluginPath(path.join('test', 'fixtures', 'mock-plugin-dir'))
       assert.ok(result)
       assert.ok(result.endsWith('package.json'))
     })
 
     it('sets hasPackageJson true for a dir plugin', () => {
-      plugin._get_plugin_path(path.join('test', 'fixtures', 'mock-plugin-dir'))
+      plugin._getPluginPath(path.join('test', 'fixtures', 'mock-plugin-dir'))
       assert.equal(plugin.hasPackageJson, true)
     })
 
     it('sets hasPackageJson false for a .js plugin', () => {
       plugin.hasPackageJson = true
-      plugin._get_plugin_path(path.join('test', 'fixtures', 'mock-plugin'))
+      plugin._getPluginPath(path.join('test', 'fixtures', 'mock-plugin'))
       assert.equal(plugin.hasPackageJson, false)
     })
 
     it('returns undefined for a non-existent plugin', () => {
-      const result = plugin._get_plugin_path('nonexistent-plugin')
+      const result = plugin._getPluginPath('nonexistent-plugin')
       assert.equal(result, undefined)
     })
   })
@@ -97,7 +97,7 @@ describe('plugin', () => {
   describe('_get_code', () => {
     it('loads package plugins via directory require shim', () => {
       const pi = new Plugin(path.join('test', 'fixtures', 'mock-plugin-dir'))
-      const code = pi._get_code(pi.plugin_path)
+      const code = pi._getCode(pi.pluginPath)
 
       assert.equal(typeof code, 'string')
       assert.ok(code.includes('require("'))

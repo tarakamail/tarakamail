@@ -1,4 +1,4 @@
-import { constants as fs_const } from "node:fs"
+import { constants as fsConst } from "node:fs"
 const api = {}
 
 
@@ -11,17 +11,17 @@ api.denysoft = 903
 api.denydisconnect = 904
 api.disconnect = 905
 api.ok = 906
-api.next_hook = 907
+api.nextHook = 907
 api.delay = 908
 api.denysoftdisconnect = 909
-api.write_excl =
-  fs_const.O_CREAT | fs_const.O_TRUNC | fs_const.O_WRONLY | fs_const.O_EXCL
+api.writeExcl =
+  fsConst.O_CREAT | fsConst.O_TRUNC | fsConst.O_WRONLY | fsConst.O_EXCL
 
 api.import = function (object) {
   for (const k in api) {
     if (['import', 'translate', 'connection'].includes(k)) continue
     if (Object.prototype.hasOwnProperty.call(api, k)) {
-      object[k.toUpperCase()] = api[k]
+      object[k !== k.toLowerCase() && k !== k.toUpperCase() ? k : k.toUpperCase()] = api[k]
     }
   }
 }
@@ -46,15 +46,15 @@ api.connection = {
     LOOP: 2,
     DATA: 3,
     PAUSE: 4,
-    PAUSE_SMTP: 5,
-    PAUSE_DATA: 6,
+    pauseSmtp: 5,
+    pauseData: 6,
     DISCONNECTING: 99,
     DISCONNECTED: 100,
   },
 }
 
 for (const state of Object.keys(api.connection.state)) {
-  api.connection.state[`STATE_${state}`] = api.connection.state[state]
+  api.connection.state[`state${state[0].toUpperCase() + state.slice(1).toLowerCase()}`] = api.connection.state[state]
 }
 
 export default api
@@ -68,8 +68,8 @@ export const denysoftdisconnect = api.denysoftdisconnect
 export const disconnect = api.disconnect
 const import_ = api.import
 export { import_ as import }
-export const next_hook = api.next_hook
+export const nextHook = api.nextHook
 export const ok = api.ok
 export const stop = api.stop
 export const translate = api.translate
-export const write_excl = api.write_excl
+export const writeExcl = api.writeExcl

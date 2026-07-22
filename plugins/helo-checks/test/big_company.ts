@@ -10,12 +10,12 @@ describe('big_company', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    plugin.cfg.check.big_company = true
+    plugin.cfg.check.bigCompany = true
   })
 
   it('passes when helo matches one of the allowed rDNS suffixes', async () => {
     connection.remote.host = 'yahoo.co.jp'
-    plugin.cfg.reject.big_company = true
+    plugin.cfg.reject.bigCompany = true
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.co.jp')
     assertCont(r)
     assertResult(connection, plugin, 'pass', 'big_co')
@@ -23,7 +23,7 @@ describe('big_company', () => {
 
   it('fails when rDNS ends with the suffix but is a different domain (e.g. notyahoo.com)', async () => {
     connection.remote.host = 'notyahoo.com'
-    plugin.cfg.reject.big_company = false
+    plugin.cfg.reject.bigCompany = false
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.com')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'big_co')
@@ -31,8 +31,8 @@ describe('big_company', () => {
 
   it('fails (no reject) when bigco helo and rDNS do not match', async () => {
     connection.remote.host = 'anything-else.com'
-    connection.remote.is_private = false
-    plugin.cfg.reject.big_company = false
+    connection.remote.isPrivate = false
+    plugin.cfg.reject.bigCompany = false
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.com')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'big_co')
@@ -40,7 +40,7 @@ describe('big_company', () => {
 
   it('DENYs when bigco helo and rDNS do not match and reject=true', async () => {
     connection.remote.host = 'anything-else.com'
-    plugin.cfg.reject.big_company = true
+    plugin.cfg.reject.bigCompany = true
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.com')
     assertDeny(r, /You are not who you say you are/, DENY)
   })
@@ -66,7 +66,7 @@ describe('big_company', () => {
 
   it('fails when bigco helo but rDNS is "Unknown"', async () => {
     connection.remote.host = 'Unknown'
-    plugin.cfg.reject.big_company = false
+    plugin.cfg.reject.bigCompany = false
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.com')
     assertCont(r)
     assertResult(connection, plugin, 'fail', 'big_co(rDNS)')
@@ -74,7 +74,7 @@ describe('big_company', () => {
 
   it('DENYs when bigco helo and rDNS missing and reject=true', async () => {
     connection.remote.host = 'DNSERROR'
-    plugin.cfg.reject.big_company = true
+    plugin.cfg.reject.bigCompany = true
     const r = await callHook(plugin, 'big_company', connection, 'yahoo.com')
     assertDeny(r, /Big company w\/o rDNS/, DENY)
   })

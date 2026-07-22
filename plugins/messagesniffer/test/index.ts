@@ -21,7 +21,7 @@ describe('messagesniffer', () => {
 
 describe('load_messagesniffer_ini', () => {
   it('loads messagesniffer.ini from config/messagesniffer.ini', () => {
-    plugin.load_messagesniffer_ini()
+    plugin.loadMessagesnifferIni()
     assert.ok(plugin.cfg)
   })
 })
@@ -45,7 +45,7 @@ describe('load_messagesniffer_ini hot-reload', () => {
       if (typeof opts === 'function') captured = opts
       return { main: {} }
     }
-    plugin.load_messagesniffer_ini()
+    plugin.loadMessagesnifferIni()
     assert.equal(typeof captured, 'function')
   })
 })

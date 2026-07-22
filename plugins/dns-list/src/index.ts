@@ -2,7 +2,7 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 
 import { promises as dnsPromises } from 'node:dns'
 import net from 'node:net'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 
   import * as redis from 'redis'
 // dns-lists plugin
@@ -19,29 +19,29 @@ function normalizeIP(ip) {
 }
 
 function register() {
-  this.load_config()
+  this.loadConfig()
 
-  if (this.cfg.main.periodic_checks) {
-    this.check_zones(this.cfg.main.periodic_checks)
+  if (this.cfg.main.periodicChecks) {
+    this.checkZones(this.cfg.main.periodicChecks)
   }
 
-  this.register_hook('connect', 'onConnect')
+  this.registerHook('connect', 'onConnect')
 
   if (this.cfg['ips.backscatterer.org'].enable) {
-    this.register_hook('mail', 'check_backscatterer')
+    this.registerHook('mail', 'check_backscatterer')
   }
 
   // IMPORTANT: don't run this on hook_rcpt else we're an open relay...
-  if (this.cfg['list.dnswl.org'].ok_helo) {
-    this.register_hook('helo', 'check_dnswl')
-    this.register_hook('ehlo', 'check_dnswl')
+  if (this.cfg['list.dnswl.org'].okHelo) {
+    this.registerHook('helo', 'check_dnswl')
+    this.registerHook('ehlo', 'check_dnswl')
   }
-  if (this.cfg['list.dnswl.org'].ok_mail) {
-    this.register_hook('mail', 'check_dnswl')
+  if (this.cfg['list.dnswl.org'].okMail) {
+    this.registerHook('mail', 'check_dnswl')
   }
 }
 
-function load_config() {
+function loadConfig() {
   this.cfg = this.config.get(
     'dns-list.ini',
     {
@@ -56,7 +56,7 @@ function load_config() {
       ],
     },
     () => {
-      this.load_config()
+      this.loadConfig()
     },
   )
 
@@ -79,7 +79,7 @@ function load_config() {
   }
 
   // active zones
-  if (this.cfg.main.periodic_checks < 5) {
+  if (this.cfg.main.periodicChecks < 5) {
     // all configured are enabled
     this.zones = this.cfg.main.zones
   } else {
@@ -90,13 +90,13 @@ function load_config() {
   // when queried from a public/cloud resolver). Surfaced separately from
   // disabled zones so tests + callers can distinguish "blocked from this
   // network" from "list is broken" or "not listed".
-  this.rate_limited = new Set()
+  this.rateLimited = new Set()
 }
 
-function should_skip(connection) {
+function shouldSkip(connection) {
   if (!connection) return true
 
-  if (connection.remote.is_private) {
+  if (connection.remote.isPrivate) {
     connection.results.add(this, {
       skip: `private: ${connection.remote.ip}`,
       emit: true,
@@ -136,7 +136,7 @@ async function eachActiveDnsList(connection, zone, nextOnce) {
 }
 
 function handleNoLookupResult(connection, zone) {
-  if (this.rate_limited.has(zone)) {
+  if (this.rateLimited.has(zone)) {
     connection.results.add(this, { skip: `rate_limited:${zone}` })
     return
   }
@@ -178,7 +178,7 @@ function maybeRejectFirst(zone, nextOnce) {
 
 function onConnect(next, connection) {
   const plugin = this
-  if (this.should_skip(connection)) return next()
+  if (this.shouldSkip(connection)) return next()
 
   let calledNext = false
   function nextOnce(code, zones) {
@@ -209,10 +209,10 @@ function onConnect(next, connection) {
   })
 }
 
-let check_dnswl = (next, connection) =>
+let checkDnswl = (next, connection) =>
   connection.notes.dnswl ? next(OK) : next()
 
-async function check_backscatterer(next, connection, params) {
+async function checkBackscatterer(next, connection, params) {
   if (!this.cfg['ips.backscatterer.org'].enable) return next()
 
   const user = params[0]?.user ? params[0].user.toLowerCase() : null
@@ -240,7 +240,7 @@ function ipQuery(ip, zone) {
   ip = normalizeIP(ip)
 
   // ::FFFF:7F00:2 -> 2.0.0.0.0.0.f.7.f.f.f.f.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.$zone.
-  if (net.isIPv6(ip)) return [net_utils.ipv6_reverse(ip), zone, ''].join('.')
+  if (net.isIPv6(ip)) return [netUtils.ipv6Reverse(ip), zone, ''].join('.')
 
   // 1.2.3.4 -> 4.3.2.1.$zone.
   if (net.isIPv4(ip))
@@ -254,7 +254,7 @@ async function lookup(ip, zone) {
 
   let start
   if (this.cfg.stats.enable) {
-    this.init_redis()
+    this.initRedis()
     start = new Date().getTime()
   }
 
@@ -262,18 +262,18 @@ async function lookup(ip, zone) {
     const query = this.ipQuery(ip, zone)
     const a = await dns.resolve4(query, 'A')
 
-    this.stats_incr_zone(null, zone, start)
+    this.statsIncrZone(null, zone, start)
 
     if (this.hasSpecialResults(zone, a)) return
 
     return a
   } catch (err) {
-    this.stats_incr_zone(err, zone, start)
+    this.statsIncrZone(err, zone, start)
 
     if (err.code === dnsPromises.NOTFOUND) return // unlisted, not an error
 
     if (err.code === dnsPromises.TIMEOUT) {
-      this.disable_zone(zone, err.code)
+      this.disableZone(zone, err.code)
       return
     }
 
@@ -290,7 +290,7 @@ function hasSpecialResults(zone, a) {
       return rec.split('.')[0] !== '127'
     })
   ) {
-    this.disable_zone(zone, a)
+    this.disableZone(zone, a)
     return true
   }
 
@@ -301,52 +301,52 @@ function hasSpecialResults(zone, a) {
       a?.includes('127.255.255.254') ||
       a?.includes('127.255.255.255')
     ) {
-      this.rate_limited?.add(zone)
-      this.disable_zone(zone, a)
+      this.rateLimited?.add(zone)
+      this.disableZone(zone, a)
       return true
     }
   }
 
   // https://www.dnswl.org/?page_id=15
   if ('list.dnswl.org' === zone && a?.includes('127.0.0.255')) {
-    this.disable_zone(zone, a)
+    this.disableZone(zone, a)
     return true
   }
 
   return false
 }
 
-function stats_incr_zone(err, zone, start) {
+function statsIncrZone(err, zone, start) {
   if (!this.cfg.stats.enable) return
 
   const rkey = `dns-list-stat:${zone}`
   const elapsed = new Date().getTime() - start
-  this.redis_client.hIncrBy(rkey, 'TOTAL', 1)
+  this.redisClient.hIncrBy(rkey, 'TOTAL', 1)
   const foo = err ? err.code : 'LISTED'
-  this.redis_client.hIncrBy(rkey, foo, 1)
-  this.redis_client.hGet(rkey, 'AVG_RT').then((rt) => {
+  this.redisClient.hIncrBy(rkey, foo, 1)
+  this.redisClient.hGet(rkey, 'AVG_RT').then((rt) => {
     const avg = parseInt(rt)
       ? (parseInt(elapsed) + parseInt(rt)) / 2
       : parseInt(elapsed)
-    this.redis_client.hSet(rkey, 'AVG_RT', avg)
+    this.redisClient.hSet(rkey, 'AVG_RT', avg)
   })
 }
 
-function init_redis() {
-  if (this.redis_client) return
+function initRedis() {
+  if (this.redisClient) return
 
-  const ep = net_utils.endpoint(this.cfg.stats.redis_host || '127.0.0.1', 6379)
+  const ep = netUtils.endpoint(this.cfg.stats.redisHost || '127.0.0.1', 6379)
   if (ep instanceof Error) {
     this.logerror(`Invalid redis_host: ${ep.message}`)
     return
   }
 
-  this.redis_client = redis.createClient(ep.port, ep.host)
-  this.redis_client.connect().then(() => {
-    this.redis_client.on('error', (err) => {
+  this.redisClient = redis.createClient(ep.port, ep.host)
+  this.redisClient.connect().then(() => {
+    this.redisClient.on('error', (err) => {
       this.logerror(`Redis error: ${err}`)
-      this.redis_client.quit()
-      this.redis_client = null // should force a reconnect
+      this.redisClient.quit()
+      this.redisClient = null // should force a reconnect
       // not sure if that's the right thing but better than nothing...
     })
   })
@@ -371,7 +371,7 @@ async function checkZonePositive(zone, ip) {
     const a = await dns.resolve4(query, 'A')
     if (a) return true
     this.logwarn(`${query}\tno response`)
-    this.disable_zone(zone, a)
+    this.disableZone(zone, a)
   } catch (err) {
     this.logerror(`${query} -> ${err}`)
   }
@@ -383,18 +383,18 @@ async function checkZoneNegative(zone, ip) {
   // IPv4-based DNSxLs MUST NOT contain an entry for 127.0.0.1.
 
   // skip this test for DNS lists that don't follow the RFC
-  if (this.cfg[zone]?.loopback_is_rejected) return true
+  if (this.cfg[zone]?.loopbackIsRejected) return true
 
   const query = this.ipQuery(ip, zone)
   try {
     const a = await dns.resolve4(query, 'A')
-    if (a) this.disable_zone(zone, a) // listing 127.0.0.1 is invalid per RFC
+    if (a) this.disableZone(zone, a) // listing 127.0.0.1 is invalid per RFC
   } catch (err) {
     switch (err.code) {
       case dnsPromises.NOTFOUND: // IP not listed
         return true
       case dnsPromises.TIMEOUT: // list timed out
-        this.disable_zone(zone, err.code)
+        this.disableZone(zone, err.code)
         return false
     }
     this.logerror(`${query} -> got err ${err}`)
@@ -402,11 +402,11 @@ async function checkZoneNegative(zone, ip) {
   return false
 }
 
-async function check_zone(zone) {
+async function checkZone(zone) {
   if (!(await this.checkZonePositive(zone, '127.0.0.2'))) return false
   if (!(await this.checkZoneNegative(zone, '127.0.0.1'))) return false
 
-  this.enable_zone(zone) // both tests passed
+  this.enableZone(zone) // both tests passed
 
   if (this.cfg[zone]?.ipv6 === true) {
     await this.checkZonePositive(zone, '::FFFF:7F00:2')
@@ -416,12 +416,12 @@ async function check_zone(zone) {
   return true
 }
 
-async function check_zones(interval) {
+async function checkZones(interval) {
   if (interval) interval = parseInt(interval)
 
   const promises = []
   for (const zone of this.cfg.main.zones) {
-    promises.push(this.check_zone(zone))
+    promises.push(this.checkZone(zone))
   }
 
   try {
@@ -435,7 +435,7 @@ async function check_zones(interval) {
     this.loginfo(`will re-test list zones every ${interval} minutes`)
     this._interval = setInterval(
       () => {
-        this.check_zones()
+        this.checkZones()
       },
       interval * 60 * 1000,
     )
@@ -446,10 +446,10 @@ async function check_zones(interval) {
 
 function shutdown() {
   clearInterval(this._interval)
-  if (this.redis_client) this.redis_client.quit()
+  if (this.redisClient) this.redisClient.quit()
 }
 
-function enable_zone(zone) {
+function enableZone(zone) {
   if (!zone) return false
   const type = this.getListType(zone)
 
@@ -459,7 +459,7 @@ function enable_zone(zone) {
   }
 }
 
-function disable_zone(zone, result) {
+function disableZone(zone, result) {
   if (!zone) return false
   const type = this.getListType(zone)
 
@@ -470,7 +470,7 @@ function disable_zone(zone, result) {
   return true
 }
 
-export { checkZoneNegative, checkZonePositive, check_backscatterer, check_dnswl, check_zone, check_zones, disable_zone, eachActiveDnsList, enable_zone, getListReject, getListType, handleAllowMatch, handleBlockMatch, handleKarmaMatch, handleNoLookupResult, hasSpecialResults, init_redis, ipQuery, load_config, lookup, maybeRejectFirst, onConnect, register, should_skip, shutdown, stats_incr_zone }
+export { checkZoneNegative, checkZonePositive, checkBackscatterer, checkDnswl, checkZone, checkZones, disableZone, eachActiveDnsList, enableZone, getListReject, getListType, handleAllowMatch, handleBlockMatch, handleKarmaMatch, handleNoLookupResult, hasSpecialResults, initRedis, ipQuery, loadConfig, lookup, maybeRejectFirst, onConnect, register, shouldSkip, shutdown, statsIncrZone }
 
-const plugin = { checkZoneNegative, checkZonePositive, check_backscatterer, check_dnswl, check_zone, check_zones, disable_zone, eachActiveDnsList, enable_zone, getListReject, getListType, handleAllowMatch, handleBlockMatch, handleKarmaMatch, handleNoLookupResult, hasSpecialResults, init_redis, ipQuery, load_config, lookup, maybeRejectFirst, onConnect, register, should_skip, shutdown, stats_incr_zone }
+const plugin = { checkZoneNegative, checkZonePositive, checkBackscatterer, checkDnswl, checkZone, checkZones, disableZone, eachActiveDnsList, enableZone, getListReject, getListType, handleAllowMatch, handleBlockMatch, handleKarmaMatch, handleNoLookupResult, hasSpecialResults, initRedis, ipQuery, loadConfig, lookup, maybeRejectFirst, onConnect, register, shouldSkip, shutdown, statsIncrZone }
 export default plugin

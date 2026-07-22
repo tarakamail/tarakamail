@@ -4,13 +4,13 @@ import dns from 'node:dns'
 
 import DSN from '@tarakamail/dsn'
 import tlds from '@tarakamail/tld'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import utils from '@tarakamail/utils'
 
 
 
 
-DSN.helo_not_ascii = () =>
+DSN.heloNotAscii = () =>
   DSN.create(
     501,
     'HELO/EHLO argument invalid - HELO hostname contains non-ASCII characters (RFC 5321 2.3.5), closing connection',
@@ -19,58 +19,58 @@ DSN.helo_not_ascii = () =>
   )
 
 const checks = [
-  'match_re', // List of regexps
-  'bare_ip', // HELO is bare IP (vs required Address Literal)
+  'matchRe', // List of regexps
+  'bareIp', // HELO is bare IP (vs required Address Literal)
   'dynamic', // HELO hostname looks dynamic (dsl|dialup|etc...)
-  'big_company', // Well known HELOs that must match rdns
-  'valid_hostname', // HELO hostname is a legal DNS name
-  'rdns_match', // HELO hostname matches rDNS
-  'forward_dns', // HELO hostname resolves to the connecting IP
-  'host_mismatch', // hostname differs between invocations
+  'bigCompany', // Well known HELOs that must match rdns
+  'validHostname', // HELO hostname is a legal DNS name
+  'rdnsMatch', // HELO hostname matches rDNS
+  'forwardDns', // HELO hostname resolves to the connecting IP
+  'hostMismatch', // hostname differs between invocations
   // literal_mismatch is always registered
 ]
 
 function register() {
-  this.load_helo_checks_ini()
+  this.loadHeloChecksIni()
 
-  if (this.cfg.check.proto_mismatch) {
+  if (this.cfg.check.protoMismatch) {
     // NOTE: these *must* run before init
-    this.register_hook('helo', 'proto_mismatch_smtp')
-    this.register_hook('ehlo', 'proto_mismatch_esmtp')
+    this.registerHook('helo', 'protoMismatchSmtp')
+    this.registerHook('ehlo', 'protoMismatchEsmtp')
   }
 
   // Always run init
-  this.register_hook('helo', 'init')
-  this.register_hook('ehlo', 'init')
+  this.registerHook('helo', 'init')
+  this.registerHook('ehlo', 'init')
 
   for (const c of checks) {
     if (!this.cfg.check[c]) continue // disabled in config
-    this.register_hook('helo', c)
-    this.register_hook('ehlo', c)
+    this.registerHook('helo', c)
+    this.registerHook('ehlo', c)
   }
 
   // IP literal that doesn't match remote IP
-  this.register_hook('helo', 'literal_mismatch')
-  this.register_hook('ehlo', 'literal_mismatch')
+  this.registerHook('helo', 'literalMismatch')
+  this.registerHook('ehlo', 'literalMismatch')
 
   // Always emit a log entry
-  this.register_hook('helo', 'emit_log')
-  this.register_hook('ehlo', 'emit_log')
+  this.registerHook('helo', 'emitLog')
+  this.registerHook('ehlo', 'emitLog')
 
-  if (this.cfg.check.match_re) this.load_re_file()
+  if (this.cfg.check.matchRe) this.loadReFile()
 }
 
-function load_re_file() {
-  const regex_list = utils.valid_regexes(
+function loadReFile() {
+  const regexList = utils.validRegexes(
     this.config.get('helo.checks.regexps', 'list', () => {
-      this.load_re_file()
+      this.loadReFile()
     }),
   )
   // pre-compile the regexes
-  this.cfg.list_re = new RegExp(`^(${regex_list.join('|')})$`, 'i')
+  this.cfg.listRe = new RegExp(`^(${regexList.join('|')})$`, 'i')
 }
 
-function load_helo_checks_ini() {
+function loadHeloChecksIni() {
   const booleans = [
     '+skip.private_ip',
     '+skip.whitelist',
@@ -87,95 +87,95 @@ function load_helo_checks_ini() {
   }
 
   this.cfg = this.config.get('helo.checks.ini', { booleans }, () => {
-    this.load_helo_checks_ini()
+    this.loadHeloChecksIni()
   })
 
   const chk = this.cfg.check
-  chk.literal_mismatch = chk.literal_mismatch ?? 2
+  chk.literalMismatch = chk.literalMismatch ?? 2
 
   this.cfg.skip.tlds = (this.cfg.skip.tlds ?? []).map((tld) => tld.toLowerCase())
 
   // backwards compatible with old config file
-  if (this.cfg.check_no_dot !== undefined) chk.valid_hostname = !!this.cfg.check_no_dot
-  if (this.cfg.check_dynamic !== undefined) chk.dynamic = !!this.cfg.check_dynamic
-  if (this.cfg.check_raw_ip !== undefined) chk.bare_ip = !!this.cfg.check_raw_ip
+  if (this.cfg.checkNoDot !== undefined) chk.validHostname = !!this.cfg.checkNoDot
+  if (this.cfg.checkDynamic !== undefined) chk.dynamic = !!this.cfg.checkDynamic
+  if (this.cfg.checkRawIp !== undefined) chk.bareIp = !!this.cfg.checkRawIp
 
-  if (chk.mismatch !== undefined && chk.host_mismatch === undefined) {
+  if (chk.mismatch !== undefined && chk.hostMismatch === undefined) {
     this.logerror('deprecated setting mismatch renamed to host_mismatch')
-    chk.host_mismatch = chk.mismatch
+    chk.hostMismatch = chk.mismatch
   }
   if (this.cfg.reject.mismatch !== undefined && this.cfg.reject.mismatch) {
     this.logerror('deprecated setting mismatch renamed to host_mismatch')
-    this.cfg.reject.host_mismatch = this.cfg.reject.mismatch
+    this.cfg.reject.hostMismatch = this.cfg.reject.mismatch
   }
 }
 
 function init(next, connection, helo) {
   // Preserve the FIRST helo so host_mismatch can compare later
   const cur = connection.results.get('helo.checks')
-  if (!cur || cur.helo_host === undefined) {
-    connection.results.add(this, { helo_host: helo })
+  if (!cur || cur.heloHost === undefined) {
+    connection.results.add(this, { heloHost: helo })
   }
 
   next()
 }
 
-function should_skip(connection, test_name) {
+function shouldSkip(connection, testName) {
   if (
     connection.hello.host &&
-    connection.results.has('helo.checks', '_skip_hooks', test_name)
+    connection.results.has('helo.checks', '_skipHooks', testName)
   ) {
-    this.logdebug(connection, `SKIPPING: ${test_name}`)
+    this.logdebug(connection, `SKIPPING: ${testName}`)
     return true
   }
-  connection.results.push(this, { _skip_hooks: test_name })
+  connection.results.push(this, { _skipHooks: testName })
 
   if (this.cfg.skip.relaying && connection.relaying) {
-    connection.results.add(this, { skip: `${test_name}(relay)` })
+    connection.results.add(this, { skip: `${testName}(relay)` })
     return true
   }
 
-  if (this.cfg.skip.private_ip && connection.remote.is_private) {
-    connection.results.add(this, { skip: `${test_name}(private)` })
+  if (this.cfg.skip.privateIp && connection.remote.isPrivate) {
+    connection.results.add(this, { skip: `${testName}(private)` })
     return true
   }
 
   return false
 }
 
-function host_mismatch(next, connection, helo) {
-  if (this.should_skip(connection, 'host_mismatch')) return next()
+function hostMismatch(next, connection, helo) {
+  if (this.shouldSkip(connection, 'host_mismatch')) return next()
 
-  const prev_helo = connection.results.get('helo.checks').helo_host
-  if (!prev_helo) {
+  const prevHelo = connection.results.get('helo.checks').heloHost
+  if (!prevHelo) {
     connection.results.add(this, { skip: 'host_mismatch(1st)' })
     return next()
   }
 
-  if (prev_helo === helo) {
+  if (prevHelo === helo) {
     connection.results.add(this, { pass: 'host_mismatch' })
     return next()
   }
 
-  const msg = `host_mismatch(${prev_helo} / ${helo})`
+  const msg = `hostMismatch(${prevHelo} / ${helo})`
   connection.results.add(this, { fail: msg })
-  if (!this.cfg.reject.host_mismatch) return next()
+  if (!this.cfg.reject.hostMismatch) return next()
 
   next(DENY, `HELO host ${msg}`)
 }
 
-function valid_hostname(next, connection, helo) {
-  if (this.should_skip(connection, 'valid_hostname')) return next()
+function validHostname(next, connection, helo) {
+  if (this.shouldSkip(connection, 'valid_hostname')) return next()
 
   if (!helo) {
     connection.results.add(this, { fail: 'valid_hostname(empty)' })
-    if (this.cfg.reject.valid_hostname) {
+    if (this.cfg.reject.validHostname) {
       return next(DENY, 'HELO host name invalid')
     }
     return next()
   }
 
-  if (net_utils.is_ip_literal(helo)) {
+  if (netUtils.isIpLiteral(helo)) {
     connection.results.add(this, { skip: 'valid_hostname(literal)' })
     return next()
   }
@@ -184,7 +184,7 @@ function valid_hostname(next, connection, helo) {
 
   if (!/\./.test(helo)) {
     connection.results.add(this, { fail: 'valid_hostname(no_dot)' })
-    if (this.cfg.reject.valid_hostname) {
+    if (this.cfg.reject.validHostname) {
       return next(DENY, 'HELO host must be a FQDN or address literal (RFC 5321 2.3.5)')
     }
     failed = true
@@ -193,21 +193,21 @@ function valid_hostname(next, connection, helo) {
   // RFC 5321 2.3.5: the entire HELO hostname must be ASCII.
   if (!/^[\x20-\x7E]+$/.test(helo)) {
     connection.results.add(this, { fail: 'valid_hostname(not_ascii)' })
-    if (this.cfg.reject.valid_hostname) {
-      return next(DENY, DSN.helo_not_ascii())
+    if (this.cfg.reject.validHostname) {
+      return next(DENY, DSN.heloNotAscii())
     }
     failed = true
   }
 
   // this will fail if TLD is invalid or hostname is a public suffix
-  if (!tlds.get_organizational_domain(helo)) {
+  if (!tlds.getOrganizationalDomain(helo)) {
     const tld = helo.split(/\./).reverse()[0].toLowerCase()
     if (this.cfg.skip.tlds.includes(tld) || this.cfg.skip.tlds.includes(`.${tld}`)) {
       if (!failed) connection.results.add(this, { skip: `valid_hostname(${tld})` })
       return next()
     }
     connection.results.add(this, { fail: 'valid_hostname' })
-    if (this.cfg.reject.valid_hostname) {
+    if (this.cfg.reject.validHostname) {
       return next(DENY, 'HELO host name invalid')
     }
     failed = true
@@ -218,12 +218,12 @@ function valid_hostname(next, connection, helo) {
   next()
 }
 
-function match_re(next, connection, helo) {
-  if (this.should_skip(connection, 'match_re')) return next()
+function matchRe(next, connection, helo) {
+  if (this.shouldSkip(connection, 'match_re')) return next()
 
-  if (this.cfg.list_re?.test(helo)) {
+  if (this.cfg.listRe?.test(helo)) {
     connection.results.add(this, { fail: 'match_re' })
-    if (this.cfg.reject.match_re) {
+    if (this.cfg.reject.matchRe) {
       return next(DENY, 'That HELO not allowed here')
     }
     return next()
@@ -232,47 +232,47 @@ function match_re(next, connection, helo) {
   next()
 }
 
-function rdns_match(next, connection, helo) {
-  if (this.should_skip(connection, 'rdns_match')) return next()
+function rdnsMatch(next, connection, helo) {
+  if (this.shouldSkip(connection, 'rdns_match')) return next()
 
   if (!helo) {
     connection.results.add(this, { fail: 'rdns_match(empty)' })
     return next()
   }
 
-  if (net_utils.is_ip_literal(helo)) {
+  if (netUtils.isIpLiteral(helo)) {
     connection.results.add(this, { fail: 'rdns_match(literal)' })
     return next()
   }
 
-  const r_host = connection.remote.host
-  if (r_host && helo === r_host) {
+  const rHost = connection.remote.host
+  if (rHost && helo === rHost) {
     connection.results.add(this, { pass: 'rdns_match' })
     return next()
   }
 
-  const rdns_od = tlds.get_organizational_domain(r_host)
-  const helo_od = tlds.get_organizational_domain(helo)
-  if (rdns_od && helo_od && rdns_od === helo_od) {
+  const rdnsOd = tlds.getOrganizationalDomain(rHost)
+  const heloOd = tlds.getOrganizationalDomain(helo)
+  if (rdnsOd && heloOd && rdnsOd === heloOd) {
     connection.results.add(this, { pass: 'rdns_match(org_dom)' })
     return next()
   }
 
   connection.results.add(this, { fail: 'rdns_match' })
-  if (this.cfg.reject.rdns_match) {
+  if (this.cfg.reject.rdnsMatch) {
     return next(DENY, 'HELO host does not match rDNS')
   }
   next()
 }
 
-function bare_ip(next, connection, helo) {
-  if (this.should_skip(connection, 'bare_ip')) return next()
+function bareIp(next, connection, helo) {
+  if (this.shouldSkip(connection, 'bare_ip')) return next()
 
   // RFC 2821, 4.1.1.1  Address literals must be in brackets
   // RAW IPs must be formatted: "[1.2.3.4]" not "1.2.3.4" in HELO
-  if (net_utils.get_ipany_re('^(?:IPv6:)?', '$', '').test(helo)) {
+  if (netUtils.getIpanyRe('^(?:IPv6:)?', '$', '').test(helo)) {
     connection.results.add(this, { fail: 'bare_ip(invalid literal)' })
-    if (this.cfg.reject.bare_ip) {
+    if (this.cfg.reject.bareIp) {
       return next(DENY, 'Invalid address format in HELO')
     }
     return next()
@@ -283,7 +283,7 @@ function bare_ip(next, connection, helo) {
 }
 
 function dynamic(next, connection, helo) {
-  if (this.should_skip(connection, 'dynamic')) return next()
+  if (this.shouldSkip(connection, 'dynamic')) return next()
 
   // Skip if no dots or an IP literal or address
   if (!/\./.test(helo)) {
@@ -291,12 +291,12 @@ function dynamic(next, connection, helo) {
     return next()
   }
 
-  if (net_utils.get_ipany_re('^\\[?(?:IPv6:)?', '\\]?$', '').test(helo)) {
+  if (netUtils.getIpanyRe('^\\[?(?:IPv6:)?', '\\]?$', '').test(helo)) {
     connection.results.add(this, { skip: 'dynamic(literal)' })
     return next()
   }
 
-  if (net_utils.is_ip_in_str(connection.remote.ip, helo)) {
+  if (netUtils.isIpInStr(connection.remote.ip, helo)) {
     connection.results.add(this, { fail: 'dynamic' })
     if (this.cfg.reject.dynamic) {
       return next(DENY, 'HELO is dynamic')
@@ -308,10 +308,10 @@ function dynamic(next, connection, helo) {
   next()
 }
 
-function big_company(next, connection, helo) {
-  if (this.should_skip(connection, 'big_company')) return next()
+function bigCompany(next, connection, helo) {
+  if (this.shouldSkip(connection, 'big_company')) return next()
 
-  if (net_utils.is_ip_literal(helo)) {
+  if (netUtils.isIpLiteral(helo)) {
     connection.results.add(this, { skip: 'big_co(literal)' })
     return next()
   }
@@ -329,14 +329,14 @@ function big_company(next, connection, helo) {
   const rdns = connection.remote.host
   if (!rdns || rdns === 'Unknown' || rdns === 'DNSERROR') {
     connection.results.add(this, { fail: 'big_co(rDNS)' })
-    if (this.cfg.reject.big_company) {
+    if (this.cfg.reject.bigCompany) {
       return next(DENY, 'Big company w/o rDNS? Unlikely.')
     }
     return next()
   }
 
-  const allowed_rdns = this.cfg.bigco[helo].split(/,/)
-  for (const allow of allowed_rdns) {
+  const allowedRdns = this.cfg.bigco[helo].split(/,/)
+  for (const allow of allowedRdns) {
     const re = new RegExp(`(?:^|\\.)${allow.replaceAll('.', '\\.')}$`)
     if (re.test(rdns)) {
       connection.results.add(this, { pass: 'big_co' })
@@ -345,77 +345,77 @@ function big_company(next, connection, helo) {
   }
 
   connection.results.add(this, { fail: 'big_co' })
-  if (this.cfg.reject.big_company) {
+  if (this.cfg.reject.bigCompany) {
     return next(DENY, 'You are not who you say you are')
   }
   next()
 }
 
-function literal_mismatch(next, connection, helo) {
-  if (this.should_skip(connection, 'literal_mismatch')) return next()
+function literalMismatch(next, connection, helo) {
+  if (this.shouldSkip(connection, 'literal_mismatch')) return next()
 
-  const literal = net_utils.get_ipany_re('^\\[(?:IPv6:)?', '\\]$', '').exec(helo)
+  const literal = netUtils.getIpanyRe('^\\[(?:IPv6:)?', '\\]$', '').exec(helo)
   if (!literal) {
     connection.results.add(this, { pass: 'literal_mismatch' })
     return next()
   }
 
-  const lmm_mode = parseInt(this.cfg.check.literal_mismatch, 10)
-  const helo_ip = literal[1]
-  if (lmm_mode > 2 && net_utils.is_private_ip(helo_ip)) {
+  const lmmMode = parseInt(this.cfg.check.literalMismatch, 10)
+  const heloIp = literal[1]
+  if (lmmMode > 2 && netUtils.isPrivateIp(heloIp)) {
     connection.results.add(this, { pass: 'literal_mismatch(private)' })
     return next()
   }
 
-  if (lmm_mode > 1) {
-    if (net_utils.same_ipv4_network(connection.remote.ip, [helo_ip])) {
+  if (lmmMode > 1) {
+    if (netUtils.sameIpv4Network(connection.remote.ip, [heloIp])) {
       connection.results.add(this, { pass: 'literal_mismatch' })
       return next()
     }
 
     connection.results.add(this, { fail: 'literal_mismatch' })
-    if (this.cfg.reject.literal_mismatch === true) {
+    if (this.cfg.reject.literalMismatch === true) {
       return next(DENY, 'HELO IP literal not in the same /24 as your IP address')
     }
     return next()
   }
 
-  if (helo_ip === connection.remote.ip) {
+  if (heloIp === connection.remote.ip) {
     connection.results.add(this, { pass: 'literal_mismatch' })
     return next()
   }
 
   connection.results.add(this, { fail: 'literal_mismatch' })
-  if (this.cfg.reject.literal_mismatch === true) {
+  if (this.cfg.reject.literalMismatch === true) {
     return next(DENY, 'HELO IP literal does not match your IP address')
   }
   next()
 }
 
-async function forward_dns(next, connection, helo) {
-  if (this.should_skip(connection, 'forward_dns')) return next()
-  if (!this.cfg.check.valid_hostname) {
+async function forwardDns(next, connection, helo) {
+  if (this.shouldSkip(connection, 'forward_dns')) return next()
+  if (!this.cfg.check.validHostname) {
     connection.results.add(this, {
       err: 'forward_dns(valid_hostname disabled)',
     })
     return next()
   }
 
-  if (net_utils.is_ip_literal(helo)) {
+  if (netUtils.isIpLiteral(helo)) {
     connection.results.add(this, { skip: 'forward_dns(literal)' })
     return next()
   }
 
-  if (!connection.results.has('helo.checks', 'pass', /^valid_hostname/)) {
+  if (!connection.results.has('helo.checks', 'pass', /^validHostname/)) {
     connection.results.add(this, { fail: 'forward_dns(invalid_hostname)' })
-    if (this.cfg.reject.forward_dns) {
+    if (this.cfg.reject.forwardDns) {
       return next(DENY, 'Invalid HELO host cannot achieve forward DNS match')
     }
     return next()
   }
 
   try {
-    const ips = await this.get_a_records(helo)
+    const ips = await this.getARecords(helo)
     if (!ips || ips?.length === 0) {
       connection.results.add(this, { fail: 'forward_dns(no ips)' })
       return next()
@@ -431,18 +431,18 @@ async function forward_dns(next, connection, helo) {
     // hostname that resolves but doesn't contain the IP that is
     // connecting. If their rDNS passed, and their HELO hostname is in
     // the same domain, consider it close enough.
-    if (connection.results.has('helo.checks', 'pass', /^rdns_match/)) {
-      const helo_od = tlds.get_organizational_domain(helo)
-      const rdns_od = tlds.get_organizational_domain(connection.remote.host)
-      if (helo_od && helo_od === rdns_od) {
+    if (connection.results.has('helo.checks', 'pass', /^rdnsMatch/)) {
+      const heloOd = tlds.getOrganizationalDomain(helo)
+      const rdnsOd = tlds.getOrganizationalDomain(connection.remote.host)
+      if (heloOd && heloOd === rdnsOd) {
         connection.results.add(this, { pass: 'forward_dns(domain)' })
         return next()
       }
-      connection.results.add(this, { msg: `od miss: ${helo_od}, ${rdns_od}` })
+      connection.results.add(this, { msg: `od miss: ${heloOd}, ${rdnsOd}` })
     }
 
     connection.results.add(this, { fail: 'forward_dns(no IP match)' })
-    if (this.cfg.reject.forward_dns) {
+    if (this.cfg.reject.forwardDns) {
       return next(DENY, 'HELO host has no forward DNS match')
     }
     next()
@@ -450,28 +450,28 @@ async function forward_dns(next, connection, helo) {
     // get_a_records tolerates "no such host" codes by returning []; only a
     // fatal lookup error (e.g. timeout) reaches here, with its code intact
     connection.results.add(this, { fail: `forward_dns(${err.code})` })
-    if (err.code === dns.TIMEOUT && this.cfg.reject.forward_dns) {
+    if (err.code === dns.TIMEOUT && this.cfg.reject.forwardDns) {
       return next(DENYSOFT, 'DNS timeout resolving your HELO hostname')
     }
     connection.results.add(this, {
       err: `forward_dns(${err.message})`,
-      emit_log_level: 'warn',
+      emitLogLevel: 'warn',
     })
     next()
   }
 }
 
-function proto_mismatch(next, connection, helo, proto) {
-  if (this.should_skip(connection, 'proto_mismatch')) return next()
+function protoMismatch(next, connection, helo, proto) {
+  if (this.shouldSkip(connection, 'proto_mismatch')) return next()
 
-  if (!connection.results.get('helo.checks')?.helo_host) return next()
+  if (!connection.results.get('helo.checks')?.heloHost) return next()
 
   if (
     (connection.esmtp && proto === 'smtp') ||
     (!connection.esmtp && proto === 'esmtp')
   ) {
     connection.results.add(this, { fail: `proto_mismatch(${proto})` })
-    if (this.cfg.reject.proto_mismatch) {
+    if (this.cfg.reject.protoMismatch) {
       return next(DENY, `${proto === 'smtp' ? 'HELO' : 'EHLO'} protocol mismatch`)
     }
   }
@@ -479,15 +479,15 @@ function proto_mismatch(next, connection, helo, proto) {
   next()
 }
 
-function proto_mismatch_smtp(next, connection, helo) {
-  this.proto_mismatch(next, connection, helo, 'smtp')
+function protoMismatchSmtp(next, connection, helo) {
+  this.protoMismatch(next, connection, helo, 'smtp')
 }
 
-function proto_mismatch_esmtp(next, connection, helo) {
-  this.proto_mismatch(next, connection, helo, 'esmtp')
+function protoMismatchEsmtp(next, connection, helo) {
+  this.protoMismatch(next, connection, helo, 'esmtp')
 }
 
-function emit_log(next, connection) {
+function emitLog(next, connection) {
   // Spits out an INFO log entry. Default looks like this:
   // [helo.checks] helo_host: [182.212.17.35], fail:big_co(rDNS) rdns_match(literal), pass:valid_hostname, match_re, bare_ip, literal_mismatch, mismatch, skip:dynamic(literal), valid_hostname(literal)
   //
@@ -508,7 +508,7 @@ function emit_log(next, connection) {
   next()
 }
 
-async function get_a_records(host) {
+async function getARecords(host) {
   if (!/\./.test(host)) {
     // a single label is not a host name
     const e = new Error('invalid hostname')
@@ -519,7 +519,7 @@ async function get_a_records(host) {
   // fully qualify, to ignore any search options in /etc/resolv.conf
   if (!/\.$/.test(host)) host = `${host}.`
 
-  const { addrs, errors } = await net_utils.getHostIPs(host)
+  const { addrs, errors } = await netUtils.getHostIPs(host)
   const ips = [...new Set(addrs)]
 
   // "no such host" codes just mean no forward DNS; surface a fatal lookup
@@ -531,7 +531,7 @@ async function get_a_records(host) {
   return ips
 }
 
-export { bare_ip, big_company, dynamic, emit_log, forward_dns, get_a_records, host_mismatch, init, literal_mismatch, load_helo_checks_ini, load_re_file, match_re, proto_mismatch, proto_mismatch_esmtp, proto_mismatch_smtp, rdns_match, register, should_skip, valid_hostname }
+export { bareIp, bigCompany, dynamic, emitLog, forwardDns, getARecords, hostMismatch, init, literalMismatch, loadHeloChecksIni, loadReFile, matchRe, protoMismatch, protoMismatchEsmtp, protoMismatchSmtp, rdnsMatch, register, shouldSkip, validHostname }
 
-const plugin = { bare_ip, big_company, dynamic, emit_log, forward_dns, get_a_records, host_mismatch, init, literal_mismatch, load_helo_checks_ini, load_re_file, match_re, proto_mismatch, proto_mismatch_esmtp, proto_mismatch_smtp, rdns_match, register, should_skip, valid_hostname }
+const plugin = { bareIp, bigCompany, dynamic, emitLog, forwardDns, getARecords, hostMismatch, init, literalMismatch, loadHeloChecksIni, loadReFile, matchRe, protoMismatch, protoMismatchEsmtp, protoMismatchSmtp, rdnsMatch, register, shouldSkip, validHostname }
 export default plugin

@@ -22,15 +22,15 @@ let spamhausRateLimited = false
 
 beforeAll(async () => {
   const probe = makePlugin('index', { register: false })
-  probe.load_config()
+  probe.loadConfig()
   const result = await probe.lookup('127.0.0.2', 'xbl.spamhaus.org')
   spamhausReachable = Array.isArray(result) && result.length > 0
-  spamhausRateLimited = probe.rate_limited.has('xbl.spamhaus.org')
+  spamhausRateLimited = probe.rateLimited.has('xbl.spamhaus.org')
 })
 
 beforeEach(() => {
   plugin = makePlugin('index', { register: false })
-  plugin.load_config()
+  plugin.loadConfig()
   // plugin.register()
 })
 
@@ -42,7 +42,7 @@ describe('dns-list', () => {
   })
 
   it('loads config/dns-list.ini', () => {
-    plugin.load_config()
+    plugin.loadConfig()
     assert.ok(plugin.cfg)
   })
 
@@ -92,13 +92,13 @@ describe('lookup', () => {
 
 describe('check_zone', () => {
   it('tests DNS list bl.spamcop.net', async () => {
-    const r = await plugin.check_zone('bl.spamcop.net')
+    const r = await plugin.checkZone('bl.spamcop.net')
     assert.deepStrictEqual(r, true)
   })
 
   it('tests DNS list zen.spamhaus.org', { timeout: 3000 }, async () => {
     if (skipUnlessSpamhaus()) return
-    const r = await plugin.check_zone('zen.spamhaus.org')
+    const r = await plugin.checkZone('zen.spamhaus.org')
     assert.deepStrictEqual(r, true)
   })
 
@@ -106,7 +106,7 @@ describe('check_zone', () => {
     'tests DNS list hostkarma.junkemailfilter.com',
     { timeout: 3000 },
     async () => {
-      const r = await plugin.check_zone('hostkarma.junkemailfilter.com')
+      const r = await plugin.checkZone('hostkarma.junkemailfilter.com')
       assert.deepStrictEqual(r, true)
     },
   )
@@ -114,7 +114,7 @@ describe('check_zone', () => {
 
 describe('check_zones', { timeout: 29000 }, () => {
   it('tests each block list', async () => {
-    await plugin.check_zones(8000)
+    await plugin.checkZones(8000)
   })
 })
 
@@ -182,7 +182,7 @@ describe('onConnect', () => {
     const { rc: code } = await callHook(plugin, 'onConnect', connection)
     assert.strictEqual(code, undefined)
     assert.ok(
-      connection.results.get(plugin).skip.some((s) => /^rate_limited:/.test(s)),
+      connection.results.get(plugin).skip.some((s) => /^rateLimited:/.test(s)),
       'expected skip:rate_limited: result',
     )
   })
@@ -213,23 +213,23 @@ describe('first', () => {
 
 describe('disable_zone', () => {
   it('empty request', () => {
-    assert.strictEqual(plugin.disable_zone(), false)
+    assert.strictEqual(plugin.disableZone(), false)
   })
 
   it('testbl1, no zones', () => {
     plugin.zones = new Set()
-    assert.strictEqual(plugin.disable_zone('testbl1', 'test result'), false)
+    assert.strictEqual(plugin.disableZone('testbl1', 'test result'), false)
   })
 
   it('testbl1, zones miss', () => {
     plugin.zones = new Set(['testbl2'])
-    assert.strictEqual(plugin.disable_zone('testbl1', 'test result'), false)
+    assert.strictEqual(plugin.disableZone('testbl1', 'test result'), false)
     assert.strictEqual(plugin.zones.size, 1)
   })
 
   it('testbl1, zones hit', () => {
     plugin.zones = new Set(['testbl1'])
-    assert.strictEqual(plugin.disable_zone('testbl1', 'test result'), true)
+    assert.strictEqual(plugin.disableZone('testbl1', 'test result'), true)
     assert.strictEqual(plugin.zones.size, 0)
   })
 })
@@ -261,7 +261,7 @@ describe('should_skip', () => {
   it('records err when zones set is empty', () => {
     connection = makeConnection()
     plugin.zones = new Set()
-    assert.strictEqual(plugin.should_skip(connection), true)
+    assert.strictEqual(plugin.shouldSkip(connection), true)
     assert.ok(
       connection.results.get(plugin).err.some((e) => /no zones/.test(e)),
     )

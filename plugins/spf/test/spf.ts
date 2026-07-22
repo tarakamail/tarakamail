@@ -8,7 +8,7 @@ import fixtures from '@tarakamail/test-fixtures'
 import dnsConfig from '@tarakamail/net-utils/dns-config'
 
 
-SPF.prototype.log_debug = () => {} // noop, hush debug output
+SPF.prototype.logDebug = () => {} // noop, hush debug output
 
 // A local fake DNS server (haraka-test-fixtures) serves these zones so the
 // real node:dns -> SPF path is exercised deterministically, without the
@@ -77,82 +77,82 @@ describe('SPF', () => {
   })
 
   it('constants', () => {
-    assert.equal(1, spfInst.SPF_NONE)
-    assert.equal(2, spfInst.SPF_PASS)
-    assert.equal(3, spfInst.SPF_FAIL)
-    assert.equal(4, spfInst.SPF_SOFTFAIL)
-    assert.equal(5, spfInst.SPF_NEUTRAL)
-    assert.equal(6, spfInst.SPF_TEMPERROR)
-    assert.equal(7, spfInst.SPF_PERMERROR)
+    assert.equal(1, spfInst.spfNone)
+    assert.equal(2, spfInst.spfPass)
+    assert.equal(3, spfInst.spfFail)
+    assert.equal(4, spfInst.spfSoftfail)
+    assert.equal(5, spfInst.spfNeutral)
+    assert.equal(6, spfInst.spfTemperror)
+    assert.equal(7, spfInst.spfPermerror)
     assert.equal(10, spfInst.LIMIT)
   })
 
   it('mod_redirect, true', async () => {
-    spfInst.been_there['example.com'] = true
-    const rc = await spfInst.mod_redirect('example.com')
+    spfInst.beenThere['example.com'] = true
+    const rc = await spfInst.modRedirect('example.com')
     assert.equal(1, rc)
   })
 
   it('mod_redirect, false', async () => {
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
-    spfInst.mail_from = 'fraud@redir.example'
+    spfInst.mailFrom = 'fraud@redir.example'
 
-    const rc = await spfInst.mod_redirect('redir.example')
-    assert.equal(rc, spfInst.SPF_PASS)
+    const rc = await spfInst.modRedirect('redir.example')
+    assert.equal(rc, spfInst.spfPass)
   })
 
   it('resolves more than one IP in mech_mx', async () => {
     spfInst.domain = 'mx.example'
-    spfInst.ip_ver = 'ipv4'
+    spfInst.ipVer = 'ipv4'
 
-    await spfInst.mech_mx()
-    assert.equal(spfInst._found_mx_addrs.length, 2)
+    await spfInst.mechMx()
+    assert.equal(spfInst._foundMxAddrs.length, 2)
   })
 
   it('check_host, pass', async () => {
     spfInst.count = 0
-    const rc = await spfInst.check_host(
+    const rc = await spfInst.checkHost(
       '1.2.3.4',
       'pass.example',
       'haraka@pass.example',
     )
-    assert.equal(rc, spfInst.SPF_PASS, 'pass')
+    assert.equal(rc, spfInst.spfPass, 'pass')
   })
 
   it('check_host, fail', async () => {
     spfInst.count = 0
-    const rc = await spfInst.check_host(
+    const rc = await spfInst.checkHost(
       '9.9.9.9',
       'fail.example',
       'haraka@fail.example',
     )
-    assert.equal(rc, spfInst.SPF_FAIL, 'fail')
+    assert.equal(rc, spfInst.spfFail, 'fail')
   })
 
   it('check_host, softfail', async () => {
     spfInst.count = 0
-    const rc = await spfInst.check_host(
+    const rc = await spfInst.checkHost(
       '9.9.9.9',
       'softfail.example',
       'haraka@softfail.example',
     )
-    assert.equal(rc, spfInst.SPF_SOFTFAIL, 'soft fail')
+    assert.equal(rc, spfInst.spfSoftfail, 'soft fail')
   })
 
   it('valid_ip, true', () => {
-    assert.equal(spfInst.valid_ip(':212.70.129.94'), true)
+    assert.equal(spfInst.validIp(':212.70.129.94'), true)
   })
 
   it('valid_ip, false', () => {
-    assert.equal(spfInst.valid_ip(':212.70.d.94'), false)
+    assert.equal(spfInst.validIp(':212.70.d.94'), false)
   })
 
   it('sets spf_record includes', async () => {
     spfInst.count = 0
-    const rc = await spfInst.check_host('5.6.7.8', 'inc.example')
-    assert.equal(rc, spfInst.SPF_PASS, 'included record matched')
-    assert.ok(spfInst.spf_record.includes('include:_spf.inc.example'))
+    const rc = await spfInst.checkHost('5.6.7.8', 'inc.example')
+    assert.equal(rc, spfInst.spfPass, 'included record matched')
+    assert.ok(spfInst.spfRecord.includes('include:_spf.inc.example'))
   })
 
   it('mech_ptr escapes every dot in a multi-label domain', async () => {
@@ -164,14 +164,14 @@ describe('SPF', () => {
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
     spfInst.ipaddr = ipaddr.parse('1.2.3.4')
-    spfInst.ip_ver = 'ipv4'
+    spfInst.ipVer = 'ipv4'
     spfInst.domain = 'example.co.uk'
     spfInst.resolver = {
       reverse: async () => ['evil.example.coXuk'],
       resolve4: async () => ['1.2.3.4'],
     }
-    const rc = await spfInst.mech_ptr('+', null)
-    assert.equal(rc, spfInst.SPF_NONE)
+    const rc = await spfInst.mechPtr('+', null)
+    assert.equal(rc, spfInst.spfNone)
   })
 
   it('mech_ptr only matches the domain itself or a subdomain', async () => {
@@ -179,14 +179,14 @@ describe('SPF', () => {
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
     spfInst.ipaddr = ipaddr.parse('1.2.3.4')
-    spfInst.ip_ver = 'ipv4'
+    spfInst.ipVer = 'ipv4'
     spfInst.domain = 'example.com'
     spfInst.resolver = {
       reverse: async () => ['evilexample.com'],
       resolve4: async () => ['1.2.3.4'],
     }
-    const rc = await spfInst.mech_ptr('+', null)
-    assert.equal(rc, spfInst.SPF_NONE)
+    const rc = await spfInst.mechPtr('+', null)
+    assert.equal(rc, spfInst.spfNone)
   })
 
   it('check_host returns TempError when a DNS lookup hangs past the timeout', async () => {
@@ -195,16 +195,16 @@ describe('SPF', () => {
     // A hanging resolver should be surfaced as TempError, not block
     // until the outer timer fires.
     const hung = new SPF()
-    hung.dns_timeout_ms = 50
+    hung.dnsTimeoutMs = 50
     hung.resolver = {
       resolveTxt: () => new Promise(() => {}),
     }
-    const rc = await hung.check_host(
+    const rc = await hung.checkHost(
       '1.2.3.4',
       'hang.example',
       'a@hang.example',
     )
-    assert.equal(rc, hung.SPF_TEMPERROR)
+    assert.equal(rc, hung.spfTemperror)
   })
 
   it('check_host returns PermError afterAll 3 void lookups', async () => {
@@ -214,12 +214,12 @@ describe('SPF', () => {
     // return SPF_NONE and evaluation falls through to `-all`, returning
     // Fail instead.
     spfInst.count = 0
-    const rc = await spfInst.check_host(
+    const rc = await spfInst.checkHost(
       '1.2.3.4',
       'voidparent.example',
       'haraka@voidparent.example',
     )
-    assert.equal(rc, spfInst.SPF_PERMERROR)
+    assert.equal(rc, spfInst.spfPermerror)
   })
 
   it('check_host returns PermError once the 10-lookup budget is exceeded', async () => {
@@ -230,12 +230,12 @@ describe('SPF', () => {
     // exceeded. Eleven `a:` mechanisms where the 11th matches should
     // therefore return PermError, not Pass.
     spfInst.count = 0
-    const rc = await spfInst.check_host(
+    const rc = await spfInst.checkHost(
       '1.2.3.4',
       'limit11.example',
       'haraka@limit11.example',
     )
-    assert.equal(rc, spfInst.SPF_PERMERROR)
+    assert.equal(rc, spfInst.spfPermerror)
   })
 
   it('mech_include surfaces internal errors as TempError', async () => {
@@ -246,43 +246,43 @@ describe('SPF', () => {
     // try/catch). The expected behaviour is a defined SPF status.
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
-    spfInst.ip_ver = 'ipv4'
-    spfInst.mail_from = 'test@inc.example'
+    spfInst.ipVer = 'ipv4'
+    spfInst.mailFrom = 'test@inc.example'
     spfInst.resolver = {
       resolveTxt: async () => null,
     }
-    const rc = await spfInst.mech_include('+', ':_spf.inc.example')
-    assert.equal(rc, spfInst.SPF_TEMPERROR)
+    const rc = await spfInst.mechInclude('+', ':_spf.inc.example')
+    assert.equal(rc, spfInst.spfTemperror)
   })
 
   it('expand_macros %{p} uses p_name when set', () => {
     spfInst.helo = 'mail.example.com'
     spfInst.domain = 'example.com'
     spfInst.ip = '1.2.3.4'
-    spfInst.mail_from = 'a@example.com'
-    spfInst.p_name = 'mta.sender.example'
-    assert.equal(spfInst.expand_macros('%{p}'), 'mta.sender.example')
+    spfInst.mailFrom = 'a@example.com'
+    spfInst.pName = 'mta.sender.example'
+    assert.equal(spfInst.expandMacros('%{p}'), 'mta.sender.example')
   })
 
   it('expand_macros %{p} falls back to "unknown" when p_name is not set', () => {
     spfInst.helo = 'mail.example.com'
     spfInst.domain = 'example.com'
     spfInst.ip = '1.2.3.4'
-    spfInst.mail_from = 'a@example.com'
-    assert.equal(spfInst.expand_macros('%{p}'), 'unknown')
+    spfInst.mailFrom = 'a@example.com'
+    assert.equal(spfInst.expandMacros('%{p}'), 'unknown')
   })
 
   it('mech_ptr still matches a real subdomain', async () => {
     spfInst.count = 0
     spfInst.ip = '1.2.3.4'
     spfInst.ipaddr = ipaddr.parse('1.2.3.4')
-    spfInst.ip_ver = 'ipv4'
+    spfInst.ipVer = 'ipv4'
     spfInst.domain = 'example.co.uk'
     spfInst.resolver = {
       reverse: async () => ['mail.example.co.uk'],
       resolve4: async () => ['1.2.3.4'],
     }
-    const rc = await spfInst.mech_ptr('+', null)
-    assert.equal(rc, spfInst.SPF_PASS)
+    const rc = await spfInst.mechPtr('+', null)
+    assert.equal(rc, spfInst.spfPass)
   })
 })

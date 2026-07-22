@@ -10,14 +10,14 @@ import assert from 'node:assert'
 
 const hmail = {
   todo: {
-    queue_time: 1402091363826,
+    queueTime: 1402091363826,
     domain: 'example.com',
-    rcpt_to: [new Address('matt@example.com')],
-    mail_from: new Address('<>'),
+    rcptTo: [new Address('matt@example.com')],
+    mailFrom: new Address('<>'),
     notes: {
-      authentication_results: ['spf=pass smtp.mailfrom=example.net'],
-      spf_mail_result: 'Pass',
-      local_sender: true,
+      authenticationResults: ['spf=pass smtp.mailfrom=example.net'],
+      spfMailResult: 'Pass',
+      localSender: true,
     },
     uuid: 'DFB28F2B-CC21-438B-864D-934E6860AB61.1',
   },
@@ -31,13 +31,13 @@ beforeAll(async () => {
 })
 afterAll(async () => redisServer?.close())
 
-const file_setup = () => {
+const fileSetup = () => {
   server = {}
   plugin = makePlugin('index', { configDir: moduleDir })
   connection = makeConnection({ withTxn: true })
 }
 
-const redis_setup = async () => {
+const redisSetup = async () => {
   server = { notes: {} }
 
   plugin = makePlugin('index')
@@ -47,17 +47,17 @@ const redis_setup = async () => {
   connection = makeConnection({ withTxn: true })
 
   if (plugin.redisCfg.opts === undefined) plugin.redisCfg.opts = {}
-  plugin.redisCfg.opts.retry_strategy = function () {
+  plugin.redisCfg.opts.retryStrategy = function () {
     return
   }
 
-  await new Promise((resolve) => plugin.init_redis_plugin(resolve, server))
+  await new Promise((resolve) => plugin.initRedisPlugin(resolve, server))
   await plugin.db.flushDb()
 }
 
 describe('haraka-plugin-recipient-routes', () => {
   describe('rcpt file', () => {
-    beforeEach(file_setup)
+    beforeEach(fileSetup)
 
     it('miss returns undefined on null', async () => {
       await new Promise((resolve) => {
@@ -103,7 +103,7 @@ describe('haraka-plugin-recipient-routes', () => {
     })
 
     it('lowers mixed case routes', () => {
-      assert.deepEqual(plugin.route_list, {
+      assert.deepEqual(plugin.routeList, {
         'bad@example.com': '127.0.0.1:26',
         'matt@example.com': '192.168.76.66',
         'mixed@example.com': '172.16.1.1',
@@ -112,7 +112,7 @@ describe('haraka-plugin-recipient-routes', () => {
   })
 
   describe('rcpt redis', () => {
-    beforeEach(redis_setup)
+    beforeEach(redisSetup)
 
     afterEach(async () => {
       await plugin.db.flushDb()
@@ -122,13 +122,13 @@ describe('haraka-plugin-recipient-routes', () => {
     it('miss returns undefined on null', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
       const addr = new Address('<matt@example.com>')
-      plugin.redis_ping().then((v) => {
+      plugin.redisPing().then((v) => {
         if (!v) {
           console.error('ERROR: no redis available!')
           return done()
         }
 
-        plugin.delete_route(addr.address)
+        plugin.deleteRoute(addr.address)
         plugin.rcpt(
           (rc, msg) => {
             assert.equal(rc, undefined)
@@ -144,11 +144,11 @@ describe('haraka-plugin-recipient-routes', () => {
 
     it('hit returns OK', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.redis_ping().then((v) => {
+      plugin.redisPing().then((v) => {
         if (!v) return done()
 
         const addr = new Address('<matt@example.com>')
-        plugin.insert_route(addr.address, '192.168.2.1')
+        plugin.insertRoute(addr.address, '192.168.2.1')
         plugin.rcpt(
           (rc, msg) => {
             assert.equal(rc, OK)
@@ -164,13 +164,13 @@ describe('haraka-plugin-recipient-routes', () => {
   })
 
   describe('get_mx file', () => {
-    beforeEach(file_setup)
+    beforeEach(fileSetup)
 
     it('email address file hit', async () => {
-      plugin.route_list = { 'matt@example.com': '192.168.1.1' }
+      plugin.routeList = { 'matt@example.com': '192.168.1.1' }
       const addr = new Address('<matt@example.com>')
       await new Promise((resolve) => {
-        plugin.get_mx(
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.1.1')
@@ -183,10 +183,10 @@ describe('haraka-plugin-recipient-routes', () => {
     })
 
     it('email domain file hit', async () => {
-      plugin.route_list = { 'example.com': '192.168.1.2' }
+      plugin.routeList = { 'example.com': '192.168.1.2' }
       const addr = new Address('<matt@example.com>')
       await new Promise((resolve) => {
-        plugin.get_mx(
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.1.2')
@@ -199,13 +199,13 @@ describe('haraka-plugin-recipient-routes', () => {
     })
 
     it('address preferred file', async () => {
-      plugin.route_list = {
+      plugin.routeList = {
         'matt@example.com': '192.168.1.1',
         'example.com': '192.168.1.2',
       }
       const addr = new Address('<matt@example.com>')
       await new Promise((resolve) => {
-        plugin.get_mx(
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.1.1')
@@ -219,7 +219,7 @@ describe('haraka-plugin-recipient-routes', () => {
   })
 
   describe('get_mx redis', () => {
-    beforeEach(redis_setup)
+    beforeEach(redisSetup)
 
     afterEach(async () => {
       await plugin.db.flushDb()
@@ -228,16 +228,16 @@ describe('haraka-plugin-recipient-routes', () => {
 
     it('email address redis hit', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.redis_ping().then((v) => {
+      plugin.redisPing().then((v) => {
         if (!v) return done()
 
         const addr = new Address('<matt@example.com>')
-        plugin.insert_route('matt@example.com', '192.168.2.1')
-        plugin.get_mx(
+        plugin.insertRoute('matt@example.com', '192.168.2.1')
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.2.1')
-            plugin.delete_route(addr.address)
+            plugin.deleteRoute(addr.address)
             done()
           },
           hmail,
@@ -249,16 +249,16 @@ describe('haraka-plugin-recipient-routes', () => {
 
     it('email domain redis hit', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.redis_ping().then((v) => {
+      plugin.redisPing().then((v) => {
         if (!v) return done()
 
         const addr = new Address('<matt@example.com>')
-        plugin.insert_route(addr.address, '192.168.2.2')
-        plugin.get_mx(
+        plugin.insertRoute(addr.address, '192.168.2.2')
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.2.2')
-            plugin.delete_route(addr.address)
+            plugin.deleteRoute(addr.address)
             done()
           },
           hmail,
@@ -270,19 +270,19 @@ describe('haraka-plugin-recipient-routes', () => {
 
     it('address preferred redis', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-      plugin.redis_ping().then((v) => {
+      plugin.redisPing().then((v) => {
         if (!v) return done()
 
-        plugin.insert_route('matt@example.com', '192.168.2.1')
-        plugin.insert_route('example.com', '192.168.2.2')
+        plugin.insertRoute('matt@example.com', '192.168.2.1')
+        plugin.insertRoute('example.com', '192.168.2.2')
         const addr = new Address('<matt@example.com>')
 
-        plugin.get_mx(
+        plugin.getMx(
           (rc, mx) => {
             assert.equal(rc, OK)
             assert.equal(mx, '192.168.2.1')
-            plugin.delete_route('matt@example.com')
-            plugin.delete_route('example.com')
+            plugin.deleteRoute('matt@example.com')
+            plugin.deleteRoute('example.com')
             done()
           },
           hmail,

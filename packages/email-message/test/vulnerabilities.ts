@@ -60,7 +60,7 @@ describe('Vulnerabilities', () => {
     const body = new Body()
     // Simulate a multipart header with a space as boundary
     body.header.parse(['Content-Type: multipart/mixed; boundary=" "\n'])
-    body.parse_more('-- \n')
+    body.parseMore('-- \n')
     // It should NOT have transitioned to child state because boundary was rejected as empty-like
     assert.notEqual(
       body.state,
@@ -70,19 +70,19 @@ describe('Vulnerabilities', () => {
   })
 
   test('MIME Nesting Recursion', () => {
-    const nested_depth = 200 // Exceeds default max_mime_depth of 100
+    const nestedDepth = 200 // Exceeds default max_mime_depth of 100
     const body = new Body()
     body.header.parse(['Content-Type: multipart/mixed; boundary=0\n'])
-    body.parse_more('\n') // end headers
+    body.parseMore('\n') // end headers
 
-    for (let i = 0; i < nested_depth; i++) {
-      body.parse_more(`--${i}\n`)
-      body.parse_more(`Content-Type: multipart/mixed; boundary=${i + 1}\n\n`)
+    for (let i = 0; i < nestedDepth; i++) {
+      body.parseMore(`--${i}\n`)
+      body.parseMore(`Content-Type: multipart/mixed; boundary=${i + 1}\n\n`)
     }
 
     // Should not crash and should have stopped nesting
     assert.doesNotThrow(() => {
-      body.parse_more('data\n')
+      body.parseMore('data\n')
     })
 
     // Verify it didn't create 200 children

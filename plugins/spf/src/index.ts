@@ -2,23 +2,23 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 
 import { SPF } from './lib/spf'
 
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import DSN from '@tarakamail/dsn'
 // spf
 
 
 function register() {
   // Override logging in SPF module
-  SPF.prototype.log_debug = (str) => this.logdebug(str)
+  SPF.prototype.logDebug = (str) => this.logdebug(str)
 
-  this.load_spf_ini()
+  this.loadSpfIni()
 
-  this.register_hook('helo', 'helo_spf')
-  this.register_hook('ehlo', 'helo_spf')
+  this.registerHook('helo', 'helo_spf')
+  this.registerHook('ehlo', 'helo_spf')
 }
 
-function load_spf_ini() {
-  this.nu = net_utils // so tests can set public_ip
+function loadSpfIni() {
+  this.nu = netUtils // so tests can set public_ip
   this.SPF = SPF
 
   this.cfg = this.config.get(
@@ -55,43 +55,43 @@ function load_spf_ini() {
         '-skip.auth',
       ],
     },
-    () => this.load_spf_ini(),
+    () => this.loadSpfIni(),
   )
 
   if (!this.cfg.relay) this.cfg.relay = { context: 'sender' }
-  this.cfg.lookup_timeout = this.cfg.main.lookup_timeout || this.timeout - 1
+  this.cfg.lookupTimeout = this.cfg.main.lookupTimeout || this.timeout - 1
   // Per-DNS-query timeout (seconds). Smaller than lookup_timeout lets a
   // single slow/black-holed query fail without burning the whole hook.
-  this.cfg.dns_timeout =
-    this.cfg.main.dns_timeout || Math.max(1, this.cfg.lookup_timeout - 1)
+  this.cfg.dnsTimeout =
+    this.cfg.main.dnsTimeout || Math.max(1, this.cfg.lookupTimeout - 1)
 }
 
-function _configure_spf(spf, connection) {
-  spf.dns_timeout_ms = this.cfg.dns_timeout * 1000
+function _configureSpf(spf, connection) {
+  spf.dnsTimeoutMs = this.cfg.dnsTimeout * 1000
   // RFC 7208 §7.3: %{p} macro expands to a validated PTR name. Reuse
   // the fcrdns plugin's forward-confirmed list if available; fall
   // back to "unknown" otherwise.
   const fcrdns = connection?.results?.get?.('fcrdns')
-  if (fcrdns?.fcrdns?.length) spf.p_name = fcrdns.fcrdns[0]
+  if (fcrdns?.fcrdns?.length) spf.pName = fcrdns.fcrdns[0]
   return spf
 }
 
-async function helo_spf(next, connection, helo) {
+async function heloSpf(next, connection, helo) {
   // bypass auth'ed or relay'ing hosts
-  const skip_reason = this.skip_hosts(connection)
-  if (skip_reason) {
-    connection.results.add(this, { skip: `helo(${skip_reason})` })
+  const skipReason = this.skipHosts(connection)
+  if (skipReason) {
+    connection.results.add(this, { skip: `helo(${skipReason})` })
     return next()
   }
 
-  if (connection.remote.is_private) {
+  if (connection.remote.isPrivate) {
     connection.results.add(this, { skip: 'helo(private_ip)' })
     return next()
   }
 
   // RFC 7208 §2.3: SPF clients must be prepared for the HELO
   // identity to be malformed or an IP address literal.
-  if (net_utils.is_ip_literal(helo)) {
+  if (netUtils.isIpLiteral(helo)) {
     connection.results.add(this, { skip: 'helo(ip_literal)' })
     return next()
   }
@@ -101,20 +101,20 @@ async function helo_spf(next, connection, helo) {
   if (results && results.domain === helo) return next()
 
   let timeout = false
-  const spf = this._configure_spf(new SPF(), connection)
+  const spf = this._configureSpf(new SPF(), connection)
   const timer = setTimeout(() => {
     timeout = true
     connection.loginfo(this, 'timeout')
     next()
-  }, this.cfg.lookup_timeout * 1000)
+  }, this.cfg.lookupTimeout * 1000)
   timer.unref()
 
   try {
-    const result = await spf.check_host(connection.remote.ip, helo, null)
+    const result = await spf.checkHost(connection.remote.ip, helo, null)
     if (timer) clearTimeout(timer)
     if (timeout) return
     const host = connection.hello.host
-    this.log_result(
+    this.logResult(
       connection,
       'helo',
       host,
@@ -122,7 +122,7 @@ async function helo_spf(next, connection, helo) {
       spf.result(result),
     )
 
-    connection.notes.spf_helo = result // used between hooks
+    connection.notes.spfHelo = result // used between hooks
     connection.results.add(this, {
       scope: 'helo',
       result: spf.result(result),
@@ -137,17 +137,17 @@ async function helo_spf(next, connection, helo) {
   next()
 }
 
-async function hook_mail(next, connection, params) {
+async function hookMail(next, connection, params) {
   const txn = connection?.transaction
   if (!txn) return next()
 
-  const skip_reason = this.skip_hosts(connection)
-  if (skip_reason) {
-    txn.results.add(this, { skip: `host(${skip_reason})` })
-    return next(CONT, `skipped because host(${skip_reason})`)
+  const skipReason = this.skipHosts(connection)
+  if (skipReason) {
+    txn.results.add(this, { skip: `host(${skipReason})` })
+    return next(CONT, `skipped because host(${skipReason})`)
   }
 
-  if (connection.remote?.is_private) {
+  if (connection.remote?.isPrivate) {
     if (!connection.relaying) return next()
     if (this.cfg.relay?.context !== 'myself') {
       txn.results.add(this, { skip: 'host(private_ip)' })
@@ -157,26 +157,26 @@ async function hook_mail(next, connection, params) {
 
   const mfrom = params[0].address
   const host = params[0].host
-  let spf = this._configure_spf(new SPF(), connection)
-  let auth_result
+  let spf = this._configureSpf(new SPF(), connection)
+  let authResult
 
-  if (connection.notes?.spf_helo) {
-    const h_result = connection.notes.spf_helo
-    const h_host = connection.hello?.host
-    this.save_to_header(connection, spf, h_result, mfrom, h_host, 'helo')
+  if (connection.notes?.spfHelo) {
+    const hResult = connection.notes.spfHelo
+    const hHost = connection.hello?.host
+    this.saveToHeader(connection, spf, hResult, mfrom, hHost, 'helo')
 
     if (!host) {
       // Use results from HELO if the return-path is null
-      auth_result = spf.result(h_result).toLowerCase()
-      connection.auth_results(`spf=${auth_result} smtp.helo=${h_host}`)
+      authResult = spf.result(hResult).toLowerCase()
+      connection.authResults(`spf=${authResult} smtp.helo=${hHost}`)
 
-      const sender = `<> via ${h_host}`
-      return this.return_results(
+      const sender = `<> via ${hHost}`
+      return this.returnResults(
         next,
         connection,
         spf,
         'helo',
-        h_result,
+        hResult,
         sender,
       )
     }
@@ -189,12 +189,12 @@ async function hook_mail(next, connection, params) {
     timeout = true
     connection.loginfo(this, 'timeout')
     next()
-  }, this.cfg.lookup_timeout * 1000)
+  }, this.cfg.lookupTimeout * 1000)
   timer.unref()
 
   spf.helo = connection.hello?.host
 
-  const ch_cb = (err, result, ip) => {
+  const chCb = (err, result, ip) => {
     if (timer) clearTimeout(timer)
     if (timeout) return
     if (err) {
@@ -202,7 +202,7 @@ async function hook_mail(next, connection, params) {
       return next()
     }
 
-    this.log_result(
+    this.logResult(
       connection,
       'mfrom',
       host,
@@ -210,7 +210,7 @@ async function hook_mail(next, connection, params) {
       spf.result(result),
       ip || connection.remote.ip,
     )
-    this.save_to_header(
+    this.saveToHeader(
       connection,
       spf,
       result,
@@ -220,11 +220,11 @@ async function hook_mail(next, connection, params) {
       ip || connection.remote.ip,
     )
 
-    auth_result = spf.result(result).toLowerCase()
-    connection.auth_results(`spf=${auth_result} smtp.mailfrom=${host}`)
+    authResult = spf.result(result).toLowerCase()
+    connection.authResults(`spf=${authResult} smtp.mailfrom=${host}`)
 
-    txn.notes.spf_mail_result = spf.result(result)
-    txn.notes.spf_mail_record = spf.spf_record
+    txn.notes.spfMailResult = spf.result(result)
+    txn.notes.spfMailRecord = spf.spfRecord
     txn.results.add(this, {
       scope: 'mfrom',
       result: spf.result(result),
@@ -233,7 +233,7 @@ async function hook_mail(next, connection, params) {
     })
     if (spf.result(result) === 'Pass')
       connection.results.add(this, { pass: host })
-    this.return_results(next, connection, spf, 'mfrom', result, mfrom)
+    this.returnResults(next, connection, spf, 'mfrom', result, mfrom)
   }
 
   try {
@@ -241,37 +241,37 @@ async function hook_mail(next, connection, params) {
     // from a non-local domain, which could case an incorrect SPF Fail result
     // if we check the public IP first. Only check the public IP if the
     // client IP returns a result other than 'Pass'.
-    const result = await spf.check_host(connection.remote.ip, host, mfrom)
+    const result = await spf.checkHost(connection.remote.ip, host, mfrom)
     // typical inbound (!relay)
-    if (!connection.relaying) return ch_cb(null, result)
+    if (!connection.relaying) return chCb(null, result)
 
     // outbound (relaying), context=sender
-    if (this.cfg.relay.context === 'sender') return ch_cb(null, result)
+    if (this.cfg.relay.context === 'sender') return chCb(null, result)
 
     // outbound (relaying), context=myself
-    const my_public_ip = await net_utils.get_public_ip()
-    const spf_result = result ? spf.result(result).toLowerCase() : undefined
-    if (spf_result && spf_result !== 'pass') {
-      if (!my_public_ip) return ch_cb(new Error('failed to discover public IP'))
-      spf = this._configure_spf(new SPF(), connection)
-      const r = await spf.check_host(my_public_ip, host, mfrom)
-      return ch_cb(null, r, my_public_ip)
+    const myPublicIp = await netUtils.getPublicIp()
+    const spfResult = result ? spf.result(result).toLowerCase() : undefined
+    if (spfResult && spfResult !== 'pass') {
+      if (!myPublicIp) return chCb(new Error('failed to discover public IP'))
+      spf = this._configureSpf(new SPF(), connection)
+      const r = await spf.checkHost(myPublicIp, host, mfrom)
+      return chCb(null, r, myPublicIp)
     }
-    ch_cb(null, result, connection.remote.ip)
+    chCb(null, result, connection.remote.ip)
   } catch (err) {
-    ch_cb(err)
+    chCb(err)
   }
 }
 
-function log_result(connection, scope, host, mfrom, result, ip) {
-  const show_ip = ip || connection.remote.ip
+function logResult(connection, scope, host, mfrom, result, ip) {
+  const showIp = ip || connection.remote.ip
   connection.loginfo(
     this,
-    `identity=${scope} ip=${show_ip} domain="${host}" mfrom=<${mfrom}> result=${result}`,
+    `identity=${scope} ip=${showIp} domain="${host}" mfrom=<${mfrom}> result=${result}`,
   )
 }
 
-function return_results(
+function returnResults(
   next,
   connection,
   spf,
@@ -282,48 +282,48 @@ function return_results(
   const msgpre = scope === 'helo' ? `sender ${sender}` : `sender <${sender}>`
   const deny = connection.relaying ? 'deny_relay' : 'deny'
   const defer = connection.relaying ? 'defer_relay' : 'defer'
-  const sender_id = scope === 'helo' ? connection.hello_host : sender
-  const openspf_url = `http://www.openspf.org/Why?s=${scope}&id=${sender_id}&ip=${connection.remote.ip}`
+  const senderId = scope === 'helo' ? connection.helloHost : sender
+  const openspfUrl = `http://www.openspf.org/Why?s=${scope}&id=${senderId}&ip=${connection.remote.ip}`
   let text
   switch (result) {
-    case spf.SPF_NONE:
+    case spf.spfNone:
       if (this.cfg[deny][`${scope}_none`]) {
-        text = this.cfg[deny].openspf_text
-          ? DSN.sec_unauthorized(openspf_url)
+        text = this.cfg[deny].openspfText
+          ? DSN.secUnauthorized(openspfUrl)
           : `${msgpre} SPF record not found`
         return next(DENY, text)
       }
       return next()
-    case spf.SPF_NEUTRAL:
-    case spf.SPF_PASS:
+    case spf.spfNeutral:
+    case spf.spfPass:
       return next()
-    case spf.SPF_SOFTFAIL:
+    case spf.spfSoftfail:
       if (this.cfg[deny][`${scope}_softfail`]) {
-        text = this.cfg[deny].openspf_text
-          ? DSN.sec_spf_fail(openspf_url)
+        text = this.cfg[deny].openspfText
+          ? DSN.secSpfFail(openspfUrl)
           : `${msgpre} SPF SoftFail`
         return next(DENY, text)
       }
       return next()
-    case spf.SPF_FAIL:
+    case spf.spfFail:
       if (this.cfg[deny][`${scope}_fail`]) {
-        text = this.cfg[deny].openspf_text
-          ? DSN.sec_spf_fail(openspf_url)
+        text = this.cfg[deny].openspfText
+          ? DSN.secSpfFail(openspfUrl)
           : `${msgpre} SPF Fail`
         return next(DENY, text)
       }
       return next()
-    case spf.SPF_TEMPERROR:
+    case spf.spfTemperror:
       if (this.cfg[defer][`${scope}_temperror`]) {
         return next(
           DENYSOFT,
-          DSN.sec_spf_error(`${msgpre} SPF Temporary Error`),
+          DSN.secSpfError(`${msgpre} SPF Temporary Error`),
         )
       }
       return next()
-    case spf.SPF_PERMERROR:
+    case spf.spfPermerror:
       if (this.cfg[deny][`${scope}_permerror`]) {
-        return next(DENY, DSN.sec_spf_fail(`${msgpre} SPF Permanent Error`))
+        return next(DENY, DSN.secSpfFail(`${msgpre} SPF Permanent Error`))
       }
       return next()
     default:
@@ -332,12 +332,12 @@ function return_results(
   }
 }
 
-let save_to_header = (connection, spf, result, mfrom, host, id, ip) => {
+let saveToHeader = (connection, spf, result, mfrom, host, id, ip) => {
   if (!connection?.transaction) return
 
-  const des = result === spf.SPF_PASS ? 'designates' : 'does not designate'
+  const des = result === spf.spfPass ? 'designates' : 'does not designate'
   const identity = `identity=${id}; client-ip=${ip || connection.remote.ip}`
-  connection.transaction.add_leading_header(
+  connection.transaction.addLeadingHeader(
     'Received-SPF',
     `${spf.result(result)}\r
 \t(domain of ${host} ${des} ${connection.remote.ip} as permitted sender)\r
@@ -347,15 +347,15 @@ let save_to_header = (connection, spf, result, mfrom, host, id, ip) => {
   )
 }
 
-function skip_hosts(connection) {
+function skipHosts(connection) {
   const skip = this?.cfg?.skip
   if (skip) {
     if (skip.relaying && connection.relaying) return 'relay'
-    if (skip.auth && connection.notes.auth_user) return 'auth'
+    if (skip.auth && connection.notes.authUser) return 'auth'
   }
 }
 
-export { SPF, _configure_spf, helo_spf, hook_mail, load_spf_ini, log_result, register, return_results, save_to_header, skip_hosts }
+export { SPF, _configureSpf, heloSpf, hookMail, loadSpfIni, logResult, register, returnResults, saveToHeader, skipHosts }
 
-const plugin = { SPF, _configure_spf, helo_spf, hook_mail, load_spf_ini, log_result, register, return_results, save_to_header, skip_hosts }
+const plugin = { SPF, _configureSpf, heloSpf, hookMail, loadSpfIni, logResult, register, returnResults, saveToHeader, skipHosts }
 export default plugin

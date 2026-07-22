@@ -10,53 +10,53 @@ import utils from '@tarakamail/utils'
 // mail_from.blocklist plugin for this to work fully.
 
 
-export const hook_data = (next, connection) => {
+export const hookData = (next, connection) => {
     // enable mail body parsing
-    connection.transaction.parse_body = true
+    connection.transaction.parseBody = true
     next()
 }
 
-export function hook_data_post (next, connection) {
+export function hookDataPost (next, connection) {
     if (!connection?.relaying || !connection?.transaction) return next()
 
     const recip = (this.config.get('block_me.recipient') || '').toLowerCase()
     const senders = this.config.get('block_me.senders', 'list')
 
     // Make sure only 1 recipient
-    if (connection.transaction.rcpt_to.length != 1) {
+    if (connection.transaction.rcptTo.length != 1) {
         return next()
     }
 
     // Check recipient is the right one
-    if (connection.transaction.rcpt_to[0].address.toLowerCase() != recip) {
+    if (connection.transaction.rcptTo[0].address.toLowerCase() != recip) {
         return next()
     }
 
     // Check sender is in list
-    const sender = connection.transaction.mail_from.address
-    if (!utils.in_array(sender, senders)) {
+    const sender = connection.transaction.mailFrom.address
+    if (!utils.inArray(sender, senders)) {
         return next(DENY, `You are not allowed to block mail, ${sender}`)
     }
 
     // Now extract the "From" from the body...
-    const to_block = extract_from_line(connection.transaction.body)
-    if (!to_block) {
+    const toBlock = extractFromLine(connection.transaction.body)
+    if (!toBlock) {
         connection.logerror(this, 'No sender found in email')
         return next()
     }
 
-    connection.loginfo(this, `Blocking new sender: ${to_block}`)
+    connection.loginfo(this, `Blocking new sender: ${toBlock}`)
 
-    connection.transaction.notes.block_me = 1
+    connection.transaction.notes.blockMe = 1
 
     // add to mail_from.blocklist, in the same config dir the plugin reads from
-    const blocklist = path.join(this.config.root_path, 'mail_from.blocklist')
+    const blocklist = path.join(this.config.rootPath, 'mail_from.blocklist')
     fs.open(blocklist, 'a', (err, fd) => {
         if (err) {
             connection.logerror(this, `Unable to append to mail_from.blocklist: ${err}`)
             return
         }
-        fs.write(fd, `${to_block}\n`, null, 'UTF-8', () => {
+        fs.write(fd, `${toBlock}\n`, null, 'UTF-8', () => {
             fs.close(fd)
         })
     })
@@ -64,8 +64,8 @@ export function hook_data_post (next, connection) {
     next()
 }
 
-export const hook_queue = (next, connection) => {
-    if (connection.transaction.notes.block_me) {
+export const hookQueue = (next, connection) => {
+    if (connection.transaction.notes.blockMe) {
         // pretend we queued this mail
         return next(OK)
     }
@@ -74,14 +74,14 @@ export const hook_queue = (next, connection) => {
 }
 
 // Example: From: 	Site Tucano Gold <contato@tucanogold.com.br>
-function extract_from_line(body) {
+function extractFromLine(body) {
     const matches = body.bodytext.match(/\bFrom:[^<\n]*<([^>\n]*)>/)
     if (matches) {
         return matches[1]
     }
 
     for (let i = 0, l = body.children.length; i < l; i++) {
-        const from = extract_from_line(body.children[i])
+        const from = extractFromLine(body.children[i])
         if (from) {
             return from
         }
@@ -90,5 +90,5 @@ function extract_from_line(body) {
     return null
 }
 
-const plugin = { hook_data, hook_data_post, hook_queue }
+const plugin = { hookData, hookDataPost, hookQueue }
 export default plugin

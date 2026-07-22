@@ -48,7 +48,7 @@ describe('rdns_access', () => {
       name: 'blacklist regex',
       setup: (p, c) => {
         c.remote.host = 'host.antispam.com'
-        p.list_re.black.conn = [new RegExp('^(.*spam.com)$', 'i')]
+        p.listRe.black.conn = [new RegExp('^(.*spam.com)$', 'i')]
       },
       expect: {
         rc: DENYDISCONNECT,

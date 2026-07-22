@@ -15,14 +15,14 @@ describe('should_skip', () => {
   it('returns true (and short-circuits) when relaying and skip.relaying=true', () => {
     plugin.cfg.skip.relaying = true
     connection.relaying = true
-    assert.equal(plugin.should_skip(connection, 'bare_ip'), true)
+    assert.equal(plugin.shouldSkip(connection, 'bare_ip'), true)
     assertResult(connection, plugin, 'skip', 'bare_ip(relay)')
   })
 
   it('returns true when remote is private and skip.private_ip=true', () => {
-    plugin.cfg.skip.private_ip = true
-    connection.remote.is_private = true
-    assert.equal(plugin.should_skip(connection, 'bare_ip'), true)
+    plugin.cfg.skip.privateIp = true
+    connection.remote.isPrivate = true
+    assert.equal(plugin.shouldSkip(connection, 'bare_ip'), true)
     assertResult(connection, plugin, 'skip', 'bare_ip(private)')
   })
 
@@ -30,13 +30,13 @@ describe('should_skip', () => {
     // first call records the helo_host and the _skip_hooks marker
     await callHook(plugin, 'init', connection, 'a.example.com')
     connection.hello.host = 'a.example.com'
-    assert.equal(plugin.should_skip(connection, 'bare_ip'), false)
+    assert.equal(plugin.shouldSkip(connection, 'bare_ip'), false)
     // mark hello.host so the second call recognizes "already invoked"
-    assert.equal(plugin.should_skip(connection, 'bare_ip'), true)
+    assert.equal(plugin.shouldSkip(connection, 'bare_ip'), true)
   })
 
   it('integration: bare_ip skips when relaying', async () => {
-    plugin.cfg.check.bare_ip = true
+    plugin.cfg.check.bareIp = true
     plugin.cfg.skip.relaying = true
     connection.relaying = true
     const r = await callHook(plugin, 'bare_ip', connection, '192.0.2.1')

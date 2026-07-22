@@ -9,21 +9,21 @@ function md5(str = '') {
 }
 
 class DKIMObject {
-  constructor(header, header_idx, cb, opts) {
+  constructor(header, headerIdx, cb, opts) {
     this.cb = cb
     this.sig = header
-    this.sig_md5 = md5(header)
-    this.run_cb = false
-    this.header_idx = structuredClone(header_idx)
+    this.sigMd5 = md5(header)
+    this.runCb = false
+    this.headerIdx = structuredClone(headerIdx)
     this.timeout = opts.timeout || 30
-    this.allowed_time_skew = opts.allowed_time_skew
+    this.allowedTimeSkew = opts.allowedTimeSkew
     this.fields = {}
     this.headercanon = this.bodycanon = 'simple'
-    this.signed_headers = []
+    this.signedHeaders = []
     this.identity = 'unknown'
-    this.line_buffer = []
-    this.body_found = false
-    this.dns_fields = {
+    this.lineBuffer = []
+    this.bodyFound = false
+    this.dnsFields = {
       v: 'DKIM1',
       k: 'rsa',
       g: '*',
@@ -43,25 +43,25 @@ class DKIMObject {
       () => this.#validateTimestamps(),
     ]) {
       step()
-      if (this.run_cb) return
+      if (this.runCb) return
     }
 
     this.debug(`${this.identity}: DKIM fields validated OK`)
     this.debug(
-      `${this.identity}: a=${this.fields.a} c=${this.headercanon}/${this.bodycanon} h=${this.signed_headers}`,
+      `${this.identity}: a=${this.fields.a} c=${this.headercanon}/${this.bodycanon} h=${this.signedHeaders}`,
     )
   }
 
   #parseTagList(header) {
-    const [, , dkim_signature] = /^([^:]+):\s*((?:.|[\r\n])*)$/.exec(header)
-    const sig = dkim_signature.trim().replace(/\s+/g, '')
+    const [, , dkimSignature] = /^([^:]+):\s*((?:.|[\r\n])*)$/.exec(header)
+    const sig = dkimSignature.trim().replace(/\s+/g, '')
     for (const keyElement of sig.split(';')) {
       const key = keyElement.trim()
       if (!key) continue // skip empty keys
-      const [, key_name, key_value] =
+      const [, keyName, keyValue] =
         /^([^= ]+)=((?:.|[\r\n])+)$/.exec(key) || []
-      if (key_name) {
-        this.fields[key_name] = key_value
+      if (keyName) {
+        this.fields[keyName] = keyValue
       } else {
         return this.result('header parse error', 'invalid')
       }
@@ -100,8 +100,8 @@ class DKIMObject {
         // Ed25519 doesn't use the same Verify interface in Node as RSA so
         // use crypto.verify later. To keep it consistent, buffer the
         // canonicalized headers for Ed25519.
-        this.is_ed25519 = true
-        this.header_data = Buffer.alloc(0)
+        this.isEd25519 = true
+        this.headerData = Buffer.alloc(0)
         break
       default:
         this.debug(`Invalid algorithm: ${this.fields.a}`)
@@ -129,9 +129,9 @@ class DKIMObject {
       return this.result('signed headers missing', 'invalid')
     }
     for (const h of this.fields.h.split(':')) {
-      this.signed_headers.push(h.trim().toLowerCase())
+      this.signedHeaders.push(h.trim().toLowerCase())
     }
-    if (!this.signed_headers.includes('from')) {
+    if (!this.signedHeaders.includes('from')) {
       return this.result('from field not signed', 'invalid')
     }
   }
@@ -166,8 +166,8 @@ class DKIMObject {
       const sigTimestamp = parseInt(this.fields.t, 10)
       if (
         sigTimestamp >
-        (this.allowed_time_skew
-          ? now + parseInt(this.allowed_time_skew, 10)
+        (this.allowedTimeSkew
+          ? now + parseInt(this.allowedTimeSkew, 10)
           : now)
       ) {
         return this.result(
@@ -184,8 +184,8 @@ class DKIMObject {
         return this.result('invalid expiration date', 'invalid')
       }
       if (
-        (this.allowed_time_skew
-          ? now - parseInt(this.allowed_time_skew, 10)
+        (this.allowedTimeSkew
+          ? now - parseInt(this.allowedTimeSkew, 10)
           : now) > expireTimestamp
       ) {
         return this.result(`signature expired`, 'invalid')
@@ -197,24 +197,24 @@ class DKIMObject {
     console.debug(str)
   }
 
-  header_canon_relaxed(header) {
+  headerCanonRelaxed(header) {
     // `|| []` prevents errors thrown when no match
     // `\s*` eats all FWS after the colon
     // eslint-disable-next-line prefer-const
-    let [, header_name, header_value] = /^([^:]+):\s*([^]*)$/.exec(header) || []
+    let [, headerName, headerValue] = /^([^:]+):\s*([^]*)$/.exec(header) || []
 
-    if (!header_name) return header
-    if (header_value.length === 0) header_value = '\r\n'
+    if (!headerName) return header
+    if (headerValue.length === 0) headerValue = '\r\n'
 
-    let hc = `${header_name.trim().toLowerCase()}:${header_value}`
+    let hc = `${headerName.trim().toLowerCase()}:${headerValue}`
     hc = hc.replace(/\r\n([\t ]+)/g, '$1')
     hc = hc.replace(/[\t ]+/g, ' ')
     hc = hc.replace(/[\t ]+(\r?\n)$/, '$1')
     return hc
   }
 
-  add_body_line(line) {
-    if (this.run_cb) return
+  addBodyLine(line) {
+    if (this.runCb) return
 
     if (this.bodycanon === 'relaxed') {
       line = DKIMObject.canonicalize(line)
@@ -226,19 +226,19 @@ class DKIMObject {
     if (isCRLF || isLF) {
       // Store any empty lines as both canonicalization algorithms
       // ignore all empty lines at the end of the message body.
-      this.line_buffer.push(line)
+      this.lineBuffer.push(line)
     } else {
-      this.body_found = true
-      if (this.line_buffer.length > 0) {
-        for (const v of this.line_buffer) this.bh.update(v)
-        this.line_buffer = []
+      this.bodyFound = true
+      if (this.lineBuffer.length > 0) {
+        for (const v of this.lineBuffer) this.bh.update(v)
+        this.lineBuffer = []
       }
       this.bh.update(line)
     }
   }
 
   result(error, result) {
-    this.run_cb = true
+    this.runCb = true
     return this.cb(error ? new Error(error) : null, {
       identity: this.identity,
       selector: this.fields.s,
@@ -248,9 +248,9 @@ class DKIMObject {
   }
 
   end() {
-    if (this.run_cb) return
+    if (this.runCb) return
 
-    if (!this.body_found) {
+    if (!this.bodyFound) {
       this.bh.update('\r\n')
     }
 
@@ -272,9 +272,9 @@ class DKIMObject {
   }
 
   #updateVerifier(data) {
-    if (this.is_ed25519) {
-      this.header_data = Buffer.concat([
-        this.header_data,
+    if (this.isEd25519) {
+      this.headerData = Buffer.concat([
+        this.headerData,
         typeof data === 'string' ? Buffer.from(data) : data,
       ])
     } else {
@@ -283,36 +283,36 @@ class DKIMObject {
   }
 
   #feedSignedHeaders() {
-    for (const header of this.signed_headers) {
+    for (const header of this.signedHeaders) {
       this.debug(`${this.identity}: canonicalize header: ${header}`)
-      if (!this.header_idx[header]) continue
+      if (!this.headerIdx[header]) continue
       // RFC 6376 section 5.4.2, read headers from bottom to top
-      const this_header = this.header_idx[header].pop()
-      if (!this_header) continue
+      const thisHeader = this.headerIdx[header].pop()
+      if (!thisHeader) continue
 
       // Skip this signature if dkim-signature is specified
       if (header === 'dkim-signature') {
-        if (md5(this_header) === this.sig_md5) {
+        if (md5(thisHeader) === this.sigMd5) {
           this.debug(`${this.identity}: skipped our own DKIM-Signature`)
           continue
         }
       }
       if (this.headercanon === 'simple') {
-        this.#updateVerifier(this_header)
+        this.#updateVerifier(thisHeader)
       } else if (this.headercanon === 'relaxed') {
-        this.#updateVerifier(this.header_canon_relaxed(this_header))
+        this.#updateVerifier(this.headerCanonRelaxed(thisHeader))
       }
     }
   }
 
   #feedOwnSignature() {
     // Add in our original DKIM-Signature header without the b= and trailing CRLF
-    let our_sig = this.sig.replace(/([:;\s\t]|^)b=([^;]+)/, '$1b=')
+    let ourSig = this.sig.replace(/([:;\s\t]|^)b=([^;]+)/, '$1b=')
     if (this.headercanon === 'relaxed') {
-      our_sig = this.header_canon_relaxed(our_sig)
+      ourSig = this.headerCanonRelaxed(ourSig)
     }
-    our_sig = our_sig.replace(/\r\n$/, '')
-    this.#updateVerifier(our_sig)
+    ourSig = ourSig.replace(/\r\n$/, '')
+    this.#updateVerifier(ourSig)
   }
 
   // dns.promises.resolveTxt raced against a timeout. The timeout rejects
@@ -342,7 +342,7 @@ class DKIMObject {
     try {
       res = await this.#resolveTxt(lookup)
     } catch (err) {
-      if (this.run_cb) return
+      if (this.runCb) return
       if (err.dkimTimeout) return this.result('DNS timeout', 'tempfail')
       switch (err.code) {
         case dns.NOTFOUND:
@@ -355,7 +355,7 @@ class DKIMObject {
       }
     }
 
-    if (this.run_cb) return
+    if (this.runCb) return
     if (!res || res.length === 0)
       return this.result('no key for signature', 'invalid')
     if (res.length > 1) {
@@ -385,7 +385,7 @@ class DKIMObject {
     for (const element of rec.split(';')) {
       const eqIdx = element.indexOf('=')
       if (eqIdx > 0) {
-        this.dns_fields[element.slice(0, eqIdx)] = element.slice(eqIdx + 1)
+        this.dnsFields[element.slice(0, eqIdx)] = element.slice(eqIdx + 1)
       }
     }
   }
@@ -393,20 +393,20 @@ class DKIMObject {
   // Returns false (and has already called result()) when the record is
   // unusable; true when verification should proceed.
   #validateDnsFields() {
-    if (!this.dns_fields.v || this.dns_fields.v !== 'DKIM1') {
+    if (!this.dnsFields.v || this.dnsFields.v !== 'DKIM1') {
       this.result('invalid version', 'invalid')
       return false
     }
-    if (this.dns_fields.g) {
-      if (this.dns_fields.g !== '*') {
-        let s = this.dns_fields.g
+    if (this.dnsFields.g) {
+      if (this.dnsFields.g !== '*') {
+        let s = this.dnsFields.g
         // Escape any special regexp characters
         s = s.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')
         // Make * a non-greedy match against anything except @
         s = s.replace('\\*', '[^@]*?')
         const reg = new RegExp(`^${s}@`)
         this.debug(
-          `${this.identity}: matching ${this.dns_fields.g} against i=${this.fields.i} regexp=${reg.toString()}`,
+          `${this.identity}: matching ${this.dnsFields.g} against i=${this.fields.i} regexp=${reg.toString()}`,
         )
         if (!reg.test(this.fields.i)) {
           this.result('inapplicable key', 'invalid')
@@ -417,32 +417,32 @@ class DKIMObject {
       this.result('inapplicable key', 'invalid')
       return false
     }
-    if (this.dns_fields.h) {
+    if (this.dnsFields.h) {
       // h= lists the hash algorithms the key owner considers acceptable.
       // Check that the hash algorithm used in the signature (a= field) is
       // in that list.  a= is "keytype-hashalg" e.g. "rsa-sha256".
-      const acceptableHashes = this.dns_fields.h.split(':').map((h) => h.trim())
+      const acceptableHashes = this.dnsFields.h.split(':').map((h) => h.trim())
       const sigHash = this.fields.a.split('-').pop() // 'sha256' from 'rsa-sha256'
       if (!acceptableHashes.includes(sigHash)) {
         this.result('inappropriate hash algorithm', 'invalid')
         return false
       }
     }
-    if (this.dns_fields.k) {
+    if (this.dnsFields.k) {
       // k= specifies the key type.  Extract the key-type component of a=
       // (everything before the first '-') and compare exactly.
       const sigKeyType = this.fields.a.split('-')[0] // 'rsa' from 'rsa-sha256'
-      if (sigKeyType !== this.dns_fields.k) {
+      if (sigKeyType !== this.dnsFields.k) {
         this.result('inappropriate key type', 'invalid')
         return false
       }
     }
-    if (this.dns_fields.t) {
-      for (const flagElement of this.dns_fields.t.split(':')) {
+    if (this.dnsFields.t) {
+      for (const flagElement of this.dnsFields.t.split(':')) {
         const flag = flagElement.trim()
         if (flag === 'y') {
           // Test mode
-          this.test_mode = true
+          this.testMode = true
         } else if (flag === 's') {
           // 'i' and 'd' domain must match exactly
           const iDomain = this.fields.i.slice(this.fields.i.indexOf('@') + 1)
@@ -453,7 +453,7 @@ class DKIMObject {
         }
       }
     }
-    if (!this.dns_fields.p) {
+    if (!this.dnsFields.p) {
       this.result('key revoked', 'invalid')
       return false
     }
@@ -463,26 +463,26 @@ class DKIMObject {
   #verifyAndFinish() {
     let verified
     try {
-      if (this.is_ed25519) {
+      if (this.isEd25519) {
         const publicKey = crypto.createPublicKey({
-          key: Buffer.from(this.dns_fields.p, 'base64'),
+          key: Buffer.from(this.dnsFields.p, 'base64'),
           format: 'der',
           type: 'spki',
         })
         verified = crypto.verify(
           null,
-          this.header_data,
+          this.headerData,
           publicKey,
           Buffer.from(this.fields.b, 'base64'),
         )
       } else {
         // crypto.verifier requires the key in PEM format
-        this.public_key = `-----BEGIN PUBLIC KEY-----\r\n${this.dns_fields.p.replace(
+        this.publicKey = `-----BEGIN PUBLIC KEY-----\r\n${this.dnsFields.p.replace(
           /(.{1,76})/g,
           '$1\r\n',
         )}-----END PUBLIC KEY-----\r\n`
         verified = this.verifier.verify(
-          this.public_key,
+          this.publicKey,
           this.fields.b,
           'base64',
         )
@@ -498,35 +498,35 @@ class DKIMObject {
   static canonicalize(bufin) {
     const tmp = []
     const len = bufin.length
-    let last_chunk_idx = 0
-    let idx_wsp = 0
-    let in_wsp = false
+    let lastChunkIdx = 0
+    let idxWsp = 0
+    let inWsp = false
 
     for (let idx = 0; idx < len; idx++) {
       const char = bufin[idx]
       if (char === 9 || char === 32) {
         // inside WSP
-        if (!in_wsp) {
+        if (!inWsp) {
           // WSP started
-          in_wsp = true
-          idx_wsp = idx
+          inWsp = true
+          idxWsp = idx
         }
       } else if (char === 13 || char === 10) {
         // CR?LF
-        if (in_wsp) {
+        if (inWsp) {
           // just after WSP
-          tmp.push(bufin.slice(last_chunk_idx, idx_wsp))
+          tmp.push(bufin.slice(lastChunkIdx, idxWsp))
         } else {
           // just after regular char
-          tmp.push(bufin.slice(last_chunk_idx, idx))
+          tmp.push(bufin.slice(lastChunkIdx, idx))
         }
         break
-      } else if (in_wsp) {
+      } else if (inWsp) {
         // regular char after WSP
-        in_wsp = false
-        tmp.push(bufin.slice(last_chunk_idx, idx_wsp))
+        inWsp = false
+        tmp.push(bufin.slice(lastChunkIdx, idxWsp))
         tmp.push(Buffer.from(' '))
-        last_chunk_idx = idx
+        lastChunkIdx = idx
       }
     }
 

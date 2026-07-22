@@ -3,7 +3,7 @@ import { bindAsync, searchAll, poolGet } from './ldap-promise'
 
 import util from 'util'
 
-async function _verify_user(userdn, passwd, connection) {
+async function _verifyUser(userdn, passwd, connection) {
   const pool = connection.server.notes.ldappool
   if (!pool) {
     connection.logerror(`Could not verify userdn and password: LDAP Pool not found`)
@@ -13,7 +13,7 @@ async function _verify_user(userdn, passwd, connection) {
   let client
   try {
     client = await new Promise((resolve, reject) => {
-      pool._create_client((err, c) => (err ? reject(err) : resolve(c)))
+      pool._createClient((err, c) => (err ? reject(err) : resolve(c)))
     })
   } catch (err) {
     connection.logerror(`Could not verify userdn and password: ${util.inspect(err)}`)
@@ -37,7 +37,7 @@ async function _verify_user(userdn, passwd, connection) {
   }
 }
 
-let _get_search_conf = (user, connection) => {
+let _getSearchConf = (user, connection) => {
   const pool = connection.server.notes.ldappool
   const filter = pool.config.authn.searchfilter || '(&(objectclass=*)(uid=%u))'
   return {
@@ -48,7 +48,7 @@ let _get_search_conf = (user, connection) => {
   }
 }
 
-async function _get_dn_for_uid(uid, connection) {
+async function _getDnForUid(uid, connection) {
   const pool = connection.server.notes.ldappool
   if (!pool) {
     connection.logerror(`Could not get DN for UID ${uid}`)
@@ -57,7 +57,7 @@ async function _get_dn_for_uid(uid, connection) {
 
   try {
     const client = await poolGet(pool)
-    const config = this._get_search_conf(uid, connection)
+    const config = this._getSearchConf(uid, connection)
     connection.logdebug(`Getting DN for uid: ${util.inspect(config)}`)
     const entries = await searchAll(client, config.basedn, config)
     return entries.map((entry) => String(entry.dn))
@@ -68,15 +68,15 @@ async function _get_dn_for_uid(uid, connection) {
   }
 }
 
-async function check_plain_passwd(connection, user, passwd, cb) {
+async function checkPlainPasswd(connection, user, passwd, cb) {
   if (Array.isArray(connection.server.notes.ldappool.config.authn.dn)) {
-    return this.check_plain_passwd_dn(connection, user, passwd, cb)
+    return this.checkPlainPasswdDn(connection, user, passwd, cb)
   }
 
   connection.logdebug(`Looking up user ${util.inspect(user)} by search.`)
   let userdn
   try {
-    userdn = await this._get_dn_for_uid(user, connection)
+    userdn = await this._getDnForUid(user, connection)
   } catch (err) {
     connection.logerror(`Could not use LDAP for password check: ${util.inspect(err)}`)
     return cb(false)
@@ -87,10 +87,10 @@ async function check_plain_passwd(connection, user, passwd, cb) {
     )
     return cb(false)
   }
-  cb(await this._verify_user(userdn[0], passwd, connection))
+  cb(await this._verifyUser(userdn[0], passwd, connection))
 }
 
-async function check_plain_passwd_dn(connection, user, passwd, cb) {
+async function checkPlainPasswdDn(connection, user, passwd, cb) {
   connection.logdebug(`Looking up user ${util.inspect(user)} by DN.`)
   const dns = connection.server.notes.ldappool.config.authn.dn
   // Try each candidate DN in parallel; succeed on the first match. We use
@@ -100,7 +100,7 @@ async function check_plain_passwd_dn(connection, user, passwd, cb) {
   try {
     const ok = await Promise.any(
       dns.map(async (dn) => {
-        const verified = await this._verify_user(
+        const verified = await this._verifyUser(
           dn.replace(/%u/g, escapeDN(user)),
           passwd,
           connection,
@@ -116,7 +116,7 @@ async function check_plain_passwd_dn(connection, user, passwd, cb) {
   }
 }
 
-export { _get_dn_for_uid, _get_search_conf, _verify_user, check_plain_passwd, check_plain_passwd_dn }
+export { _getDnForUid, _getSearchConf, _verifyUser, checkPlainPasswd, checkPlainPasswdDn }
 
-const defaultExport = { _get_dn_for_uid, _get_search_conf, _verify_user, check_plain_passwd, check_plain_passwd_dn }
+const defaultExport = { _getDnForUid, _getSearchConf, _verifyUser, checkPlainPasswd, checkPlainPasswdDn }
 export default defaultExport

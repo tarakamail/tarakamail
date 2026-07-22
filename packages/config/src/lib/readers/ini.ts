@@ -7,6 +7,10 @@ const api = {}
 
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype'])
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
+const camelCaseName = (name) => {
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name)) return name
+  return name.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
+}
 
 api.load = (...args) => {
   return api.parseIni(...args, require('node:fs').readFileSync(args[0], 'UTF-8'))
@@ -18,14 +22,14 @@ api.loadPromise = async (...args) => {
 
 api.parseIni = (name, options = {}, data) => {
   let result = { main: {} }
-  let current_sect = result.main
-  let current_sect_name = 'main'
-  api.bool_matches = []
+  let currentSect = result.main
+  let currentSectName = 'main'
+  api.boolMatches = []
   if (options?.booleans) {
-    api.bool_matches = options.booleans.slice()
+    api.boolMatches = options.booleans.slice()
   }
 
-  result = api.init_booleans(options, result)
+  result = api.initBooleans(options, result)
 
   let pre = ''
 
@@ -35,8 +39,8 @@ api.parseIni = (name, options = {}, data) => {
 
     const match = regex.section.exec(line)
     if (match) {
-      current_sect_name = match[1]
-      current_sect = resolveSection(result, current_sect_name, name)
+      currentSectName = match[1]
+      currentSect = resolveSection(result, currentSectName, name)
       continue
     }
 
@@ -48,7 +52,7 @@ api.parseIni = (name, options = {}, data) => {
     line = `${pre}${line}`
     pre = ''
 
-    applyParamLine(line, current_sect, current_sect_name, name)
+    applyParamLine(line, currentSect, currentSectName, name)
   }
 
   return result
@@ -59,37 +63,40 @@ function resolveSection(result, sect, name) {
     api.logger(`Ignoring unsafe section name '[${sect}]' in config file '${name}'`)
     return {}
   }
-  if (!hasOwn(result, sect)) result[sect] = {}
-  return result[sect]
+  const sectionName = camelCaseName(sect)
+  if (!hasOwn(result, sectionName)) result[sectionName] = {}
+  return result[sectionName]
 }
 
-function applyParamLine(line, current_sect, current_sect_name, name) {
+function applyParamLine(line, currentSect, currentSectName, name) {
   const match = regex.param.exec(line)
   if (!match) {
     api.logger(`Invalid line in config file '${name}': ${line}`)
     return
   }
 
-  const keyName = match[1]
+  const rawKeyName = match[1]
+  const keyName = camelCaseName(rawKeyName)
   const keyVal = match[2]
 
-  const isArray = regex.is_array.test(keyName)
+  const isArray = regex.isArray.test(rawKeyName)
+  const rawBaseKey = isArray ? rawKeyName.replace('[]', '') : rawKeyName
   const baseKey = isArray ? keyName.replace('[]', '') : keyName
-  if (FORBIDDEN.has(baseKey)) {
+  if (FORBIDDEN.has(rawBaseKey)) {
     api.logger(`Ignoring unsafe key '${keyName}' in config file '${name}'`)
     return
   }
 
-  const setter = api.getSetter(current_sect, isArray)
-  assignValue(current_sect, current_sect_name, keyName, keyVal, setter)
+  const setter = api.getSetter(currentSect, isArray)
+  assignValue(currentSect, currentSectName, rawKeyName, keyName, keyVal, setter)
 }
 
-function assignValue(current_sect, current_sect_name, keyName, keyVal, setter) {
-  if (api.isDeclaredBoolean(`${current_sect_name}.${keyName}`) || api.isDeclaredBoolean(`*.${keyName}`)) {
-    current_sect[keyName] = regex.is_truth.test(keyVal)
-  } else if (regex.is_integer.test(keyVal)) {
+function assignValue(currentSect, currentSectName, rawKeyName, keyName, keyVal, setter) {
+  if (api.isDeclaredBoolean(`${currentSectName}.${rawKeyName}`) || api.isDeclaredBoolean(`*.${rawKeyName}`)) {
+    currentSect[keyName] = regex.isTruth.test(keyVal)
+  } else if (regex.isInteger.test(keyVal)) {
     setter(keyName, parseInt(keyVal, 10))
-  } else if (regex.is_float.test(keyVal)) {
+  } else if (regex.isFloat.test(keyVal)) {
     setter(keyName, parseFloat(keyVal))
   } else {
     setter(keyName, keyVal)
@@ -97,49 +104,50 @@ function assignValue(current_sect, current_sect_name, keyName, keyVal, setter) {
 }
 
 api.empty = (options) => {
-  api.bool_matches = []
-  return api.init_booleans(options, { main: {} })
+  api.boolMatches = []
+  return api.initBooleans(options, { main: {} })
 }
 
-api.getSetter = (current_sect, isArray) => {
+api.getSetter = (currentSect, isArray) => {
   if (isArray) {
     return (key, value) => {
       key = key.replace('[]', '')
-      if (!hasOwn(current_sect, key) || !Array.isArray(current_sect[key])) {
-        current_sect[key] = []
+      if (!hasOwn(currentSect, key) || !Array.isArray(currentSect[key])) {
+        currentSect[key] = []
       }
-      current_sect[key].push(value)
+      currentSect[key].push(value)
     }
   } else {
     return (key, value) => {
-      current_sect[key] = value
+      currentSect[key] = value
     }
   }
 }
 
 api.isDeclaredBoolean = (entry) => {
-  if (api.bool_matches.includes(entry)) return true
+  if (api.boolMatches.includes(entry)) return true
   return false
 }
 
-api.init_booleans = (options, result) => {
+api.initBooleans = (options, result) => {
   if (!options || !Array.isArray(options.booleans)) return result
 
   for (const decl of options.booleans) {
     const parsed = parseBooleanDecl(decl)
     if (!parsed) continue
 
-    const { section, key, bool_default } = parsed
+    const { section, key, boolDefault } = parsed
     if (section === '*') continue // wildcard, don't initialize
     if (FORBIDDEN.has(section) || FORBIDDEN.has(key)) continue
 
     // so boolean detection in the next section will match
     if (options.booleans.indexOf(`${section}.${key}`) === -1) {
-      api.bool_matches.push(`${section}.${key}`)
+      api.boolMatches.push(`${section}.${key}`)
     }
 
-    if (!hasOwn(result, section)) result[section] = {}
-    result[section][key] = bool_default
+    const sectionName = camelCaseName(section)
+    if (!hasOwn(result, sectionName)) result[sectionName] = {}
+    result[sectionName][camelCaseName(key)] = boolDefault
   }
 
   return result
@@ -151,12 +159,12 @@ function parseBooleanDecl(decl) {
 
   let section = m[1] || 'main'
   let key = m[2]
-  const bool_default = section[0] === '+' || key[0] === '+'
+  const boolDefault = section[0] === '+' || key[0] === '+'
 
   if (/^[-+]/.test(section)) section = section.slice(1)
   if (/^[-+]/.test(key)) key = key.slice(1)
 
-  return { section, key, bool_default }
+  return { section, key, boolDefault }
 }
 
 api.logger = (msg) => {
@@ -164,10 +172,10 @@ api.logger = (msg) => {
 }
 
 export default api
-export const bool_matches = api.bool_matches
+export const boolMatches = api.boolMatches
 export const empty = api.empty
 export const getSetter = api.getSetter
-export const init_booleans = api.init_booleans
+export const initBooleans = api.initBooleans
 export const isDeclaredBoolean = api.isDeclaredBoolean
 export const load = api.load
 export const loadPromise = api.loadPromise

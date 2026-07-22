@@ -20,7 +20,7 @@ function setup() {
   }
 
   const connection = makeConnection()
-  plugin.config.root_path = path.resolve(moduleDir, '..', '..', 'config')
+  plugin.config.rootPath = path.resolve(moduleDir, '..', '..', 'config')
   return { plugin, connection }
 }
 
@@ -93,8 +93,8 @@ describe('populate_conn_properties', () => {
     connection.local.port = '25'
     const result = {}
     const expected = { ip: '127.0.0.3', port: '25' }
-    plugin.load_es_ini()
-    plugin.populate_conn_properties(connection, result)
+    plugin.loadEsIni()
+    plugin.populateConnProperties(connection, result)
     delete result.local.host
     assert.deepEqual(expected, result.local)
   })
@@ -104,8 +104,8 @@ describe('populate_conn_properties', () => {
     connection.remote.port = '2525'
     const result = {}
     const expected = { ip: '127.0.0.4', port: '2525' }
-    plugin.load_es_ini()
-    plugin.populate_conn_properties(connection, result)
+    plugin.loadEsIni()
+    plugin.populateConnProperties(connection, result)
     delete result.remote.host
     assert.deepEqual(expected, result.remote)
   })
@@ -115,17 +115,17 @@ describe('populate_conn_properties', () => {
     connection.hello.verb = 'EHLO'
     const result = {}
     const expected = { host: 'testimerson', verb: 'EHLO' }
-    plugin.load_es_ini()
-    plugin.populate_conn_properties(connection, result)
+    plugin.loadEsIni()
+    plugin.populateConnProperties(connection, result)
     delete result.remote.host
     assert.deepEqual(expected, result.hello)
   })
 
   it('adds conn.count', () => {
     connection.errors = 1
-    connection.tran_count = 2
-    connection.msg_count = { accept: 0 }
-    connection.rcpt_count = { reject: 1 }
+    connection.tranCount = 2
+    connection.msgCount = { accept: 0 }
+    connection.rcptCount = { reject: 1 }
     const result = {}
     const expected = {
       errors: 1,
@@ -133,8 +133,8 @@ describe('populate_conn_properties', () => {
       msg: { accept: 0 },
       rcpt: { reject: 1 },
     }
-    plugin.load_es_ini()
-    plugin.populate_conn_properties(connection, result)
+    plugin.loadEsIni()
+    plugin.populateConnProperties(connection, result)
     delete result.remote.host
     assert.deepEqual(expected, result.count)
   })
@@ -147,18 +147,18 @@ describe('get_plugin_results', () => {
   })
 
   it('adds plugin results to results object', () => {
-    plugin.load_es_ini()
-    connection.start_time = Date.now() - 1000
+    plugin.loadEsIni()
+    connection.startTime = Date.now() - 1000
     connection.remote = { ip: '127.0.0.3', host: 'localmail' }
     connection.results.add(plugin, { pass: 'test' })
     connection.results.add({ name: 'queue' }, { pass: 'delivered' })
-    const expected_result = {
+    const expectedResult = {
       '../src/index': { pass: ['test'] },
       queue: { pass: ['delivered'] },
     }
-    delete plugin.cfg.top_level_names
-    const result = plugin.get_plugin_results(connection)
-    assert.deepEqual(expected_result, result)
+    delete plugin.cfg.topLevelNames
+    const result = plugin.getPluginResults(connection)
+    assert.deepEqual(expectedResult, result)
   })
 })
 
@@ -173,35 +173,35 @@ describe('trim_plugin_name', () => {
     'connect.geoip': {},
     'connect.asn': {},
     'helo.checks': {},
-    'rcpt_to.qmail_deliverable': {},
-    'mail_from.is_resolvable': {},
+    'rcptTo.qmailDeliverable': {},
+    'mailFrom.isResolvable': {},
   }
 
   it(`trims connection phase prefix: data`, () => {
-    plugin.trim_plugin_name(testObj, 'data.headers')
+    plugin.trimPluginName(testObj, 'data.headers')
     assert.deepEqual(testObj.headers, {})
   })
 
   it(`trims connection phase prefix: connect`, () => {
-    plugin.trim_plugin_name(testObj, 'connect.geoip')
+    plugin.trimPluginName(testObj, 'connect.geoip')
     assert.deepEqual(testObj.geoip, {})
 
-    plugin.trim_plugin_name(testObj, 'connect.asn')
+    plugin.trimPluginName(testObj, 'connect.asn')
     assert.deepEqual(testObj.asn, {})
   })
 
   it(`trims connection phase prefix: rcpt_to`, () => {
-    plugin.trim_plugin_name(testObj, 'rcpt_to.qmail_deliverable')
-    assert.deepEqual(testObj.qmail_deliverable, {})
+    plugin.trimPluginName(testObj, 'rcptTo.qmailDeliverable')
+    assert.deepEqual(testObj.qmailDeliverable, {})
   })
 
   it(`trims connection phase prefix: mail_from`, () => {
-    plugin.trim_plugin_name(testObj, 'mail_from.is_resolvable')
-    assert.deepEqual(testObj.is_resolvable, {})
+    plugin.trimPluginName(testObj, 'mailFrom.isResolvable')
+    assert.deepEqual(testObj.isResolvable, {})
   })
 
   it(`trims connection phase prefix: helo`, () => {
-    plugin.trim_plugin_name(testObj, 'helo.checks')
+    plugin.trimPluginName(testObj, 'helo.checks')
     assert.deepEqual(testObj.helo, {})
   })
 })

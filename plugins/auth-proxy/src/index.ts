@@ -1,33 +1,33 @@
 import utils from '@tarakamail/utils'
-import net_utils from '@tarakamail/net-utils'
-import tls_socket from '@tarakamail/core/tls_socket'
+import netUtils from '@tarakamail/net-utils'
+import tlsSocket from '@tarakamail/core/tls_socket'
 
 // Proxy AUTH requests selectively by domain
 
 
-const smtp_regexp = /^(\d{3})([ -])(.*)/
+const smtpRegexp = /^(\d{3})([ -])(.*)/
 
 export function register () {
     this.inherits('auth/auth_base')
-    this.load_tls_ini()
+    this.loadTlsIni()
 }
 
-export function load_tls_ini () {
-    this.tls_cfg = this.config.get('tls.ini', () => {
-        this.load_tls_ini()
+export function loadTlsIni () {
+    this.tlsCfg = this.config.get('tls.ini', () => {
+        this.loadTlsIni()
     })
 }
 
-export const hook_capabilities = (next, connection) => {
+export const hookCapabilities = (next, connection) => {
     if (connection.tls.enabled) {
         const methods = ['PLAIN', 'LOGIN']
         connection.capabilities.push(`AUTH ${methods.join(' ')}`)
-        connection.notes.allowed_auth_methods = methods
+        connection.notes.allowedAuthMethods = methods
     }
     next()
 }
 
-export function check_plain_passwd (connection, user, passwd, cb) {
+export function checkPlainPasswd (connection, user, passwd, cb) {
     let domain = /@([^@]+)$/.exec(user)
     if (domain) {
         domain = domain[1].toLowerCase()
@@ -44,53 +44,53 @@ export function check_plain_passwd (connection, user, passwd, cb) {
         return cb(false)
     }
 
-    this.try_auth_proxy(connection, config.domains[domain].split(/[,; ]/), user, passwd, cb)
+    this.tryAuthProxy(connection, config.domains[domain].split(/[,; ]/), user, passwd, cb)
 }
 
-export function try_auth_proxy (connection, hosts, user, passwd, cb) {
+export function tryAuthProxy (connection, hosts, user, passwd, cb) {
     if (!hosts || (hosts && !hosts.length)) return cb(false)
     if (typeof hosts !== 'object') {
         hosts = [hosts]
     }
 
     const self = this
-    const ep = net_utils.endpoint(hosts.shift(), 25)
+    const ep = netUtils.endpoint(hosts.shift(), 25)
     if (ep instanceof Error) {
         connection.logerror(this, `invalid host: ${ep.message}`)
-        return this.try_auth_proxy(connection, hosts, user, passwd, cb)
+        return this.tryAuthProxy(connection, hosts, user, passwd, cb)
     }
     const { host, port } = ep
     let methods = []
-    let auth_complete = false
-    let auth_success = false
+    let authComplete = false
+    let authSuccess = false
     let command = 'connect'
     let response = []
     let secure = false
 
-    const socket = tls_socket.connect({ host, port })
-    net_utils.add_line_processor(socket)
+    const socket = tlsSocket.connect({ host, port })
+    netUtils.addLineProcessor(socket)
     connection.logdebug(this, `attempting connection to host=${host} port=${port}`)
     socket.setTimeout(30 * 1000)
     socket.on('connect', () => {})
     socket.on('close', () => {
-        if (!auth_complete) {
+        if (!authComplete) {
             // Try next host
-            return this.try_auth_proxy(connection, hosts, user, passwd, cb)
+            return this.tryAuthProxy(connection, hosts, user, passwd, cb)
         }
-        connection.loginfo(this, `AUTH user="${user}" host="${host}" success=${auth_success}`)
-        cb(auth_success)
+        connection.loginfo(this, `AUTH user="${user}" host="${host}" success=${authSuccess}`)
+        cb(authSuccess)
     })
     socket.on('timeout', () => {
         connection.logerror(this, 'connection timed out')
         socket.end()
         // Try next host
-        this.try_auth_proxy(connection, hosts, user, passwd, cb)
+        this.tryAuthProxy(connection, hosts, user, passwd, cb)
     })
     socket.on('error', (err) => {
         connection.logerror(this, `connection failed to host ${host}: ${err}`)
         socket.end()
     })
-    socket.send_command = function (cmd, data) {
+    socket.sendCommand = function (cmd, data) {
         let line = cmd + (data ? ` ${data}` : '')
         if (cmd === 'dot') {
             line = '.'
@@ -105,7 +105,7 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
     }
     socket.on('line', function (line) {
         connection.logprotocol(self, `S: ${line}`)
-        const matches = smtp_regexp.exec(line)
+        const matches = smtpRegexp.exec(line)
         if (!matches) {
             connection.logerror(self, `unrecognised response: ${line}`)
             socket.end()
@@ -125,7 +125,7 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
         if (command === 'ehlo') {
             if (code.startsWith('5')) {
                 // EHLO command rejected; abort
-                socket.send_command('QUIT')
+                socket.sendCommand('QUIT')
                 return
             }
             // Parse CAPABILITIES
@@ -137,14 +137,14 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
                     // the backend offers it. The local key/cert are only
                     // attached if configured (mutual TLS), not required.
                     /* eslint no-useless-assignment: 0 */
-                    key = self.config.get(self.tls_cfg.main.key || 'tls_key.pem', 'binary')
-                    cert = self.config.get(self.tls_cfg.main.cert || 'tls_cert.pem', 'binary')
+                    key = self.config.get(self.tlsCfg.main.key || 'tls_key.pem', 'binary')
+                    cert = self.config.get(self.tlsCfg.main.cert || 'tls_cert.pem', 'binary')
                     this.on('secure', () => {
                         if (secure) return
                         secure = true
-                        socket.send_command('EHLO', connection.local.host)
+                        socket.sendCommand('EHLO', connection.local.host)
                     })
-                    socket.send_command('STARTTLS')
+                    socket.sendCommand('STARTTLS')
                     return
                 } else if (/^AUTH /.test(response[i])) {
                     // Parse supported AUTH methods
@@ -153,15 +153,15 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
                     connection.logdebug(self, `found supported AUTH methods: ${methods}`)
                     // Prefer PLAIN as it's easiest
                     if (methods.includes('PLAIN')) {
-                        socket.send_command('AUTH', `PLAIN ${utils.base64(`\0${user}\0${passwd}`)}`)
+                        socket.sendCommand('AUTH', `PLAIN ${utils.base64(`\0${user}\0${passwd}`)}`)
                         return
                     } else if (methods.includes('LOGIN')) {
-                        socket.send_command('AUTH', 'LOGIN')
+                        socket.sendCommand('AUTH', 'LOGIN')
                         return
                     } else {
                         // No compatible methods; abort...
                         connection.logdebug(self, 'no compatible AUTH methods')
-                        socket.send_command('QUIT')
+                        socket.sendCommand('QUIT')
                         return
                     }
                 }
@@ -185,21 +185,21 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
                 if (u) {
                     user = u[1]
                     if (methods.includes('PLAIN')) {
-                        socket.send_command('AUTH', `PLAIN ${utils.base64(`\0${user}\0${passwd}`)}`)
+                        socket.sendCommand('AUTH', `PLAIN ${utils.base64(`\0${user}\0${passwd}`)}`)
                     } else if (methods.includes('LOGIN')) {
-                        socket.send_command('AUTH', 'LOGIN')
+                        socket.sendCommand('AUTH', 'LOGIN')
                     }
                     return
                 } else {
                     // Don't attempt any other hosts
-                    auth_complete = true
+                    authComplete = true
                 }
             }
         }
         if (/^[345]/.test(code)) {
             // Got an unhandled error
             connection.logdebug(self, `error: ${line}`)
-            socket.send_command('QUIT')
+            socket.sendCommand('QUIT')
             return
         }
         switch (command) {
@@ -207,13 +207,13 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
                 this.upgrade({ key, cert })
                 break
             case 'connect':
-                socket.send_command('EHLO', connection.local.host)
+                socket.sendCommand('EHLO', connection.local.host)
                 break
             case 'auth':
                 // AUTH was successful
-                auth_complete = true
-                auth_success = true
-                socket.send_command('QUIT')
+                authComplete = true
+                authSuccess = true
+                socket.sendCommand('QUIT')
                 break
             case 'ehlo':
             case 'helo':
@@ -226,5 +226,5 @@ export function try_auth_proxy (connection, hosts, user, passwd, cb) {
     })
 }
 
-const plugin = { check_plain_passwd, hook_capabilities, load_tls_ini, register, try_auth_proxy }
+const plugin = { checkPlainPasswd, hookCapabilities, loadTlsIni, register, tryAuthProxy }
 export default plugin

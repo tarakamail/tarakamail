@@ -21,7 +21,7 @@ const makeConn = ({
   ip = '1.2.3.4',
   host = 'mail.example.com',
   relaying = false,
-  is_private = false,
+  isPrivate = false,
 } = {}) => {
   const c = makeConnection({
     ip,
@@ -29,20 +29,20 @@ const makeConn = ({
     relaying,
   })
   c.remote.host = host
-  c.remote.is_private = is_private
+  c.remote.isPrivate = isPrivate
   c.results.add({ name: 'fcrdns' }, { pass: 'fcrdns' })
-  c.results.add({ name: 'fcrdns' }, { ptr_names: [host] })
+  c.results.add({ name: 'fcrdns' }, { ptrNames: [host] })
   return c
 }
 
 let sharedDb // one real haraka-plugin-redis client, reused across tests
 let plugin
 
-const _set_up = async () => {
+const _setUp = async () => {
   await tlds.ready // haraka-tld loads its PSL asynchronously
 
   plugin = makePlugin('greylist', { register: false })
-  plugin.config.root_path = path.resolve(moduleDir, '../config')
+  plugin.config.rootPath = path.resolve(moduleDir, '../config')
   plugin.register()
   // The config package caches parsed objects. Tests below intentionally mutate
   // cfg, so isolate each plugin instance from that shared cache.
@@ -54,7 +54,7 @@ const _set_up = async () => {
       socket: { host: redisServer.host, port: redisServer.port },
     }
     await new Promise((res) =>
-      plugin.init_redis_plugin(() => res(), { notes: {} }),
+      plugin.initRedisPlugin(() => res(), { notes: {} }),
     )
     sharedDb = plugin.db
   } else {
@@ -76,7 +76,7 @@ const _set_up = async () => {
 }
 
 describe('greylist', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
   afterAll(async () => {
     if (sharedDb) await sharedDb.quit()
     await redisServer.close()
@@ -84,41 +84,41 @@ describe('greylist', () => {
 
   describe('list membership', () => {
     it('addr_in_list matches exact envelope/rcpt entries', () => {
-      assert.ok(plugin.addr_in_list('mail', 'josef@example.com'))
-      assert.ok(plugin.addr_in_list('rcpt', 'josef@example.net'))
+      assert.ok(plugin.addrInList('mail', 'josef@example.com'))
+      assert.ok(plugin.addrInList('rcpt', 'josef@example.net'))
     })
 
     it('addr_in_list falls back to the domain part', () => {
-      assert.ok(plugin.addr_in_list('mail', 'anyone@example.org'))
+      assert.ok(plugin.addrInList('mail', 'anyone@example.org'))
     })
 
     it('addr_in_list is false for unknown / undefined list', () => {
-      assert.equal(plugin.addr_in_list('mail', 'nope@nowhere.com'), false)
-      assert.equal(plugin.addr_in_list('bogus', 'a@b.com'), false)
+      assert.equal(plugin.addrInList('mail', 'nope@nowhere.com'), false)
+      assert.equal(plugin.addrInList('bogus', 'a@b.com'), false)
     })
 
     it('ip_in_list matches singles and CIDR ranges', () => {
-      assert.ok(plugin.ip_in_list('123.123.123.234'))
-      assert.ok(plugin.ip_in_list('123.210.123.234'))
+      assert.ok(plugin.ipInList('123.123.123.234'))
+      assert.ok(plugin.ipInList('123.210.123.234'))
       assert.ok(
-        plugin.ip_in_list('2a02:8204:d600:8060:7920:4040:20ee:9680'),
+        plugin.ipInList('2a02:8204:d600:8060:7920:4040:20ee:9680'),
       )
-      assert.ok(plugin.ip_in_list('2a02:8204:d600:8060:7920:eeee::ff00'))
-      assert.equal(plugin.ip_in_list('8.8.8.8'), false)
+      assert.ok(plugin.ipInList('2a02:8204:d600:8060:7920:eeee::ff00'))
+      assert.equal(plugin.ipInList('8.8.8.8'), false)
     })
 
     it('domain_in_list matches suffixes only', () => {
-      assert.ok(plugin.domain_in_list('dyndom', 'sgvps.net'))
-      assert.ok(plugin.domain_in_list('dyndom', 'test.mail.sgvps.net'))
-      assert.equal(plugin.domain_in_list('dyndom', 'example.com'), false)
-      assert.equal(plugin.domain_in_list('missing', 'x.com'), false)
+      assert.ok(plugin.domainInList('dyndom', 'sgvps.net'))
+      assert.ok(plugin.domainInList('dyndom', 'test.mail.sgvps.net'))
+      assert.equal(plugin.domainInList('dyndom', 'example.com'), false)
+      assert.equal(plugin.domainInList('missing', 'x.com'), false)
     })
 
     it('check_rdns_for_special_cases flags dynamic domains', () => {
-      const r = plugin.check_rdns_for_special_cases('test.sgvps.net')
+      const r = plugin.checkRdnsForSpecialCases('test.sgvps.net')
       assert.equal(r.type, 'dynamic')
       assert.equal(
-        plugin.check_rdns_for_special_cases('mail.x.com'),
+        plugin.checkRdnsForSpecialCases('mail.x.com'),
         false,
       )
     })
@@ -126,28 +126,28 @@ describe('greylist', () => {
 
   describe('key crafting', () => {
     it('craft_hostid returns the static domain for good rDNS', () => {
-      assert.equal(plugin.craft_hostid(makeConn()), 'example.com')
+      assert.equal(plugin.craftHostid(makeConn()), 'example.com')
     })
 
     it('craft_hostid falls back to IP without FcrDNS pass', () => {
       const c = makeConnection({ withTxn: true })
       c.remote.ip = '9.9.9.9'
       c.remote.host = 'mail.example.com'
-      assert.equal(plugin.craft_hostid(c), '9.9.9.9')
+      assert.equal(plugin.craftHostid(c), '9.9.9.9')
     })
 
     it('craft_hostid is null without transaction/remote', () => {
-      assert.equal(plugin.craft_hostid({}), null)
+      assert.equal(plugin.craftHostid({}), null)
     })
 
     it('craft_grey_key / craft_white_key embed the hostid', () => {
       const c = makeConn()
       assert.equal(
-        plugin.craft_grey_key(c, 'a@b.com', 'c@d.com'),
+        plugin.craftGreyKey(c, 'a@b.com', 'c@d.com'),
         'grey:example.com:a@b.com:c@d.com',
       )
-      assert.equal(plugin.craft_grey_key(c, false), 'grey:example.com:<>')
-      assert.equal(plugin.craft_white_key(c), 'white:example.com')
+      assert.equal(plugin.craftGreyKey(c, false), 'grey:example.com:<>')
+      assert.equal(plugin.craftWhiteKey(c), 'white:example.com')
     })
 
     it('craft_grey_key disambiguates tuples whose components contain the delimiter', () => {
@@ -156,8 +156,8 @@ describe('greylist', () => {
       //   ('a@x.com',   'b:c@y.com') → grey:HID:a@x.com:b:c@y.com
       // The ':b' bleeds across the from/to boundary.
       const c = makeConn()
-      const k1 = plugin.craft_grey_key(c, 'a@x.com:b', 'c@y.com')
-      const k2 = plugin.craft_grey_key(c, 'a@x.com', 'b:c@y.com')
+      const k1 = plugin.craftGreyKey(c, 'a@x.com:b', 'c@y.com')
+      const k2 = plugin.craftGreyKey(c, 'a@x.com', 'b:c@y.com')
       assert.notEqual(k1, k2, `keys must not collide; got '${k1}' === '${k2}'`)
     })
   })
@@ -167,7 +167,7 @@ describe('greylist', () => {
       // Simulate a minimal/partial config (e.g. a fresh install or a
       // partial reload) where the documented sections aren't all present.
       plugin.cfg = {}
-      assert.doesNotThrow(() => plugin.load_config_lists())
+      assert.doesNotThrow(() => plugin.loadConfigLists())
       // Each whitelist key should still be initialised to an empty container
       // so downstream code can iterate safely.
       assert.deepEqual(plugin.whitelist.mail, {})
@@ -179,16 +179,16 @@ describe('greylist', () => {
 
   describe('skip logic', () => {
     it('should_skip_check: true with no transaction', () => {
-      assert.equal(plugin.should_skip_check({}), true)
+      assert.equal(plugin.shouldSkipCheck({}), true)
     })
 
     it('should_skip_check: relaying and private IP skip', () => {
       assert.equal(
-        plugin.should_skip_check(makeConn({ relaying: true })),
+        plugin.shouldSkipCheck(makeConn({ relaying: true })),
         true,
       )
       assert.equal(
-        plugin.should_skip_check(makeConn({ is_private: true })),
+        plugin.shouldSkipCheck(makeConn({ isPrivate: true })),
         true,
       )
     })
@@ -196,41 +196,41 @@ describe('greylist', () => {
     it('should_skip_check: honors config-whitelist / requested marks', () => {
       const c = makeConn()
       c.transaction.results.add(plugin, { skip: 'config-whitelist(ip)' })
-      assert.equal(plugin.should_skip_check(c), true)
+      assert.equal(plugin.shouldSkipCheck(c), true)
 
       const c2 = makeConn()
       c2.transaction.results.add(plugin, { skip: 'requested(dnswl)' })
-      assert.equal(plugin.should_skip_check(c2), true)
+      assert.equal(plugin.shouldSkipCheck(c2), true)
     })
 
     it('should_skip_check: false for an ordinary host', () => {
-      assert.equal(plugin.should_skip_check(makeConn()), false)
+      assert.equal(plugin.shouldSkipCheck(makeConn()), false)
     })
 
     it('process_skip_rules matches dnswl.org and mailspike', () => {
       const c = makeConn()
       c.results.add({ name: 'dnswl.org' }, { pass: 'list.dnswl.org(1)' })
-      assert.equal(plugin.process_skip_rules(c), 'dnswl.org(MED)')
+      assert.equal(plugin.processSkipRules(c), 'dnswl.org(MED)')
 
       const c2 = makeConn()
       c2.results.add({ name: 'dnswl.org' }, { pass: 'wl.mailspike.net(18)' })
-      assert.equal(plugin.process_skip_rules(c2), 'mailspike(H2)')
+      assert.equal(plugin.processSkipRules(c2), 'mailspike(H2)')
 
-      assert.equal(plugin.process_skip_rules(makeConn()), '')
+      assert.equal(plugin.processSkipRules(makeConn()), '')
     })
 
     it('was_whitelisted_in_session reflects a prior pass', () => {
       const c = makeConn()
-      assert.equal(plugin.was_whitelisted_in_session(c), false)
+      assert.equal(plugin.wasWhitelistedInSession(c), false)
       c.transaction.results.add(plugin, { pass: 'whitelisted' })
-      assert.equal(plugin.was_whitelisted_in_session(c), true)
+      assert.equal(plugin.wasWhitelistedInSession(c), true)
     })
   })
 
   describe('hook_mail', () => {
     const run = (conn, from) =>
       new Promise((res) =>
-        plugin.hook_mail((...a) => res(a), conn, [{ address: from }]),
+        plugin.hookMail((...a) => res(a), conn, [{ address: from }]),
       )
 
     it('whitelists a configured IP', async () => {
@@ -266,13 +266,13 @@ describe('greylist', () => {
   describe('invoke_outcome_cb', () => {
     it('whitelisted -> bare next()', () => {
       let args = 'unset'
-      plugin.invoke_outcome_cb((...a) => (args = a), true)
+      plugin.invokeOutcomeCb((...a) => (args = a), true)
       assert.deepEqual(args, [])
     })
 
     it('not whitelisted -> DENYSOFT with config text', () => {
       let args
-      plugin.invoke_outcome_cb((...a) => (args = a), false)
+      plugin.invokeOutcomeCb((...a) => (args = a), false)
       assert.equal(args[0], constants.DENYSOFT)
       assert.ok(args[1])
     })
@@ -288,14 +288,14 @@ describe('greylist', () => {
         tried: '3',
         x: 'str',
       })
-      const rec = await plugin.db_lookup('k')
+      const rec = await plugin.dbLookup('k')
       assert.equal(rec.created, 100)
       assert.equal(rec.tried, 3)
       assert.equal(rec.x, 'str')
     })
 
     it('db_lookup returns null for a missing key', async () => {
-      assert.equal(await plugin.db_lookup('absent'), null)
+      assert.equal(await plugin.dbLookup('absent'), null)
     })
 
     it('db_lookup rethrows redis errors', async () => {
@@ -305,14 +305,14 @@ describe('greylist', () => {
         throw new Error('redis down')
       }
       try {
-        await assert.rejects(() => plugin.db_lookup('k'), /redis down/)
+        await assert.rejects(() => plugin.dbLookup('k'), /redis down/)
       } finally {
         plugin.db.hGetAll = orig
       }
     })
 
     it('update_grey creates a record and returns it', async () => {
-      const rec = await plugin.update_grey('grey:1', true)
+      const rec = await plugin.updateGrey('grey:1', true)
       assert.equal(rec.tried, 1)
       assert.equal(rec.lifetime, plugin.cfg.period.grey)
       assert.ok(await has('grey:1'))
@@ -320,13 +320,13 @@ describe('greylist', () => {
 
     it('update_grey on existing record returns false & bumps tried', async () => {
       await plugin.db.hSet('grey:2', { tried: '1' })
-      assert.equal(await plugin.update_grey('grey:2', false), false)
+      assert.equal(await plugin.updateGrey('grey:2', false), false)
       assert.equal(Number((await plugin.db.hGetAll('grey:2')).tried), 2)
     })
 
     it('promote_to_white writes a white record', async () => {
       const c = makeConn()
-      const res = await plugin.promote_to_white(c, {
+      const res = await plugin.promoteToWhite(c, {
         created: 1,
         tried: 4,
       })
@@ -335,7 +335,7 @@ describe('greylist', () => {
     })
 
     it('check_and_update_white: false when no record', async () => {
-      assert.equal(await plugin.check_and_update_white(makeConn()), false)
+      assert.equal(await plugin.checkAndUpdateWhite(makeConn()), false)
     })
 
     it('check_and_update_white: race condition throws', async () => {
@@ -344,7 +344,7 @@ describe('greylist', () => {
         lifetime: '1',
       })
       await assert.rejects(
-        () => plugin.check_and_update_white(makeConn()),
+        () => plugin.checkAndUpdateWhite(makeConn()),
         /drunkard/,
       )
     })
@@ -355,7 +355,7 @@ describe('greylist', () => {
         updated: String(now),
         lifetime: '3024000',
       })
-      const res = await plugin.check_and_update_white(makeConn())
+      const res = await plugin.checkAndUpdateWhite(makeConn())
       assert.ok(Array.isArray(res))
     })
   })
@@ -363,21 +363,21 @@ describe('greylist', () => {
   describe('process_tuple', () => {
     it('returns undefined without a hostid', async () => {
       assert.equal(
-        await plugin.process_tuple({}, 's@a.com', 'r@b.com'),
+        await plugin.processTuple({}, 's@a.com', 'r@b.com'),
         undefined,
       )
     })
 
     it('greylists a never-seen tuple (throws notanerror)', async () => {
       await assert.rejects(
-        () => plugin.process_tuple(makeConn(), 's@a.com', 'r@b.com'),
+        () => plugin.processTuple(makeConn(), 's@a.com', 'r@b.com'),
         (e) => e.notanerror === true && e.record.tried === 1,
       )
     })
 
     it('promotes a tuple that survived the black period', async () => {
       const c = makeConn()
-      const key = plugin.craft_grey_key(c, 's@a.com', 'r@b.com')
+      const key = plugin.craftGreyKey(c, 's@a.com', 'r@b.com')
       const created = Math.round(Date.now() / 1000) - 1000 // > black (850)
       await plugin.db.hSet(key, {
         created: String(created),
@@ -385,7 +385,7 @@ describe('greylist', () => {
         lifetime: '90000',
         tried: '2',
       })
-      const res = await plugin.process_tuple(c, 's@a.com', 'r@b.com')
+      const res = await plugin.processTuple(c, 's@a.com', 'r@b.com')
       assert.equal(res, 1) // promote_to_white -> expire()
     })
   })
@@ -393,7 +393,7 @@ describe('greylist', () => {
   describe('hook_rcpt_ok', () => {
     const run = (conn, rcpt = 'rcpt@dest.example') =>
       new Promise((res) =>
-        plugin.hook_rcpt_ok((...a) => res(a), conn, { address: rcpt }),
+        plugin.hookRcptOk((...a) => res(a), conn, { address: rcpt }),
       )
 
     it('skips when should_skip_check is true', async () => {
@@ -424,9 +424,9 @@ describe('greylist', () => {
 
     it('promotes a tuple past the black period', async () => {
       const c = makeConn()
-      const key = plugin.craft_grey_key(
+      const key = plugin.craftGreyKey(
         c,
-        c.transaction.mail_from.address,
+        c.transaction.mailFrom.address,
         'rcpt@dest.example',
       )
       const created = Math.round(Date.now() / 1000) - 1000

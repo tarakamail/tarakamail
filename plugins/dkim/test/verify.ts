@@ -38,7 +38,7 @@ const rsa1280PublicKeyDer = fs
 
 // SHA-256 of '\r\n' — the body hash for an empty body under simple canonicalization.
 // Using this as bh= lets DKIMObject reach DNS without a real signed message.
-const EMPTY_BH = 'frcCV1k9oG9oKj3dpUqdJg1PxRT2RSN/XKdLCPjaYaY='
+const emptyBh = 'frcCV1k9oG9oKj3dpUqdJg1PxRT2RSN/XKdLCPjaYaY='
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ function buildSignedEmail(headerLines, body, headersList) {
     const props = {
       selector: 'testkey',
       domain: 'example.com',
-      private_key: rsa1280PrivateKey,
+      privateKey: rsa1280PrivateKey,
       headers: headersList,
     }
 
@@ -86,7 +86,7 @@ function buildSignedEmail(headerLines, body, headersList) {
 function runDkimObjectToDns(headerOverrides, dnsResponse) {
   return new Promise((resolve) => {
     const header = makeDkimHeader({
-      bh: EMPTY_BH,
+      bh: emptyBh,
       b: 'dGVzdA==',
       ...headerOverrides,
     })
@@ -107,7 +107,7 @@ function runDkimObjectToDns(headerOverrides, dnsResponse) {
     )
     // Only call end() if the constructor didn't already fire the callback
     // (which it does for early-exit error cases)
-    if (!obj.run_cb) obj.end()
+    if (!obj.runCb) obj.end()
   })
 }
 
@@ -808,9 +808,9 @@ describe('Ed25519 Support (RFC 8463)', () => {
       () => {},
       { timeout: 1 },
     )
-    const canonHeader = dkimObj.header_canon_relaxed(header)
+    const canonHeader = dkimObj.headerCanonRelaxed(header)
 
-    let canonDkimSig = dkimObj.header_canon_relaxed(
+    let canonDkimSig = dkimObj.headerCanonRelaxed(
       `DKIM-Signature: ${dkimHeaderPartial}`,
     )
     canonDkimSig = canonDkimSig.replace(/\r\n$/, '') // implementation removes trailing CRLF

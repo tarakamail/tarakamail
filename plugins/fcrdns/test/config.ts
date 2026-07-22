@@ -21,24 +21,24 @@ describe('fcrdns: config & setup', () => {
 
   describe('initialize_fcrdns', () => {
     it('seeds deterministic result keys', () => {
-      testState.plugin.initialize_fcrdns(() => {}, testState.connection)
+      testState.plugin.initializeFcrdns(() => {}, testState.connection)
 
       const res = testState.connection.results.get('fcrdns')
       assert.ok(Array.isArray(res.fcrdns))
-      assert.equal(res.has_rdns, false)
-      assert.equal(typeof res.ptr_name_to_ip, 'object')
+      assert.equal(res.hasRdns, false)
+      assert.equal(typeof res.ptrNameToIp, 'object')
     })
   })
 
   describe('load_fcrdns_ini', () => {
     it('loads fcrdns.ini from config/fcrdns.ini', () => {
-      testState.plugin.load_fcrdns_ini()
+      testState.plugin.loadFcrdnsIni()
       assert.ok(testState.plugin.cfg)
     })
 
     it('initializes enabled boolean', () => {
-      testState.plugin.load_fcrdns_ini()
-      assert.equal(testState.plugin.cfg.reject.no_rdns, false, testState.plugin.cfg)
+      testState.plugin.loadFcrdnsIni()
+      assert.equal(testState.plugin.cfg.reject.noRdns, false, testState.plugin.cfg)
     })
 
     it('falls back to plugin.timeout when cfg.main.timeout is NaN', () => {
@@ -50,7 +50,7 @@ describe('fcrdns: config & setup', () => {
         return cfg
       }
       try {
-        testState.plugin.load_fcrdns_ini()
+        testState.plugin.loadFcrdnsIni()
       } finally {
         testState.plugin.config.get = origGet
       }
@@ -66,7 +66,7 @@ describe('fcrdns: config & setup', () => {
         return origGet(...args)
       }
       try {
-        testState.plugin.load_fcrdns_ini()
+        testState.plugin.loadFcrdnsIni()
       } finally {
         testState.plugin.config.get = origGet
       }

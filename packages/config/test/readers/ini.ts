@@ -29,50 +29,50 @@ describe('ini', function () {
     const result = testState.ini.load(fixture('test.ini'), {})
     // console.log(result);
     assert.deepEqual(result.main, {
-      bool_true: 'true',
-      bool_false: 'false',
-      str_true: 'true',
-      str_false: 'false',
+      boolTrue: 'true',
+      boolFalse: 'false',
+      strTrue: 'true',
+      strFalse: 'false',
     })
   })
 
   describe('test.ini', function () {
     it('no opts', function () {
       const r = testState.ini.load(fixture('test.ini'), {})
-      assert.strictEqual(r.main.bool_true, 'true')
-      assert.strictEqual(r.main.bool_false, 'false')
-      assert.strictEqual(r.main.str_true, 'true')
-      assert.strictEqual(r.main.str_false, 'false')
+      assert.strictEqual(r.main.boolTrue, 'true')
+      assert.strictEqual(r.main.boolFalse, 'false')
+      assert.strictEqual(r.main.strTrue, 'true')
+      assert.strictEqual(r.main.strFalse, 'false')
     })
 
     it('opts', function () {
       const r = testState.ini.load(fixture('test.ini'), testState.opts).main
-      assert.strictEqual(r.bool_true, true)
-      assert.strictEqual(r.bool_false, false)
-      assert.strictEqual(r.str_true, 'true')
-      assert.strictEqual(r.str_false, 'false')
+      assert.strictEqual(r.boolTrue, true)
+      assert.strictEqual(r.boolFalse, false)
+      assert.strictEqual(r.strTrue, 'true')
+      assert.strictEqual(r.strFalse, 'false')
     })
 
     it('sect1, opts', function () {
       const r = testState.ini.load(fixture('test.ini'), {
         booleans: ['sect1.bool_true', 'sect1.bool_false'],
       })
-      assert.strictEqual(r.sect1.bool_true, true)
-      assert.strictEqual(r.sect1.bool_false, false)
-      assert.strictEqual(r.sect1.str_true, 'true')
-      assert.strictEqual(r.sect1.str_false, 'false')
+      assert.strictEqual(r.sect1.boolTrue, true)
+      assert.strictEqual(r.sect1.boolFalse, false)
+      assert.strictEqual(r.sect1.strTrue, 'true')
+      assert.strictEqual(r.sect1.strFalse, 'false')
     })
 
     it('sect1, opts, w/defaults', function () {
       const r = testState.ini.load(fixture('test.ini'), {
         booleans: ['+sect1.bool_true', '-sect1.bool_false', '+sect1.bool_true_default', 'sect1.-bool_false_default'],
       })
-      assert.strictEqual(r.sect1.bool_true, true)
-      assert.strictEqual(r.sect1.bool_false, false)
-      assert.strictEqual(r.sect1.str_true, 'true')
-      assert.strictEqual(r.sect1.str_false, 'false')
-      assert.strictEqual(r.sect1.bool_true_default, true)
-      assert.strictEqual(r.sect1.bool_false_default, false)
+      assert.strictEqual(r.sect1.boolTrue, true)
+      assert.strictEqual(r.sect1.boolFalse, false)
+      assert.strictEqual(r.sect1.strTrue, 'true')
+      assert.strictEqual(r.sect1.strFalse, 'false')
+      assert.strictEqual(r.sect1.boolTrueDefault, true)
+      assert.strictEqual(r.sect1.boolFalseDefault, false)
     })
 
     it('wildcard boolean', function () {
@@ -80,10 +80,10 @@ describe('ini', function () {
         booleans: ['+main.bool_true', '*.is_bool'],
       })
       assert.strictEqual(r['*'], undefined)
-      assert.strictEqual(r.main.bool_true, true)
-      assert.strictEqual(r.main.is_bool, undefined)
-      assert.strictEqual(r['foo.com'].is_bool, true)
-      assert.strictEqual(r['bar.com'].is_bool, false)
+      assert.strictEqual(r.main.boolTrue, true)
+      assert.strictEqual(r.main.isBool, undefined)
+      assert.strictEqual(r['foo.com'].isBool, true)
+      assert.strictEqual(r['bar.com'].isBool, false)
     })
   })
 

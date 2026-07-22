@@ -16,7 +16,7 @@ describe('tarpit', () => {
     describe('register', () => {
         it('registers tarpit on all default hooks', () => {
             const registered = []
-            plugin.register_hook = (hook) => registered.push(hook)
+            plugin.registerHook = (hook) => registered.push(hook)
             plugin.register()
             assert.ok(registered.includes('connect'))
             assert.ok(registered.includes('ehlo'))
@@ -28,9 +28,9 @@ describe('tarpit', () => {
         })
 
         it('registers only configured hooks when hooks_to_delay is set', () => {
-            plugin.config.get = () => ({ main: { hooks_to_delay: 'ehlo, mail' } })
+            plugin.config.get = () => ({ main: { hooksToDelay: 'ehlo, mail' } })
             const registered = []
-            plugin.register_hook = (hook) => registered.push(hook)
+            plugin.registerHook = (hook) => registered.push(hook)
             plugin.register()
             assert.deepEqual(registered, ['ehlo', 'mail'])
         })

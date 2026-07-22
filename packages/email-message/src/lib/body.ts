@@ -6,8 +6,9 @@ import logger from "./logger"
 import Header from "./header"
 import AttachmentStream from "./attachment-stream"
 
-const buf_siz = config.get('mailparser.bufsize') || 65536
-const max_mime_depth = config.get('mailparser.max_mime_depth') || 100
+const bufSiz = config.get('mailparser.bufsize') || 65536
+const maxMimeDepth = config.get('mailparser.max_mime_depth') || 100
+const camelCase = (name) => name.replace(/(?:^|_)([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
 
 // RFC 2046 §5.1.1:
 //   delimiter        = "--" boundary [transport-padding] CRLF
@@ -28,7 +29,7 @@ function matchMimeBoundary(line, boundary) {
 
 // ── Banner helpers ────────────────────────────────────────────────────────────
 
-function _get_html_insert_position(buf) {
+function _getHtmlInsertPosition(buf) {
   if (buf.length === 0) return 0
 
   for (let i = 0, l = buf.length; i < l; i++) {
@@ -57,19 +58,19 @@ function _get_html_insert_position(buf) {
   return buf.length - 1
 }
 
-function insert_banner(ct, enc, buf, cd, banners) {
+function insertBanner(ct, enc, buf, cd, banners) {
   if (!banners || !/^text\//i.test(ct) || /^attachment/i.test(cd)) return
 
-  const is_html = /text\/html/i.test(ct)
-  const banner_str = banners[is_html ? 1 : 0]
-  let banner_buf = null
+  const isHtml = /text\/html/i.test(ct)
+  const bannerStr = banners[isHtml ? 1 : 0]
+  let bannerBuf = null
 
   try {
-    banner_buf = iconv.encode(banner_str, enc)
+    bannerBuf = iconv.encode(bannerStr, enc)
   } catch {
     if (Iconv) {
       try {
-        banner_buf = new Iconv('UTF-8', `${enc}//IGNORE`).convert(banner_str)
+        bannerBuf = new Iconv('UTF-8', `${enc}//IGNORE`).convert(bannerStr)
       } catch (iconvErr) {
         logger.logerror(
           `iconv conversion of banner to ${enc} failed: ${iconvErr}`,
@@ -82,34 +83,34 @@ function insert_banner(ct, enc, buf, cd, banners) {
     }
   }
 
-  if (!banner_buf) banner_buf = Buffer.from(banner_str)
+  if (!bannerBuf) bannerBuf = Buffer.from(bannerStr)
 
-  const new_buf = Buffer.alloc(
-    buf.length + banner_buf.length + (is_html ? 7 : 2),
+  const newBuf = Buffer.alloc(
+    buf.length + bannerBuf.length + (isHtml ? 7 : 2),
   )
 
-  if (is_html) {
-    let insert_pos = _get_html_insert_position(buf)
-    buf.copy(new_buf, 0, 0, insert_pos)
-    new_buf[insert_pos++] = 60 // <
-    new_buf[insert_pos++] = 80 // P
-    new_buf[insert_pos++] = 62 // >
-    banner_buf.copy(new_buf, insert_pos)
-    new_buf[banner_buf.length + insert_pos++] = 60 // <
-    new_buf[banner_buf.length + insert_pos++] = 47 // /
-    new_buf[banner_buf.length + insert_pos++] = 80 // P
-    new_buf[banner_buf.length + insert_pos++] = 62 // >
-    if (buf.length > insert_pos - 7) {
-      buf.copy(new_buf, insert_pos + banner_buf.length, insert_pos - 7)
+  if (isHtml) {
+    let insertPos = _getHtmlInsertPosition(buf)
+    buf.copy(newBuf, 0, 0, insertPos)
+    newBuf[insertPos++] = 60 // <
+    newBuf[insertPos++] = 80 // P
+    newBuf[insertPos++] = 62 // >
+    bannerBuf.copy(newBuf, insertPos)
+    newBuf[bannerBuf.length + insertPos++] = 60 // <
+    newBuf[bannerBuf.length + insertPos++] = 47 // /
+    newBuf[bannerBuf.length + insertPos++] = 80 // P
+    newBuf[bannerBuf.length + insertPos++] = 62 // >
+    if (buf.length > insertPos - 7) {
+      buf.copy(newBuf, insertPos + bannerBuf.length, insertPos - 7)
     }
   } else {
-    buf.copy(new_buf)
-    new_buf[buf.length] = 10 // \n
-    banner_buf.copy(new_buf, buf.length + 1)
-    new_buf[buf.length + banner_buf.length + 1] = 10 // \n
+    buf.copy(newBuf)
+    newBuf[buf.length] = 10 // \n
+    bannerBuf.copy(newBuf, buf.length + 1)
+    newBuf[buf.length + bannerBuf.length + 1] = 10 // \n
   }
 
-  return new_buf
+  return newBuf
 }
 
 // ── Body ─────────────────────────────────────────────────────────────────────
@@ -118,9 +119,9 @@ class Body extends EventEmitter {
   // Private internal state
   #boundary = null
   #attachmentStream = null
-  #buf = Buffer.alloc(buf_siz)
+  #buf = Buffer.alloc(bufSiz)
   #bufFill = 0
-  #bodyTextEncoded = Buffer.alloc(buf_siz)
+  #bodyTextEncoded = Buffer.alloc(bufSiz)
   #bodyTextEncodedPos = 0
   #decodeAccumulator = ''
   #depth = 0
@@ -128,11 +129,11 @@ class Body extends EventEmitter {
   constructor(header, options, depth = 0) {
     super()
     this.header = header ?? new Header()
-    this.header_lines = []
+    this.headerLines = []
     this.options = options ?? {}
     this.filters = []
     this.bodytext = ''
-    this.body_encoding = null
+    this.bodyEncoding = null
     this.ct = null
     this.children = []
     this.state = 'start'
@@ -140,37 +141,37 @@ class Body extends EventEmitter {
     // decode_function and decode_qp/decode_7bit are kept non-private to allow
     // the dynamic dispatch pattern `this[`decode_${enc}`]` in parse_start,
     // and reference-equality checks in parse_end.
-    this.decode_qp = (line) => libqp.decode(line.toString())
-    this.decode_7bit = this.decode_8bit
-    this.decode_function = null
+    this.decodeQp = (line) => libqp.decode(line.toString())
+    this.decode7bit = this.decode8bit
+    this.decodeFunction = null
   }
 
-  add_filter(filter) {
+  addFilter(filter) {
     this.filters.push(filter)
   }
 
-  set_banner(banners) {
-    this.add_filter((ct, enc, buf, cd) =>
-      insert_banner(ct, enc, buf, cd, banners),
+  setBanner(banners) {
+    this.addFilter((ct, enc, buf, cd) =>
+      insertBanner(ct, enc, buf, cd, banners),
     )
   }
 
-  parse_more(line) {
+  parseMore(line) {
     if (!Buffer.isBuffer(line)) line = Buffer.from(line)
-    return this[`parse_${this.state}`](line)
+    return this[`parse${camelCase(this.state)}`](line)
   }
 
-  parse_child(line) {
-    const line_string = line.toString()
-    const boundaryKind = matchMimeBoundary(line_string, this.#boundary)
+  parseChild(line) {
+    const lineString = line.toString()
+    const boundaryKind = matchMimeBoundary(lineString, this.#boundary)
 
     if (boundaryKind) {
-      line = this.children[this.children.length - 1].parse_end(line)
+      line = this.children[this.children.length - 1].parseEnd(line)
 
       if (boundaryKind === 'close') {
         this.state = 'end'
       } else {
-        this.emit('mime_boundary', line_string)
+        this.emit('mime_boundary', lineString)
         const bod = new Body(new Header(), this.options, this.#depth + 1)
         for (const ln of [
           'attachment_start',
@@ -180,33 +181,33 @@ class Body extends EventEmitter {
         ]) {
           for (const cb of this.listeners(ln)) bod.on(ln, cb)
         }
-        for (const f of this.filters) bod.add_filter(f)
+        for (const f of this.filters) bod.addFilter(f)
         this.children.push(bod)
         bod.state = 'headers'
       }
       return line
     }
 
-    return this.children[this.children.length - 1].parse_more(line)
+    return this.children[this.children.length - 1].parseMore(line)
   }
 
-  parse_headers(line) {
-    const line_string = line.toString()
+  parseHeaders(line) {
+    const lineString = line.toString()
 
-    if (/^\s*$/.test(line_string)) {
-      this.header.parse(this.header_lines)
-      delete this.header_lines
+    if (/^\s*$/.test(lineString)) {
+      this.header.parse(this.headerLines)
+      delete this.headerLines
       this.state = 'start'
     } else {
-      this.header_lines.push(line_string)
+      this.headerLines.push(lineString)
     }
     return line
   }
 
-  parse_start(line) {
-    const ct = this.header.get_decoded('content-type') || 'text/plain'
-    let enc = this.header.get_decoded('content-transfer-encoding') || '8bit'
-    const cd = this.header.get_decoded('content-disposition') || ''
+  parseStart(line) {
+    const ct = this.header.getDecoded('content-type') || 'text/plain'
+    let enc = this.header.getDecoded('content-transfer-encoding') || '8bit'
+    const cd = this.header.getDecoded('content-disposition') || ''
 
     enc = enc.toLowerCase().split('\n').pop().trim()
     if (!enc.match(/^base64|quoted-printable|[78]bit$/i)) {
@@ -215,10 +216,10 @@ class Body extends EventEmitter {
     }
     enc = enc.replace(/^quoted-printable$/i, 'qp')
 
-    this.decode_function = this[`decode_${enc}`]
-    if (!this.decode_function) {
+    this.decodeFunction = this[`decode${camelCase(enc)}`]
+    if (!this.decodeFunction) {
       logger.logerror(`No decode function found for: ${enc}`)
-      this.decode_function = this.decode_8bit
+      this.decodeFunction = this.decode8bit
     }
     this.ct = ct
 
@@ -248,87 +249,87 @@ class Body extends EventEmitter {
       this.state = 'attachment'
     }
 
-    return this[`parse_${this.state}`](line)
+    return this[`parse${camelCase(this.state)}`](line)
   }
 
-  _empty_filter(ct, enc, cd) {
-    let new_buf = Buffer.from('')
+  _emptyFilter(ct, enc, cd) {
+    let newBuf = Buffer.from('')
     for (const filter of this.filters) {
-      new_buf = filter(ct, enc, new_buf, cd) ?? new_buf
+      newBuf = filter(ct, enc, newBuf, cd) ?? newBuf
     }
-    return new_buf
+    return newBuf
   }
 
-  _emit_buf_fill() {
+  _emitBufFill() {
     if (this.#bufFill > 0) {
-      const to_emit = Buffer.alloc(this.#bufFill)
-      this.#buf.copy(to_emit, 0, 0, this.#bufFill)
-      this.#attachmentStream.emit_data(to_emit)
+      const toEmit = Buffer.alloc(this.#bufFill)
+      this.#buf.copy(toEmit, 0, 0, this.#bufFill)
+      this.#attachmentStream.emitData(toEmit)
       this.#bufFill = 0
     }
   }
 
-  force_end() {
+  forceEnd() {
     if (this.state === 'attachment') {
-      this._emit_buf_fill()
-      this.#attachmentStream.emit_end(true)
+      this._emitBufFill()
+      this.#attachmentStream.emitEnd(true)
     }
   }
 
-  parse_end(line) {
+  parseEnd(line) {
     if (!line) line = Buffer.from('')
 
     if (this.state === 'attachment') {
-      this._emit_buf_fill()
-      this.#attachmentStream.emit_end()
+      this._emitBufFill()
+      this.#attachmentStream.emitEnd()
     }
 
-    const ct = this.header.get_decoded('content-type') || 'text/plain'
+    const ct = this.header.getDecoded('content-type') || 'text/plain'
     let enc = 'UTF-8'
     const matches = /\bcharset\s*=\s*(?:"|3D|')?([\w_-]*)(?:"|3D|')?/.exec(ct)
     if (matches) {
-      const pre_enc = matches[1].trim()
-      if (pre_enc.length > 0) enc = pre_enc
+      const preEnc = matches[1].trim()
+      if (preEnc.length > 0) enc = preEnc
     }
-    this.body_encoding = enc
+    this.bodyEncoding = enc
 
-    const cd = this.header.get_decoded('content-disposition') || ''
+    const cd = this.header.getDecoded('content-disposition') || ''
     if (!this.#bodyTextEncodedPos) {
       return Buffer.concat([
-        this._empty_filter(ct, enc, cd) ?? Buffer.from(''),
+        this._emptyFilter(ct, enc, cd) ?? Buffer.from(''),
         line,
       ])
     }
     if (this.bodytext.length !== 0) return line
 
-    let buf = this.decode_function(
+    let buf = this.decodeFunction(
       this.#bodyTextEncoded.slice(0, this.#bodyTextEncodedPos),
     )
 
     if (this.filters.length) {
-      let new_buf = buf
+      let newBuf = buf
       for (const filter of this.filters) {
-        new_buf = filter(ct, enc, new_buf, cd) ?? new_buf
+        newBuf = filter(ct, enc, newBuf, cd) ?? newBuf
       }
 
-      if (this.decode_function === this.decode_qp) {
-        line = Buffer.from(`${libqp.wrap(libqp.encode(new_buf))}\n${line}`)
-      } else if (this.decode_function === this.decode_base64) {
+      if (this.decodeFunction === this.decodeQp) {
+        line = Buffer.from(`${libqp.wrap(libqp.encode(newBuf))}\n${line}`)
+      } else if (this.decodeFunction === this.decodeBase64) {
         line = Buffer.from(
-          new_buf.toString('base64').replace(/(.{1,76})/g, '$1\n') + line,
+          newBuf.toString('base64').replace(/(.{1,76})/g, '$1\n') + line,
         )
       } else {
-        line = Buffer.concat([new_buf, line])
+        line = Buffer.concat([newBuf, line])
       }
 
-      buf = new_buf
+      buf = newBuf
     }
 
-    this.#try_iconv(buf, enc)
+    this.#tryIconv(buf, enc)
     return line
   }
 
-  #try_iconv(buf, enc) {
+  #tryIconv(buf, enc) {
     if (/UTF-?8/i.test(enc)) {
       this.bodytext = buf.toString()
       return
@@ -352,20 +353,20 @@ class Body extends EventEmitter {
           `iconv-lite doesn't support encoding '${enc}'. Install iconv for rare encoding support: npm install iconv`,
         )
       }
-      this.body_encoding = `broken//${enc}`
+      this.bodyEncoding = `broken//${enc}`
       this.bodytext = buf.toString()
     }
   }
 
-  parse_body(line) {
+  parseBody(line) {
     if (!Buffer.isBuffer(line)) line = Buffer.from(line)
 
     if (this.#bodyTextEncodedPos + line.length > this.#bodyTextEncoded.length) {
-      let new_size = this.#bodyTextEncoded.length * 2
-      while (this.#bodyTextEncodedPos + line.length > new_size) new_size *= 2
-      const new_buf = Buffer.alloc(new_size)
-      this.#bodyTextEncoded.copy(new_buf, 0, 0, this.#bodyTextEncodedPos)
-      this.#bodyTextEncoded = new_buf
+      let newSize = this.#bodyTextEncoded.length * 2
+      while (this.#bodyTextEncodedPos + line.length > newSize) newSize *= 2
+      const newBuf = Buffer.alloc(newSize)
+      this.#bodyTextEncoded.copy(newBuf, 0, 0, this.#bodyTextEncodedPos)
+      this.#bodyTextEncoded = newBuf
     }
 
     line.copy(this.#bodyTextEncoded, this.#bodyTextEncodedPos)
@@ -375,13 +376,13 @@ class Body extends EventEmitter {
     return line
   }
 
-  parse_multipart_preamble(line) {
+  parseMultipartPreamble(line) {
     if (!this.#boundary) return line
-    const line_string = line.toString()
+    const lineString = line.toString()
 
-    if (matchMimeBoundary(line_string, this.#boundary) === 'open') {
-      this.emit('mime_boundary', line_string)
-      const depthCap = this.options?.maxMimeDepth ?? max_mime_depth
+    if (matchMimeBoundary(lineString, this.#boundary) === 'open') {
+      this.emit('mime_boundary', lineString)
+      const depthCap = this.options?.maxMimeDepth ?? maxMimeDepth
       if (this.#depth >= depthCap) {
         logger.logerror(`Max MIME depth exceeded: ${this.#depth}`)
         this.state = 'end'
@@ -391,7 +392,7 @@ class Body extends EventEmitter {
       for (const ln of ['attachment_start', 'mime_boundary']) {
         for (const cb of this.listeners(ln)) bod.on(ln, cb)
       }
-      for (const f of this.filters) bod.add_filter(f)
+      for (const f of this.filters) bod.addFilter(f)
       this.children.push(bod)
       bod.state = 'headers'
       this.state = 'child'
@@ -400,22 +401,22 @@ class Body extends EventEmitter {
     return line
   }
 
-  parse_attachment(line) {
-    const line_string = line.toString()
+  parseAttachment(line) {
+    const lineString = line.toString()
 
-    const boundaryKind = matchMimeBoundary(line_string, this.#boundary)
+    const boundaryKind = matchMimeBoundary(lineString, this.#boundary)
     if (boundaryKind) {
       if (boundaryKind === 'open') this.state = 'headers'
       return line
     }
 
-    const buf = this.decode_function(line)
-    if (buf.length + this.#bufFill > buf_siz) {
-      const to_emit = Buffer.alloc(this.#bufFill)
-      this.#buf.copy(to_emit, 0, 0, this.#bufFill)
-      this.#attachmentStream.emit_data(to_emit)
-      if (buf.length > buf_siz) {
-        this.#attachmentStream.emit_data(buf)
+    const buf = this.decodeFunction(line)
+    if (buf.length + this.#bufFill > bufSiz) {
+      const toEmit = Buffer.alloc(this.#bufFill)
+      this.#buf.copy(toEmit, 0, 0, this.#bufFill)
+      this.#attachmentStream.emitData(toEmit)
+      if (buf.length > bufSiz) {
+        this.#attachmentStream.emitData(buf)
         this.#bufFill = 0
       } else {
         buf.copy(this.#buf)
@@ -428,23 +429,23 @@ class Body extends EventEmitter {
     return line
   }
 
-  decode_base64(line) {
-    let to_process =
+  decodeBase64(line) {
+    let toProcess =
       this.#decodeAccumulator + line.toString().trim().replace(/[\s]+/g, '')
 
-    const emit_length = to_process.length - (to_process.length % 4)
+    const emitLength = toProcess.length - (toProcess.length % 4)
 
-    if (emit_length > 0) {
-      this.#decodeAccumulator = to_process.substring(emit_length)
-      return Buffer.from(to_process.substring(0, emit_length), 'base64')
+    if (emitLength > 0) {
+      this.#decodeAccumulator = toProcess.substring(emitLength)
+      return Buffer.from(toProcess.substring(0, emitLength), 'base64')
     }
 
     this.#decodeAccumulator = ''
-    while (to_process.length > 0 && to_process.length < 4) to_process += '='
-    return Buffer.from(to_process, 'base64')
+    while (toProcess.length > 0 && toProcess.length < 4) toProcess += '='
+    return Buffer.from(toProcess, 'base64')
   }
 
-  decode_8bit(line) {
+  decode8bit(line) {
     return Buffer.from(line, 'binary')
   }
 }

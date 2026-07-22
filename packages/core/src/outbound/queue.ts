@@ -1,7 +1,7 @@
-import child_processModule from 'node:child_process'
+import childProcessmodule from 'node:child_process'
 import promisesModule from 'node:fs/promises'
 import pathModule from 'node:path'
-import email_addressModule from '@tarakamail/email-address'
+import emailAddressmodule from '@tarakamail/email-address'
 import configModule from '@tarakamail/config'
 import utilsModule from '@tarakamail/utils'
 import loggerModule from '../logger'
@@ -12,11 +12,11 @@ import tlsModule from './tls'
 import { fileURLToPath } from 'node:url'
 
 
-const child_process = child_processModule
+const childProcess = childProcessmodule
 const fs = promisesModule
 const path = pathModule
 
-const { Address } = email_addressModule
+const { Address } = emailAddressmodule
 const config = configModule
 const utils = utilsModule
 
@@ -61,7 +61,7 @@ class Queue {
     }
 
     _process() {
-        while (this.running < obc.cfg.concurrency_max && this.tasks.length > 0) {
+        while (this.running < obc.cfg.concurrencyMax && this.tasks.length > 0) {
             this.running++
 
             this.worker(this.tasks.shift())
@@ -77,11 +77,11 @@ class Queue {
 }
 
 api.name = 'outbound/queue'
-api.queue_dir = queueDir
+api.queueDir = queueDir
 
-const load_queue = new Queue(async (file) => {
-    const hmail = new HMailItem(file, path.join(api.queue_dir, file), undefined, api, api.outbound)
-    api._add_hmail(hmail)
+const loadQueue = new Queue(async (file) => {
+    const hmail = new HMailItem(file, path.join(api.queueDir, file), undefined, api, api.outbound)
+    api._addHmail(hmail)
     await new Promise((resolve, reject) => {
         const onReady = () => {
             hmail.off('error', onError)
@@ -96,12 +96,12 @@ const load_queue = new Queue(async (file) => {
     })
 })
 
-let in_progress = 0
-const delivery_queue = (api.delivery_queue = new Queue(async (hmail) => {
-    in_progress++
+let inProgress = 0
+const deliveryQueue = (api.deliveryQueue = new Queue(async (hmail) => {
+    inProgress++
     await new Promise((resolve) => {
-        hmail.next_cb = () => {
-            in_progress--
+        hmail.nextCb = () => {
+            inProgress--
             resolve()
         }
         if (obtls.cfg) {
@@ -114,53 +114,53 @@ const delivery_queue = (api.delivery_queue = new Queue(async (hmail) => {
     })
 }))
 
-const temp_fail_queue = (api.temp_fail_queue = new TimerQueue(1000, { logger }))
+const tempFailQueue = (api.tempFailQueue = new TimerQueue(1000, { logger }))
 
-let queue_count = 0
+let queueCount = 0
 
-api.get_stats = () => `${in_progress}/${api.delivery_queue.length()}/${api.temp_fail_queue.length()}`
+api.getStats = () => `${inProgress}/${api.deliveryQueue.length()}/${api.tempFailQueue.length()}`
 
-api.list_queue = async () => {
-    return api._load_cur_queue(null, api._list_file)
+api.listQueue = async () => {
+    return api._loadCurQueue(null, api._listFile)
 }
 
-api._stat_file = async () => {
-    queue_count++
+api._statFile = async () => {
+    queueCount++
 }
 
-api.stat_queue = async () => {
-    await api._load_cur_queue(null, api._stat_file)
+api.statQueue = async () => {
+    await api._loadCurQueue(null, api._statFile)
     return api.stats()
 }
 
-api.init_queue = async (pid) => {
+api.initQueue = async (pid) => {
     // Initialise and load queue
     // This function is called first when not running under cluster,
-    await api.ensure_queue_dir()
-    await api.delete_dot_files()
+    await api.ensureQueueDir()
+    await api.deleteDotFiles()
 
-    await api._load_cur_queue(pid, api._add_file)
-    logger.info(api, `[pid: ${pid}] ${delivery_queue.length()} files in my delivery queue`)
-    logger.info(api, `[pid: ${pid}] ${load_queue.length()} files in my load queue`)
-    logger.info(api, `[pid: ${pid}] ${temp_fail_queue.length()} files in my temp fail queue`)
+    await api._loadCurQueue(pid, api._addFile)
+    logger.info(api, `[pid: ${pid}] ${deliveryQueue.length()} files in my delivery queue`)
+    logger.info(api, `[pid: ${pid}] ${loadQueue.length()} files in my load queue`)
+    logger.info(api, `[pid: ${pid}] ${tempFailQueue.length()} files in my temp fail queue`)
 }
 
-api._load_cur_queue = async (pid, iteratee) => {
-    logger.info(api, 'Loading outbound queue from ', api.queue_dir)
+api._loadCurQueue = async (pid, iteratee) => {
+    logger.info(api, 'Loading outbound queue from ', api.queueDir)
     let files
     try {
-        files = await fs.readdir(api.queue_dir)
+        files = await fs.readdir(api.queueDir)
     } catch (err) {
-        logger.error(api, `Failed to load queue directory (${api.queue_dir}): ${err}`)
+        logger.error(api, `Failed to load queue directory (${api.queueDir}): ${err}`)
         throw err
     }
 
-    api.cur_time = new Date() // set once so we're not calling it a lot
+    api.curTime = new Date() // set once so we're not calling it a lot
 
-    return await api.load_queue_files(pid, files, iteratee)
+    return await api.loadQueueFiles(pid, files, iteratee)
 }
 
-api.read_parts = (file) => {
+api.readParts = (file) => {
     if (file.startsWith(_qfile.platformDOT)) {
         logger.warn(api, `'Skipping' dot-file in queue folder: ${file}`)
         return false
@@ -180,45 +180,45 @@ api.read_parts = (file) => {
     return parts
 }
 
-api.rename_to_actual_pid = async (file, parts) => {
+api.renameToActualPid = async (file, parts) => {
     // maintain some original details for the rename
-    const new_filename = _qfile.name({
+    const newFilename = _qfile.name({
         arrival: parts.arrival,
         uid: parts.uid,
-        next_attempt: parts.next_attempt,
+        nextAttempt: parts.nextAttempt,
         attempts: parts.attempts,
     })
 
     try {
-        await fs.rename(path.join(api.queue_dir, file), path.join(api.queue_dir, new_filename))
-        return new_filename
+        await fs.rename(path.join(api.queueDir, file), path.join(api.queueDir, newFilename))
+        return newFilename
     } catch (err) {
-        throw new Error(`Unable to rename queue file: ${file} to ${new_filename}`, {
+        throw new Error(`Unable to rename queue file: ${file} to ${newFilename}`, {
             cause: err,
         })
     }
 }
 
-api._add_file = async (file) => {
+api._addFile = async (file) => {
     const parts = _qfile.parts(file)
 
-    if (parts.next_attempt <= api.cur_time) {
+    if (parts.nextAttempt <= api.curTime) {
         logger.debug(api, `File ${file} needs processing now`)
-        load_queue.push(file)
+        loadQueue.push(file)
     } else {
-        logger.debug(api, `File ${file} needs processing later: ${parts.next_attempt - api.cur_time}ms`)
-        temp_fail_queue.add(file, parts.next_attempt - api.cur_time, () => {
-            load_queue.push(file)
+        logger.debug(api, `File ${file} needs processing later: ${parts.nextAttempt - api.curTime}ms`)
+        tempFailQueue.add(file, parts.nextAttempt - api.curTime, () => {
+            loadQueue.push(file)
         })
     }
     return file
 }
 
-api.load_queue_files = async (pid, input_files, iteratee) => {
+api.loadQueueFiles = async (pid, inputFiles, iteratee) => {
     const searchPid = parseInt(pid)
 
-    let stat_renamed = 0
-    let stat_loaded = 0
+    let statRenamed = 0
+    let statLoaded = 0
 
     if (searchPid) {
         logger.info(api, `Grabbing queue files for pid: ${pid}`)
@@ -227,22 +227,22 @@ api.load_queue_files = async (pid, input_files, iteratee) => {
     }
 
     const results = await Promise.all(
-        input_files.map(async (file) => {
-            const parts = api.read_parts(file)
+        inputFiles.map(async (file) => {
+            const parts = api.readParts(file)
             if (!parts) return null
 
             if (!searchPid) {
-                stat_loaded++
+                statLoaded++
                 return file
             }
 
             if (parts.pid !== searchPid) return null
 
             try {
-                const renamed_file = await api.rename_to_actual_pid(file, parts)
-                stat_renamed++
-                stat_loaded++
-                return renamed_file
+                const renamedFile = await api.renameToActualPid(file, parts)
+                statRenamed++
+                statLoaded++
+                return renamedFile
             } catch (error) {
                 logger.error(api, `${error.message}`)
                 return null
@@ -250,8 +250,8 @@ api.load_queue_files = async (pid, input_files, iteratee) => {
         }),
     )
 
-    if (searchPid) logger.info(api, `[pid: ${pid}] ${stat_renamed} files old PID queue fixed up`)
-    logger.debug(api, `[pid: ${pid}] ${stat_loaded} files loaded`)
+    if (searchPid) logger.info(api, `[pid: ${pid}] ${statRenamed} files old PID queue fixed up`)
+    logger.debug(api, `[pid: ${pid}] ${statLoaded} files loaded`)
 
     const iterateeResults = await Promise.all(results.filter((i) => i).map(async (item) => await iteratee(item)))
 
@@ -260,8 +260,8 @@ api.load_queue_files = async (pid, input_files, iteratee) => {
 
 api.stats = () => {
     return {
-        queue_dir: api.queue_dir,
-        queue_count,
+        queueDir: api.queueDir,
+        queueCount,
     }
 }
 
@@ -278,30 +278,32 @@ async function readFull(handle, buffer, offset, length, position) {
     }
 }
 
-api._list_file = async (file) => {
+api._listFile = async (file) => {
     let handle
     try {
-        const filePath = path.join(api.queue_dir, file)
+        const filePath = path.join(api.queueDir, file)
 
         handle = await fs.open(filePath, 'r')
 
         // Read first 4 bytes to get the todo length
         const buf = Buffer.alloc(4)
         await readFull(handle, buf, 0, 4, 0)
-        const todo_len = (buf[0] << 24) + (buf[1] << 16) + (buf[2] << 8) + buf[3]
+        const todoLen = (buf[0] << 24) + (buf[1] << 16) + (buf[2] << 8) + buf[3]
 
-        const todoBuf = Buffer.alloc(todo_len)
-        await readFull(handle, todoBuf, 0, todo_len, 4)
+        const todoBuf = Buffer.alloc(todoLen)
+        await readFull(handle, todoBuf, 0, todoLen, 4)
 
         const todo = todoBuf.toString('utf8')
-        const todo_struct = JSON.parse(todo)
-        todo_struct.rcpt_to = todo_struct.rcpt_to.map((a) => new Address(a))
-        todo_struct.mail_from = new Address(todo_struct.mail_from)
-        todo_struct.file = file
-        todo_struct.full_path = filePath
+        const todoStruct = JSON.parse(todo)
+        todoStruct.rcptTo ??= todoStruct['rcpt_to']
+        todoStruct.mailFrom ??= todoStruct['mail_from']
+        todoStruct.rcptTo = todoStruct.rcptTo.map((a) => new Address(a))
+        todoStruct.mailFrom = new Address(todoStruct.mailFrom)
+        todoStruct.file = file
+        todoStruct.fullPath = filePath
         const parts = _qfile.parts(file)
-        todo_struct.pid = parts?.pid || null
-        return todo_struct
+        todoStruct.pid = parts?.pid || null
+        return todoStruct
     } catch (err) {
         console.error(`Error reading queue file: ${file}:`, err)
         return null
@@ -311,49 +313,49 @@ api._list_file = async (file) => {
     }
 }
 
-api.flush_queue = async (domain, pid) => {
+api.flushQueue = async (domain, pid) => {
     if (domain) {
         try {
-            const qlist = await api.list_queue()
+            const qlist = await api.listQueue()
             for (const todo of qlist) {
                 if (todo.domain.toLowerCase() !== domain.toLowerCase()) continue
                 if (pid && todo.pid !== pid) continue
-                delivery_queue.push(new HMailItem(todo.file, todo.full_path, undefined, api))
+                deliveryQueue.push(new HMailItem(todo.file, todo.fullPath, undefined, api))
             }
         } catch (err) {
             logger.error(api, `Failed to load queue: ${err.message}`)
         }
     } else {
-        temp_fail_queue.drain()
+        tempFailQueue.drain()
     }
 }
 
-api.load_pid_queue = async (pid) => {
+api.loadPidQueue = async (pid) => {
     logger.info(api, `Loading queue for pid: ${pid}`)
-    await api.init_queue(pid)
+    await api.initQueue(pid)
 }
 
-api.ensure_queue_dir = async () => {
+api.ensureQueueDir = async () => {
     // this code is only run at start-up.
     try {
-        await fs.access(api.queue_dir)
+        await fs.access(api.queueDir)
         return // directory already exists
     } catch (ignore) {
         // directory doesn't exist, try to create it
     }
 
-    logger.debug(api, `Creating queue directory ${api.queue_dir}`)
+    logger.debug(api, `Creating queue directory ${api.queueDir}`)
     try {
-        await fs.mkdir(api.queue_dir, { mode: 493 }) // 493 == 0755
+        await fs.mkdir(api.queueDir, { mode: 493 }) // 493 == 0755
         const cfg = config.get('smtp.ini')
         let uid
         let gid
-        if (cfg.user) uid = parseInt(child_process.execSync(`id -u ${cfg.user}`).toString().trim(), 10)
-        if (cfg.group) gid = parseInt(child_process.execSync(`id -g ${cfg.group}`).toString().trim(), 10)
+        if (cfg.user) uid = parseInt(childProcess.execSync(`id -u ${cfg.user}`).toString().trim(), 10)
+        if (cfg.group) gid = parseInt(childProcess.execSync(`id -g ${cfg.group}`).toString().trim(), 10)
         if (uid && gid) {
-            await fs.chown(api.queue_dir, uid, gid)
+            await fs.chown(api.queueDir, uid, gid)
         } else if (uid) {
-            await fs.chown(api.queue_dir, uid, -1)
+            await fs.chown(api.queueDir, uid, -1)
         }
     } catch (err) {
         if (err.code !== 'EEXIST') {
@@ -363,13 +365,13 @@ api.ensure_queue_dir = async () => {
     }
 }
 
-api.delete_dot_files = async () => {
+api.deleteDotFiles = async () => {
     try {
-        const files = await fs.readdir(api.queue_dir)
+        const files = await fs.readdir(api.queueDir)
         for (const file of files) {
             if (file.startsWith(_qfile.platformDOT)) {
                 logger.warn(api, `Removing left over dot-file: ${file}`)
-                await fs.unlink(path.join(api.queue_dir, file))
+                await fs.unlink(path.join(api.queueDir, file))
             }
         }
     } catch (err) {
@@ -377,33 +379,33 @@ api.delete_dot_files = async () => {
     }
 }
 
-api._add_hmail = (hmail) => {
-    if (hmail.next_process <= api.cur_time) {
-        delivery_queue.push(hmail)
+api._addHmail = (hmail) => {
+    if (hmail.nextProcess <= api.curTime) {
+        deliveryQueue.push(hmail)
     } else {
-        temp_fail_queue.add(hmail.filename, hmail.next_process - api.cur_time, () => {
-            delivery_queue.push(hmail)
+        tempFailQueue.add(hmail.filename, hmail.nextProcess - api.curTime, () => {
+            deliveryQueue.push(hmail)
         })
     }
 }
 
-api.scan_queue_pids = async () => {
+api.scanQueuePids = async () => {
     // Under cluster, this is called first by the master
-    await api.ensure_queue_dir()
-    await api.delete_dot_files()
+    await api.ensureQueueDir()
+    await api.deleteDotFiles()
 
     let files
     try {
-        files = await fs.readdir(api.queue_dir)
+        files = await fs.readdir(api.queueDir)
     } catch (err) {
-        logger.error(api, `Failed to load queue directory (${api.queue_dir}): ${err}`)
+        logger.error(api, `Failed to load queue directory (${api.queueDir}): ${err}`)
         throw err
     }
 
     const pids = {}
 
     for (const file of files) {
-        const parts = api.read_parts(file)
+        const parts = api.readParts(file)
         if (parts) pids[parts.pid] = true
     }
 
@@ -418,52 +420,52 @@ const compatibilityQueueDir = configuredQueueDir
     ? path.resolve(configuredQueueDir)
     : path.resolve(fileURLToPath(new URL('../../queue', import.meta.url)))
 const api = createOutboundQueue({ queueDir: compatibilityQueueDir })
-HMailItem.set_queue(api)
+HMailItem.setQueue(api)
 
 export default api
-const exported_name = api.name
-export { exported_name as name }
-const exported_queue_dir = api.queue_dir
-export { exported_queue_dir as queue_dir }
-const exported_delivery_queue = api.delivery_queue
-export { exported_delivery_queue as delivery_queue }
-const exported_temp_fail_queue = api.temp_fail_queue
-export { exported_temp_fail_queue as temp_fail_queue }
-const exported_get_stats = api.get_stats
-export { exported_get_stats as get_stats }
-const exported_list_queue = api.list_queue
-export { exported_list_queue as list_queue }
-const exported__stat_file = api._stat_file
-export { exported__stat_file as _stat_file }
-const exported_stat_queue = api.stat_queue
-export { exported_stat_queue as stat_queue }
-const exported_init_queue = api.init_queue
-export { exported_init_queue as init_queue }
-const exported__load_cur_queue = api._load_cur_queue
-export { exported__load_cur_queue as _load_cur_queue }
-const exported_read_parts = api.read_parts
-export { exported_read_parts as read_parts }
-const exported_rename_to_actual_pid = api.rename_to_actual_pid
-export { exported_rename_to_actual_pid as rename_to_actual_pid }
-const exported__add_file = api._add_file
-export { exported__add_file as _add_file }
-const exported_load_queue_files = api.load_queue_files
-export { exported_load_queue_files as load_queue_files }
-const exported_stats = api.stats
-export { exported_stats as stats }
-const exported__list_file = api._list_file
-export { exported__list_file as _list_file }
-const exported_flush_queue = api.flush_queue
-export { exported_flush_queue as flush_queue }
-const exported_load_pid_queue = api.load_pid_queue
-export { exported_load_pid_queue as load_pid_queue }
-const exported_ensure_queue_dir = api.ensure_queue_dir
-export { exported_ensure_queue_dir as ensure_queue_dir }
-const exported_delete_dot_files = api.delete_dot_files
-export { exported_delete_dot_files as delete_dot_files }
-const exported__add_hmail = api._add_hmail
-export { exported__add_hmail as _add_hmail }
-const exported_scan_queue_pids = api.scan_queue_pids
-export { exported_scan_queue_pids as scan_queue_pids }
-const exported_cur_time = api.cur_time
-export { exported_cur_time as cur_time }
+const exportedName = api.name
+export { exportedName as name }
+const exportedQueueDir = api.queueDir
+export { exportedQueueDir as queueDir }
+const exportedDeliveryQueue = api.deliveryQueue
+export { exportedDeliveryQueue as deliveryQueue }
+const exportedTempFailQueue = api.tempFailQueue
+export { exportedTempFailQueue as tempFailQueue }
+const exportedGetStats = api.getStats
+export { exportedGetStats as getStats }
+const exportedListQueue = api.listQueue
+export { exportedListQueue as listQueue }
+const exportedStatFile = api._statFile
+export { exportedStatFile as _statFile }
+const exportedStatQueue = api.statQueue
+export { exportedStatQueue as statQueue }
+const exportedInitQueue = api.initQueue
+export { exportedInitQueue as initQueue }
+const exportedLoadCurQueue = api._loadCurQueue
+export { exportedLoadCurQueue as _loadCurQueue }
+const exportedReadParts = api.readParts
+export { exportedReadParts as readParts }
+const exportedRenameToActualPid = api.renameToActualPid
+export { exportedRenameToActualPid as renameToActualPid }
+const exportedAddFile = api._addFile
+export { exportedAddFile as _addFile }
+const exportedLoadQueueFiles = api.loadQueueFiles
+export { exportedLoadQueueFiles as loadQueueFiles }
+const exportedStats = api.stats
+export { exportedStats as stats }
+const exportedListFile = api._listFile
+export { exportedListFile as _listFile }
+const exportedFlushQueue = api.flushQueue
+export { exportedFlushQueue as flushQueue }
+const exportedLoadPidQueue = api.loadPidQueue
+export { exportedLoadPidQueue as loadPidQueue }
+const exportedEnsureQueueDir = api.ensureQueueDir
+export { exportedEnsureQueueDir as ensureQueueDir }
+const exportedDeleteDotFiles = api.deleteDotFiles
+export { exportedDeleteDotFiles as deleteDotFiles }
+const exportedAddHmail = api._addHmail
+export { exportedAddHmail as _addHmail }
+const exportedScanQueuePids = api.scanQueuePids
+export { exportedScanQueuePids as scanQueuePids }
+const exportedCurTime = api.curTime
+export { exportedCurTime as curTime }

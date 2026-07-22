@@ -4,33 +4,33 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 'use strict'
 // Simple string signatures
 
-export const hook_data = (next, connection) => {
+export const hookData = (next, connection) => {
     // enable mail body parsing
-    if (connection?.transaction) connection.transaction.parse_body = true
+    if (connection?.transaction) connection.transaction.parseBody = true
     next()
 }
 
-export function hook_data_post (next, connection) {
+export function hookDataPost (next, connection) {
     if (!connection?.transaction) return next()
 
     const sigs = this.config.get('data.signatures', 'list')
 
-    if (check_sigs(sigs, connection.transaction.body)) {
+    if (checkSigs(sigs, connection.transaction.body)) {
         return next(DENY, 'Mail matches a known spam signature')
     }
     next()
 }
 
-function check_sigs(sigs, body) {
+function checkSigs(sigs, body) {
     for (let i = 0, l = sigs.length; i < l; i++) {
         if (body.bodytext.includes(sigs[i])) return 1
     }
 
     for (let i = 0, l = body.children.length; i < l; i++) {
-        if (check_sigs(sigs, body.children[i])) return 1
+        if (checkSigs(sigs, body.children[i])) return 1
     }
     return 0
 }
 
-const plugin = { hook_data, hook_data_post }
+const plugin = { hookData, hookDataPost }
 export default plugin

@@ -11,14 +11,14 @@ beforeAll(async () => {
 
 describe('@tarakamail/tld', () => {
   it('api lists with reasonable qty', () => {
-    assert.ok(tlds.public_suffix_list.size > 7000)
-    assert.ok(tlds.top_level_tlds.size > 1000)
-    assert.ok(tlds.two_level_tlds.size > 5000)
-    assert.ok(tlds.three_level_tlds.size > 2000)
+    assert.ok(tlds.publicSuffixList.size > 7000)
+    assert.ok(tlds.topLevelTlds.size > 1000)
+    assert.ok(tlds.twoLevelTlds.size > 5000)
+    assert.ok(tlds.threeLevelTlds.size > 2000)
   })
 })
 
-const od_test_cases = {
+const odTestCases = {
   null: [null, null],
 
   // Mixed case.
@@ -123,14 +123,14 @@ const od_test_cases = {
 }
 
 describe('get_organizational_domain, test suite', () => {
-  for (const [descr, [input, expected]] of Object.entries(od_test_cases)) {
+  for (const [descr, [input, expected]] of Object.entries(odTestCases)) {
     it(descr, () => {
-      assert.equal(tlds.get_organizational_domain(input), expected)
+      assert.equal(tlds.getOrganizationalDomain(input), expected)
     })
   }
 })
 
-const ps_test_cases = {
+const psTestCases = {
   com: ['com', true],
   'COM (uc)': ['COM', true],
   net: ['net', true],
@@ -143,128 +143,128 @@ const ps_test_cases = {
 }
 
 describe('is_public_suffix', () => {
-  for (const [descr, [input, expected]] of Object.entries(ps_test_cases)) {
+  for (const [descr, [input, expected]] of Object.entries(psTestCases)) {
     it(descr, () => {
-      assert.equal(tlds.is_public_suffix(input), expected)
+      assert.equal(tlds.isPublicSuffix(input), expected)
     })
   }
 })
 
 describe('split_hostname', () => {
   it('splits on domain boundary', () => {
-    const foo = tlds.split_hostname('host.sub1.sub2.domain.com')
+    const foo = tlds.splitHostname('host.sub1.sub2.domain.com')
     assert.equal(foo[0], 'host.sub1.sub2')
     assert.equal(foo[1], 'domain.com')
   })
 
   for (const level of [1, 2, 3]) {
     it(`splits on domain boundary, level ${level}`, () => {
-      const foo = tlds.split_hostname('host.sub1.sub2.domain.com', level)
+      const foo = tlds.splitHostname('host.sub1.sub2.domain.com', level)
       assert.equal(foo[0], 'host.sub1.sub2')
       assert.equal(foo[1], 'domain.com')
     })
   }
 
   it('splits empty host on TLD only', () => {
-    assert.deepEqual(tlds.split_hostname('com'), ['', 'com'])
+    assert.deepEqual(tlds.splitHostname('com'), ['', 'com'])
   })
 
   it('splits a 3-level TLD', () => {
-    assert.deepEqual(tlds.split_hostname('host.b.topica.com', 4), ['host', 'b.topica.com'])
+    assert.deepEqual(tlds.splitHostname('host.b.topica.com', 4), ['host', 'b.topica.com'])
   })
 
   it('splits a Unicode IDN hostname', () => {
-    assert.deepEqual(tlds.split_hostname('www.домен.рф'), ['www', 'xn--d1acufc.xn--p1ai'])
+    assert.deepEqual(tlds.splitHostname('www.домен.рф'), ['www', 'xn--d1acufc.xn--p1ai'])
   })
 
   it('splits a punycoded IDN hostname', () => {
-    assert.deepEqual(tlds.split_hostname('www.xn--d1acufc.xn--p1ai'), ['www', 'xn--d1acufc.xn--p1ai'])
+    assert.deepEqual(tlds.splitHostname('www.xn--d1acufc.xn--p1ai'), ['www', 'xn--d1acufc.xn--p1ai'])
   })
 })
 
 describe('load_public_suffix_list reload', () => {
   it('drops entries that are no longer present afterAll reload', async () => {
     const sentinel = '___stale___.invalid'
-    tlds.public_suffix_list.set(sentinel, [])
-    assert.equal(tlds.public_suffix_list.has(sentinel), true)
-    await tlds.load_public_suffix_list()
-    assert.equal(tlds.public_suffix_list.has(sentinel), false)
+    tlds.publicSuffixList.set(sentinel, [])
+    assert.equal(tlds.publicSuffixList.has(sentinel), true)
+    await tlds.loadPublicSuffixList()
+    assert.equal(tlds.publicSuffixList.has(sentinel), false)
   })
 })
 
 describe('load_tld_files reload', () => {
   it('drops entries that are no longer present afterAll reload', async () => {
     const sentinel = '___stale_tld___'
-    tlds.top_level_tlds.add(sentinel)
-    tlds.two_level_tlds.add(sentinel)
-    tlds.three_level_tlds.add(sentinel)
-    await tlds.load_tld_files()
-    assert.equal(tlds.top_level_tlds.has(sentinel), false)
-    assert.equal(tlds.two_level_tlds.has(sentinel), false)
-    assert.equal(tlds.three_level_tlds.has(sentinel), false)
+    tlds.topLevelTlds.add(sentinel)
+    tlds.twoLevelTlds.add(sentinel)
+    tlds.threeLevelTlds.add(sentinel)
+    await tlds.loadTldFiles()
+    assert.equal(tlds.topLevelTlds.has(sentinel), false)
+    assert.equal(tlds.twoLevelTlds.has(sentinel), false)
+    assert.equal(tlds.threeLevelTlds.has(sentinel), false)
   })
 })
 
 describe('reload safety (best-effort, no throw)', () => {
   it('leaves PSL intact when file I/O fails', async () => {
     const sentinel = '___kept_psl___'
-    tlds.public_suffix_list.set(sentinel, [])
-    const beforeAll = tlds.public_suffix_list
+    tlds.publicSuffixList.set(sentinel, [])
+    const beforeAll = tlds.publicSuffixList
 
         const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
     }
     try {
-      await tlds.load_public_suffix_list()
+      await tlds.loadPublicSuffixList()
     } finally {
       fs.createReadStream = orig
     }
 
-    assert.equal(tlds.public_suffix_list, beforeAll)
-    assert.equal(tlds.public_suffix_list.has(sentinel), true)
-    tlds.public_suffix_list.delete(sentinel)
+    assert.equal(tlds.publicSuffixList, beforeAll)
+    assert.equal(tlds.publicSuffixList.has(sentinel), true)
+    tlds.publicSuffixList.delete(sentinel)
   })
 
   it('leaves TLD sets intact when file I/O fails', async () => {
     const sentinel = '___kept_tld___'
-    tlds.top_level_tlds.add(sentinel)
-    const beforeAll = tlds.top_level_tlds
+    tlds.topLevelTlds.add(sentinel)
+    const beforeAll = tlds.topLevelTlds
 
         const orig = fs.createReadStream
     fs.createReadStream = () => {
       throw new Error('synthetic I/O failure')
     }
     try {
-      await tlds.load_tld_files()
+      await tlds.loadTldFiles()
     } finally {
       fs.createReadStream = orig
     }
 
-    assert.equal(tlds.top_level_tlds, beforeAll)
-    assert.equal(tlds.top_level_tlds.has(sentinel), true)
-    tlds.top_level_tlds.delete(sentinel)
+    assert.equal(tlds.topLevelTlds, beforeAll)
+    assert.equal(tlds.topLevelTlds.has(sentinel), true)
+    tlds.topLevelTlds.delete(sentinel)
   })
 
   it('skips PSL reload when size drifts > 10%', async () => {
-    const saved = tlds.public_suffix_list
-    tlds.public_suffix_list = new Map([['only.example', []]])
+    const saved = tlds.publicSuffixList
+    tlds.publicSuffixList = new Map([['only.example', []]])
     try {
-      await tlds.load_public_suffix_list()
-      assert.equal(tlds.public_suffix_list.size, 1, 'skipped reload must not mutate')
+      await tlds.loadPublicSuffixList()
+      assert.equal(tlds.publicSuffixList.size, 1, 'skipped reload must not mutate')
     } finally {
-      tlds.public_suffix_list = saved
+      tlds.publicSuffixList = saved
     }
   })
 
   it('skips TLD reload when size drifts > 10%', async () => {
-    const saved = tlds.top_level_tlds
-    tlds.top_level_tlds = new Set(['only-one'])
+    const saved = tlds.topLevelTlds
+    tlds.topLevelTlds = new Set(['only-one'])
     try {
-      await tlds.load_tld_files()
-      assert.equal(tlds.top_level_tlds.size, 1, 'skipped reload must not mutate')
+      await tlds.loadTldFiles()
+      assert.equal(tlds.topLevelTlds.size, 1, 'skipped reload must not mutate')
     } finally {
-      tlds.top_level_tlds = saved
+      tlds.topLevelTlds = saved
     }
   })
 })

@@ -133,7 +133,7 @@ describe('has', () => {
   })
 
   it('has, string, string', () => {
-    connection.results.add('test_plugin', { random_key: 'string value' })
+    connection.results.add('test_plugin', { randomKey: 'string value' })
     assert.ok(
       connection.results.has('test_plugin', 'random_key', 'string value'),
     )
@@ -144,7 +144,7 @@ describe('has', () => {
   })
 
   it('has, string, regex', () => {
-    connection.results.add('test_plugin', { random_key: 'string value' })
+    connection.results.add('test_plugin', { randomKey: 'string value' })
     assert.ok(
       connection.results.has('test_plugin', 'random_key', /string/),
     )
@@ -200,7 +200,7 @@ describe('has', () => {
   })
 
   it('_has_string returns false for non-string non-regex search', () => {
-    connection.results.add('test_plugin', { random_key: 'hello' })
+    connection.results.add('test_plugin', { randomKey: 'hello' })
     assert.equal(
       connection.results.has('test_plugin', 'random_key', 42),
       false,
@@ -210,25 +210,25 @@ describe('has', () => {
 
 describe('_get_order / _get_hide', () => {
   it('_get_order returns [] when config has no order', () => {
-    assert.deepEqual(connection.results._get_order(undefined), [])
-    assert.deepEqual(connection.results._get_order({}), [])
+    assert.deepEqual(connection.results._getOrder(undefined), [])
+    assert.deepEqual(connection.results._getOrder({}), [])
   })
 
   it('_get_order splits comma/semicolon/space-separated values', () => {
     assert.deepEqual(
-      connection.results._get_order({ order: ' pass, fail; skip msg ' }),
+      connection.results._getOrder({ order: ' pass, fail; skip msg ' }),
       ['pass', 'fail', 'skip', 'msg'],
     )
   })
 
   it('_get_hide returns [] when config has no hide', () => {
-    assert.deepEqual(connection.results._get_hide(undefined), [])
-    assert.deepEqual(connection.results._get_hide({}), [])
+    assert.deepEqual(connection.results._getHide(undefined), [])
+    assert.deepEqual(connection.results._getHide({}), [])
   })
 
   it('_get_hide splits comma/semicolon/space-separated values', () => {
     assert.deepEqual(
-      connection.results._get_hide({ hide: 'pass;fail, skip' }),
+      connection.results._getHide({ hide: 'pass;fail, skip' }),
       ['pass', 'fail', 'skip'],
     )
   })
@@ -306,15 +306,15 @@ describe('get_all', () => {
   it('returns the full store', () => {
     connection.results.add('plugin_a', { pass: 'ok' })
     connection.results.add('plugin_b', { fail: 'bad' })
-    const all = connection.results.get_all()
-    assert.ok(all.plugin_a)
-    assert.ok(all.plugin_b)
-    assert.deepEqual(all.plugin_a.pass, ['ok'])
-    assert.deepEqual(all.plugin_b.fail, ['bad'])
+    const all = connection.results.getAll()
+    assert.ok(all.pluginA)
+    assert.ok(all.pluginB)
+    assert.deepEqual(all.pluginA.pass, ['ok'])
+    assert.deepEqual(all.pluginB.fail, ['bad'])
   })
 
   it('returns empty object when no results stored', () => {
-    const all = connection.results.get_all()
+    const all = connection.results.getAll()
     assert.equal(Object.keys(all).length, 0)
     assert.equal(Object.getPrototypeOf(all), null)
   })
@@ -359,24 +359,24 @@ describe('incr', () => {
 describe('resolve_plugin_name', () => {
   it('returns string unchanged', () => {
     assert.equal(
-      connection.results.resolve_plugin_name('test_plugin'),
-      'test_plugin',
+      connection.results.resolvePluginName('test_plugin'),
+      'testPlugin',
     )
   })
 
   it('returns name property from object', () => {
     assert.equal(
-      connection.results.resolve_plugin_name({ name: 'test_plugin' }),
-      'test_plugin',
+      connection.results.resolvePluginName({ name: 'test_plugin' }),
+      'testPlugin',
     )
   })
 
   it('returns undefined for null', () => {
-    assert.equal(connection.results.resolve_plugin_name(null), undefined)
+    assert.equal(connection.results.resolvePluginName(null), undefined)
   })
 
   it('returns undefined for object without name', () => {
-    assert.equal(connection.results.resolve_plugin_name({}), undefined)
+    assert.equal(connection.results.resolvePluginName({}), undefined)
   })
 })
 
@@ -510,7 +510,7 @@ describe('add falsy predefined values', () => {
 
 describe('redis_publish error handling', () => {
   it('no-op when conn.server.notes.redis is missing', () => {
-    connection.results.redis_publish('pi', { pass: 'x' })
+    connection.results.redisPublish('pi', { pass: 'x' })
   })
 
   it('catches publish rejection and logs an error', async () => {
@@ -573,14 +573,14 @@ describe('redis_publish', () => {
     const conn = fixtureConnection.createConnection({}, server)
     conn.results = new Results(conn)
 
-    const sub_db = redis.createClient()
-    await sub_db.connect()
+    const subDb = redis.createClient()
+    await subDb.connect()
 
     await new Promise((resolve) => {
-      sub_db.pSubscribe('*', (message) => {
+      subDb.pSubscribe('*', (message) => {
         assert.equal(JSON.parse(message).result.pass, 'the test')
         server.notes.redis.quit()
-        sub_db.quit()
+        subDb.quit()
         resolve()
       })
       conn.results.add({ name: 'pi' }, { pass: 'the test' })

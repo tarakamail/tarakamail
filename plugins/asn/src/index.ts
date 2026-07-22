@@ -10,18 +10,18 @@ import path from 'node:path'
 
 
 
-let test_ip = '66.128.51.163'
+let testIp = '66.128.51.163'
 const providers = []
-let conf_providers = ['origin.asn.cymru.com', 'asn.routeviews.org', 'asn.rspamd.com']
+let confProviders = ['origin.asn.cymru.com', 'asn.routeviews.org', 'asn.rspamd.com']
 
 // IPv6 DNS zone for each provider (undefined = IPv4 only)
-const ipv6_zone_map = {
+const ipv6ZoneMap = {
   'origin.asn.cymru.com': 'origin6.asn.cymru.com',
   'asn.rspamd.com': 'asn6.rspamd.com',
   'asn.routeviews.org': 'origin6.asn.routeviews.org',
 }
 
-function expand_ipv6(ip) {
+function expandIpv6(ip) {
   const parts = ip.split('::')
   let groups
   if (parts.length === 2) {
@@ -36,33 +36,33 @@ function expand_ipv6(ip) {
   return groups.map((g) => g.padStart(4, '0')).join('')
 }
 
-function ipv6_nibbles(ip) {
-  return expand_ipv6(ip.toLowerCase()).split('').reverse().join('.')
+function ipv6Nibbles(ip) {
+  return expandIpv6(ip.toLowerCase()).split('').reverse().join('.')
 }
 
 
 async function register() {
   this.registered = false
 
-  this.load_asn_ini()
+  this.loadAsnIni()
 
-  await this.test_and_register_geoip()
-  await this.test_and_register_dns_providers()
+  await this.testAndRegisterGeoip()
+  await this.testAndRegisterDnsProviders()
 
   if (this.cfg.header.asn) {
-    this.register_hook('data_post', 'add_header_asn')
+    this.registerHook('data_post', 'add_header_asn')
   }
   if (this.cfg.header.provider) {
-    this.register_hook('data_post', 'add_header_provider')
+    this.registerHook('data_post', 'add_header_provider')
   }
 }
 
-async function test_and_register_dns_providers() {
+async function testAndRegisterDnsProviders() {
   if (!this.cfg.protocols.dns) return // disabled in config
 
-  for (const zone of conf_providers) {
+  for (const zone of confProviders) {
     try {
-      const res = await this.get_dns_results(zone, test_ip)
+      const res = await this.getDnsResults(zone, testIp)
       if (!res) {
         this.logerror(this, `${zone} failed`)
         continue
@@ -73,7 +73,7 @@ async function test_and_register_dns_providers() {
       if (!providers.includes(zone)) providers.push(zone)
       if (this.registered) continue
       this.registered = true
-      this.register_hook('lookup_rdns', 'lookup_via_dns')
+      this.registerHook('lookup_rdns', 'lookup_via_dns')
     } catch (err) {
       this.logerror(this, `zone ${zone} encountered ${err.message}`)
     }
@@ -81,16 +81,16 @@ async function test_and_register_dns_providers() {
   return providers
 }
 
-function load_asn_ini() {
+function loadAsnIni() {
   this.cfg = this.config.get(
     'asn.ini',
     {
       booleans: ['+header.asn', '-header.provider', '+protocols.dns', '+protocols.geoip'],
     },
     () => {
-      this.load_asn_ini()
+      this.loadAsnIni()
       providers.length = 0
-      this.test_and_register_dns_providers().catch((err) => {
+      this.testAndRegisterDnsProviders().catch((err) => {
         this.logerror(this, `provider refresh failed: ${err.message}`)
       })
     },
@@ -99,26 +99,26 @@ function load_asn_ini() {
   const c = this.cfg
   if (c.main.providers !== undefined) {
     if (c.main.providers === '') {
-      conf_providers = []
+      confProviders = []
     } else {
-      conf_providers = c.main.providers.split(/[\s,;]+/)
+      confProviders = c.main.providers.split(/[\s,;]+/)
     }
   }
 
-  if (c.main.test_ip) test_ip = c.main.test_ip
+  if (c.main.testIp) testIp = c.main.testIp
 }
 
-async function get_dns_results(zone, ip) {
+async function getDnsResults(zone, ip) {
   let query
   if (net.isIP(ip) === 4) {
     query = `${ip.split('.').reverse().join('.')}.${zone}`
   } else if (net.isIP(ip) === 6) {
-    const v6zone = ipv6_zone_map[zone]
+    const v6zone = ipv6ZoneMap[zone]
     if (!v6zone) {
       this.logdebug(this, `provider ${zone} does not support IPv6, skipping`)
       return
     }
-    query = `${ipv6_nibbles(ip)}.${v6zone}`
+    query = `${ipv6Nibbles(ip)}.${v6zone}`
   } else {
     this.logdebug(this, `not an IP address: ${ip}`)
     return
@@ -148,31 +148,31 @@ async function get_dns_results(zone, ip) {
 
     this.logdebug(this, `${zone} answers: ${first}`)
 
-    return this.get_result(zone, first)
+    return this.getResult(zone, first)
   } catch (err) {
     this.logerror(this, `error: ${err} running: ${query}`)
   }
 }
 
-function get_result(zone, first) {
+function getResult(zone, first) {
   switch (zone) {
     case 'origin.asn.cymru.com':
-      return this.parse_cymru(first.join(''))
+      return this.parseCymru(first.join(''))
     case 'asn.routeviews.org':
-      return this.parse_routeviews(first)
+      return this.parseRouteviews(first)
     case 'asn.rspamd.com':
-      return this.parse_rspamd(first.join(''))
+      return this.parseRspamd(first.join(''))
     case 'origin.asn.spameatingmonkey.net':
-      return this.parse_monkey(first.join(''))
+      return this.parseMonkey(first.join(''))
   }
 
   this.logerror(this, `unrecognized ASN provider: ${zone}`)
   return
 }
 
-function lookup_via_dns(next, connection) {
+function lookupViaDns(next, connection) {
   if (!this.cfg.protocols.dns) return next()
-  if (connection.remote.is_private) return next()
+  if (connection.remote.isPrivate) return next()
 
   if (connection.results.get(this)?.asn) return next() // already set, skip
 
@@ -184,7 +184,7 @@ function lookup_via_dns(next, connection) {
         // connection.loginfo(this, `zone: ${zone}`);
 
         try {
-          this.get_dns_results(zone, connection.remote.ip).then((r) => {
+          this.getDnsResults(zone, connection.remote.ip).then((r) => {
             if (!r) return resolve()
 
             // store asn & net from any source
@@ -223,7 +223,7 @@ function lookup_via_dns(next, connection) {
   })
 }
 
-function parse_routeviews(thing) {
+function parseRouteviews(thing) {
   let labels
 
   if (typeof thing === 'string' && /,/.test(thing)) {
@@ -252,7 +252,7 @@ function parse_routeviews(thing) {
   return { asn: labels[0], net: `${labels[1]}/${labels[2]}` }
 }
 
-function parse_cymru(str) {
+function parseCymru(str) {
   const r = str.split('|').map((s) => s.trim())
   //  99.177.75.208.origin.asn.cymru.com. 14350 IN TXT
   //        "40431 | 208.75.176.0/21 | US | arin | 2007-03-02"
@@ -264,7 +264,7 @@ function parse_cymru(str) {
   return { asn: r[0], net: r[1], country: r[2], assignor: r[3], date: r[4] }
 }
 
-function parse_monkey(str) {
+function parseMonkey(str) {
   const r = str.split('|').map((s) => s.trim())
   // "74.125.44.0/23 | AS15169 | Google Inc. | 2000-03-30"
   // "74.125.0.0/16 | AS15169 | Google Inc. | 2000-03-30 | US"
@@ -281,7 +281,7 @@ function parse_monkey(str) {
   }
 }
 
-function parse_rspamd(str) {
+function parseRspamd(str) {
   const r = str.split('|').map((s) => s.trim())
   //  8.8.8.8.asn.rspamd.com. 14350 IN TXT
   //        "15169|8.8.8.0/24|US|arin|"
@@ -293,25 +293,25 @@ function parse_rspamd(str) {
   return { asn: r[0], net: r[1], country: r[2], assignor: r[3], date: r[4] }
 }
 
-function add_header_asn(next, connection) {
+function addHeaderAsn(next, connection) {
   if (!this.cfg.header.asn) return next()
   const asn = connection.results.get('asn')
   if (!asn?.asn) return next()
   if (!connection.transaction) return next()
 
   if (asn.net) {
-    connection.transaction.add_header('X-Haraka-ASN', `${asn.asn} ${asn.net}`)
+    connection.transaction.addHeader('X-Haraka-ASN', `${asn.asn} ${asn.net}`)
   } else {
-    connection.transaction.add_header('X-Haraka-ASN', `${asn.asn}`)
+    connection.transaction.addHeader('X-Haraka-ASN', `${asn.asn}`)
   }
   if (asn.org) {
-    connection.transaction.add_header('X-Haraka-ASN-Org', `${asn.org}`)
+    connection.transaction.addHeader('X-Haraka-ASN-Org', `${asn.org}`)
   }
 
   next()
 }
 
-function add_header_provider(next, connection) {
+function addHeaderProvider(next, connection) {
   if (!this.cfg.header.provider) return next()
   const asn = connection.results.get('asn')
   if (!asn?.asn) return next()
@@ -325,19 +325,19 @@ function add_header_provider(next, connection) {
       values.push(`${k}=${asn[p][k]}`)
     }
     if (values.length === 0) continue
-    connection.transaction.add_header(name, values.join(' '))
+    connection.transaction.addHeader(name, values.join(' '))
   }
 
   next()
 }
 
-async function test_and_register_geoip() {
+async function testAndRegisterGeoip() {
   if (!this.cfg.protocols.geoip) return // disabled in config
 
   try {
     this.maxmind = require('maxmind')
-    if (await this.load_dbs()) {
-      this.register_hook('lookup_rdns', 'lookup_via_maxmind')
+    if (await this.loadDbs()) {
+      this.registerHook('lookup_rdns', 'lookup_via_maxmind')
     }
   } catch (e) {
     this.logerror(e)
@@ -345,7 +345,7 @@ async function test_and_register_geoip() {
   }
 }
 
-async function load_dbs() {
+async function loadDbs() {
   this.dbsLoaded = 0
   const dbdir = this.cfg.main.dbdir || '/usr/local/share/GeoIP/'
   const dbPath = path.join(dbdir, `GeoLite2-ASN.mmdb`)
@@ -372,7 +372,7 @@ async function load_dbs() {
   return this.dbsLoaded
 }
 
-function lookup_via_maxmind(next, connection) {
+function lookupViaMaxmind(next, connection) {
   if (!this.cfg.protocols.geoip) return next()
   if (!this.maxmind || !this.dbsLoaded) return next()
 
@@ -380,18 +380,18 @@ function lookup_via_maxmind(next, connection) {
 
   const asn = this.lookup.get(connection.remote.ip)
 
-  if (asn?.autonomous_system_number) {
-    connection.results.add(this, { asn: asn.autonomous_system_number })
+  if (asn?.autonomousSystemNumber) {
+    connection.results.add(this, { asn: asn.autonomousSystemNumber })
   }
-  if (asn?.autonomous_system_organization) {
-    connection.results.add(this, { org: asn.autonomous_system_organization })
+  if (asn?.autonomousSystemOrganization) {
+    connection.results.add(this, { org: asn.autonomousSystemOrganization })
   }
   connection.results.add(this, { emit: true })
 
   next()
 }
 
-export { add_header_asn, add_header_provider, expand_ipv6, get_dns_results, get_result, ipv6_nibbles, load_asn_ini, load_dbs, lookup_via_dns, lookup_via_maxmind, parse_cymru, parse_monkey, parse_routeviews, parse_rspamd, register, test_and_register_dns_providers, test_and_register_geoip }
+export { addHeaderAsn, addHeaderProvider, expandIpv6, getDnsResults, getResult, ipv6Nibbles, loadAsnIni, loadDbs, lookupViaDns, lookupViaMaxmind, parseCymru, parseMonkey, parseRouteviews, parseRspamd, register, testAndRegisterDnsProviders, testAndRegisterGeoip }
 
-const plugin = { add_header_asn, add_header_provider, expand_ipv6, get_dns_results, get_result, ipv6_nibbles, load_asn_ini, load_dbs, lookup_via_dns, lookup_via_maxmind, parse_cymru, parse_monkey, parse_routeviews, parse_rspamd, register, test_and_register_dns_providers, test_and_register_geoip }
+const plugin = { addHeaderAsn, addHeaderProvider, expandIpv6, getDnsResults, getResult, ipv6Nibbles, loadAsnIni, loadDbs, lookupViaDns, lookupViaMaxmind, parseCymru, parseMonkey, parseRouteviews, parseRspamd, register, testAndRegisterDnsProviders, testAndRegisterGeoip }
 export default plugin

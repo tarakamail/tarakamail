@@ -10,7 +10,7 @@ describe('host_mismatch', () => {
 
   beforeEach(async () => {
     ;({ plugin, connection } = await setup())
-    plugin.cfg.check.host_mismatch = true
+    plugin.cfg.check.hostMismatch = true
   })
 
   it('skips when no previous helo recorded (1st)', async () => {
@@ -28,7 +28,7 @@ describe('host_mismatch', () => {
 
   it('fails (no reject) when helo differs', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
-    plugin.cfg.reject.host_mismatch = false
+    plugin.cfg.reject.hostMismatch = false
     const r = await callHook(plugin, 'host_mismatch', connection, 'anything')
     assertCont(r)
     assertResult(connection, plugin, 'fail')
@@ -36,7 +36,7 @@ describe('host_mismatch', () => {
 
   it('DENYs when helo differs and reject=true', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
-    plugin.cfg.reject.host_mismatch = true
+    plugin.cfg.reject.hostMismatch = true
     const r = await callHook(plugin, 'host_mismatch', connection, 'anything')
     assertDeny(r, /helo.example.com.*anything/i, DENY)
   })

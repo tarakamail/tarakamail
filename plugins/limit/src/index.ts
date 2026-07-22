@@ -5,75 +5,75 @@ import ipaddr from 'ipaddr.js'
 function register() {
   this.inherits('@tarakamail/plugin-redis')
 
-  this.load_limit_ini()
-  let needs_redis = 0
+  this.loadLimitIni()
+  let needsRedis = 0
 
   if (this.cfg.concurrency.enabled) {
-    needs_redis++
-    this.register_hook('connect_init', 'conn_concur_incr')
-    this.register_hook('connect', 'check_concurrency')
-    this.register_hook('disconnect', 'conn_concur_decr')
+    needsRedis++
+    this.registerHook('connect_init', 'conn_concur_incr')
+    this.registerHook('connect', 'check_concurrency')
+    this.registerHook('disconnect', 'conn_concur_decr')
   }
 
   if (this.cfg.errors.enabled) {
     for (const hook of ['helo', 'ehlo', 'mail', 'rcpt', 'data']) {
-      this.register_hook(hook, 'max_errors')
+      this.registerHook(hook, 'max_errors')
     }
   }
 
   if (this.cfg.recipients.enabled) {
-    this.register_hook('rcpt', 'max_recipients')
+    this.registerHook('rcpt', 'max_recipients')
   }
 
-  if (this.cfg.unrecognized_commands.enabled) {
-    this.register_hook('unrecognized_command', 'max_unrecognized_commands')
+  if (this.cfg.unrecognizedCommands.enabled) {
+    this.registerHook('unrecognized_command', 'max_unrecognized_commands')
   }
 
-  if (this.cfg.rate_conn.enabled) {
-    needs_redis++
-    this.register_hook('connect_init', 'rate_conn_incr')
-    this.register_hook('connect', 'rate_conn_enforce')
+  if (this.cfg.rateConn.enabled) {
+    needsRedis++
+    this.registerHook('connect_init', 'rate_conn_incr')
+    this.registerHook('connect', 'rate_conn_enforce')
   }
-  if (this.cfg.rate_rcpt_host.enabled) {
-    needs_redis++
-    this.register_hook('connect', 'rate_rcpt_host_enforce')
-    this.register_hook('rcpt', 'rate_rcpt_host_incr')
+  if (this.cfg.rateRcptHost.enabled) {
+    needsRedis++
+    this.registerHook('connect', 'rate_rcpt_host_enforce')
+    this.registerHook('rcpt', 'rate_rcpt_host_incr')
   }
-  if (this.cfg.rate_rcpt_sender.enabled) {
-    needs_redis++
-    this.register_hook('rcpt', 'rate_rcpt_sender')
+  if (this.cfg.rateRcptSender.enabled) {
+    needsRedis++
+    this.registerHook('rcpt', 'rate_rcpt_sender')
   }
-  if (this.cfg.rate_rcpt_null.enabled) {
-    needs_redis++
-    this.register_hook('rcpt', 'rate_rcpt_null')
+  if (this.cfg.rateRcptNull.enabled) {
+    needsRedis++
+    this.registerHook('rcpt', 'rate_rcpt_null')
   }
-  if (this.cfg.rate_rcpt.enabled) {
-    needs_redis++
-    this.register_hook('rcpt', 'rate_rcpt')
+  if (this.cfg.rateRcpt.enabled) {
+    needsRedis++
+    this.registerHook('rcpt', 'rate_rcpt')
   }
 
   if (this.cfg.outbound.enabled) {
-    needs_redis++
-    this.register_hook('send_email', 'outbound_increment')
-    this.register_hook('delivered', 'outbound_decrement')
-    this.register_hook('deferred', 'outbound_decrement')
-    this.register_hook('bounce', 'outbound_decrement')
+    needsRedis++
+    this.registerHook('send_email', 'outbound_increment')
+    this.registerHook('delivered', 'outbound_decrement')
+    this.registerHook('deferred', 'outbound_decrement')
+    this.registerHook('bounce', 'outbound_decrement')
   }
 
-  if (this.cfg.rate_outbound?.enabled) {
-    needs_redis++
-    this.register_hook('send_email', 'rate_outbound')
+  if (this.cfg.rateOutbound?.enabled) {
+    needsRedis++
+    this.registerHook('send_email', 'rate_outbound')
   }
 
-  if (needs_redis) {
-    this.register_hook('init_master', 'init_redis_plugin')
-    this.register_hook('init_child', 'init_redis_plugin')
+  if (needsRedis) {
+    this.registerHook('init_master', 'init_redis_plugin')
+    this.registerHook('init_child', 'init_redis_plugin')
     // after init_redis_plugin so this.db is ready when it runs
-    this.register_hook('init_master', 'prune_stale_keys')
+    this.registerHook('init_master', 'prune_stale_keys')
   }
 }
 
-function load_limit_ini() {
+function loadLimitIni() {
   this.cfg = this.config.get(
     'limit.ini',
     {
@@ -94,7 +94,7 @@ function load_limit_ini() {
       ],
     },
     () => {
-      this.load_limit_ini()
+      this.loadLimitIni()
     },
   )
 
@@ -103,22 +103,22 @@ function load_limit_ini() {
     this.cfg.concurrency = {}
   }
 
-  this.merge_redis_ini()
+  this.mergeRedisIni()
 }
 
 function shutdown() {
   if (this.db) this.db.quit()
 }
 
-function max_unrecognized_commands(next, connection, cmd) {
-  if (!this.cfg.unrecognized_commands) return next()
+function maxUnrecognizedCommands(next, connection, cmd) {
+  if (!this.cfg.unrecognizedCommands) return next()
 
-  connection.results.push(this, { unrec_cmds: cmd, emit: true })
+  connection.results.push(this, { unrecCmds: cmd, emit: true })
 
-  const max = parseFloat(this.cfg.unrecognized_commands.max)
+  const max = parseFloat(this.cfg.unrecognizedCommands.max)
   if (!max || isNaN(max)) return next()
 
-  const uc = connection.results.get(this).unrec_cmds
+  const uc = connection.results.get(this).unrecCmds
   if (!uc || !uc.length) return next()
 
   if (uc.length <= max) return next()
@@ -127,7 +127,7 @@ function max_unrecognized_commands(next, connection, cmd) {
   this.penalize(connection, true, 'Too many unrecognized commands', next)
 }
 
-function max_errors(next, connection) {
+function maxErrors(next, connection) {
   if (!this.cfg.errors) return next() // disabled in config
 
   const max = parseFloat(this.cfg.errors.max)
@@ -139,14 +139,14 @@ function max_errors(next, connection) {
   this.penalize(connection, true, 'Too many errors', next)
 }
 
-function max_recipients(next, connection, params) {
+function maxRecipients(next, connection, params) {
   if (!this.cfg.recipients) return next() // disabled in config
 
-  const max = this.get_limit('recipients', connection)
+  const max = this.getLimit('recipients', connection)
   if (Number(max) === 0) return next() // 0 = unlimited
   if (!max || isNaN(max)) return next()
 
-  const c = connection.rcpt_count
+  const c = connection.rcptCount
   const count = c.accept + c.tempfail + c.reject + 1
   if (count <= max) return next()
 
@@ -154,25 +154,25 @@ function max_recipients(next, connection, params) {
   this.penalize(connection, false, 'Too many recipient attempts', next)
 }
 
-function get_history_limit(type, connection) {
-  const history_cfg = `${type}_history`
-  if (!this.cfg[history_cfg] || !this.cfg[history_cfg].enabled) return
+function getHistoryLimit(type, connection) {
+  const historyCfg = `${type}History`
+  if (!this.cfg[historyCfg] || !this.cfg[historyCfg].enabled) return
 
-  const history_plugin = this.cfg[history_cfg].plugin
-  if (!history_plugin) return
+  const historyPlugin = this.cfg[historyCfg].plugin
+  if (!historyPlugin) return
 
-  const results = connection.results.get(history_plugin)
+  const results = connection.results.get(historyPlugin)
   if (!results) {
     connection.logerror(
       this,
-      `no ${history_plugin} results, disabling history due to misconfiguration`,
+      `no ${historyPlugin} results, disabling history due to misconfiguration`,
     )
-    delete this.cfg[history_cfg]
+    delete this.cfg[historyCfg]
     return
   }
 
   if (results.history === undefined) {
-    connection.logdebug(this, `no history from : ${history_plugin}`)
+    connection.logdebug(this, `no history from : ${historyPlugin}`)
     return
   }
 
@@ -180,31 +180,31 @@ function get_history_limit(type, connection) {
   connection.logdebug(this, `history: ${history}`)
   if (isNaN(history)) return
 
-  if (history > 0) return this.cfg[history_cfg].good
-  if (history < 0) return this.cfg[history_cfg].bad
-  return this.cfg[history_cfg].none
+  if (history > 0) return this.cfg[historyCfg].good
+  if (history < 0) return this.cfg[historyCfg].bad
+  return this.cfg[historyCfg].none
 }
 
-function get_limit(type, connection) {
+function getLimit(type, connection) {
   if (type === 'recipients') {
-    if (connection.relaying && this.cfg.recipients.max_relaying) {
-      return this.cfg.recipients.max_relaying
+    if (connection.relaying && this.cfg.recipients.maxRelaying) {
+      return this.cfg.recipients.maxRelaying
     }
   }
 
-  if (this.cfg[`${type}_history`]) {
-    const history = this.get_history_limit(type, connection)
+  if (this.cfg[`${type}History`]) {
+    const history = this.getHistoryLimit(type, connection)
     if (history !== undefined) return history
   }
 
   return this.cfg[type].max ?? this.cfg[type].default
 }
 
-async function conn_concur_incr(next, connection) {
+async function connConcurIncr(next, connection) {
   if (!this.db) return next()
   if (!this.cfg.concurrency) return next()
 
-  const dbkey = this.get_concurrency_key(connection)
+  const dbkey = this.getConcurrencyKey(connection)
 
   try {
     const count = await this.db.incr(dbkey)
@@ -214,7 +214,7 @@ async function conn_concur_incr(next, connection) {
       return next()
     }
 
-    connection.results.add(this, { concurrent_count: count })
+    connection.results.add(this, { concurrentCount: count })
 
     // repair negative concurrency counters
     if (count < 1) {
@@ -226,12 +226,12 @@ async function conn_concur_incr(next, connection) {
 
     await this.db.expire(dbkey, 3 * 60) // 3 minute lifetime
   } catch (err) {
-    connection.results.add(this, { err: `conn_concur_incr:${err}` })
+    connection.results.add(this, { err: `connConcurIncr:${err}` })
   }
   next()
 }
 
-function get_concurrency_key(connection) {
+function getConcurrencyKey(connection) {
   return `concurrency|${connection.remote.ip}`
 }
 
@@ -239,7 +239,7 @@ function get_concurrency_key(connection) {
 // one). A TTL-less key is therefore an orphan leaked by older versions: a
 // decremented-after-expiry concurrency key (AUD-04), or an outbound bucket
 // from a domain-less decrement. The paired ttl is the family's own lifetime.
-const stale_key_families = [
+const staleKeyFamilies = [
   { match: 'concurrency|*', ttl: 3 * 60 },
   { match: 'outbound-rate:*', ttl: 300 },
 ]
@@ -247,11 +247,11 @@ const stale_key_families = [
 // One-time startup sweep: arm the family TTL on any orphan so it self-clears.
 // Arm rather than delete so an in-flight key's counter is never dropped; an
 // active key simply re-arms its own TTL on the next write.
-async function prune_stale_keys(next) {
+async function pruneStaleKeys(next) {
   if (!this.db) return next()
 
   try {
-    for (const { match, ttl } of stale_key_families) {
+    for (const { match, ttl } of staleKeyFamilies) {
       let cursor = '0'
       do {
         const res = await this.db.scan(cursor, { MATCH: match, COUNT: 100 })
@@ -267,15 +267,15 @@ async function prune_stale_keys(next) {
   next()
 }
 
-function check_concurrency(next, connection) {
-  const max = this.get_limit('concurrency', connection)
+function checkConcurrency(next, connection) {
+  const max = this.getLimit('concurrency', connection)
   if (Number(max) === 0) return next() // 0 = unlimited, not a misconfiguration
   if (!max || isNaN(max)) {
     connection.results.add(this, { err: 'concurrency: no limit?!' })
     return next()
   }
 
-  const count = parseInt(connection.results.get(this.name).concurrent_count)
+  const count = parseInt(connection.results.get(this.name).concurrentCount)
   if (isNaN(count)) {
     connection.results.add(this, { err: 'concurrent.unset' })
     return next()
@@ -293,9 +293,9 @@ function check_concurrency(next, connection) {
 function penalize(connection, disconnect, msg, next) {
   const code = disconnect ? constants.DENYSOFTDISCONNECT : constants.DENYSOFT
 
-  if (!this.cfg.main.tarpit_delay) return next(code, msg)
+  if (!this.cfg.main.tarpitDelay) return next(code, msg)
 
-  const delay = this.cfg.main.tarpit_delay
+  const delay = this.cfg.main.tarpitDelay
   connection.loginfo(this, `tarpitting for ${delay}s`)
 
   setTimeout(() => {
@@ -304,23 +304,23 @@ function penalize(connection, disconnect, msg, next) {
   }, delay * 1000)
 }
 
-async function conn_concur_decr(next, connection) {
+async function connConcurDecr(next, connection) {
   if (!this.db) return next()
   if (!this.cfg.concurrency) return next()
 
   try {
-    const dbkey = this.get_concurrency_key(connection)
+    const dbkey = this.getConcurrencyKey(connection)
     await this.db.incrBy(dbkey, -1)
     // a late decrement can recreate a key whose incr-set expiry already
     // lapsed (connections outliving the 3m TTL); re-arm it so it can't leak
     await this.db.expire(dbkey, 3 * 60)
   } catch (err) {
-    connection.results.add(this, { err: `conn_concur_decr:${err}` })
+    connection.results.add(this, { err: `connConcurDecr:${err}` })
   }
   next()
 }
 
-function get_host_key(type, connection) {
+function getHostKey(type, connection) {
   if (!this.cfg[type]) {
     connection.results.add(this, { err: `${type}: not configured` })
     return
@@ -328,43 +328,43 @@ function get_host_key(type, connection) {
 
   let ip
   /* eslint no-useless-assignment: off */
-  let is_ipv6 = false
+  let isIpv6 = false
   try {
     const parsed = ipaddr.parse(connection.remote.ip)
-    is_ipv6 = parsed.kind() === 'ipv6'
+    isIpv6 = parsed.kind() === 'ipv6'
     // ipaddr.js `kind` is a method; once we stringify `ip` below it is no
     // longer an ipaddr object, so capture the family in `is_ipv6` first.
     // IPv6 is normalized (groups uncompressed, no `::`) so the `:`-split
     // prefix walk below is deterministic.
-    ip = is_ipv6 ? parsed.toNormalizedString() : parsed.toString()
+    ip = isIpv6 ? parsed.toNormalizedString() : parsed.toString()
   } catch (err) {
     connection.results.add(this, { err: `${type}: ${err.message}` })
     return
   }
 
-  const ip_array = is_ipv6 ? ip.split(':') : ip.split('.')
-  while (ip_array.length) {
-    const part = is_ipv6 ? ip_array.join(':') : ip_array.join('.')
+  const ipArray = isIpv6 ? ip.split(':') : ip.split('.')
+  while (ipArray.length) {
+    const part = isIpv6 ? ipArray.join(':') : ipArray.join('.')
     if (this.cfg[type][part] || this.cfg[type][part] === 0) {
       return [part, this.cfg[type][part]]
     }
-    ip_array.pop()
+    ipArray.pop()
   }
 
   // rDNS
   if (connection.remote.host) {
-    const rdns_array = connection.remote.host.toLowerCase().split('.')
-    while (rdns_array.length) {
-      const part2 = rdns_array.join('.')
+    const rdnsArray = connection.remote.host.toLowerCase().split('.')
+    while (rdnsArray.length) {
+      const part2 = rdnsArray.join('.')
       if (this.cfg[type][part2] || this.cfg[type][part2] === 0) {
         return [part2, this.cfg[type][part2]]
       }
-      rdns_array.pop()
+      rdnsArray.pop()
     }
   }
 
-  if (this.cfg[`${type}_history`]) {
-    const history = this.get_history_limit(type, connection)
+  if (this.cfg[`${type}History`]) {
+    const history = this.getHistoryLimit(type, connection)
     if (history !== undefined) return [ip, history]
   }
 
@@ -377,7 +377,7 @@ function get_host_key(type, connection) {
   return [ip, 0]
 }
 
-function get_mail_key(type, mail) {
+function getMailKey(type, mail) {
   if (!this.cfg[type] || !mail) return
 
   // Full e-mail address (e.g. smf@fsl.com)
@@ -388,13 +388,13 @@ function get_mail_key(type, mail) {
 
   // RHS parts e.g. host.sub.sub.domain.com
   if (mail.host) {
-    const rhs_split = mail.host.toLowerCase().split('.')
-    while (rhs_split.length) {
-      const part = rhs_split.join('.')
+    const rhsSplit = mail.host.toLowerCase().split('.')
+    while (rhsSplit.length) {
+      const part = rhsSplit.join('.')
       if (this.cfg[type][part] || this.cfg[type][part] === 0) {
         return [part, this.cfg[type][part]]
       }
-      rhs_split.pop()
+      rhsSplit.pop()
     }
   }
 
@@ -407,7 +407,7 @@ function get_mail_key(type, mail) {
   return [email, 0]
 }
 
-function get_domain_key(type, domain) {
+function getDomainKey(type, domain) {
   if (!this.cfg[type] || !domain) return [domain, 0]
 
   const parts = domain.toLowerCase().split('.')
@@ -455,13 +455,13 @@ function getTTL(value) {
   return ttl
 }
 
-function getLimit(value) {
+function parseLimit(value) {
   const match = /^([\d]+)/.exec(value)
   if (!match) return 0
   return parseInt(match[1], 10)
 }
 
-async function rate_limit(connection, key, value) {
+async function rateLimit(connection, key, value) {
   if (value === 0) {
     // Limit disabled for this host
     connection.loginfo(this, `rate limit disabled for: ${key}`)
@@ -472,7 +472,7 @@ async function rate_limit(connection, key, value) {
   if (!key || !value) return
   if (!this.db) return
 
-  const limit = getLimit(value)
+  const limit = parseLimit(value)
   const ttl = getTTL(value)
 
   if (!limit || !ttl) {
@@ -493,10 +493,10 @@ async function rate_limit(connection, key, value) {
   }
 }
 
-async function rate_rcpt_host_incr(next, connection) {
+async function rateRcptHostIncr(next, connection) {
   if (!this.db) return next()
 
-  const [key, value] = this.get_host_key('rate_rcpt_host', connection) ?? []
+  const [key, value] = this.getHostKey('rateRcptHost', connection) ?? []
   if (!key || !value) return next()
 
   try {
@@ -509,15 +509,15 @@ async function rate_rcpt_host_incr(next, connection) {
   next()
 }
 
-async function rate_rcpt_host_enforce(next, connection) {
+async function rateRcptHostEnforce(next, connection) {
   if (!this.db) return next()
 
-  const [key, value] = this.get_host_key('rate_rcpt_host', connection) ?? []
+  const [key, value] = this.getHostKey('rateRcptHost', connection) ?? []
   if (!key || !value) return next()
 
-  const limit = getLimit(value)
+  const limit = parseLimit(value)
   if (!limit) {
-    connection.results.add(this, { err: `rate_rcpt_host:syntax:${value}` })
+    connection.results.add(this, { err: `rateRcptHost:syntax:${value}` })
     return next()
   }
 
@@ -526,28 +526,28 @@ async function rate_rcpt_host_enforce(next, connection) {
 
     if (!result) return next()
     connection.results.add(this, {
-      rate_rcpt_host: `${key}:${result}:${value}`,
+      rateRcptHost: `${key}:${result}:${value}`,
     })
 
     if (result <= limit) return next()
 
-    connection.results.add(this, { fail: 'rate_rcpt_host' })
+    connection.results.add(this, { fail: 'rateRcptHost' })
     this.penalize(connection, false, 'recipient rate limit exceeded', next)
   } catch (err) {
-    connection.results.add(this, { err: `rate_rcpt_host:${err}` })
+    connection.results.add(this, { err: `rateRcptHost:${err}` })
     next()
   }
 }
 
-async function rate_conn_incr(next, connection) {
+async function rateConnIncr(next, connection) {
   if (!this.db) return next()
 
-  const [key, value] = this.get_host_key('rate_conn', connection) ?? []
+  const [key, value] = this.getHostKey('rateConn', connection) ?? []
   if (!key || !value) return next()
 
   const ttl = getTTL(value)
   if (!ttl) {
-    connection.results.add(this, { err: `rate_conn:syntax:${value}` })
+    connection.results.add(this, { err: `rateConn:syntax:${value}` })
     return next()
   }
 
@@ -561,99 +561,99 @@ async function rate_conn_incr(next, connection) {
   next()
 }
 
-async function rate_conn_enforce(next, connection) {
+async function rateConnEnforce(next, connection) {
   if (!this.db) return next()
 
-  const [key, value] = this.get_host_key('rate_conn', connection) ?? []
+  const [key, value] = this.getHostKey('rateConn', connection) ?? []
   if (!key || !value) return next()
 
-  const limit = getLimit(value)
+  const limit = parseLimit(value)
   const ttl = getTTL(value)
   if (!limit || !ttl) {
-    connection.results.add(this, { err: `rate_conn:syntax:${value}` })
+    connection.results.add(this, { err: `rateConn:syntax:${value}` })
     return next()
   }
 
   try {
     const tstamps = await this.db.hGetAll(`rate_conn:${key}`)
     if (!tstamps) {
-      connection.results.add(this, { err: 'rate_conn:no_tstamps' })
+      connection.results.add(this, { err: 'rateConn:noTstamps' })
       return next()
     }
 
     const periodStartTs = Date.now() - ttl * 1000
 
     const stale = []
-    let connections_in_ttl_period = 0
+    let connectionsInTtlPeriod = 0
     for (const ts of Object.keys(tstamps)) {
       if (parseInt(ts, 10) < periodStartTs) {
         stale.push(ts)
         continue
       }
-      connections_in_ttl_period =
-        connections_in_ttl_period + parseInt(tstamps[ts], 10)
+      connectionsInTtlPeriod =
+        connectionsInTtlPeriod + parseInt(tstamps[ts], 10)
     }
     if (stale.length) await this.db.hDel(`rate_conn:${key}`, stale)
     connection.results.add(this, {
-      rate_conn: `${connections_in_ttl_period}:${value}`,
+      rateConn: `${connectionsInTtlPeriod}:${value}`,
     })
 
-    if (connections_in_ttl_period <= limit) return next()
+    if (connectionsInTtlPeriod <= limit) return next()
 
-    connection.results.add(this, { fail: 'rate_conn' })
+    connection.results.add(this, { fail: 'rateConn' })
 
     this.penalize(connection, true, 'connection rate limit exceeded', next)
   } catch (err) {
-    connection.results.add(this, { err: `rate_conn:${err}` })
+    connection.results.add(this, { err: `rateConn:${err}` })
     next()
   }
 }
 
-async function rate_rcpt_sender(next, connection, params) {
+async function rateRcptSender(next, connection, params) {
   const [key, value] =
-    this.get_mail_key('rate_rcpt_sender', connection.transaction.mail_from) ??
+    this.getMailKey('rateRcptSender', connection.transaction.mailFrom) ??
     []
-  connection.results.add(this, { rate_rcpt_sender: value })
+  connection.results.add(this, { rateRcptSender: value })
 
-  const over = await this.rate_limit(
+  const over = await this.rateLimit(
     connection,
     `rate_rcpt_sender:${key}`,
     value,
   )
   if (!over) return next()
 
-  connection.results.add(this, { fail: 'rate_rcpt_sender' })
+  connection.results.add(this, { fail: 'rateRcptSender' })
   this.penalize(connection, false, 'rcpt rate limit exceeded', next)
 }
 
-async function rate_rcpt_null(next, connection, params) {
+async function rateRcptNull(next, connection, params) {
   if (!params) return next()
   if (Array.isArray(params)) params = params[0]
   // Only applies to messages from the null sender (DSN/MDN traffic).
   // Key the counter by recipient.
-  if (!connection.transaction?.mail_from?.isNull?.()) return next()
+  if (!connection.transaction?.mailFrom?.isNull?.()) return next()
 
-  const [key, value] = this.get_mail_key('rate_rcpt_null', params) ?? []
-  connection.results.add(this, { rate_rcpt_null: value })
+  const [key, value] = this.getMailKey('rateRcptNull', params) ?? []
+  connection.results.add(this, { rateRcptNull: value })
 
-  const over = await this.rate_limit(connection, `rate_rcpt_null:${key}`, value)
+  const over = await this.rateLimit(connection, `rate_rcpt_null:${key}`, value)
   if (!over) return next()
 
-  connection.results.add(this, { fail: 'rate_rcpt_null' })
+  connection.results.add(this, { fail: 'rateRcptNull' })
   this.penalize(connection, false, 'null recip rate limit', next)
 }
 
-async function rate_rcpt(next, connection, params) {
+async function rateRcpt(next, connection, params) {
   const plugin = this
   if (Array.isArray(params)) params = params[0]
 
-  const [key, value] = plugin.get_mail_key('rate_rcpt', params) ?? []
-  connection.results.add(plugin, { rate_rcpt: value })
+  const [key, value] = plugin.getMailKey('rateRcpt', params) ?? []
+  connection.results.add(plugin, { rateRcpt: value })
 
-  const over = await plugin.rate_limit(connection, `rate_rcpt:${key}`, value)
+  const over = await plugin.rateLimit(connection, `rate_rcpt:${key}`, value)
   if (!over) return next()
 
-  connection.results.add(plugin, { fail: 'rate_rcpt' })
+  connection.results.add(plugin, { fail: 'rateRcpt' })
   plugin.penalize(connection, false, 'rate limit exceeded', next)
 }
 
@@ -672,7 +672,7 @@ function getOutKey(domain) {
   return `outbound-rate:${domain}`
 }
 
-async function outbound_increment(next, hmail) {
+async function outboundIncrement(next, hmail) {
   if (!this.db) return next()
 
   const outDom = getOutDom(hmail)
@@ -700,7 +700,7 @@ async function outbound_increment(next, hmail) {
   }
 }
 
-async function outbound_decrement(next, hmail) {
+async function outboundDecrement(next, hmail) {
   if (!this.db) return next()
 
   const domain = getOutDom(hmail)
@@ -714,16 +714,16 @@ async function outbound_decrement(next, hmail) {
   next()
 }
 
-async function rate_outbound(next, hmail) {
+async function rateOutbound(next, hmail) {
   if (!this.db) return next()
 
   const domain = getOutDom(hmail)
-  const [key, value] = this.get_domain_key('rate_outbound', domain)
+  const [key, value] = this.getDomainKey('rateOutbound', domain)
 
   if (value === 0) return next() // explicitly disabled for this domain
   if (!key || !value) return next()
 
-  const limit = getLimit(value)
+  const limit = parseLimit(value)
   const ttl = getTTL(value)
   if (!limit || !ttl) return next()
 
@@ -739,7 +739,7 @@ async function rate_outbound(next, hmail) {
   }
 }
 
-export { check_concurrency, conn_concur_decr, conn_concur_incr, get_concurrency_key, get_domain_key, get_history_limit, get_host_key, get_limit, get_mail_key, load_limit_ini, max_errors, max_recipients, max_unrecognized_commands, outbound_decrement, outbound_increment, penalize, prune_stale_keys, rate_conn_enforce, rate_conn_incr, rate_limit, rate_outbound, rate_rcpt, rate_rcpt_host_enforce, rate_rcpt_host_incr, rate_rcpt_null, rate_rcpt_sender, register, shutdown }
+export { checkConcurrency, connConcurDecr, connConcurIncr, getConcurrencyKey, getDomainKey, getHistoryLimit, getHostKey, getLimit, getMailKey, loadLimitIni, maxErrors, maxRecipients, maxUnrecognizedCommands, outboundDecrement, outboundIncrement, penalize, pruneStaleKeys, rateConnEnforce, rateConnIncr, rateLimit, rateOutbound, rateRcpt, rateRcptHostEnforce, rateRcptHostIncr, rateRcptNull, rateRcptSender, register, shutdown }
 
-const plugin = { check_concurrency, conn_concur_decr, conn_concur_incr, get_concurrency_key, get_domain_key, get_history_limit, get_host_key, get_limit, get_mail_key, load_limit_ini, max_errors, max_recipients, max_unrecognized_commands, outbound_decrement, outbound_increment, penalize, prune_stale_keys, rate_conn_enforce, rate_conn_incr, rate_limit, rate_outbound, rate_rcpt, rate_rcpt_host_enforce, rate_rcpt_host_incr, rate_rcpt_null, rate_rcpt_sender, register, shutdown }
+const plugin = { checkConcurrency, connConcurDecr, connConcurIncr, getConcurrencyKey, getDomainKey, getHistoryLimit, getHostKey, getLimit, getMailKey, loadLimitIni, maxErrors, maxRecipients, maxUnrecognizedCommands, outboundDecrement, outboundIncrement, penalize, pruneStaleKeys, rateConnEnforce, rateConnIncr, rateLimit, rateOutbound, rateRcpt, rateRcptHostEnforce, rateRcptHostIncr, rateRcptNull, rateRcptSender, register, shutdown }
 export default plugin

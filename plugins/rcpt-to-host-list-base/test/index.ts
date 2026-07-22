@@ -7,38 +7,38 @@ const state = {}
 'use strict'
 
 
-const _set_up = () => {
+const _setUp = () => {
     state.plugin = makePlugin('rcpt_to.host_list_base', { register: false })
     state.plugin.cfg = {}
-    state.plugin.host_list = {}
+    state.plugin.hostList = {}
 
     state.connection = makeConnection({ withTxn: true })
 }
 
 describe('rcpt_to.host_list_base', () => {
     describe('in_host_list', () => {
-        beforeEach(_set_up)
+        beforeEach(_setUp)
 
         it('miss', () => {
-            assert.equal(false, state.plugin.in_host_list('test.com'))
+            assert.equal(false, state.plugin.inHostList('test.com'))
         })
 
         it('hit', () => {
-            state.plugin.host_list['test.com'] = true
-            assert.equal(true, state.plugin.in_host_list('test.com'))
+            state.plugin.hostList['test.com'] = true
+            assert.equal(true, state.plugin.inHostList('test.com'))
         })
     })
 
     describe('in_host_regex', () => {
-        beforeEach(_set_up)
+        beforeEach(_setUp)
 
         const setRegex = (patterns) => {
-            state.plugin.host_list_regex = patterns
-            state.plugin.hl_re = new RegExp(`^(?:${patterns.join('|')})$`, 'i')
+            state.plugin.hostListRegex = patterns
+            state.plugin.hlRe = new RegExp(`^(?:${patterns.join('|')})$`, 'i')
         }
 
         it('returns false when hl_re is not set', () => {
-            assert.equal(state.plugin.in_host_regex('test.com'), false)
+            assert.equal(state.plugin.inHostRegex('test.com'), false)
         })
 
         const cases = [
@@ -49,22 +49,22 @@ describe('rcpt_to.host_list_base', () => {
         for (const { desc, patterns, domain, expected } of cases) {
             it(desc, () => {
                 setRegex(patterns)
-                assert.equal(state.plugin.in_host_regex(domain), expected)
+                assert.equal(state.plugin.inHostRegex(domain), expected)
             })
         }
     })
 
     describe('hook_mail', () => {
-        beforeEach(_set_up)
+        beforeEach(_setUp)
 
         const setRegex = (patterns) => {
-            state.plugin.host_list_regex = patterns
-            state.plugin.hl_re = new RegExp(`^(?:${patterns.join('|')})$`, 'i')
+            state.plugin.hostListRegex = patterns
+            state.plugin.hlRe = new RegExp(`^(?:${patterns.join('|')})$`, 'i')
         }
 
         const callMailHook = (addr) =>
             new Promise((resolve) => {
-                state.plugin.hook_mail((rc, msg) => resolve({ rc, msg }), state.connection, [new Address(addr)])
+                state.plugin.hookMail((rc, msg) => resolve({ rc, msg }), state.connection, [new Address(addr)])
             })
 
         it('null sender always passes when relaying', async () => {
@@ -75,18 +75,18 @@ describe('rcpt_to.host_list_base', () => {
         })
 
         it('miss: records mail_from!local in results', async () => {
-            state.plugin.host_list = { 'miss.com': true }
+            state.plugin.hostList = { 'miss.com': true }
             const { rc, msg } = await callMailHook('<user@example.com>')
             assert.equal(rc, undefined)
             assert.equal(msg, undefined)
-            assertResult(state.connection.transaction, 'rcpt_to.host_list_base', 'msg', /^mail_from!local$/)
+            assertResult(state.connection.transaction, 'rcpt_to.host_list_base', 'msg', /^mailFrom!local$/)
         })
 
         for (const [desc, setup] of [
             [
                 'hit',
                 () => {
-                    state.plugin.host_list = { 'example.com': true }
+                    state.plugin.hostList = { 'example.com': true }
                 },
             ],
             ['hit, regex, exact', () => setRegex(['example.com'])],
@@ -97,7 +97,7 @@ describe('rcpt_to.host_list_base', () => {
                 const { rc, msg } = await callMailHook('<user@example.com>')
                 assert.equal(rc, undefined)
                 assert.equal(msg, undefined)
-                assertResult(state.connection.transaction, 'rcpt_to.host_list_base', 'pass', /^mail_from$/)
+                assertResult(state.connection.transaction, 'rcpt_to.host_list_base', 'pass', /^mailFrom$/)
             })
         }
     })

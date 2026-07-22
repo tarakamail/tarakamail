@@ -23,7 +23,7 @@ describe('yaml', function () {
 
   it('loads the test yaml file', function () {
     const result = testState.yaml.load(fileURLToPath(new URL('../config/test.yaml', import.meta.url)), 'yaml')
-    assert.strictEqual(result.main.bool_true, true)
+    assert.strictEqual(result.main.boolTrue, true)
     assert.equal(result.matt, 'waz here')
     assert.ok(result.array.length)
     assert.ok(result.objecty['has a property'])

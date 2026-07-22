@@ -1,6 +1,6 @@
 import { Transform } from "node:stream"
 
-const MAX_HEADER_SIZE = 1024 * 1024 // 1MB
+const maxHeaderSize = 1024 * 1024 // 1MB
 
 function indexOfLF(buf) {
   for (let i = 0; i < buf.length; i++) {
@@ -21,7 +21,7 @@ class HeaderSkipper extends Transform {
       return cb()
     }
 
-    if (this.#remainder.length + chunk.length > MAX_HEADER_SIZE) {
+    if (this.#remainder.length + chunk.length > maxHeaderSize) {
       return cb(new Error('Header size limit exceeded'))
     }
 

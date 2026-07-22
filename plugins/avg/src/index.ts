@@ -4,39 +4,39 @@ import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 // avg - AVG virus scanner
 
 
 
-const smtp_regexp = /^(\d{3})([ -])(.*)/
+const smtpRegexp = /^(\d{3})([ -])(.*)/
 
 function register() {
-  this.load_avg_ini()
+  this.loadAvgIni()
 }
 
-function load_avg_ini() {
+function loadAvgIni() {
   this.cfg = this.config.get(
     'avg.ini',
     {
       booleans: ['+defer.timeout', '+defer.error'],
     },
     () => {
-      this.load_avg_ini()
+      this.loadAvgIni()
     },
   )
 }
 
-function get_tmp_file(transaction) {
+function getTmpFile(transaction) {
   const tmpdir = this.cfg.main.tmpdir || '/tmp'
   return path.join(tmpdir, `${transaction.uuid}.tmp`)
 }
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
   if (!connection?.transaction) return next()
 
   const plugin = this
-  const tmpfile = plugin.get_tmp_file(connection.transaction)
+  const tmpfile = plugin.getTmpFile(connection.transaction)
   const ws = fs.createWriteStream(tmpfile)
 
   ws.once('error', (err) => {
@@ -48,20 +48,20 @@ function hook_data_post(next, connection) {
   })
 
   ws.once('close', () => {
-    const start_time = Date.now()
+    const startTime = Date.now()
     const socket = new net.Socket()
-    net_utils.add_line_processor(socket)
-    socket.setTimeout((plugin.cfg.main.connect_timeout || 10) * 1000)
+    netUtils.addLineProcessor(socket)
+    socket.setTimeout((plugin.cfg.main.connectTimeout || 10) * 1000)
     let connected = false
     let command = 'connect'
     let response = []
 
-    function do_next(code, msg) {
+    function doNext(code, msg) {
       fs.unlink(tmpfile, () => {})
       return next(code, msg)
     }
 
-    socket.send_command = function (cmd, data) {
+    socket.sendCommand = function (cmd, data) {
       const line = cmd + (data ? ` ${data}` : '')
       connection.logprotocol(plugin, `> ${line}`)
       this.write(`${line}\r\n`)
@@ -72,31 +72,31 @@ function hook_data_post(next, connection) {
     socket.on('timeout', () => {
       const msg = `${connected ? 'connection' : 'session'} timed out`
       connection.results.add(plugin, { err: msg })
-      if (!plugin.cfg.defer.timeout) return do_next()
-      return do_next(DENYSOFT, 'Virus scanner timeout (AVG)')
+      if (!plugin.cfg.defer.timeout) return doNext()
+      return doNext(DENYSOFT, 'Virus scanner timeout (AVG)')
     })
 
     socket.on('error', (err) => {
       connection.results.add(plugin, { err: err.message })
-      if (!plugin.cfg.defer.error) return do_next()
-      return do_next(DENYSOFT, 'Virus scanner error (AVG)')
+      if (!plugin.cfg.defer.error) return doNext()
+      return doNext(DENYSOFT, 'Virus scanner error (AVG)')
     })
 
     socket.on('connect', function () {
       connected = true
-      this.setTimeout((plugin.cfg.main.session_timeout || 30) * 1000)
+      this.setTimeout((plugin.cfg.main.sessionTimeout || 30) * 1000)
     })
 
     socket.on('line', (line) => {
-      const matches = smtp_regexp.exec(line)
+      const matches = smtpRegexp.exec(line)
       connection.logprotocol(plugin, `< ${line}`)
       if (!matches) {
         connection.results.add(plugin, {
           err: `Unrecognized response: ${line}`,
         })
         socket.end()
-        if (!plugin.cfg.defer.error) return do_next()
-        return do_next(DENYSOFT, 'Virus scanner error (AVG)')
+        if (!plugin.cfg.defer.error) return doNext()
+        return doNext(DENYSOFT, 'Virus scanner error (AVG)')
       }
 
       const code = matches[1]
@@ -112,14 +112,14 @@ function hook_data_post(next, connection) {
             connection.results.add(plugin, {
               err: `Unrecognized response: ${line}`,
             })
-            if (!plugin.cfg.defer.timeout) return do_next()
-            return do_next(DENYSOFT, 'Virus scanner error (AVG)')
+            if (!plugin.cfg.defer.timeout) return doNext()
+            return doNext(DENYSOFT, 'Virus scanner error (AVG)')
           } else {
-            socket.send_command('SCAN', tmpfile)
+            socket.sendCommand('SCAN', tmpfile)
           }
           break
         case 'scan': {
-          const elapsed = Date.now() - start_time
+          const elapsed = Date.now() - startTime
           connection.loginfo(plugin, {
             time: `${elapsed}ms`,
             code,
@@ -130,24 +130,24 @@ function hook_data_post(next, connection) {
             case '200': // 200 ok
               // Message did not contain a virus
               connection.results.add(plugin, { pass: 'clean' })
-              socket.send_command('QUIT')
-              return do_next()
+              socket.sendCommand('QUIT')
+              return doNext()
             case '403':
               // File 'eicar.com', 'Virus identified EICAR_Test'
               connection.results.add(plugin, {
                 fail: response.join(' '),
               })
-              socket.send_command('QUIT')
-              return do_next(DENY, response.join(' '))
+              socket.sendCommand('QUIT')
+              return doNext(DENY, response.join(' '))
             default:
               // Any other result is an error
               connection.results.add(plugin, {
                 err: `Bad response: ${response.join(' ')}`,
               })
           }
-          socket.send_command('QUIT')
-          if (!plugin.cfg.defer.error) return do_next()
-          return do_next(DENYSOFT, 'Virus scanner error (AVG)')
+          socket.sendCommand('QUIT')
+          if (!plugin.cfg.defer.error) return doNext()
+          return doNext(DENYSOFT, 'Virus scanner error (AVG)')
         }
         case 'quit':
           socket.end()
@@ -159,10 +159,10 @@ function hook_data_post(next, connection) {
     socket.connect(plugin.cfg.main.port || 54322, plugin.cfg.main.host)
   })
 
-  connection.transaction.message_stream.pipe(ws)
+  connection.transaction.messageStream.pipe(ws)
 }
 
-export { get_tmp_file, hook_data_post, load_avg_ini, register }
+export { getTmpFile, hookDataPost, loadAvgIni, register }
 
-const plugin = { get_tmp_file, hook_data_post, load_avg_ini, register }
+const plugin = { getTmpFile, hookDataPost, loadAvgIni, register }
 export default plugin

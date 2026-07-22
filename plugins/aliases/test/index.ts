@@ -15,7 +15,7 @@ import {
 
 let plugin, connection
 
-const _set_up = () => {
+const _setUp = () => {
   plugin = makePlugin('aliases', { register: false, configDir: 'test' })
 
   connection = makeConnection({ withTxn: true, rcptTo: ['test1@example.com'] })
@@ -39,8 +39,8 @@ const runAlias = (addrOrParams) => {
 
 const assertMapsTo = async (from, to) => {
   await runAlias(from)
-  assert.ok(Array.isArray(connection.transaction.rcpt_to))
-  assert.deepEqual(connection.transaction.rcpt_to.pop(), new Address(to))
+  assert.ok(Array.isArray(connection.transaction.rcptTo))
+  assert.deepEqual(connection.transaction.rcptTo.pop(), new Address(to))
 }
 
 const assertDropped = async (addr) => {
@@ -49,7 +49,7 @@ const assertDropped = async (addr) => {
 }
 
 describe('aliases', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('should have register function', () => {
     assert.ok(plugin)
@@ -92,7 +92,7 @@ describe('aliases', () => {
     await runAlias('<test2-specific@example.com>')
     assert.equal(connection.transaction.notes.discard, undefined)
     assert.deepEqual(
-      connection.transaction.rcpt_to.pop(),
+      connection.transaction.rcptTo.pop(),
       new Address('<test2@example.com>'),
     )
   })
@@ -145,8 +145,8 @@ describe('aliases', () => {
 
   it('should explode test14@example.net to alice@success.com and bob@success.com', async () => {
     await runAlias('<test14@example.net>')
-    assert.ok(Array.isArray(connection.transaction.rcpt_to))
-    assert.deepEqual(connection.transaction.rcpt_to, [
+    assert.ok(Array.isArray(connection.transaction.rcptTo))
+    assert.deepEqual(connection.transaction.rcptTo, [
       new Address('<alice@success.com>'),
       new Address('<bob@success.com>'),
     ])
@@ -238,7 +238,7 @@ describe('load_aliases', () => {
       },
     }
 
-    plugin.load_aliases()
+    plugin.loadAliases()
 
     assert.deepEqual(plugin.cfg, { foo: { action: 'drop' } })
     assert.deepEqual(
@@ -254,7 +254,7 @@ describe('load_aliases', () => {
       },
     }
 
-    plugin.load_aliases()
+    plugin.loadAliases()
 
     assert.deepEqual(plugin.cfg, {})
   })
@@ -274,7 +274,7 @@ describe('load_aliases', () => {
       },
     }
 
-    plugin.load_aliases()
+    plugin.loadAliases()
     assert.deepEqual(plugin.cfg, reloaded[0])
     assert.equal(typeof savedCb, 'function')
 
@@ -297,7 +297,7 @@ describe('load_aliases', () => {
       },
     }
 
-    plugin.load_aliases()
+    plugin.loadAliases()
     assert.deepEqual(plugin.cfg, reloaded[0])
     assert.equal(typeof savedLegacyCb, 'function')
 

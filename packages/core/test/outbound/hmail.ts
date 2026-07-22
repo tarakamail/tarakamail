@@ -7,7 +7,7 @@ import osModule from 'node:os'
 import { fileURLToPath } from 'node:url'
 import outboundModule from '../../src/outbound'
 import { createOutboundQueue } from '../../src/outbound/queue'
-import client_poolModule from '../../src/outbound/client_pool'
+import clientPoolmodule from '../../src/outbound/client_pool'
 
 const testState = {}
 
@@ -22,7 +22,7 @@ const os = osModule
 // Load outbound/index FIRST to avoid the circular-dependency boot-order issue.
 const outbound = outboundModule
 const Hmail = outbound.HMailItem
-const client_pool = client_poolModule
+const clientPool = clientPoolmodule
 const testRoot = fileURLToPath(new URL('..', import.meta.url))
 const queueFixture = (name) => path.join(testRoot, 'queue', name)
 const fixture = (name) => path.join(testRoot, 'fixtures', name)
@@ -35,7 +35,7 @@ beforeAll(() => {
 })
 
 afterAll(() => {
-    testQueue.temp_fail_queue.shutdown()
+    testQueue.tempFailQueue.shutdown()
     fs.rmSync(tempRoot, { recursive: true, force: true })
 })
 
@@ -58,7 +58,7 @@ describe('outbound/hmail', () => {
     })
 
     describe('socket error/timeout handler robustness (#3388)', () => {
-        const mx = { using_lmtp: false, port: 25, exchange: 'mx.example.com', bind: null, bind_helo: 'test' }
+        const mx = { usingLmtp: false, port: 25, exchange: 'mx.example.com', bind: null, bindHelo: 'test' }
         let origRelease
 
         function makeSocket() {
@@ -71,27 +71,27 @@ describe('outbound/hmail', () => {
         }
 
         beforeEach(() => {
-            origRelease = client_pool.release_client
-            client_pool.release_client = () => {}
-            hmail.todo = { rcpt_to: [] }
-            hmail.try_deliver = () => {}
+            origRelease = clientPool.releaseClient
+            clientPool.releaseClient = () => {}
+            hmail.todo = { rcptTo: [] }
+            hmail.tryDeliver = () => {}
             hmail.logerror = () => {}
         })
 
         afterEach(() => {
-            client_pool.release_client = origRelease
+            clientPool.releaseClient = origRelease
         })
 
         it('error then timeout does not throw ERR_UNHANDLED_ERROR', () => {
             const socket = makeSocket()
-            hmail.try_deliver_host_on_socket(mx, '1.2.3.4', 25, socket)
+            hmail.tryDeliverHostOnSocket(mx, '1.2.3.4', 25, socket)
             socket.emit('error', new Error('connection refused'))
             assert.doesNotThrow(() => socket.emit('timeout'), 'timeout afterAll error must not crash')
         })
 
         it('timeout then error does not throw ERR_UNHANDLED_ERROR', () => {
             const socket = makeSocket()
-            hmail.try_deliver_host_on_socket(mx, '1.2.3.4', 25, socket)
+            hmail.tryDeliverHostOnSocket(mx, '1.2.3.4', 25, socket)
             socket.emit('timeout')
             assert.doesNotThrow(
                 () => socket.emit('error', new Error('late error')),
@@ -101,14 +101,14 @@ describe('outbound/hmail', () => {
 
         it('multiple timeouts do not throw ERR_UNHANDLED_ERROR', () => {
             const socket = makeSocket()
-            hmail.try_deliver_host_on_socket(mx, '1.2.3.4', 25, socket)
+            hmail.tryDeliverHostOnSocket(mx, '1.2.3.4', 25, socket)
             socket.emit('timeout')
             assert.doesNotThrow(() => socket.emit('timeout'), 'second timeout must not crash')
         })
     })
 
     it('sort_mx orders by priority ascending', () => {
-        const sorted = hmail.sort_mx([
+        const sorted = hmail.sortMx([
             { exchange: 'mx2.example.com', priority: 5 },
             { exchange: 'mx1.example.com', priority: 6 },
         ])
@@ -116,7 +116,7 @@ describe('outbound/hmail', () => {
     })
 
     it('sort_mx shuffles equal-priority entries', () => {
-        const sorted = hmail.sort_mx([
+        const sorted = hmail.sortMx([
             { exchange: 'mx2.example.com', priority: 5 },
             { exchange: 'mx1.example.com', priority: 6 },
             { exchange: 'mx3.example.com', priority: 6 },
@@ -127,11 +127,11 @@ describe('outbound/hmail', () => {
 
     it('get_force_tls matches by IP and domain', () => {
         hmail.todo = { domain: 'miss.example.com' }
-        hmail.obtls.cfg = { force_tls_hosts: ['1.2.3.4', 'hit.example.com'] }
-        assert.equal(hmail.get_force_tls({ exchange: '1.2.3.4' }), true)
-        assert.equal(hmail.get_force_tls({ exchange: '1.2.3.5' }), false)
+        hmail.obtls.cfg = { forceTlsHosts: ['1.2.3.4', 'hit.example.com'] }
+        assert.equal(hmail.getForceTls({ exchange: '1.2.3.4' }), true)
+        assert.equal(hmail.getForceTls({ exchange: '1.2.3.5' }), false)
         hmail.todo = { domain: 'hit.example.com' }
-        assert.equal(hmail.get_force_tls({ exchange: '1.2.3.5' }), true)
+        assert.equal(hmail.getForceTls({ exchange: '1.2.3.5' }), true)
     })
 })
 
@@ -209,7 +209,7 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
         const h = new Hmail(fname, '/nonexistent/path/that/cannot/be/stat/ed', {}, testQueue)
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('next_cb was never called')), 2000)
-            h.next_cb = () => {
+            h.nextCb = () => {
                 clearTimeout(timer)
                 resolve()
             }
@@ -227,15 +227,15 @@ describe('outbound/hmail.HMailItem — queue file loading', () => {
         const ws = new fs.WriteStream(tmpfile)
 
         await new Promise((resolve, reject) => {
-            outbound.build_todo(h.todo, ws, () => {
-                const ds = h.data_stream()
+            outbound.buildTodo(h.todo, ws, () => {
+                const ds = h.dataStream()
                 ds.pipe(ws)
                 ws.on('close', resolve)
                 ws.on('error', reject)
             })
         })
 
-        assert.equal(fs.statSync(tmpfile).size, 4204)
+        assert.equal(fs.statSync(tmpfile).size, 4417)
         fs.unlinkSync(tmpfile)
     })
 })

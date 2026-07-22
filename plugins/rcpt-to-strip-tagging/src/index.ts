@@ -1,14 +1,14 @@
-function hook_queue(next, connection) {
+function hookQueue(next, connection) {
     const txn = connection.transaction;
-    for (let i=0; i<txn.rcpt_to.length; i++) {
-        connection.logdebug(`Address before: ${txn.rcpt_to[i].format()}`);
-        txn.rcpt_to[i].user = txn.rcpt_to[i].user.replace(/[+-].*?$/, '');
-        connection.logdebug(`Address after: ${txn.rcpt_to[i].format()}`);
+    for (let i=0; i<txn.rcptTo.length; i++) {
+        connection.logdebug(`Address before: ${txn.rcptTo[i].format()}`);
+        txn.rcptTo[i].user = txn.rcptTo[i].user.replace(/[+-].*?$/, '');
+        connection.logdebug(`Address after: ${txn.rcptTo[i].format()}`);
     }
     next();
 }
 
-export { hook_queue }
+export { hookQueue }
 
-const plugin = { hook_queue }
+const plugin = { hookQueue }
 export default plugin

@@ -32,7 +32,7 @@ async function createSubscribedWatchPlugin() {
   const plugin = makePlugin('watch', { register: false })
   plugin.server = { notes: {} }
   plugin.register()
-  plugin.load_redis_ini()
+  plugin.loadRedisIni()
   for (const endpoint of [plugin.redisCfg.server, plugin.redisCfg.pubsub]) {
     endpoint.socket = { ...endpoint.socket, host: redisServer.host, port: redisServer.port }
   }
@@ -50,10 +50,10 @@ async function createSubscribedWatchPlugin() {
     on() {},
   }
 
-  plugin.hook_init_wss(() => {}, { http: { wss: fakeWss } })
+  plugin.hookInitWss(() => {}, { http: { wss: fakeWss } })
 
   await new Promise((resolve) => {
-    plugin.redis_subscribe_all_results(resolve)
+    plugin.redisSubscribeAllResults(resolve)
   })
 
   const publisher = redis.createClient(plugin.redisCfg.server)
@@ -84,7 +84,7 @@ describe('watch redis integration', function () {
 
       const last = messages.at(-1)
       assert.equal(last.uuid, uuid)
-      assert.equal(last.remote_host.title, 'mx.example.net / 203.0.113.9')
+      assert.equal(last.remoteHost.title, 'mx.example.net / 203.0.113.9')
     } finally {
       await cleanup()
     }
@@ -146,7 +146,7 @@ describe('watch redis integration', function () {
       await waitFor(() => messages.length >= 2)
 
       assert.equal(messages[0].uuid, uuid)
-      assert.equal(messages[0].local_port.newval, 465)
+      assert.equal(messages[0].localPort.newval, 465)
       assert.equal(messages[1].uuid, uuid)
       assert.equal(messages[1].tls.classy, 'bg_green')
     } finally {
@@ -211,7 +211,7 @@ describe('watch redis integration', function () {
       )
       await waitFor(() => messages.length >= 2)
       assert.equal(messages[1].queue.newval, '2.0')
-      assert.equal(messages[1].local_port.classy, 'bg_white')
+      assert.equal(messages[1].localPort.classy, 'bg_white')
     } finally {
       await cleanup()
     }

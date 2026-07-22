@@ -12,16 +12,16 @@ const { makeConnection, makePlugin } = fixtures
 function makeServer(extra = {}) {
     return {
         notes: new Notes({
-            pt_connections: 0,
-            pt_concurrent: 0,
-            pt_cps_diff: 0,
-            pt_cps_max: 0,
-            pt_recipients: 0,
-            pt_rps_diff: 0,
-            pt_rps_max: 0,
-            pt_messages: 0,
-            pt_mps_diff: 0,
-            pt_mps_max: 0,
+            ptConnections: 0,
+            ptConcurrent: 0,
+            ptCpsDiff: 0,
+            ptCpsMax: 0,
+            ptRecipients: 0,
+            ptRpsDiff: 0,
+            ptRpsMax: 0,
+            ptMessages: 0,
+            ptMpsDiff: 0,
+            ptMpsMax: 0,
             ...extra,
         }),
         cluster: null,
@@ -42,11 +42,11 @@ describe('process_title', () => {
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
-            plugin.hook_connect_init((rc) => {
+            plugin.hookConnectInit((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_connections, 1)
-                assert.equal(server.notes.pt_concurrent, 1)
-                assert.equal(conn.notes.pt_connect_run, true)
+                assert.equal(server.notes.ptConnections, 1)
+                assert.equal(server.notes.ptConcurrent, 1)
+                assert.equal(conn.notes.ptConnectRun, true)
                 done()
             }, conn)
 
@@ -56,14 +56,14 @@ describe('process_title', () => {
     describe('hook_disconnect', () => {
         it('decrements concurrent count when connect_init ran', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            const server = makeServer({ pt_connections: 1, pt_concurrent: 1 })
+            const server = makeServer({ ptConnections: 1, ptConcurrent: 1 })
             const conn = makeConnection()
             conn.server = server
-            conn.notes.pt_connect_run = true
-            plugin.hook_disconnect((rc) => {
+            conn.notes.ptConnectRun = true
+            plugin.hookDisconnect((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_concurrent, 0)
-                assert.equal(server.notes.pt_connections, 1) // not re-incremented
+                assert.equal(server.notes.ptConcurrent, 0)
+                assert.equal(server.notes.ptConnections, 1) // not re-incremented
                 done()
             }, conn)
 
@@ -71,14 +71,14 @@ describe('process_title', () => {
 
         it('increments connection count when connect_init did not run', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            const server = makeServer({ pt_connections: 0, pt_concurrent: 0 })
+            const server = makeServer({ ptConnections: 0, ptConcurrent: 0 })
             const conn = makeConnection()
             conn.server = server
             // pt_connect_run is NOT set: disconnect does connect bookkeeping then decrements
-            plugin.hook_disconnect((rc) => {
+            plugin.hookDisconnect((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_connections, 1) // incremented by disconnect
-                assert.equal(server.notes.pt_concurrent, 0) // +1 then -1
+                assert.equal(server.notes.ptConnections, 1) // incremented by disconnect
+                assert.equal(server.notes.ptConcurrent, 0) // +1 then -1
                 done()
             }, conn)
 
@@ -91,9 +91,9 @@ describe('process_title', () => {
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
-            plugin.hook_rcpt((rc) => {
+            plugin.hookRcpt((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_recipients, 1)
+                assert.equal(server.notes.ptRecipients, 1)
                 done()
             }, conn)
 
@@ -106,9 +106,9 @@ describe('process_title', () => {
             const server = makeServer()
             const conn = makeConnection()
             conn.server = server
-            plugin.hook_data((rc) => {
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_messages, 1)
+                assert.equal(server.notes.ptMessages, 1)
                 done()
             }, conn)
 
@@ -119,12 +119,12 @@ describe('process_title', () => {
         it('initializes server notes and calls next', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const server = { notes: new Notes(), cluster: null }
-            plugin.hook_init_child((rc) => {
+            plugin.hookInitChild((rc) => {
                 clearInterval(plugin._interval)
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_connections, 0)
-                assert.equal(server.notes.pt_messages, 0)
-                assert.equal(server.notes.pt_recipients, 0)
+                assert.equal(server.notes.ptConnections, 0)
+                assert.equal(server.notes.ptMessages, 0)
+                assert.equal(server.notes.ptRecipients, 0)
                 done()
             }, server)
 
@@ -135,11 +135,11 @@ describe('process_title', () => {
         it('initializes server notes and calls next (no cluster)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const server = { notes: new Notes(), cluster: null }
-            plugin.hook_init_master((rc) => {
+            plugin.hookInitMaster((rc) => {
                 clearInterval(plugin._interval)
                 assert.equal(rc, undefined)
-                assert.equal(server.notes.pt_connections, 0)
-                assert.equal(server.notes.pt_child_exits, 0)
+                assert.equal(server.notes.ptConnections, 0)
+                assert.equal(server.notes.ptChildExits, 0)
                 done()
             }, server)
 

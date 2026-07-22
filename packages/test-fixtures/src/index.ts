@@ -5,25 +5,25 @@ import dns from './lib/dns'
 import helpers from './lib/helpers'
 import hooks from './lib/hooks'
 import assertions from './lib/assertions'
-import line_socket from './lib/line_socket'
+import lineSocket from './lib/line_socket'
 import logger from './lib/logger'
 import plugin from './lib/plugin'
 import { createPluginManager, createPluginTestHarness } from './lib/plugin'
 import transaction from './lib/transaction'
-import util_hmailitem from './lib/util_hmailitem'
+import utilHmailitem from './lib/util_hmailitem'
 import redis from './lib/redis'
 
 const api = {}
 
 api.results = results
-api.result_store = api.results
+api.resultStore = api.results
 
 api.connection = connection
 api.dns = dns
 api.helpers = helpers
 api.hooks = hooks
 api.assertions = assertions
-api.line_socket = line_socket
+api.lineSocket = lineSocket
 api.logger = logger
 api.plugin = plugin
 api.setPluginModule = api.plugin.setPluginModule
@@ -36,7 +36,7 @@ api.createPluginTestHarness = createPluginTestHarness
 api.stub = stubMod.stub
 api.stub.stub = stubMod.stub
 api.transaction = transaction
-api.util_hmailitem = util_hmailitem
+api.utilHmailitem = utilHmailitem
 api.redis = redis
 
 // Named re-api of the most-used helpers for convenient destructuring:
@@ -97,14 +97,14 @@ export {
 }
 export { connection, dns }
 export { getResult }
-export { helpers, hooks, line_socket, logger }
+export { helpers, hooks, lineSocket, logger }
 export { makeConnection, makePlugin }
 export { plugin }
 export { createPluginManager, createPluginTestHarness }
-export const result_store = api.result_store
+export const resultStore = api.resultStore
 export { results }
 export { createRedisTestServer } from './lib/redis'
 export { createLdapTestServer } from './lib/ldap'
 export { redis }
 export const stub = api.stub
-export { transaction, util_hmailitem }
+export { transaction, utilHmailitem }

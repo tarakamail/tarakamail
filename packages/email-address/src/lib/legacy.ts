@@ -22,7 +22,7 @@
 // `'function'` and strict `w.host === 'x'` is false. Use `==`, template
 // literals, or `String(w.host)`. Remove this whole file in 2027.
 
-const LEGACY_FIELDS = new Set(['address', 'host'])
+const legacyFields = new Set(['address', 'host'])
 
 // A value that is simultaneously the string `s` (in every string
 // context) and a zero-arg function returning `s`.
@@ -54,7 +54,7 @@ function asLegacy(addr) {
   return new Proxy(addr, {
     get(t, prop) {
       if (prop === RAW) return t
-      if (LEGACY_FIELDS.has(prop) && prop in t) return legacyAccessor(t[prop])
+      if (legacyFields.has(prop) && prop in t) return legacyAccessor(t[prop])
       const v = Reflect.get(t, prop)
       // bind methods back to the real instance so `this` is the
       // Address, not the Proxy (avoids re-entrant trap surprises).

@@ -137,6 +137,6 @@ describe('postel: true — does not break strict-mode tests', () => {
   it('IDN punycodes the host', () => {
     const [a] = parseHeader('<u@δοκιμή.gr>', { postel: true })
     assert.match(a.host, /^xn--/)
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
   })
 })

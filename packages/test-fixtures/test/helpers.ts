@@ -130,25 +130,25 @@ describe('makeConnection', () => {
   it('mailFrom implies a transaction', () => {
     const conn = makeConnection({ mailFrom: 'sender@example.com' })
     assert.ok(conn.transaction)
-    assert.equal(conn.transaction.mail_from.address, 'sender@example.com')
+    assert.equal(conn.transaction.mailFrom.address, 'sender@example.com')
   })
 
   it('mailFrom accepts an Address-like object', () => {
     const conn = makeConnection({ mailFrom: { address: 'sender@example.com' } })
-    assert.equal(conn.transaction.mail_from.address, 'sender@example.com')
+    assert.equal(conn.transaction.mailFrom.address, 'sender@example.com')
   })
 
   it('rcptTo coerces an array of strings to Address objects', () => {
     const conn = makeConnection({ rcptTo: ['a@example.com', 'b@example.com'] })
-    assert.equal(conn.transaction.rcpt_to.length, 2)
-    assert.equal(conn.transaction.rcpt_to[0].address, 'a@example.com')
-    assert.equal(conn.transaction.rcpt_to[1].address, 'b@example.com')
+    assert.equal(conn.transaction.rcptTo.length, 2)
+    assert.equal(conn.transaction.rcptTo[0].address, 'a@example.com')
+    assert.equal(conn.transaction.rcptTo[1].address, 'b@example.com')
   })
 
   it('txNotes seeds transaction.notes', () => {
-    const conn = makeConnection({ txNotes: { spamd_user: 'tx' } })
+    const conn = makeConnection({ txNotes: { spamdUser: 'tx' } })
     assert.ok(conn.transaction)
-    assert.equal(conn.transaction.notes.spamd_user, 'tx')
+    assert.equal(conn.transaction.notes.spamdUser, 'tx')
   })
 })
 

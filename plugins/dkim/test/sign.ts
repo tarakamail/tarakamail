@@ -69,7 +69,7 @@ function signEmail(headerLines, body, headersList, privateKey) {
     const props = {
       selector: 'testkey',
       domain: 'example.com',
-      private_key: privateKey,
+      privateKey: privateKey,
       headers: headersList,
     }
 
@@ -148,9 +148,9 @@ describe('DKIMObject.canonicalize (relaxed body)', () => {
     const props = {
       selector: 'test',
       domain: 'example.com',
-      private_key: privateKey,
+      privateKey: privateKey,
       headers: ['from', 'subject'],
-      body_canon: 'relaxed',
+      bodyCanon: 'relaxed',
     }
 
     const signer = new DKIMSignStream(props, hdr, (err, dkimValue) => {
@@ -180,27 +180,27 @@ describe('DKIMObject.header_canon_relaxed', () => {
   const obj = makeObj()
 
   it('lowercases the header name', () => {
-    const result = obj.header_canon_relaxed('From: Alice\r\n')
+    const result = obj.headerCanonRelaxed('From: Alice\r\n')
     assert.ok(result.startsWith('from:'), `expected 'from:', got '${result}'`)
   })
 
   it('removes leading whitespace afterAll the colon', () => {
-    const result = obj.header_canon_relaxed('From:   Alice\r\n')
+    const result = obj.headerCanonRelaxed('From:   Alice\r\n')
     assert.equal(result, 'from:Alice\r\n')
   })
 
   it('collapses internal whitespace in value', () => {
-    const result = obj.header_canon_relaxed('Subject: Hello   World\r\n')
+    const result = obj.headerCanonRelaxed('Subject: Hello   World\r\n')
     assert.equal(result, 'subject:Hello World\r\n')
   })
 
   it('strips trailing whitespace beforeAll CRLF', () => {
-    const result = obj.header_canon_relaxed('Subject: Hello  \r\n')
+    const result = obj.headerCanonRelaxed('Subject: Hello  \r\n')
     assert.equal(result, 'subject:Hello\r\n')
   })
 
   it('unfolds continuation lines (FWS)', () => {
-    const result = obj.header_canon_relaxed('Subject: Hello\r\n World\r\n')
+    const result = obj.headerCanonRelaxed('Subject: Hello\r\n World\r\n')
     // CRLF + WSP → WSP, then WSP collapsed → single space
     assert.equal(result, 'subject:Hello World\r\n')
   })
@@ -212,7 +212,7 @@ describe('DKIMSignStream body hashing (simple canonicalization)', () => {
   const props = {
     selector: 'selector',
     domain: 'haraka.top',
-    private_key: rsa1024PrivateKey,
+    privateKey: rsa1024PrivateKey,
   }
 
   function makeSignStream(headers, callback) {

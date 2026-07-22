@@ -24,7 +24,7 @@ describe('dcc', () => {
 describe('load_dcc_ini', () => {
   beforeEach(() => {
     testState.plugin = makePlugin('dcc', { register: false })
-    testState.plugin.load_dcc_ini()
+    testState.plugin.loadDccIni()
   })
 
   it('loads dcc.ini from config/dcc.ini', () => {
@@ -45,14 +45,14 @@ describe('set_connect_opts', () => {
 
   it('resolves a unix socket path', () => {
     testState.plugin.cfg.dccifd = { path: '/var/dcc/dccifd' }
-    testState.plugin.set_connect_opts()
-    assert.deepEqual(testState.plugin.connect_opts, { path: '/var/dcc/dccifd' })
+    testState.plugin.setConnectOpts()
+    assert.deepEqual(testState.plugin.connectOpts, { path: '/var/dcc/dccifd' })
   })
 
   it('resolves host/port when no path is set', () => {
     testState.plugin.cfg.dccifd = { host: '127.0.0.1', port: 1025 }
-    testState.plugin.set_connect_opts()
-    assert.deepEqual(testState.plugin.connect_opts, {
+    testState.plugin.setConnectOpts()
+    assert.deepEqual(testState.plugin.connectOpts, {
       host: '127.0.0.1',
       port: 1025,
     })
@@ -62,12 +62,12 @@ describe('set_connect_opts', () => {
 describe('get_host', () => {
   ;['Unknown', 'NXDOMAIN', 'DNSERROR', undefined].forEach((e) => {
     it(`returns undefined for ${e}`, () => {
-      assert.equal(testState.plugin.get_host(e), undefined)
+      assert.equal(testState.plugin.getHost(e), undefined)
     })
   })
 
   it('returns a hostname', () => {
-    assert.equal(testState.plugin.get_host('host'), 'host')
+    assert.equal(testState.plugin.getHost('host'), 'host')
   })
 })
 
@@ -86,7 +86,7 @@ describe('parse_dcc', () => {
   })
 
   it('parses result, disposition, and headers', () => {
-    const parsed = testState.plugin.parse_dcc(
+    const parsed = testState.plugin.parseDcc(
       testState.connection,
       'A\nA\n\nX-DCC-Foo: bar\n',
     )
@@ -96,16 +96,16 @@ describe('parse_dcc', () => {
   })
 
   it('adds DCC headers to the transaction', () => {
-    testState.plugin.parse_dcc(testState.connection, 'A\nA\n\nX-DCC-Foo: bar\n')
+    testState.plugin.parseDcc(testState.connection, 'A\nA\n\nX-DCC-Foo: bar\n')
     assert.match(testState.connection.transaction.header.get('X-DCC-Foo'), /bar/)
   })
 
   it('returns null for a too-short response', () => {
-    assert.equal(testState.plugin.parse_dcc(testState.connection, 'A'), null)
+    assert.equal(testState.plugin.parseDcc(testState.connection, 'A'), null)
   })
 
   it('returns null when there is no transaction', () => {
-    assert.equal(testState.plugin.parse_dcc(makeConnection(), 'A\nA\n'), null)
+    assert.equal(testState.plugin.parseDcc(makeConnection(), 'A\nA\n'), null)
   })
 })
 
@@ -116,7 +116,7 @@ describe('handle_dcc', () => {
   })
 
   it('annotates the transaction and returns CONT (no reject)', () => {
-    const args = testState.plugin.handle_dcc(
+    const args = testState.plugin.handleDcc(
       testState.connection,
       { result: 'R', disposition: 'R', headers: ['X-DCC-X: y'] },
       '',
@@ -129,7 +129,7 @@ describe('handle_dcc', () => {
   })
 
   it('records training mode', () => {
-    testState.plugin.handle_dcc(
+    testState.plugin.handleDcc(
       testState.connection,
       { result: 'A', disposition: 'A', headers: [] },
       ' spam',
@@ -147,12 +147,12 @@ describe('dcc_data_post', () => {
       testState.plugin = makePlugin('dcc')
       testState.connection = makeConnection({ withTxn: true })
       const txn = testState.connection.transaction
-      txn.mail_from = { address: 'm@example.com' }
-      txn.rcpt_to = [{ address: 'r@example.com' }]
-      txn.message_stream.add_line('Subject: hi\r\n')
-      txn.message_stream.add_line('\r\n')
-      txn.message_stream.add_line('body\r\n')
-      txn.message_stream.add_line_end(done)
+      txn.mailFrom = { address: 'm@example.com' }
+      txn.rcptTo = [{ address: 'r@example.com' }]
+      txn.messageStream.addLine('Subject: hi\r\n')
+      txn.messageStream.addLine('\r\n')
+      txn.messageStream.addLine('body\r\n')
+      txn.messageStream.addLineEnd(done)
 
     })
 
@@ -167,7 +167,7 @@ describe('dcc_data_post', () => {
 
   const run = () =>
     new Promise((resolve) =>
-      testState.plugin.dcc_data_post((...a) => resolve(a), testState.connection),
+      testState.plugin.dccDataPost((...a) => resolve(a), testState.connection),
     )
 
   afterEach(() => new Promise((resolve, reject) => {
@@ -182,7 +182,7 @@ describe('dcc_data_post', () => {
   it('annotates the transaction from a dccifd response', async () => {
     await primeTxn()
     const port = await startDccifd('A\nA\n\nX-DCC-Test: yes\n')
-    testState.plugin.connect_opts = { host: '127.0.0.1', port }
+    testState.plugin.connectOpts = { host: '127.0.0.1', port }
     const args = await run()
     assert.deepEqual(args, [])
     const r = testState.connection.transaction.results.get('dcc')
@@ -192,7 +192,7 @@ describe('dcc_data_post', () => {
 
   it('continues (CONT) on connection error', async () => {
     await primeTxn()
-    testState.plugin.connect_opts = { host: '127.0.0.1', port: 1 } // refused
+    testState.plugin.connectOpts = { host: '127.0.0.1', port: 1 } // refused
     const args = await run()
     assert.deepEqual(args, [])
   })
@@ -201,7 +201,7 @@ describe('dcc_data_post', () => {
     testState.plugin = makePlugin('dcc')
     const connection = makeConnection() // no transaction
     const args = await new Promise((resolve) =>
-      testState.plugin.dcc_data_post((...a) => resolve(a), connection),
+      testState.plugin.dccDataPost((...a) => resolve(a), connection),
     )
     assert.deepEqual(args, [])
   })

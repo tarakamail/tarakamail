@@ -32,29 +32,29 @@ describe('regex', function () {
   })
 
   it('is_integer', function () {
-    assert.equal(regex.is_integer.test(1), true)
-    assert.equal(regex.is_integer.test(''), false)
-    assert.equal(regex.is_integer.test('a'), false)
+    assert.equal(regex.isInteger.test(1), true)
+    assert.equal(regex.isInteger.test(''), false)
+    assert.equal(regex.isInteger.test('a'), false)
   })
 
   it('is_float', function () {
-    assert.equal(regex.is_float.test('1.0'), true)
-    assert.equal(regex.is_float.test(''), false)
-    assert.equal(regex.is_float.test('45'), false)
+    assert.equal(regex.isFloat.test('1.0'), true)
+    assert.equal(regex.isFloat.test(''), false)
+    assert.equal(regex.isFloat.test('45'), false)
   })
 
   it('is_truth', function () {
-    assert.equal(regex.is_truth.test('no'), false)
-    assert.equal(regex.is_truth.test('nope'), false)
-    assert.equal(regex.is_truth.test('nuh uh'), false)
-    assert.equal(regex.is_truth.test('yes'), true)
-    assert.equal(regex.is_truth.test('true'), true)
-    assert.equal(regex.is_truth.test(true), true)
+    assert.equal(regex.isTruth.test('no'), false)
+    assert.equal(regex.isTruth.test('nope'), false)
+    assert.equal(regex.isTruth.test('nuh uh'), false)
+    assert.equal(regex.isTruth.test('yes'), true)
+    assert.equal(regex.isTruth.test('true'), true)
+    assert.equal(regex.isTruth.test(true), true)
   })
 
   it('is_array', function () {
-    assert.equal(regex.is_array.test('foo=bar'), false)
-    assert.equal(regex.is_array.test('foo'), false)
-    assert.equal(regex.is_array.test('foo[]'), true)
+    assert.equal(regex.isArray.test('foo=bar'), false)
+    assert.equal(regex.isArray.test('foo'), false)
+    assert.equal(regex.isArray.test('foo[]'), true)
   })
 })

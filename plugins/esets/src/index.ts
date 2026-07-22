@@ -2,22 +2,22 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 
 import fs from 'node:fs'
 import path from 'node:path'
-import child_process from 'node:child_process'
+import childProcess from 'node:child_process'
 // esets
 
 
 
-const ESETS_CLI = '/opt/eset/esets/bin/esets_cli'
-const ESETS_TIMEOUT_MS = 30 * 1000
-const virus_re = /virus="([^"]+)"/
+const esetsCli = '/opt/eset/esets/bin/esets_cli'
+const esetsTimeoutMs = 30 * 1000
+const virusRe = /virus="([^"]+)"/
 
 function register() {
-  this.load_esets_ini()
+  this.loadEsetsIni()
 }
 
-function load_esets_ini() {
+function loadEsetsIni() {
   this.cfg = this.config.get('esets.ini', () => {
-    this.load_esets_ini()
+    this.loadEsetsIni()
   })
 }
 
@@ -26,35 +26,35 @@ function load_esets_ini() {
 //   exit 0           -> CONT (clean)
 //   exit 2 or 3      -> DENY  (virus found)
 //   anything else    -> DENYSOFT (scanner error / timeout)
-function interpret_esets_exit(error, stdout, stderr) {
-  const exit_code = error ? Number(error.code) : 0
+function interpretEsetsExit(error, stdout, stderr) {
+  const exitCode = error ? Number(error.code) : 0
 
-  if (Number.isNaN(exit_code) || exit_code < 0) {
+  if (Number.isNaN(exitCode) || exitCode < 0) {
     // non-numeric (ETIMEDOUT, ENOENT, ...) — treat as scanner failure
     const errMsg = (stdout || stderr || String(error?.message || 'UNKNOWN'))
       .replaceAll('\n', ' ')
       .trim()
-    return { rc: DENYSOFT, msg: 'Virus scanner error', exit_code, errMsg }
+    return { rc: DENYSOFT, msg: 'Virus scanner error', exitCode, errMsg }
   }
 
-  if (exit_code === 0) return { rc: undefined, exit_code }
+  if (exitCode === 0) return { rc: undefined, exitCode }
 
-  if (exit_code > 1 && exit_code < 4) {
-    const m = virus_re.exec(stdout || '')
+  if (exitCode > 1 && exitCode < 4) {
+    const m = virusRe.exec(stdout || '')
     const virus = m ? m[1] : 'UNKNOWN'
     return {
       rc: DENY,
       msg: `Message is infected with ${virus}`,
       virus,
-      exit_code,
+      exitCode,
     }
   }
 
   const errMsg = (stdout || stderr || 'UNKNOWN').replaceAll('\n', ' ').trim()
-  return { rc: DENYSOFT, msg: 'Virus scanner error', exit_code, errMsg }
+  return { rc: DENYSOFT, msg: 'Virus scanner error', exitCode, errMsg }
 }
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
   const plugin = this
   // path.join normalizes tmpdir; tmpfile is passed to execFile as an arg
   // element (not interpolated into a shell command) so shell metacharacters
@@ -79,17 +79,17 @@ function hook_data_post(next, connection) {
 
   ws.once('close', () => {
     if (finished) return
-    const start_time = Date.now()
-    child_process.execFile(
-      ESETS_CLI,
+    const startTime = Date.now()
+    childProcess.execFile(
+      esetsCli,
       [tmpfile],
       {
         encoding: 'utf8',
-        timeout: ESETS_TIMEOUT_MS,
+        timeout: esetsTimeoutMs,
         env: { ...plugin.environment, LANG: 'C' },
       },
       (error, stdout, stderr) => {
-        const elapsed = Date.now() - start_time
+        const elapsed = Date.now() - startTime
 
         for (const channel of [stdout, stderr]) {
           if (!channel) continue
@@ -98,7 +98,7 @@ function hook_data_post(next, connection) {
           }
         }
 
-        const r = plugin.interpret_esets_exit(error, stdout, stderr)
+        const r = plugin.interpretEsetsExit(error, stdout, stderr)
         const summary = r.virus
           ? ` virus="${r.virus}"`
           : r.errMsg
@@ -106,7 +106,7 @@ function hook_data_post(next, connection) {
             : ''
         connection.loginfo(
           plugin,
-          `elapsed=${elapsed}ms code=${r.exit_code}${summary}`,
+          `elapsed=${elapsed}ms code=${r.exitCode}${summary}`,
         )
 
         finish(r.rc, r.msg)
@@ -114,10 +114,10 @@ function hook_data_post(next, connection) {
     )
   })
 
-  connection.transaction.message_stream.pipe(ws)
+  connection.transaction.messageStream.pipe(ws)
 }
 
-export { hook_data_post, interpret_esets_exit, load_esets_ini, register }
+export { hookDataPost, interpretEsetsExit, loadEsetsIni, register }
 
-const plugin = { hook_data_post, interpret_esets_exit, load_esets_ini, register }
+const plugin = { hookDataPost, interpretEsetsExit, loadEsetsIni, register }
 export default plugin

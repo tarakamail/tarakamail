@@ -5,7 +5,7 @@ import util from 'util'
 import constants from '@tarakamail/constants'
 
 
-async function _verify_existence(address, connection) {
+async function _verifyExistence(address, connection) {
   const pool = connection.server.notes.ldappool
   if (!pool) {
     connection.logerror(`Could not verify address ${address}`)
@@ -14,7 +14,7 @@ async function _verify_existence(address, connection) {
 
   try {
     const client = await poolGet(pool)
-    const config = this._get_search_conf(address, connection)
+    const config = this._getSearchConf(address, connection)
     connection.logdebug(`Verifying existence: ${util.inspect(config)}`)
     const entries = await searchAll(client, config.basedn, config)
     return entries.length > 0
@@ -25,19 +25,19 @@ async function _verify_existence(address, connection) {
   }
 }
 
-let _get_search_conf = (address, connection) => {
+let _getSearchConf = (address, connection) => {
   const pool = connection.server.notes.ldappool
-  let filter = pool.config.rcpt_to.searchfilter || '(&(objectclass=*)(mail=%a))'
+  let filter = pool.config.rcptTo.searchfilter || '(&(objectclass=*)(mail=%a))'
   filter = filter.replace(/%a/g, escapeFilter(address))
   return {
-    basedn: pool.config.rcpt_to.basedn || pool.config.basedn,
+    basedn: pool.config.rcptTo.basedn || pool.config.basedn,
     filter,
-    scope: pool.config.rcpt_to.scope || pool.config.scope,
+    scope: pool.config.rcptTo.scope || pool.config.scope,
     attributes: ['dn'],
   }
 }
 
-async function check_rcpt(next, connection, params) {
+async function checkRcpt(next, connection, params) {
   if (!params || !params[0] || !params[0].address) {
     connection.logerror(
       `Ignoring invalid call. Given connection.transaction: ${util.inspect(connection.transaction)}`,
@@ -45,7 +45,7 @@ async function check_rcpt(next, connection, params) {
     return next()
   }
   try {
-    const exists = await this._verify_existence(params[0].address, connection)
+    const exists = await this._verifyExistence(params[0].address, connection)
     next(exists ? constants.ok : constants.deny)
   } catch (err) {
     connection.logerror(`Could not use LDAP for address check: ${err.message}`)
@@ -53,7 +53,7 @@ async function check_rcpt(next, connection, params) {
   }
 }
 
-export { _get_search_conf, _verify_existence, check_rcpt }
+export { _getSearchConf, _verifyExistence, checkRcpt }
 
-const defaultExport = { _get_search_conf, _verify_existence, check_rcpt }
+const defaultExport = { _getSearchConf, _verifyExistence, checkRcpt }
 export default defaultExport

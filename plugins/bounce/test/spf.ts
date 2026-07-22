@@ -33,13 +33,13 @@ describe('check_null_sender', () => {
   })
 
   it('has empty string sender', async () => {
-    connection.transaction.mail_from = new Address('')
+    connection.transaction.mailFrom = new Address('')
     assertNext(await call('check_null_sender'))
     assert.equal(connection.transaction.results.get(plugin).isa, true)
   })
 
   it('is not a null sender', async () => {
-    connection.transaction.mail_from = new Address('user@example.com')
+    connection.transaction.mailFrom = new Address('user@example.com')
     assertNext(await call('check_null_sender'))
     assert.equal(connection.transaction.results.get(plugin).isa, false)
   })
@@ -56,7 +56,7 @@ describe('bounce_spf_enable', () => {
     connection.relaying = true
 
     const [code, msg] = await call('bounce_spf_enable')
-    assert.equal(connection.transaction.parse_body, false)
+    assert.equal(connection.transaction.parseBody, false)
     assertNext([code, msg])
   })
 
@@ -64,7 +64,7 @@ describe('bounce_spf_enable', () => {
     connection.relaying = false
 
     const [code, msg] = await call('bounce_spf_enable')
-    assert.equal(connection.transaction.parse_body, true)
+    assert.equal(connection.transaction.parseBody, true)
     assertNext([code, msg])
   })
 })
@@ -77,17 +77,17 @@ describe('bounce_spf', () => {
       bodytext: `Received: from example.com (example.com [96.7.128.198])`,
       children: [],
     }
-    connection.transaction.parse_body = true
-    connection.transaction.mail_from = new Address('<>')
+    connection.transaction.parseBody = true
+    connection.transaction.mailFrom = new Address('<>')
 
-    plugin.cfg.reject.bounce_spf = true
+    plugin.cfg.reject.bounceSpf = true
 
     // Inject the SPF lookup so tests never touch DNS. Records each IP checked
     // and returns Pass by default; tests override for other verdicts.
     lookups = []
-    plugin.spf_lookup = async (spf, ip) => {
+    plugin.spfLookup = async (spf, ip) => {
       lookups.push(ip)
-      return spf.SPF_PASS
+      return spf.spfPass
     }
   })
 
@@ -98,7 +98,7 @@ describe('bounce_spf', () => {
   })
 
   it('skip SPF check', async () => {
-    plugin.cfg.check.bounce_spf = false
+    plugin.cfg.check.bounceSpf = false
 
     const [code, msg] = await call('bounce_spf')
     assert.deepEqual(lookups, [])
@@ -114,7 +114,7 @@ describe('bounce_spf', () => {
   })
 
   it('will skip when not a null sender', async () => {
-    connection.transaction.mail_from = new Address('<test@example.com>')
+    connection.transaction.mailFrom = new Address('<test@example.com>')
     connection.transaction.results.add(plugin, { isa: false })
 
     const [code, msg] = await call('bounce_spf')
@@ -154,9 +154,9 @@ describe('bounce_spf', () => {
 Received: from mx (mx.example.com [108.177.12.26])
 Received: from mail.example.com (mail.example.com [209.85.128.52])
 `
-    plugin.spf_lookup = async (spf, ip) => {
+    plugin.spfLookup = async (spf, ip) => {
       lookups.push(ip)
-      return lookups.length === 1 ? spf.SPF_FAIL : spf.SPF_PASS
+      return lookups.length === 1 ? spf.spfFail : spf.spfPass
     }
 
     const [code, msg] = await call('bounce_spf')
@@ -166,16 +166,16 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
   })
 
   for (const { name, type, resultMsg, deny } of [
-    { name: 'SPF_TEMPERROR', type: 'skip', resultMsg: 'SPF returned TempError', deny: false },
-    { name: 'SPF_PERMERROR', type: 'skip', resultMsg: 'SPF returned PermError', deny: false },
-    { name: 'SPF_NONE', type: 'skip', resultMsg: 'SPF returned None', deny: false },
-    { name: 'SPF_PASS', type: 'pass', resultMsg: null, deny: false },
-    { name: 'SPF_NEUTRAL', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
-    { name: 'SPF_SOFTFAIL', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
-    { name: 'SPF_FAIL', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
+    { name: 'spfTemperror', type: 'skip', resultMsg: 'SPF returned TempError', deny: false },
+    { name: 'spfPermerror', type: 'skip', resultMsg: 'SPF returned PermError', deny: false },
+    { name: 'spfNone', type: 'skip', resultMsg: 'SPF returned None', deny: false },
+    { name: 'spfPass', type: 'pass', resultMsg: null, deny: false },
+    { name: 'spfNeutral', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
+    { name: 'spfSoftfail', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
+    { name: 'spfFail', type: 'fail', resultMsg: 'invalid bounce (spoofed sender)', deny: true },
   ]) {
     it(name, async () => {
-      plugin.spf_lookup = async (spf) => spf[name]
+      plugin.spfLookup = async (spf) => spf[name]
       const [code, msg] = await call('bounce_spf')
       assert.ok(connection.transaction.results.has(plugin, type, 'bounce_spf'))
       if (resultMsg) assert.ok(connection.transaction.results.has(plugin, 'msg', resultMsg))
@@ -185,8 +185,8 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
   }
 
   it('skip SPF reject', async () => {
-    plugin.spf_lookup = async (spf) => spf.SPF_FAIL
-    plugin.cfg.reject.bounce_spf = false
+    plugin.spfLookup = async (spf) => spf.spfFail
+    plugin.cfg.reject.bounceSpf = false
 
     const [code, msg] = await call('bounce_spf')
     assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_spf'))
@@ -195,7 +195,7 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
   })
 
   it('skips when the SPF lookup errors', async () => {
-    plugin.spf_lookup = async () => {
+    plugin.spfLookup = async () => {
       throw new Error('DNS timeout')
     }
 
@@ -210,13 +210,13 @@ describe('lib/spf classifyResult', () => {
   const spf = new SPF()
 
   for (const [code, action] of [
-    ['SPF_NONE', 'skip'],
-    ['SPF_TEMPERROR', 'skip'],
-    ['SPF_PERMERROR', 'skip'],
-    ['SPF_PASS', 'pass'],
-    ['SPF_NEUTRAL', 'continue'],
-    ['SPF_SOFTFAIL', 'continue'],
-    ['SPF_FAIL', 'continue'],
+    ['spfNone', 'skip'],
+    ['spfTemperror', 'skip'],
+    ['spfPermerror', 'skip'],
+    ['spfPass', 'pass'],
+    ['spfNeutral', 'continue'],
+    ['spfSoftfail', 'continue'],
+    ['spfFail', 'continue'],
   ]) {
     it(`${code} -> ${action}`, () => {
       assert.equal(spfLib.classifyResult(spf, spf[code]).action, action)
@@ -224,7 +224,7 @@ describe('lib/spf classifyResult', () => {
   }
 
   it('skip carries the SPF result name', () => {
-    assert.equal(spfLib.classifyResult(spf, spf.SPF_NONE).msg, 'SPF returned None')
+    assert.equal(spfLib.classifyResult(spf, spf.spfNone).msg, 'SPF returned None')
   })
 })
 
@@ -242,19 +242,19 @@ describe('lib/spf evaluate', () => {
   }
 
   it('passes on the first PASS', async () => {
-    const verdict = await spfLib.evaluate(['1.1.1.1'], rcpt, lookupReturning('SPF_PASS'))
+    const verdict = await spfLib.evaluate(['1.1.1.1'], rcpt, lookupReturning('spfPass'))
     assert.equal(verdict.type, 'pass')
     assert.equal(verdict.ip, '1.1.1.1')
   })
 
   it('continues past a FAIL and passes on a later IP', async () => {
-    const verdict = await spfLib.evaluate(['1.1.1.1', '2.2.2.2'], rcpt, lookupReturning('SPF_FAIL', 'SPF_PASS'))
+    const verdict = await spfLib.evaluate(['1.1.1.1', '2.2.2.2'], rcpt, lookupReturning('spfFail', 'spfPass'))
     assert.equal(verdict.type, 'pass')
     assert.equal(verdict.ip, '2.2.2.2')
   })
 
   it('fails when no IP passes', async () => {
-    const verdict = await spfLib.evaluate(['1.1.1.1', '2.2.2.2'], rcpt, lookupReturning('SPF_FAIL'))
+    const verdict = await spfLib.evaluate(['1.1.1.1', '2.2.2.2'], rcpt, lookupReturning('spfFail'))
     assert.equal(verdict.type, 'fail')
     assert.equal(verdict.msg, 'invalid bounce (spoofed sender)')
   })
@@ -263,7 +263,7 @@ describe('lib/spf evaluate', () => {
     let calls = 0
     const lookup = async (spf) => {
       calls += 1
-      return spf.SPF_NONE
+      return spf.spfNone
     }
     const verdict = await spfLib.evaluate(['1.1.1.1', '2.2.2.2'], rcpt, lookup)
     assert.equal(verdict.type, 'skip')
@@ -364,19 +364,19 @@ Received: from mail.example.com (mail.example.com [${ip2}])
   })
 
   it('finds headers in both parent and child (regex state-leak regression)', () => {
-    const parent_ip = '108.177.12.26'
-    const child_ip = '209.85.128.52'
+    const parentIp = '108.177.12.26'
+    const childIp = '209.85.128.52'
     const ips = spfLib.findReceivedHeaders({
-      bodytext: `Received: from mx (mx.example.com [${parent_ip}])`,
+      bodytext: `Received: from mx (mx.example.com [${parentIp}])`,
       children: [
         {
-          bodytext: `Received: from mail.example.com (mail.example.com [${child_ip}])`,
+          bodytext: `Received: from mail.example.com (mail.example.com [${childIp}])`,
           children: [],
         },
       ],
     })
     assert.equal(ips.size, 2)
-    assert.ok(ips.has(parent_ip))
-    assert.ok(ips.has(child_ip))
+    assert.ok(ips.has(parentIp))
+    assert.ok(ips.has(childIp))
   })
 })

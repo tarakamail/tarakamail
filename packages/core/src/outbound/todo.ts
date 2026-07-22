@@ -3,14 +3,14 @@
 // queue file header data
 class TODOItem {
     constructor(domain, recipients, transaction) {
-        this.queue_time = Date.now()
+        this.queueTime = Date.now()
         this.domain = domain
-        this.rcpt_to = recipients
-        this.mail_from = transaction.mail_from
-        this.message_stream = transaction.message_stream
+        this.rcptTo = recipients
+        this.mailFrom = transaction.mailFrom
+        this.messageStream = transaction.messageStream
         this.notes = transaction.notes
         this.uuid = transaction.uuid
-        this.force_tls = false
+        this.forceTls = false
     }
 }
 export default TODOItem

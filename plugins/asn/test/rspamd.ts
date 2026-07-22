@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 describe('parse_rspamd', () => {
   const plugin = makePlugin('asn', { configDir: 'test' })
-  plugin.load_asn_ini()
+  plugin.loadAsnIni()
 
   const cases = [
     {
@@ -40,7 +40,7 @@ describe('parse_rspamd', () => {
 
   for (const { input, expected, desc } of cases) {
     it(desc, () => {
-      assert.deepEqual(plugin.parse_rspamd(input), expected)
+      assert.deepEqual(plugin.parseRspamd(input), expected)
     })
   }
 })

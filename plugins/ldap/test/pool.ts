@@ -19,30 +19,30 @@ const testCfg = {
     binddn: testUser.dn,
     bindpw: testUser.password,
     basedn: 'dc=example,dc=com',
-    tls_rejectUnauthorized: false,
+    tlsRejectunauthorized: false,
   },
 }
 Object.freeze(testCfg)
 
 let user, cfg
 
-function _set_up() {
+function _setUp() {
   user = JSON.parse(JSON.stringify(testUser))
   cfg = JSON.parse(JSON.stringify(testCfg))
 }
 
 describe('_set_config', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('defaults', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
-    const config = pool._set_config()
-    assert.equal(pool._set_config().toString(), pool._set_config({}).toString())
+    const config = pool._setConfig()
+    assert.equal(pool._setConfig().toString(), pool._setConfig({}).toString())
     assert.equal(['ldap://localhost:389'].toString(), config.servers.toString())
     assert.equal(undefined, config.timeout)
-    assert.equal(false, config.tls_enabled)
-    assert.equal(undefined, config.tls_rejectUnauthorized)
+    assert.equal(false, config.tlsEnabled)
+    assert.equal(undefined, config.tlsRejectunauthorized)
     assert.equal('sub', config.scope)
     assert.equal(undefined, config.binddn)
     assert.equal(undefined, config.bindpw)
@@ -57,19 +57,19 @@ describe('_set_config', () => {
       main: {
         server: 'testserver',
         timeout: 10000,
-        tls_enabled: true,
-        tls_rejectUnauthorized: true,
+        tlsEnabled: true,
+        tlsRejectunauthorized: true,
         scope: 'one',
         binddn: 'binddn-test',
         bindpw: 'bindpw-test',
         basedn: 'basedn-test',
       },
     }
-    const config = pool._set_config(userdefCfg)
+    const config = pool._setConfig(userdefCfg)
     assert.equal('testserver', config.servers)
     assert.equal(10000, config.timeout)
-    assert.equal(true, config.tls_enabled)
-    assert.equal(true, config.tls_rejectUnauthorized)
+    assert.equal(true, config.tlsEnabled)
+    assert.equal(true, config.tlsRejectunauthorized)
     assert.equal('one', config.scope)
     assert.equal('binddn-test', config.binddn)
     assert.equal('bindpw-test', config.bindpw)
@@ -78,12 +78,12 @@ describe('_set_config', () => {
 })
 
 describe('_get_ldapjs_config', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('defaults', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
-    const config = pool._get_ldapjs_config()
+    const config = pool._getLdapjsConfig()
     assert.equal(ldapEndpoints.ldapUrl, config.url)
     assert.equal(undefined, config.timeout)
     assert.equal(false, config.tlsOptions.rejectUnauthorized)
@@ -97,10 +97,10 @@ describe('_get_ldapjs_config', () => {
     localCfg.main = Object.assign({}, cfg.main)
     localCfg.main.server = [ldapEndpoints.ldapUrl]
     localCfg.main.timeout = 42
-    localCfg.main.tls_rejectUnauthorized = true
-    localCfg.main.ldap_pool_size = 20
+    localCfg.main.tlsRejectunauthorized = true
+    localCfg.main.ldapPoolSize = 20
     const pool = new ldappool.LdapPool(localCfg)
-    const config = pool._get_ldapjs_config()
+    const config = pool._getLdapjsConfig()
     assert.equal(ldapEndpoints.ldapUrl, config.url)
     assert.equal(42, config.timeout)
     assert.equal(true, config.tlsOptions.rejectUnauthorized)
@@ -110,12 +110,12 @@ describe('_get_ldapjs_config', () => {
 })
 
 describe('_create_client', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('get valid and connected client', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
-    pool._create_client(function (err, client) {
+    pool._createClient(function (err, client) {
       assert.ifError(err)
       assert.equal(undefined, client._starttls)
       client.bind(user.dn, user.password, function (err2) {
@@ -131,10 +131,10 @@ describe('_create_client', () => {
 
   it('client with tls', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    cfg.main.tls_enabled = true
-    cfg.main.tls_rejectUnauthorized = false
+    cfg.main.tlsEnabled = true
+    cfg.main.tlsRejectunauthorized = false
     const pool = new ldappool.LdapPool(cfg)
-    pool._create_client(function (err, client) {
+    pool._createClient(function (err, client) {
       assert.ifError(err)
       assert.ok(client._starttls.success)
       client.unbind((err2) => {
@@ -147,7 +147,7 @@ describe('_create_client', () => {
 })
 
 describe('close', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('test if connections are closed afterAll call', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
@@ -171,12 +171,12 @@ describe('close', () => {
 })
 
 describe('_bind_default', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('bind with given binddn / bindpw', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = new ldappool.LdapPool(cfg)
-    pool._bind_default((err, client) => {
+    pool._bindDefault((err, client) => {
       assert.equal(true, client.connected)
       done()
     })
@@ -189,7 +189,7 @@ describe('_bind_default', () => {
     cfg.main.bindpw = undefined
 
     const pool = new ldappool.LdapPool(cfg)
-    pool._bind_default((err, client) => {
+    pool._bindDefault((err, client) => {
       assert.equal(false, client.connected)
       done()
     })
@@ -201,7 +201,7 @@ describe('_bind_default', () => {
     cfg.main.binddn = 'invalid'
     cfg.main.bindpw = 'invalid'
     const pool = new ldappool.LdapPool(cfg)
-    pool._bind_default((err, client) => {
+    pool._bindDefault((err, client) => {
       assert.equal('InvalidDnSyntaxError', err.name)
       client.unbind((err2) => {
         assert.ifError(err2)
@@ -213,7 +213,7 @@ describe('_bind_default', () => {
 })
 
 describe('get', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('test connection validity and pooling', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())

@@ -10,11 +10,11 @@ describe('HarakaMx', () => {
     it('accepts an object', () => {
       assert.deepEqual(
         makeMx({
-          from_dns: 'example.com',
+          fromDns: 'example.com',
           exchange: '.',
           priority: 0,
         }),
-        { from_dns: 'example.com', exchange: '.', priority: 0 },
+        { fromDns: 'example.com', exchange: '.', priority: 0 },
       )
     })
 
@@ -27,7 +27,7 @@ describe('HarakaMx', () => {
 
     it('if optional domain provided, sets from_dns', () => {
       assert.deepEqual(makeMx({ exchange: '.' }, 'example.com'), {
-        from_dns: 'example.com',
+        fromDns: 'example.com',
         exchange: '.',
         priority: 0,
       })
@@ -126,17 +126,17 @@ describe('HarakaMx', () => {
       assert.deepEqual(makeMx('smtp://authUser:sekretPass@[2001:db8::1]'), {
         exchange: '[2001:db8::1]',
         priority: 0,
-        auth_pass: 'sekretPass',
-        auth_user: 'authUser',
+        authPass: 'sekretPass',
+        authUser: 'authUser',
       })
 
       assert.deepEqual(makeMx('lmtp://authUser:sekretPass@[2001:db8::1]:25'), {
         exchange: '[2001:db8::1]',
         port: 25,
         priority: 0,
-        using_lmtp: true,
-        auth_pass: 'sekretPass',
-        auth_user: 'authUser',
+        usingLmtp: true,
+        authPass: 'sekretPass',
+        authUser: 'authUser',
       })
     })
   })
@@ -145,7 +145,7 @@ describe('HarakaMx', () => {
     { in: { exchange: '.' }, url: 'smtp://.', str: 'MX 0 smtp://.' },
     {
       in: {
-        from_dns: 'example.com',
+        fromDns: 'example.com',
         exchange: '.',
         priority: 10,
       },
@@ -213,7 +213,7 @@ describe('HarakaMx', () => {
     const mx = makeMx({
       exchange: 'mx.example.com',
       port: 24,
-      using_lmtp: true,
+      usingLmtp: true,
     })
     assert.match(mx.toUrl(), /^lmtp:\/\//)
   })

@@ -10,7 +10,7 @@ describe('queue/quarantine', () => {
 
     beforeEach(() => {
         plugin = makePlugin('queue/quarantine', { register: false })
-        plugin.load_quarantine_ini()
+        plugin.loadQuarantineIni()
     })
 
     describe('zeroPad', () => {
@@ -38,12 +38,12 @@ describe('queue/quarantine', () => {
     describe('get_base_dir', () => {
         it('returns default quarantine path when not configured', () => {
             plugin.cfg = { main: {} }
-            assert.equal(plugin.get_base_dir(), '/var/spool/haraka/quarantine')
+            assert.equal(plugin.getBaseDir(), '/var/spool/haraka/quarantine')
         })
 
         it('returns configured quarantine_path when set', () => {
-            plugin.cfg = { main: { quarantine_path: '/tmp/my-quarantine' } }
-            assert.equal(plugin.get_base_dir(), '/tmp/my-quarantine')
+            plugin.cfg = { main: { quarantinePath: '/tmp/my-quarantine' } }
+            assert.equal(plugin.getBaseDir(), '/tmp/my-quarantine')
         })
     })
 

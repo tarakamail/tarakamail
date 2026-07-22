@@ -24,18 +24,18 @@ describe('typed hook helpers', () => {
   it('callHelo passes the helo host string through', async () => {
     const r = await callHelo(plugin, conn, 'mail.example.com')
     assert.equal(r.rc, undefined)
-    assert.equal(conn.notes.last_helo, 'mail.example.com')
+    assert.equal(conn.notes.lastHelo, 'mail.example.com')
   })
 
   it('callMail wraps the address into [Address, params]', async () => {
     const r = await callMail(plugin, conn, 'sender@example.com')
     assert.equal(r.rc, undefined)
-    assert.equal(conn.notes.last_mail_from, 'sender@example.com')
+    assert.equal(conn.notes.lastMailFrom, 'sender@example.com')
   })
 
   it('callRcpt wraps the address into [Address, params]', async () => {
     let captured
-    plugin.hook_rcpt_echo = (next, c, params) => {
+    plugin.hookRcptEcho = (next, c, params) => {
       captured = params
       next(constants.deny, 'no relay')
     }
@@ -61,12 +61,12 @@ describe('typed hook helpers', () => {
   it('callMail accepts a pre-built Address object', async () => {
     const addr = toAddress('user@example.com')
     const r = await callMail(plugin, conn, addr)
-    assert.equal(conn.notes.last_mail_from, 'user@example.com')
+    assert.equal(conn.notes.lastMailFrom, 'user@example.com')
     assert.equal(r.rc, undefined)
   })
 
   it('callMail treats a string 4th arg as a method override (skipping params)', async () => {
-    plugin.custom_mail = (next) => next(constants.deny, 'via override')
+    plugin.customMail = (next) => next(constants.deny, 'via override')
     const r = await callMail(plugin, conn, 'sender@example.com', 'custom_mail')
     assert.equal(r.rc, constants.deny)
     assert.equal(r.msg, 'via override')
@@ -75,27 +75,27 @@ describe('typed hook helpers', () => {
   it('respects register_hook(hook, method) with a non-hook_ method name', async () => {
     // The aliases plugin pattern: testState.register_hook('rcpt', 'aliases')
     plugin.aliases = (next, c, params) => {
-      c.notes.handled_by = 'aliases'
-      c.notes.rcpt_addr = params?.[0]?.address
+      c.notes.handledBy = 'aliases'
+      c.notes.rcptAddr = params?.[0]?.address
       next()
     }
     plugin.hooks.rcpt = ['aliases']
     const r = await callRcpt(plugin, conn, 'user@example.com')
     assert.equal(r.rc, undefined)
-    assert.equal(conn.notes.handled_by, 'aliases')
-    assert.equal(conn.notes.rcpt_addr, 'user@example.com')
+    assert.equal(conn.notes.handledBy, 'aliases')
+    assert.equal(conn.notes.rcptAddr, 'user@example.com')
   })
 })
 
 describe('resolveMethod', () => {
   it('prefers the registered method from plugin.hooks', () => {
-    const plugin = { name: 'p', hooks: { mail: ['custom_method'] }, custom_method: () => {} }
+    const plugin = { name: 'p', hooks: { mail: ['custom_method'] }, customMethod: () => {} }
     assert.equal(resolveMethod(plugin, 'mail'), 'custom_method')
   })
 
   it('falls back to hook_<name>', () => {
-    const plugin = { name: 'p', hooks: {}, hook_mail: () => {} }
-    assert.equal(resolveMethod(plugin, 'mail'), 'hook_mail')
+    const plugin = { name: 'p', hooks: {}, hookMail: () => {} }
+    assert.equal(resolveMethod(plugin, 'mail'), 'hookMail')
   })
 
   it('falls back to bare <name>', () => {

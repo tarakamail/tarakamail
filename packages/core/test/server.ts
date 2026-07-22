@@ -13,9 +13,9 @@ import tlsModule from 'node:tls'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import constantsModule from '@tarakamail/constants'
-import net_utilsModule from '@tarakamail/net-utils'
-import email_messageModule from '@tarakamail/email-message'
-import smtp_clientModule from '../src/smtp_client'
+import netUtilsmodule from '@tarakamail/net-utils'
+import emailMessagemodule from '@tarakamail/email-message'
+import smtpClientmodule from '../src/smtp_client'
 import configModule from '@tarakamail/config'
 import serverModule from '../src/server'
 import { createServer } from '../src/server'
@@ -42,24 +42,24 @@ const { once } = eventsModule
 const path = pathModule
 const tls = tlsModule
 const constants = constantsModule
-const net_utils = net_utilsModule
+const netUtils = netUtilsmodule
 
-const { endpoint } = net_utilsModule
-const message = email_messageModule
-const { get_client } = smtp_clientModule
+const { endpoint } = netUtilsmodule
+const message = emailMessagemodule
+const { getClient } = smtpClientmodule
 
 function fixtureConfig(name) {
-    return configModule.module_config(__dirname, path.resolve(__dirname, 'fixtures', name))
+    return configModule.moduleConfig(__dirname, path.resolve(__dirname, 'fixtures', name))
 }
 
 function useHaproxyFixture(server, name) {
-    const originalConfig = net_utils.config
+    const originalConfig = netUtils.config
     const originalConnectionCfg = server.connection.cfg
     const config = fixtureConfig(name)
-    net_utils.config = config
+    netUtils.config = config
     server.connection.cfg = config.get('connection.ini', { booleans: ['+haproxy.enabled'] })
     return () => {
-        net_utils.config = originalConfig
+        netUtils.config = originalConfig
         server.connection.cfg = originalConnectionCfg
     }
 }
@@ -94,7 +94,7 @@ const setupServer = async ({ smtps = false } = {}) => {
     state.config = state.runtime.config
     state.tls = state.runtime.tls
     state.server.logger.loglevel = 6
-    state.server.plugins.set_builtin_plugins({
+    state.server.plugins.setBuiltinPlugins({
         tls: async () => tlsPlugin,
         'auth/auth_base': async () => authBasePlugin,
         'auth/flat_file': async () => authFlatFilePlugin,
@@ -103,16 +103,16 @@ const setupServer = async ({ smtps = false } = {}) => {
         'queue/discard': async () => ({ ...queueDiscardPlugin, allowDiscard: true }),
     })
 
-    state.server.load_config()
+    state.server.loadConfig()
     state.server.cfg.main.listen = '127.0.0.1:0'
-    state.server.cfg.main.smtps_port = smtps ? 0 : -1
-    state.getRejectUnauthorized = state.tls.get_rejectUnauthorized
-    state.tls.get_rejectUnauthorized = (rejectUnauthorized, port, configuredPorts) =>
+    state.server.cfg.main.smtpsPort = smtps ? 0 : -1
+    state.getRejectUnauthorized = state.tls.getRejectunauthorized
+    state.tls.getRejectunauthorized = (rejectUnauthorized, port, configuredPorts) =>
         port === 0 || port === state.port
             ? true
             : state.getRejectUnauthorized(rejectUnauthorized, port, configuredPorts)
 
-    await new Promise((resolve) => state.server.load_default_tls_config(resolve))
+    await new Promise((resolve) => state.server.loadDefaultTlsConfig(resolve))
     await state.server.createServer({})
     await new Promise((resolve, reject) => {
         const startedAt = Date.now()
@@ -132,7 +132,7 @@ const setupServer = async ({ smtps = false } = {}) => {
 }
 
 const tearDownServer = async () => {
-    state.tls.get_rejectUnauthorized = state.getRejectUnauthorized
+    state.tls.getRejectunauthorized = state.getRejectUnauthorized
     await state.runtime.close()
     await fs.rm(state.tempRoot, { recursive: true, force: true })
 }
@@ -156,24 +156,24 @@ const sendMessage = ({
     body = 'Hello from smtp_client test',
 } = {}) =>
     new Promise((resolve, reject) => {
-        get_client(
+        getClient(
             { notes: {} },
             (client) => {
                 let credsSent = false
 
                 client
-                    .on('greeting', (cmd) => client.send_command(cmd, host))
+                    .on('greeting', (cmd) => client.sendCommand(cmd, host))
                     .on('helo', () => {
                         if (user && !credsSent) {
                             client.authenticating = true
-                            client.send_command('AUTH', 'CRAM-MD5')
+                            client.sendCommand('AUTH', 'CRAM-MD5')
                         } else {
-                            client.send_command('MAIL', `FROM:${from}`)
+                            client.sendCommand('MAIL', `FROM:${from}`)
                         }
                     })
                     .on('auth', () => {
                         if (client.authenticated) {
-                            client.send_command('MAIL', `FROM:${from}`)
+                            client.sendCommand('MAIL', `FROM:${from}`)
                         } else if (!credsSent) {
                             credsSent = true
                             const resp = cramMd5Response(user, pass, client.response[0])
@@ -183,16 +183,16 @@ const sendMessage = ({
                             client.socket.write(`${resp}\r\n`)
                         }
                     })
-                    .on('mail', () => client.send_command('RCPT', `TO:${to}`))
-                    .on('rcpt', () => client.send_command('DATA'))
+                    .on('mail', () => client.sendCommand('RCPT', `TO:${to}`))
+                    .on('rcpt', () => client.sendCommand('DATA'))
                     .on('data', () => {
-                        const stream = new message.stream({ main: { spool_after: 1024 } }, 'testId')
+                        const stream = new message.stream({ main: { spoolAfter: 1024 } }, 'testId')
                         stream.on('end', () => client.socket.write('.\r\n'))
-                        stream.add_line('Subject: test\r\n')
-                        stream.add_line('\r\n')
-                        stream.add_line(`${body}\r\n`)
-                        stream.add_line_end()
-                        client.start_data(stream)
+                        stream.addLine('Subject: test\r\n')
+                        stream.addLine('\r\n')
+                        stream.addLine(`${body}\r\n`)
+                        stream.addLineEnd()
+                        client.startData(stream)
                     })
                     .on('dot', () => {
                         client.release()
@@ -203,7 +203,7 @@ const sendMessage = ({
                         reject(new Error(`${code} ${msg}`))
                     })
             },
-            { host, port, connect_timeout: 5 },
+            { host, port, connectTimeout: 5 },
         )
     })
 
@@ -296,7 +296,7 @@ describe('server', () => {
 
         for (const { desc, args, expected } of cases) {
             it(desc, () => {
-                assert.deepEqual(state.server.get_listen_addrs(...args), expected)
+                assert.deepEqual(state.server.getListenAddrs(...args), expected)
             })
         }
     })
@@ -309,18 +309,18 @@ describe('server', () => {
         })
 
         it('saves settings to Server.cfg', () => {
-            state.server.load_smtp_ini()
+            state.server.loadSmtpIni()
             const c = state.server.cfg.main
             assert.notEqual(c.daemonize, undefined)
-            assert.notEqual(c.daemon_log_file, undefined)
-            assert.notEqual(c.daemon_pid_file, undefined)
+            assert.notEqual(c.daemonLogFile, undefined)
+            assert.notEqual(c.daemonPidFile, undefined)
         })
     })
 
     // ── get_smtp_server ───────────────────────────────────────────────────────
     describe('get_smtp_server', () => {
         beforeEach(async () => {
-            state.config = configModule.module_config(__dirname)
+            state.config = configModule.moduleConfig(__dirname)
             state.scheduler = {
                 setTimeout: (...args) => setTimeout(...args),
                 clearTimeout: (timer) => clearTimeout(timer),
@@ -329,34 +329,34 @@ describe('server', () => {
             state.server = createServer({ config: state.config, scheduler: state.scheduler })
             state.server.plugins.config = state.config
             await new Promise((resolve) => {
-                state.server.load_default_tls_config(() => setTimeout(resolve, 200))
+                state.server.loadDefaultTlsConfig(() => setTimeout(resolve, 200))
             })
         })
 
         it('gets a net server object', async () => {
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             assert.ok(server)
-            assert.equal(server.has_tls, false)
+            assert.equal(server.hasTls, false)
             const count = await new Promise((res) => server.getConnections((err, n) => res(n)))
             assert.equal(count, 0)
         })
 
         it('gets a TLS net server object', async () => {
-            state.server.cfg.main.smtps_port = 0
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            state.server.cfg.main.smtpsPort = 0
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             assert.ok(server)
-            assert.equal(server.has_tls, true)
+            assert.equal(server.hasTls, true)
             const count = await new Promise((res) => server.getConnections((err, n) => res(n)))
             assert.equal(count, 0)
         })
 
         it('accepts PROXY v1 before the SMTPS TLS handshake', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
             // PROXY-before-TLS takes slightly longer than the default 10 ms timeout on Windows,
             // use 50 ms timeout to avoid flaky tests (default is 300000 ms).
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 50)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 50)
             const tlsErrors = []
             let raw
             let client
@@ -410,9 +410,9 @@ describe('server', () => {
 
         it('accepts direct SMTPS from a PROXY-allowed peer', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 1000)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 1000)
             const tlsErrors = []
             let client
 
@@ -451,9 +451,9 @@ describe('server', () => {
         })
 
         it('preserves TLS server events for SMTPS connections', async () => {
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             let ocspRequests = 0
             let first
             let second
@@ -521,13 +521,13 @@ describe('server', () => {
 
         it('uses direct TLS for SMTPS when HAProxy support is disabled', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_disabled')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
             let server
             let client
 
             try {
-                server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+                server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
                 assert.equal(server.tlsServer, undefined)
 
                 await listen(server)
@@ -558,9 +558,9 @@ describe('server', () => {
 
         it('accepts direct SMTPS from an untrusted PROXY peer', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_untrusted')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             let client
 
             try {
@@ -592,9 +592,9 @@ describe('server', () => {
 
         it('rejects malformed SMTPS PROXY lines before TLS', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             let raw
 
             try {
@@ -615,9 +615,9 @@ describe('server', () => {
 
         it('rejects oversized SMTPS PROXY lines before TLS', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             let raw
 
             try {
@@ -639,9 +639,9 @@ describe('server', () => {
         it('times out waiting for SMTPS PROXY from an allowed peer', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
             state.scheduler.setTimeout = (fn, ms, ...args) => setTimeout(fn, ms === 30 * 1000 ? 20 : ms, ...args)
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 10)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 10)
             let raw
 
             try {
@@ -661,9 +661,9 @@ describe('server', () => {
 
         it('accepts byte-by-byte direct SMTPS from a PROXY-allowed peer', async () => {
             const restoreHaproxyConfig = useHaproxyFixture(state.server, 'haproxy_allowed')
-            state.server.cfg.main.smtps_port = 0
+            state.server.cfg.main.smtpsPort = 0
 
-            const server = await state.server.get_smtp_server(endpoint('127.0.0.1:0'), 1000)
+            const server = await state.server.getSmtpServer(endpoint('127.0.0.1:0'), 1000)
             let raw
             let client
 
@@ -681,16 +681,16 @@ describe('server', () => {
                     }
                     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding)
                     let pos = 0
-                    const write_next = () => {
+                    const writeNext = () => {
                         if (pos >= buffer.length) {
                             if (cb) cb()
                             return
                         }
                         write(buffer.subarray(pos, pos + 1))
                         pos++
-                        setImmediate(write_next)
+                        setImmediate(writeNext)
                     }
-                    write_next()
+                    writeNext()
                     return true
                 }
 
@@ -733,7 +733,7 @@ describe('server', () => {
         })
 
         it('gets a fs path', () => {
-            assert.ok(state.server.get_http_docroot())
+            assert.ok(state.server.getHttpDocroot())
         })
     })
 
@@ -746,15 +746,15 @@ describe('server', () => {
 
         it('init_child_respond OK path starts HTTP listeners', () => {
             let called = 0
-            const original = state.server.setup_http_listeners
-            state.server.setup_http_listeners = () => {
+            const original = state.server.setupHttpListeners
+            state.server.setupHttpListeners = () => {
                 called++
             }
             try {
-                state.server.init_child_respond(constants.ok)
+                state.server.initChildRespond(constants.ok)
                 assert.equal(called, 1)
             } finally {
-                state.server.setup_http_listeners = original
+                state.server.setupHttpListeners = original
             }
         })
 
@@ -762,22 +762,22 @@ describe('server', () => {
             const originalMasterPid = state.server.clusterMasterPid
             state.server.clusterMasterPid = '12345'
             const originalKill = process.kill
-            const originalDump = state.server.logger.dump_and_exit
+            const originalDump = state.server.logger.dumpAndExit
             let killed = null
             let exitCode = null
             process.kill = (pid) => {
                 killed = pid
             }
-            state.server.logger.dump_and_exit = (code) => {
+            state.server.logger.dumpAndExit = (code) => {
                 exitCode = code
             }
             try {
-                state.server.init_child_respond(constants.deny, 'nope')
+                state.server.initChildRespond(constants.deny, 'nope')
                 assert.equal(killed, '12345')
                 assert.equal(exitCode, 1)
             } finally {
                 process.kill = originalKill
-                state.server.logger.dump_and_exit = originalDump
+                state.server.logger.dumpAndExit = originalDump
                 state.server.clusterMasterPid = originalMasterPid
             }
         })
@@ -900,7 +900,7 @@ describe('server', () => {
                 return originalRequire.apply(this, arguments)
             }
             try {
-                state.server.init_http_respond()
+                state.server.initHttpRespond()
                 assert.equal(errors.length > 0, true)
             } finally {
                 Module.prototype.require = originalRequire
@@ -1017,7 +1017,7 @@ describe('_graceful (cluster restart)', () => {
         const Server = serverModule
         Server.cfg = Server.cfg || { main: {} }
         Server.cfg.main = Server.cfg.main || {}
-        Server.cfg.main.force_shutdown_timeout = 1
+        Server.cfg.main.forceShutdownTimeout = 1
 
         const saved = {
             cluster: Server.cluster,

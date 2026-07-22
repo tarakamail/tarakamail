@@ -55,7 +55,7 @@ describe('pinning — IPv6 hex case folding', () => {
 
   it('original_host preserves source case', () => {
     const a = new Address('<u@[IPv6:DEAD::BEEF]>')
-    assert.equal(a.original_host, '[IPv6:DEAD::BEEF]')
+    assert.equal(a.originalHost, '[IPv6:DEAD::BEEF]')
   })
 })
 
@@ -99,19 +99,19 @@ describe('pinning — UTF-8 in local-part vs domain', () => {
     // SMTPUTF8 is required whenever either side has non-ASCII; the flag
     // reflects that.
     const a = new Address('<андрис@example.com>')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
     assert.equal(a.user, 'андрис')
     assert.equal(a.host, 'example.com')
   })
 
   it('is_utf8 is true when the domain contains non-ASCII', () => {
     const a = new Address('<u@δοκιμή.gr>')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
   })
 
   it('is_utf8 is unset for fully ASCII addresses', () => {
     const a = new Address('<u@example.com>')
-    assert.equal(a.is_utf8, undefined)
+    assert.equal(a.isUtf8, undefined)
   })
 })
 
@@ -145,12 +145,12 @@ describe('pinning — supplementary-plane Unicode', () => {
   it('accepts an emoji in local-part (sets is_utf8)', () => {
     const a = new Address('<\u{1F4A9}@example.com>')
     assert.equal(a.user, '\u{1F4A9}')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
   })
 
   it('accepts an emoji in domain (sets is_utf8)', () => {
     const a = new Address('<u@\u{1F4A9}.example.com>')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
   })
 })
 
@@ -276,7 +276,7 @@ describe('postel option — opts in to lax behaviour', () => {
     // Strict mode only constrains the "IPv6" tag; other registered
     // standardized tags pass through both modes.
     const a = new Address('<u@[X-future:custom-content]>')
-    assert.equal(a.original_host, '[X-future:custom-content]')
+    assert.equal(a.originalHost, '[X-future:custom-content]')
   })
 })
 

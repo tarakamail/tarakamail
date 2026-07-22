@@ -48,7 +48,7 @@ describe('mail_from_access', () => {
     {
       name: 'blacklisted domain',
       setup: (p) => {
-        p.list_re.black.mail = [/^(.*@spam.com)$/i]
+        p.listRe.black.mail = [/^(.*@spam.com)$/i]
       },
       addr: 'bad@spam.com',
       expect: { rc: DENY, bucket: 'fail' },
@@ -57,7 +57,7 @@ describe('mail_from_access', () => {
       name: 'blacklisted domain, white addr',
       setup: (p) => {
         p.list.white.mail['special@spam.com'] = true
-        p.list_re.black.mail = [/^(.*@spam.com)$/i]
+        p.listRe.black.mail = [/^(.*@spam.com)$/i]
       },
       addr: 'special@spam.com',
       expect: { rc: undefined, bucket: 'pass' },

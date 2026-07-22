@@ -9,18 +9,18 @@ describe('Address constructors', () => {
     assert.equal(address.user, 'user')
     assert.equal(address.host, 'example.com')
     assert.equal(address.original, 'user@example.com')
-    assert.equal(address.original_host, 'example.com')
+    assert.equal(address.originalHost, 'example.com')
   })
 
   it('two-arg constructor lowercases the host', () => {
     const address = new Address('user', 'ExAmPlE.CoM')
     assert.equal(address.host, 'example.com')
-    assert.equal(address.original_host, 'ExAmPlE.CoM')
+    assert.equal(address.originalHost, 'ExAmPlE.CoM')
   })
 
   it('two-arg constructor normalizes UTF-8 hosts to punycode', () => {
     const address = new Address('user', 'δοκιμή.gr')
-    assert.equal(address.is_utf8, true)
+    assert.equal(address.isUtf8, true)
     assert.notEqual(address.host, 'δοκιμή.gr')
     assert.match(address.host, /^xn--/)
   })
@@ -30,14 +30,14 @@ describe('Address constructors', () => {
       original: '<u@example.com>',
       user: 'u',
       host: 'example.com',
-      original_host: 'example.com',
+      originalHost: 'example.com',
     }
 
     const address = new Address(json)
     assert.equal(address.user, 'u')
     assert.equal(address.host, 'example.com')
     assert.equal(address.original, '<u@example.com>')
-    assert.equal(address.original_host, 'example.com')
+    assert.equal(address.originalHost, 'example.com')
   })
 
   it('round-trips through JSON.stringify/parse', () => {

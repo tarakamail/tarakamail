@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import dns from 'node:dns'
 
 import constants from '@tarakamail/constants'
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import tlds from '@tarakamail/tld'
 
 
@@ -42,7 +42,7 @@ describe('fcrdns: dns & ptr resolution', () => {
         testState.connection.remote.ip = ip
 
         await new Promise((resolve) => {
-          testState.plugin.do_dns_lookups((rc, msg) => {
+          testState.plugin.doDnsLookups((rc, msg) => {
             const res = testState.connection.results.get('fcrdns')
             assert.ok(new RegExp(testIps[ip]).test(res.fcrdns[0]))
             assert.equal(rc, undefined)
@@ -54,7 +54,7 @@ describe('fcrdns: dns & ptr resolution', () => {
     }
 
     it('skips private IPs', async () => {
-      testState.connection.remote.is_private = true
+      testState.connection.remote.isPrivate = true
       await callHook(testState.plugin, 'do_dns_lookups', testState.connection)
       assertResult(testState.connection, testState.plugin, 'skip', 'private_ip')
     })
@@ -82,7 +82,7 @@ describe('fcrdns: dns & ptr resolution', () => {
       const origReverse = dnsPromises.Resolver.prototype.reverse
       dnsPromises.Resolver.prototype.reverse = () => new Promise(() => {}) // never resolves
       testState.plugin.cfg.main.timeout = 1 // timeoutMs = (1-1)*1000 = 0 → fires immediately
-      testState.plugin.cfg.reject.no_rdns = true
+      testState.plugin.cfg.reject.noRdns = true
       try {
         const { rc } = await callHook(
           testState.plugin,
@@ -101,8 +101,8 @@ describe('fcrdns: dns & ptr resolution', () => {
       const origReverse = dnsPromises.Resolver.prototype.reverse
       dnsPromises.Resolver.prototype.reverse = () => new Promise(() => {}) // never resolves
       testState.plugin.cfg.main.timeout = 1 // timeoutMs = 0 → fires immediately
-      testState.plugin.cfg.reject.no_rdns = true
-      testState.connection.notes.rdns_access = 'white'
+      testState.plugin.cfg.reject.noRdns = true
+      testState.connection.notes.rdnsAccess = 'white'
       try {
         const { rc } = await callHook(
           testState.plugin,
@@ -120,7 +120,7 @@ describe('fcrdns: dns & ptr resolution', () => {
       const origReverse = dnsPromises.Resolver.prototype.reverse
       dnsPromises.Resolver.prototype.reverse = () => new Promise(() => {}) // never resolves
       testState.plugin.cfg.main.timeout = 1 // timeoutMs = 0 → fires immediately
-      testState.plugin.cfg.reject.no_rdns = false
+      testState.plugin.cfg.reject.noRdns = false
       try {
         const { rc } = await callHook(
           testState.plugin,
@@ -140,14 +140,14 @@ describe('fcrdns: dns & ptr resolution', () => {
 
     for (const c of validCases) {
       it(`gets IPs for ${c}`, { timeout: 5000 }, async () => {
-        const ptr_names = [c]
+        const ptrNames = [c]
         await new Promise((resolve) => {
-          testState.plugin.resolve_ptr_names(ptr_names, testState.connection, () => {
+          testState.plugin.resolvePtrNames(ptrNames, testState.connection, () => {
             assert.ok(
-              testState.connection.results.store.fcrdns.ptr_name_to_ip[c].length,
+              testState.connection.results.store.fcrdns.ptrNameToIp[c].length,
             )
             assert.equal(
-              testState.connection.results.store.fcrdns.ptr_name_has_ips,
+              testState.connection.results.store.fcrdns.ptrNameHasIps,
               true,
             )
             resolve()
@@ -157,20 +157,20 @@ describe('fcrdns: dns & ptr resolution', () => {
     }
 
     it('ignores invalid host names', async () => {
-      const ptr_names = ['mail.invalid']
+      const ptrNames = ['mail.invalid']
       await new Promise((resolve) => {
-        testState.plugin.resolve_ptr_names(ptr_names, testState.connection, () => {
-          assert.equal(testState.connection.results.store.fcrdns.other_ips.length, 0)
+        testState.plugin.resolvePtrNames(ptrNames, testState.connection, () => {
+          assert.equal(testState.connection.results.store.fcrdns.otherIps.length, 0)
           resolve()
         })
       })
     })
 
     it('denies invalid TLD when reject.invalid_tld is true', async () => {
-      testState.plugin.cfg.reject.invalid_tld = true
+      testState.plugin.cfg.reject.invalidTld = true
       testState.connection.remote.ip = '1.2.3.4'
       let rc, msg
-      await testState.plugin.resolve_ptr_names(
+      await testState.plugin.resolvePtrNames(
         ['bad.invalid'],
         testState.connection,
         (r, m) => {
@@ -183,24 +183,24 @@ describe('fcrdns: dns & ptr resolution', () => {
     })
 
     it('populates invalid_tlds with offending PTR names (C1)', async () => {
-      testState.plugin.cfg.reject.invalid_tld = false
+      testState.plugin.cfg.reject.invalidTld = false
       testState.connection.remote.ip = '1.2.3.4'
-      await testState.plugin.resolve_ptr_names(
+      await testState.plugin.resolvePtrNames(
         ['bad.invalid'],
         testState.connection,
         () => {},
       )
-      assert.deepEqual(testState.connection.results.store.fcrdns.invalid_tlds, [
+      assert.deepEqual(testState.connection.results.store.fcrdns.invalidTlds, [
         'bad.invalid',
       ])
     })
 
     it('skips DENY for whitelisted connections with invalid TLD', async () => {
-      testState.plugin.cfg.reject.invalid_tld = true
+      testState.plugin.cfg.reject.invalidTld = true
       testState.connection.remote.ip = '1.2.3.4'
-      testState.connection.notes.rdns_access = 'white'
+      testState.connection.notes.rdnsAccess = 'white'
       let rc
-      await testState.plugin.resolve_ptr_names(
+      await testState.plugin.resolvePtrNames(
         ['bad.invalid'],
         testState.connection,
         (r) => {
@@ -211,10 +211,10 @@ describe('fcrdns: dns & ptr resolution', () => {
     })
 
     it('skips DENY for private IPs with invalid TLD', async () => {
-      testState.plugin.cfg.reject.invalid_tld = true
+      testState.plugin.cfg.reject.invalidTld = true
       testState.connection.remote.ip = '10.0.0.1'
       let rc
-      await testState.plugin.resolve_ptr_names(
+      await testState.plugin.resolvePtrNames(
         ['bad.invalid'],
         testState.connection,
         (r) => {
@@ -225,18 +225,18 @@ describe('fcrdns: dns & ptr resolution', () => {
     })
 
     it('records fail when forward lookup returns no IPs', async () => {
-      const origGetHostIPs = net_utils.getHostIPs
-      net_utils.getHostIPs = async () => ({ addrs: [], errors: [] })
+      const origGetHostIPs = netUtils.getHostIPs
+      netUtils.getHostIPs = async () => ({ addrs: [], errors: [] })
       try {
-        await testState.plugin.resolve_ptr_names(
+        await testState.plugin.resolvePtrNames(
           ['mail.example.com'],
           testState.connection,
           () => {},
         )
       } finally {
-        net_utils.getHostIPs = origGetHostIPs
+        netUtils.getHostIPs = origGetHostIPs
       }
-      assertResult(testState.connection, testState.plugin, 'fail', /ptr_valid/)
+      assertResult(testState.connection, testState.plugin, 'fail', /ptrValid/)
     })
   })
 
@@ -250,8 +250,8 @@ describe('fcrdns: dns & ptr resolution', () => {
       it(`${code} reject=${reject}`, () => {
         const err = new Error('test')
         err.code = code
-        testState.plugin.cfg.reject.no_rdns = reject
-        testState.plugin.handle_ptr_error(testState.connection, err, (rc) =>
+        testState.plugin.cfg.reject.noRdns = reject
+        testState.plugin.handlePtrError(testState.connection, err, (rc) =>
           assert.equal(rc, expected),
         )
       })
@@ -260,9 +260,9 @@ describe('fcrdns: dns & ptr resolution', () => {
     it('whitelisted skips reject', () => {
       const err = new Error('test')
       err.code = dns.NOTFOUND
-      testState.plugin.cfg.reject.no_rdns = true
-      testState.connection.notes.rdns_access = 'white'
-      testState.plugin.handle_ptr_error(testState.connection, err, (rc) =>
+      testState.plugin.cfg.reject.noRdns = true
+      testState.connection.notes.rdnsAccess = 'white'
+      testState.plugin.handlePtrError(testState.connection, err, (rc) =>
         assert.equal(rc, undefined),
       )
     })
@@ -270,9 +270,9 @@ describe('fcrdns: dns & ptr resolution', () => {
     it('stores err for unknown DNS failures', () => {
       const err = new Error('boom')
       err.code = 'ETIMEOUT'
-      testState.plugin.cfg.reject.no_rdns = false
+      testState.plugin.cfg.reject.noRdns = false
 
-      testState.plugin.handle_ptr_error(testState.connection, err, (rc, msg) => {
+      testState.plugin.handlePtrError(testState.connection, err, (rc, msg) => {
         assert.equal(rc, undefined)
         assert.equal(msg, undefined)
       })
@@ -286,12 +286,12 @@ describe('fcrdns: dns & ptr resolution', () => {
     })
 
     it('denies no-rdns when configured', () => {
-      testState.plugin.cfg.reject.no_rdns = true
+      testState.plugin.cfg.reject.noRdns = true
 
       const err = new Error('missing')
       err.code = dns.NOTFOUND
 
-      testState.plugin.handle_ptr_error(testState.connection, err, (rc) => {
+      testState.plugin.handlePtrError(testState.connection, err, (rc) => {
         assert.equal(rc, constants.DENY)
       })
     })

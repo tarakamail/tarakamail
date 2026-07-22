@@ -45,7 +45,7 @@ describe('watch', function () {
       return { close() {}, unref() {} }
     }
 
-    Watch.file({}, 'test/config/test.ini', 'ini', null, { no_watch: true })
+    Watch.file({}, 'test/config/test.ini', 'ini', null, { noWatch: true })
     Watch.file({}, 'test/config/test.ini', 'ini')
     Watch.file({}, 'test/config/test.ini', 'ini')
 
@@ -56,14 +56,14 @@ describe('watch', function () {
     const Watch = loadWatch()
     const name = path.join('test', 'config', 'missing-watch.ini')
     const reader = {
-      _read_args: {
+      _readArgs: {
         [name]: { type: 'ini', options: { booleans: ['main.test'] }, cb() {} },
       },
-      load_config_calls: 0,
-      load_config() {
-        this.load_config_calls++
+      loadConfigCalls: 0,
+      loadConfig() {
+        this.loadConfigCalls++
       },
-      last_load_error() {
+      lastLoadError() {
         return undefined
       },
     }
@@ -96,7 +96,7 @@ describe('watch', function () {
       }
     }
 
-    Watch.file(reader, name, 'ini', reader._read_args[name].cb, {
+    Watch.file(reader, name, 'ini', reader._readArgs[name].cb, {
       booleans: ['main.test'],
     })
     Watch.file(reader, `${name}.again`, 'ini', null, null)
@@ -106,7 +106,7 @@ describe('watch', function () {
 
     timerFn()
 
-    assert.equal(reader.load_config_calls, 1)
+    assert.equal(reader.loadConfigCalls, 1)
     assert.equal(watchCalls, 3)
   })
 
@@ -131,20 +131,20 @@ describe('watch', function () {
     const Watch = loadWatch()
     const name = path.join('test', 'config', 'test.ini')
     const reader = {
-      load_config_calls: 0,
-      load_config() {
-        this.load_config_calls++
+      loadConfigCalls: 0,
+      loadConfig() {
+        this.loadConfigCalls++
       },
-      last_load_error() {
+      lastLoadError() {
         return undefined
       },
     }
     const args = {
       type: 'ini',
       options: {},
-      cb_calls: 0,
+      cbCalls: 0,
       cb() {
-        this.cb_calls++
+        this.cbCalls++
       },
     }
 
@@ -174,8 +174,8 @@ describe('watch', function () {
     Watch.file(reader, name, 'ini', args.cb.bind(args), args.options)
     watchListener('rename')
 
-    assert.equal(reader.load_config_calls, 1)
-    assert.equal(args.cb_calls, 1)
+    assert.equal(reader.loadConfigCalls, 1)
+    assert.equal(args.cbCalls, 1)
     assert.equal(watcher.closed, 1)
     assert.equal(watchCalls, 2)
   })
@@ -188,22 +188,22 @@ describe('watch', function () {
     const fullPathInOther = path.join(otherDir, filename)
 
     const reader = {
-      config_path: cfgPath,
-      _read_args: {
+      configPath: cfgPath,
+      _readArgs: {
         [fullPathInOther]: {
           type: 'ini',
           options: {},
-          cb_calls: 0,
+          cbCalls: 0,
           cb() {
-            this.cb_calls++
+            this.cbCalls++
           },
         },
       },
-      load_config_calls: 0,
-      load_config() {
-        this.load_config_calls++
+      loadConfigCalls: 0,
+      loadConfig() {
+        this.loadConfigCalls++
       },
-      last_load_error() {
+      lastLoadError() {
         return undefined
       },
     }
@@ -227,8 +227,8 @@ describe('watch', function () {
     assert.equal(watchTarget, otherDir, 'fs.watch must be called on the caller-supplied dir')
 
     watchListener('change', filename)
-    assert.equal(reader.load_config_calls, 1, 'change in other dir triggers reload')
-    assert.equal(reader._read_args[fullPathInOther].cb_calls, 1)
+    assert.equal(reader.loadConfigCalls, 1, 'change in other dir triggers reload')
+    assert.equal(reader._readArgs[fullPathInOther].cbCalls, 1)
   })
 
   it('dir skips getDir slots so it cannot load_config a directory (EISDIR)', function () {
@@ -238,16 +238,16 @@ describe('watch', function () {
     const subDirPath = path.join(cfgPath, subDir)
 
     const reader = {
-      config_path: cfgPath,
-      _read_args: {
+      configPath: cfgPath,
+      _readArgs: {
         // getDir() registers the directory path itself as { opts }
         [subDirPath]: { opts: {} },
       },
-      load_config_calls: 0,
-      load_config() {
-        this.load_config_calls++
+      loadConfigCalls: 0,
+      loadConfig() {
+        this.loadConfigCalls++
       },
-      last_load_error() {
+      lastLoadError() {
         return undefined
       },
     }
@@ -268,15 +268,15 @@ describe('watch', function () {
     Watch.dir(reader, cfgPath)
     watchListener('change', subDir)
 
-    assert.equal(reader.load_config_calls, 0, 'getDir directory slot must not be reloaded as a file')
+    assert.equal(reader.loadConfigCalls, 0, 'getDir directory slot must not be reloaded as a file')
   })
 
   it('dir handles ENOENT and recovers via stat timer', function () {
     const Watch = loadWatch()
     const dirPath = path.join(testConfigDir, 'missing-watch-dir')
     const reader = {
-      config_path: testConfigDir,
-      _read_args: {},
+      configPath: testConfigDir,
+      _readArgs: {},
     }
 
     let watchCalls = 0
@@ -336,7 +336,7 @@ describe('watch', function () {
     }
     console.error = (msg) => errors.push(msg)
 
-    Watch.dir({ config_path: '/tmp/no-such-dir' })
+    Watch.dir({ configPath: '/tmp/no-such-dir' })
 
     assert.equal(errors.length, 1)
     assert.match(errors[0], /Error watching directory/)
@@ -346,7 +346,7 @@ describe('watch', function () {
     const Watch = loadWatch()
     const dirPath = path.join(testConfigDir, 'dir2-stale')
     const reader = {
-      _read_args: {
+      _readArgs: {
         [dirPath]: { opts: { watchCb: undefined } },
       },
     }
@@ -398,7 +398,7 @@ describe('watch', function () {
     }
 
     const reader = {
-      _read_args: {
+      _readArgs: {
         [dirPath]: { opts: { watchCb() {} } },
         [childFile]: { type: 'ini', options: {}, cb() {} },
       },
@@ -413,7 +413,7 @@ describe('watch', function () {
 
     assert.equal(closeCalls, 1, 'fs.watch().close() must be invoked exactly once')
     assert.equal(clearedTimers, 1, 'pending sedation timer under dirPath must be cleared')
-    assert.equal(reader._read_args[dirPath], undefined, 'reader._read_args entry must be removed')
+    assert.equal(reader._readArgs[dirPath], undefined, 'reader._read_args entry must be removed')
 
     // Second close must be a no-op (no fs.watch to close, no timers to clear).
     Watch.close(reader, dirPath)
@@ -428,30 +428,30 @@ describe('watch', function () {
     const fullPath = path.join(cfgPath, filename)
 
     const reader = {
-      config_path: cfgPath,
-      _read_args: {
+      configPath: cfgPath,
+      _readArgs: {
         [fullPath]: {
           type: 'ini',
           options: {},
-          cb_calls: 0,
+          cbCalls: 0,
           cb() {
-            this.cb_calls++
+            this.cbCalls++
           },
         },
         [dirPath]: {
           opts: {
-            watchCb_calls: 0,
+            watchcbCalls: 0,
             watchCb() {
-              this.watchCb_calls++
+              this.watchcbCalls++
             },
           },
         },
       },
-      load_config_calls: 0,
-      load_config() {
-        this.load_config_calls++
+      loadConfigCalls: 0,
+      loadConfig() {
+        this.loadConfigCalls++
       },
-      last_load_error() {
+      lastLoadError() {
         return undefined
       },
     }
@@ -462,10 +462,10 @@ describe('watch', function () {
     testState.fs.watch = (target, opts, listener) => {
       watchCalls.push({ target, opts, listener })
       const w = {
-        unref_calls: 0,
+        unrefCalls: 0,
         close() {},
         unref() {
-          this.unref_calls++
+          this.unrefCalls++
         },
       }
       watchers.push(w)
@@ -487,11 +487,11 @@ describe('watch', function () {
     Watch.dir2(reader, dirPath)
     watchCalls[1].listener('change', '1.ext')
 
-    assert.equal(reader.load_config_calls, 1)
-    assert.equal(reader._read_args[fullPath].cb_calls, 1)
-    assert.equal(reader._read_args[dirPath].opts.watchCb_calls, 1)
+    assert.equal(reader.loadConfigCalls, 1)
+    assert.equal(reader._readArgs[fullPath].cbCalls, 1)
+    assert.equal(reader._readArgs[dirPath].opts.watchcbCalls, 1)
     assert.equal(watchCalls[1].opts.persistent, false)
     assert.equal(watchCalls[1].opts.recursive, /win|darwin/.test(process.platform))
-    assert.equal(watchers[1].unref_calls, 1)
+    assert.equal(watchers[1].unrefCalls, 1)
   })
 })

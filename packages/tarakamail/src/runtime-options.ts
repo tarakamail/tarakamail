@@ -4,14 +4,14 @@ const enabled = (value: string | undefined) => value === '1' || value === 'true'
 
 export interface RuntimeEnvironment {
   HARAKA?: string
-  HARAKA_TEST_DIR?: string
-  HARAKA_QUEUE_DIR?: string
-  NODE_ENV?: string
-  WITHOUT_CONFIG_CACHE?: string
-  HARAKA_JS_CONFIG?: string
-  MAX_HEADER_SIZE?: string
-  YES_REALLY_DO_DISCARD?: string
-  HARAKA_LOGS_SUPPRESS?: string
+  harakaTestDir?: string
+  harakaQueueDir?: string
+  nodeEnv?: string
+  withoutConfigCache?: string
+  harakaJsConfig?: string
+  maxHeaderSize?: string
+  yesReallyDoDiscard?: string
+  harakaLogsSuppress?: string
 }
 
 export interface RuntimeOptionsFromEnvironment {
@@ -31,27 +31,27 @@ export function runtimeOptionsFromEnvironment(
   invocationDir: string,
 ): RuntimeOptionsFromEnvironment {
   const invocationRoot = path.resolve(invocationDir)
-  const requestedRoot = env.HARAKA_TEST_DIR ?? env.HARAKA
+  const requestedRoot = env.harakaTestDir ?? env.HARAKA
   const installRoot = requestedRoot ? path.resolve(invocationRoot, requestedRoot) : invocationRoot
-  const parsedMaxHeaderSize = env.MAX_HEADER_SIZE ? Number.parseInt(env.MAX_HEADER_SIZE, 10) : undefined
+  const parsedMaxHeaderSize = env.maxHeaderSize ? Number.parseInt(env.maxHeaderSize, 10) : undefined
 
   return {
     installRoot,
     configDir: path.join(installRoot, 'config'),
-    queueDir: env.HARAKA_QUEUE_DIR
-      ? path.resolve(invocationRoot, env.HARAKA_QUEUE_DIR)
+    queueDir: env.harakaQueueDir
+      ? path.resolve(invocationRoot, env.harakaQueueDir)
       : path.join(installRoot, 'queue'),
     pluginSearchRoots: [path.join(installRoot, 'plugins'), path.join(installRoot, 'node_modules')],
     config: {
-      cache: !enabled(env.WITHOUT_CONFIG_CACHE),
-      allowJsFallback: enabled(env.HARAKA_JS_CONFIG),
+      cache: !enabled(env.withoutConfigCache),
+      allowJsFallback: enabled(env.harakaJsConfig),
     },
-    nodeEnv: env.NODE_ENV,
+    nodeEnv: env.nodeEnv,
     maxHeaderSize:
       parsedMaxHeaderSize !== undefined && Number.isFinite(parsedMaxHeaderSize)
         ? parsedMaxHeaderSize
         : undefined,
-    allowDiscard: enabled(env.YES_REALLY_DO_DISCARD),
-    suppressLogs: enabled(env.HARAKA_LOGS_SUPPRESS),
+    allowDiscard: enabled(env.yesReallyDoDiscard),
+    suppressLogs: enabled(env.harakaLogsSuppress),
   }
 }

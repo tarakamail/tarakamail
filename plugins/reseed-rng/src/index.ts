@@ -1,11 +1,11 @@
 import crypto from 'node:crypto'
 
 
-export function hook_init_child (next) {
+export function hookInitChild (next) {
     Math.seedrandom(crypto.randomBytes(256).toString('hex'))
     this.logdebug('reseeded rng')
     next()
 }
 
-const plugin = { hook_init_child }
+const plugin = { hookInitChild }
 export default plugin

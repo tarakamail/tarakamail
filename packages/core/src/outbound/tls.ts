@@ -1,51 +1,51 @@
 import netModule from 'node:net'
 import configModule from '@tarakamail/config'
-import plugin_redisModule from '@tarakamail/plugin-redis'
+import pluginRedismodule from '@tarakamail/plugin-redis'
 import loggerModule from '../logger'
-import tls_socketModule from '../tls_socket'
+import tlsSocketmodule from '../tls_socket'
 
 
 const net = netModule
 
 const config = configModule
-const hkredis = plugin_redisModule
+const hkredis = pluginRedismodule
 
 const logger = loggerModule
-const tls_socket = tls_socketModule
+const tlsSocket = tlsSocketmodule
 
 class OutboundTLS {
     constructor() {
         this.config = config
         this.name = 'OutboundTLS'
-        logger.add_log_methods(this)
+        logger.addLogMethods(this)
     }
 
-    test_config(tls_config, our_config) {
-        tls_socket.config = tls_config
-        this.config = our_config
+    testConfig(tlsConfig, ourConfig) {
+        tlsSocket.config = tlsConfig
+        this.config = ourConfig
     }
 
-    load_config() {
-        const tls_cfg = tls_socket.load_tls_ini({ role: 'client' })
-        this.cfg = tls_socket.load_plugin_tls_options(tls_cfg.outbound || {})
-        this.cfg.redis = tls_cfg.redis // outbound-only: TLS NO-GO db (don't clone — has methods)
+    loadConfig() {
+        const tlsCfg = tlsSocket.loadTlsIni({ role: 'client' })
+        this.cfg = tlsSocket.loadPluginTlsOptions(tlsCfg.outbound || {})
+        this.cfg.redis = tlsCfg.redis // outbound-only: TLS NO-GO db (don't clone — has methods)
     }
 
     init(cb) {
-        this.load_config()
+        this.loadConfig()
         // changing this var in-flight won't work
-        if (this.cfg.redis && !this.cfg.redis.disable_for_failed_hosts) return cb()
+        if (this.cfg.redis && !this.cfg.redis.disableForFailedHosts) return cb()
         logger.debug(this, 'Will disable outbound TLS for failing TLS hosts')
         Object.assign(this, hkredis)
-        this.merge_redis_ini()
-        this.init_redis_plugin(cb)
+        this.mergeRedisIni()
+        this.initRedisPlugin(cb)
     }
 
-    get_tls_options(mx) {
+    getTlsOptions(mx) {
         // do NOT set servername to an IP address
         if (net.isIP(mx.exchange)) {
             // when mx.exchange looked up in DNS, from_dns has the hostname
-            if (mx.from_dns) return { ...this.cfg, servername: mx.from_dns }
+            if (mx.fromDns) return { ...this.cfg, servername: mx.fromDns }
             return { ...this.cfg }
         } else {
             // mx.exchange is a hostname
@@ -54,26 +54,26 @@ class OutboundTLS {
     }
 
     // Check for if host is prohibited from TLS negotiation
-    check_tls_nogo(host, cb_ok, cb_nogo) {
-        if (!this.cfg.redis.disable_for_failed_hosts) return cb_ok()
+    checkTlsNogo(host, cbOk, cbNogo) {
+        if (!this.cfg.redis.disableForFailedHosts) return cbOk()
 
         const dbkey = `no_tls|${host}`
         this.db
             .get(dbkey)
             .then((dbr) => {
-                dbr ? cb_nogo(dbr) : cb_ok()
+                dbr ? cbNogo(dbr) : cbOk()
             })
             .catch((err) => {
                 logger.debug(this, `Redis returned error: ${err}`)
-                cb_ok()
+                cbOk()
             })
     }
 
-    mark_tls_nogo(host, cb) {
+    markTlsNogo(host, cb) {
         const dbkey = `no_tls|${host}`
-        const expiry = this.cfg.redis.disable_expiry || 604800
+        const expiry = this.cfg.redis.disableExpiry || 604800
 
-        if (!this.cfg.redis.disable_for_failed_hosts) return cb()
+        if (!this.cfg.redis.disableForFailedHosts) return cb()
 
         logger.notice(this, `TLS connection failed. Marking ${host} as non-TLS for ${expiry} seconds`)
 

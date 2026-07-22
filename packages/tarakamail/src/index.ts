@@ -13,13 +13,13 @@ export type { RuntimeEnvironment, RuntimeOptionsFromEnvironment } from './runtim
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-if (!process.env.HARAKA && !process.env.HARAKA_TEST_DIR) {
+if (!process.env.HARAKA && !process.env.harakaTestDir) {
   console.warn('WARNING: Not running installed Haraka - command line arguments ignored')
 }
 
 const runtimeOptions = runtimeOptionsFromEnvironment(process.env, process.cwd())
 fs.mkdirSync(runtimeOptions.queueDir, { recursive: true })
-tld.set_log_suppressed(runtimeOptions.suppressLogs)
+tld.setLogSuppressed(runtimeOptions.suppressLogs)
 export const runtime = createRuntime({
   ...runtimeOptions,
   serviceFactories: {},
@@ -38,7 +38,7 @@ process.on('uncaughtException', (err) => {
   } else {
     logger.crit(`Caught exception: ${JSON.stringify(err)}`)
   }
-  logger.dump_and_exit(1)
+  logger.dumpAndExit(1)
 })
 
 let shuttingDown = false
@@ -54,7 +54,7 @@ for (const signal of signals) {
     process.title = path.basename(filename, '.js')
 
     logger.notice(`${signal} received`)
-    logger.dump_and_exit(() => {
+    logger.dumpAndExit(() => {
       if (server.cluster?.isMaster) {
         server.performShutdown()
       } else if (!server.cluster) {
@@ -75,12 +75,12 @@ process.on('exit', () => {
   process.title = path.basename(filename, '.js')
 
   logger.notice('Shutting down')
-  logger.dump_logs()
+  logger.dumpLogs()
 })
 
 logger.log('NOTICE', `Starting up Haraka version ${version}`)
 
-server.plugins.set_builtin_plugins(builtinPlugins)
+server.plugins.setBuiltinPlugins(builtinPlugins)
 await runtime.start()
 
 export default { runtime, version }

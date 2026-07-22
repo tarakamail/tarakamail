@@ -3,52 +3,52 @@ import { LdapPool } from './lib/pool'
 import util from 'util'
 import authn from './lib/authn'
 import aliasesModule from './lib/aliases'
-import rcpt_to from './lib/rcpt_to'
+import rcptTo from './lib/rcpt_to'
 import authz from './lib/authz'
 
 
 
 
 
-const AUTH_COMMAND = 'AUTH'
-const AUTH_METHOD_PLAIN = 'PLAIN'
-const AUTH_METHOD_LOGIN = 'LOGIN'
+const authCommand = 'AUTH'
+const authMethodPlain = 'PLAIN'
+const authMethodLogin = 'LOGIN'
 
-function handle_authn(next, connection, params) {
+function handleAuthn(next, connection, params) {
   // we use this as hook so we can ignore auth calls with disabled auth plugin
   // see: auth/auth_base.js, hook_unrecognized_command
   if (!connection.server.notes.ldappool.config.authn) return next()
 
-  if (params[0].toUpperCase() === AUTH_COMMAND && params[1]) {
-    return this.select_auth_method(next, connection, params.slice(1).join(' '))
+  if (params[0].toUpperCase() === authCommand && params[1]) {
+    return this.selectAuthMethod(next, connection, params.slice(1).join(' '))
   }
 
   if (!connection.notes.authenticating) return next()
 
-  switch (connection.notes.auth_method) {
-    case AUTH_METHOD_LOGIN:
-      this.auth_login(next, connection, params)
+  switch (connection.notes.authMethod) {
+    case authMethodLogin:
+      this.authLogin(next, connection, params)
       break
-    case AUTH_METHOD_PLAIN:
-      this.auth_plain(next, connection, params)
+    case authMethodPlain:
+      this.authPlain(next, connection, params)
       break
     default:
       next()
   }
 }
 
-let hook_capabilities = (next, connection) => {
+let hookCapabilities = (next, connection) => {
   // default: don't offer AUTH unless session is encrypted
-  if (connection.using_tls) {
+  if (connection.usingTls) {
     const methods = ['PLAIN', 'LOGIN']
     connection.capabilities.push(`AUTH ${methods.join(' ')}`)
-    connection.notes.allowed_auth_methods = methods
+    connection.notes.allowedAuthMethods = methods
   }
   next()
 }
 
-function check_plain_passwd() {
-  authn.check_plain_passwd(...arguments)
+function checkPlainPasswd() {
+  authn.checkPlainPasswd(...arguments)
 }
 
 function aliases(next, connection, params) {
@@ -57,49 +57,49 @@ function aliases(next, connection, params) {
   aliasesModule.aliases(...arguments)
 }
 
-function check_rcpt(next, connection, params) {
-  if (!connection.server.notes.ldappool.config.rcpt_to) return next()
+function checkRcpt(next, connection, params) {
+  if (!connection.server.notes.ldappool.config.rcptTo) return next()
 
-  rcpt_to.check_rcpt.apply(rcpt_to, arguments)
+  rcptTo.checkRcpt.apply(rcptTo, arguments)
 }
 
-function check_authz(next, connection, params) {
+function checkAuthz(next, connection, params) {
   if (!connection.server.notes.ldappool.config.authz) return next()
 
-  authz.check_authz.apply(authz, arguments)
+  authz.checkAuthz.apply(authz, arguments)
 }
 
 function register() {
   this.inherits('auth/auth_base')
-  this.register_hook('init_master', '_init_ldappool')
-  this.register_hook('init_child', '_init_ldappool')
-  this.register_hook('rcpt', 'aliases')
-  this.register_hook('rcpt', 'check_rcpt')
-  this.register_hook('mail', 'check_authz')
-  this.register_hook('unrecognized_command', 'handle_authn')
-  this._load_ldap_ini()
+  this.registerHook('init_master', '_init_ldappool')
+  this.registerHook('init_child', '_init_ldappool')
+  this.registerHook('rcpt', 'aliases')
+  this.registerHook('rcpt', 'check_rcpt')
+  this.registerHook('mail', 'check_authz')
+  this.registerHook('unrecognized_command', 'handle_authn')
+  this._loadLdapIni()
 }
 
-function _load_ldap_ini() {
+function _loadLdapIni() {
   this.loginfo('loading ldap.ini')
   const cfg = this.config.get('ldap.ini', () => {
-    this._load_ldap_ini()
+    this._loadLdapIni()
   })
 
   if (this._pool) {
-    this._pool._set_config(cfg)
+    this._pool._setConfig(cfg)
     this.logdebug(`Current config: ${util.inspect(this._pool.config)}`)
   } else {
-    this._tmp_pool_config = cfg
+    this._tmpPoolConfig = cfg
   }
 }
 
-function _init_ldappool(next, server) {
+function _initLdappool(next, server) {
   if (!server.notes.ldappool) {
     server.notes.ldappool = new LdapPool()
-    if (this._tmp_pool_config) {
-      server.notes.ldappool._set_config(this._tmp_pool_config)
-      this._tmp_pool_config = undefined
+    if (this._tmpPoolConfig) {
+      server.notes.ldappool._setConfig(this._tmpPoolConfig)
+      this._tmpPoolConfig = undefined
       this.logdebug(`Current config: ${util.inspect(server.notes.ldappool.config)}`)
     }
   }
@@ -111,7 +111,7 @@ function shutdown(next) {
   if (this._pool) this._pool.close(next || function () {})
 }
 
-export { _init_ldappool, _load_ldap_ini, aliases, check_authz, check_plain_passwd, check_rcpt, handle_authn, hook_capabilities, register, shutdown }
+export { _initLdappool, _loadLdapIni, aliases, checkAuthz, checkPlainPasswd, checkRcpt, handleAuthn, hookCapabilities, register, shutdown }
 
-const plugin = { _init_ldappool, _load_ldap_ini, aliases, check_authz, check_plain_passwd, check_rcpt, handle_authn, hook_capabilities, register, shutdown }
+const plugin = { _initLdappool, _loadLdapIni, aliases, checkAuthz, checkPlainPasswd, checkRcpt, handleAuthn, hookCapabilities, register, shutdown }
 export default plugin

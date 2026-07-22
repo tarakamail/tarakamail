@@ -22,7 +22,7 @@ describe('delay_deny', () => {
     describe('hook_deny', () => {
         it('skips itself (pi_name === delay_deny)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -36,12 +36,12 @@ describe('delay_deny', () => {
         it('stores connection-level pre-DATA deny for ehlo hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const params = makeParams({ hook: 'ehlo' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
-                    assert.equal(conn.notes.delay_deny_pre.length, 1)
-                    assert.equal(conn.notes.delay_deny_pre[0], params)
-                    assert.equal(conn.notes.delay_deny_pre_fail['some_plugin'], 1)
+                    assert.equal(conn.notes.delayDenyPre.length, 1)
+                    assert.equal(conn.notes.delayDenyPre[0], params)
+                    assert.equal(conn.notes.delayDenyPreFail['some_plugin'], 1)
                     done()
                 },
                 conn,
@@ -53,10 +53,10 @@ describe('delay_deny', () => {
         it('stores connection-level pre-DATA deny for connect hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const params = makeParams({ hook: 'connect' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
-                    assert.ok(conn.notes.delay_deny_pre.includes(params))
+                    assert.ok(conn.notes.delayDenyPre.includes(params))
                     done()
                 },
                 conn,
@@ -68,12 +68,12 @@ describe('delay_deny', () => {
         it('stores transaction-level pre-DATA deny for mail hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const params = makeParams({ hook: 'mail' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
-                    assert.equal(conn.transaction.notes.delay_deny_pre.length, 1)
-                    assert.equal(conn.transaction.notes.delay_deny_pre[0], params)
-                    assert.equal(conn.transaction.notes.delay_deny_pre_fail['some_plugin'], 1)
+                    assert.equal(conn.transaction.notes.delayDenyPre.length, 1)
+                    assert.equal(conn.transaction.notes.delayDenyPre[0], params)
+                    assert.equal(conn.transaction.notes.delayDenyPreFail['some_plugin'], 1)
                     done()
                 },
                 conn,
@@ -85,11 +85,11 @@ describe('delay_deny', () => {
         it('stores transaction-level pre-DATA deny for rcpt hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             const params = makeParams({ hook: 'rcpt' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
-                    assert.equal(conn.transaction.notes.delay_deny_pre.length, 1)
-                    assert.equal(conn.transaction.notes.delay_deny_pre[0], params)
+                    assert.equal(conn.transaction.notes.delayDenyPre.length, 1)
+                    assert.equal(conn.transaction.notes.delayDenyPre[0], params)
                     done()
                 },
                 conn,
@@ -100,7 +100,7 @@ describe('delay_deny', () => {
 
         it('calls next (no delay) for data_post hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -113,7 +113,7 @@ describe('delay_deny', () => {
 
         it('calls next (no delay) for data hook', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -126,9 +126,9 @@ describe('delay_deny', () => {
 
         it('delays when plugin is in included_plugins list', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { included_plugins: 'allowed_plugin' } })
+            plugin.config.get = () => ({ main: { includedPlugins: 'allowed_plugin' } })
             const params = makeParams({ name: 'allowed_plugin', hook: 'ehlo' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
                     done()
@@ -141,8 +141,8 @@ describe('delay_deny', () => {
 
         it('passes through when plugin is not in included_plugins list', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { included_plugins: 'allowed_plugin' } })
-            plugin.hook_deny(
+            plugin.config.get = () => ({ main: { includedPlugins: 'allowed_plugin' } })
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -155,8 +155,8 @@ describe('delay_deny', () => {
 
         it('passes through when plugin is in excluded_plugins list', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { excluded_plugins: 'skip_plugin' } })
-            plugin.hook_deny(
+            plugin.config.get = () => ({ main: { excludedPlugins: 'skip_plugin' } })
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -169,9 +169,9 @@ describe('delay_deny', () => {
 
         it('delays when plugin is not in excluded_plugins list', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { excluded_plugins: 'skip_plugin' } })
+            plugin.config.get = () => ({ main: { excludedPlugins: 'skip_plugin' } })
             const params = makeParams({ name: 'other_plugin', hook: 'ehlo' })
-            plugin.hook_deny(
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, OK)
                     done()
@@ -184,8 +184,8 @@ describe('delay_deny', () => {
 
         it('can exclude by plugin:hook format', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { excluded_plugins: 'some_plugin:helo' } })
-            plugin.hook_deny(
+            plugin.config.get = () => ({ main: { excludedPlugins: 'some_plugin:helo' } })
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -198,8 +198,8 @@ describe('delay_deny', () => {
 
         it('can exclude by plugin:hook:function format', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.config.get = () => ({ main: { excluded_plugins: 'some_plugin:ehlo:hook_fn' } })
-            plugin.hook_deny(
+            plugin.config.get = () => ({ main: { excludedPlugins: 'some_plugin:ehlo:hook_fn' } })
+            plugin.hookDeny(
                 (rc) => {
                     assert.equal(rc, undefined)
                     done()
@@ -215,7 +215,7 @@ describe('delay_deny', () => {
         it('calls next when there is no transaction', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.transaction = null
-            plugin.hook_rcpt_ok((rc) => {
+            plugin.hookRcptOk((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -225,8 +225,8 @@ describe('delay_deny', () => {
         it('bypasses all denies when connection is relaying', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.relaying = true
-            conn.notes.delay_deny_pre = [makeParams({ hook: 'ehlo' })]
-            plugin.hook_rcpt_ok((rc) => {
+            conn.notes.delayDenyPre = [makeParams({ hook: 'ehlo' })]
+            plugin.hookRcptOk((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -236,8 +236,8 @@ describe('delay_deny', () => {
         it('applies deferred connection-level deny', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.relaying = false
-            conn.notes.delay_deny_pre = [[DENY, 'deferred ehlo deny', 'check_relay', 'fn', null, 'ehlo']]
-            plugin.hook_rcpt_ok((rc, msg) => {
+            conn.notes.delayDenyPre = [[DENY, 'deferred ehlo deny', 'check_relay', 'fn', null, 'ehlo']]
+            plugin.hookRcptOk((rc, msg) => {
                 assert.equal(rc, DENY)
                 assert.equal(msg, 'deferred ehlo deny')
                 done()
@@ -248,8 +248,8 @@ describe('delay_deny', () => {
         it('applies deferred transaction-level deny', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.relaying = false
-            conn.transaction.notes.delay_deny_pre = [[DENYSOFT, 'deferred mail deny', 'check_helo', 'fn', null, 'mail']]
-            plugin.hook_rcpt_ok((rc, msg) => {
+            conn.transaction.notes.delayDenyPre = [[DENYSOFT, 'deferred mail deny', 'check_helo', 'fn', null, 'mail']]
+            plugin.hookRcptOk((rc, msg) => {
                 assert.equal(rc, DENYSOFT)
                 assert.equal(msg, 'deferred mail deny')
                 done()
@@ -260,7 +260,7 @@ describe('delay_deny', () => {
         it('calls next when no deferred denies are present', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.relaying = false
-            plugin.hook_rcpt_ok((rc) => {
+            plugin.hookRcptOk((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -271,7 +271,7 @@ describe('delay_deny', () => {
     describe('hook_data', () => {
         it('calls next when no pre-DATA failures exist', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_data((rc) => {
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -281,7 +281,7 @@ describe('delay_deny', () => {
         it('calls next when transaction is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn.transaction = null
-            plugin.hook_data((rc) => {
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -292,8 +292,8 @@ describe('delay_deny', () => {
   const done = (error) => (error ? reject(error) : resolve())
             // Note: fails.push.apply(Object.keys(...)) in the plugin is a pre-existing bug —
             // the array receives no items so the header is never added.
-            conn.transaction.notes.delay_deny_pre_fail = { bad_plugin: 1, another_plugin: 1 }
-            plugin.hook_data((rc) => {
+            conn.transaction.notes.delayDenyPreFail = { badPlugin: 1, anotherPlugin: 1 }
+            plugin.hookData((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)

@@ -12,11 +12,11 @@ async function mail(plugin, connection, params) {
     txn.notes.sender = from.address();
 
     plugin.loggelf({
-        short_message: '[MAIL FROM:' + txn.notes.sender + '] ' + txn.uuid,
+        shortMessage: '[MAIL FROM:' + txn.notes.sender + '] ' + txn.uuid,
 
-        _mail_action: 'mail_from',
+        _mailAction: 'mail_from',
         _from: txn.notes.sender,
-        _queue_id: txn.uuid,
+        _queueId: txn.uuid,
         _ip: connection.remote.ip,
         _proto: txn.notes.transmissionType
     });
@@ -41,7 +41,7 @@ function dataPost(next, plugin, connection) {
             next();
         });
 
-    txn.message_stream.pipe(stream, { line_endings: '\r\n' });
+    txn.messageStream.pipe(stream, { lineEndings: '\r\n' });
 }
 
 const moduleApi = { mail, dataPost }

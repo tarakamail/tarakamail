@@ -1,13 +1,13 @@
 import { EventEmitter } from "node:events"
 
 class ChunkEmitter extends EventEmitter {
-  constructor(buffer_size) {
+  constructor(bufferSize) {
     super()
-    this.buffer_size = parseInt(buffer_size) || 64 * 1024
+    this.bufferSize = parseInt(bufferSize) || 64 * 1024
     this.buf = null
     this.pos = 0
     this.bufs = []
-    this.bufs_size = 0
+    this.bufsSize = 0
   }
 
   fill(input) {
@@ -15,37 +15,37 @@ class ChunkEmitter extends EventEmitter {
 
     if (!this.buf) {
       this.bufs.push(input)
-      this.bufs_size += input.length
-      if (input.length + this.bufs_size > this.buffer_size) {
-        this.buf = Buffer.alloc(this.buffer_size)
-        const in_new = Buffer.concat(this.bufs, this.bufs_size)
-        input = in_new
+      this.bufsSize += input.length
+      if (input.length + this.bufsSize > this.bufferSize) {
+        this.buf = Buffer.alloc(this.bufferSize)
+        const inNew = Buffer.concat(this.bufs, this.bufsSize)
+        input = inNew
         this.bufs = []
-        this.bufs_size = 0
+        this.bufsSize = 0
       } else {
         return
       }
     }
 
     while (input.length > 0) {
-      let remaining = this.buffer_size - this.pos
+      let remaining = this.bufferSize - this.pos
       if (remaining === 0) {
         this.emit('data', this.buf)
-        this.buf = Buffer.alloc(this.buffer_size)
+        this.buf = Buffer.alloc(this.bufferSize)
         this.pos = 0
-        remaining = this.buffer_size
+        remaining = this.bufferSize
       }
-      const to_write = remaining > input.length ? input.length : remaining
-      input.copy(this.buf, this.pos, 0, to_write)
-      this.pos += to_write
-      input = input.slice(to_write)
+      const toWrite = remaining > input.length ? input.length : remaining
+      input.copy(this.buf, this.pos, 0, toWrite)
+      this.pos += toWrite
+      input = input.slice(toWrite)
     }
   }
 
   end(cb) {
     let emitted = false
-    if (this.bufs_size > 0) {
-      this.emit('data', Buffer.concat(this.bufs, this.bufs_size))
+    if (this.bufsSize > 0) {
+      this.emit('data', Buffer.concat(this.bufs, this.bufsSize))
       emitted = true
     } else if (this.pos > 0) {
       this.emit('data', this.buf.slice(0, this.pos))
@@ -54,7 +54,7 @@ class ChunkEmitter extends EventEmitter {
     this.buf = null
     this.pos = 0
     this.bufs = []
-    this.bufs_size = 0
+    this.bufsSize = 0
     if (typeof cb === 'function') cb()
     return emitted
   }

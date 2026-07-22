@@ -6,27 +6,27 @@ import validationLib from './lib/validation'
 
 
 
-const MAX_HASH_AGE_DAYS = 6
+const maxHashAgeDays = 6
 
 function register() {
-  this.load_bounce_ini()
-  this.load_bounce_bad_rcpt()
-  this.load_bounce_whitelist()
+  this.loadBounceIni()
+  this.loadBounceBadRcpt()
+  this.loadBounceWhitelist()
 
-  this.register_hook('mail', 'check_null_sender', -5)
-  this.register_hook('mail', 'reject_all')
-  this.register_hook('rcpt_ok', 'bad_rcpt')
-  this.register_hook('data', 'single_recipient')
-  this.register_hook('data', 'bounce_spf_enable')
+  this.registerHook('mail', 'check_null_sender', -5)
+  this.registerHook('mail', 'reject_all')
+  this.registerHook('rcpt_ok', 'bad_rcpt')
+  this.registerHook('data', 'single_recipient')
+  this.registerHook('data', 'bounce_spf_enable')
   // must run before the Headers plugin's invalid_return_path() which removes Return-Path headers.
-  this.register_hook('data_post', 'empty_return_path', -5)
-  this.register_hook('data_post', 'create_validation_hash')
-  this.register_hook('data_post', 'validate_bounce')
+  this.registerHook('data_post', 'empty_return_path', -5)
+  this.registerHook('data_post', 'create_validation_hash')
+  this.registerHook('data_post', 'validate_bounce')
   // must run after validate_bounce
-  this.register_hook('data_post', 'bounce_spf')
+  this.registerHook('data_post', 'bounce_spf')
 }
 
-function load_bounce_ini() {
+function loadBounceIni() {
   this.cfg = this.config.get(
     'bounce.ini',
     {
@@ -48,62 +48,62 @@ function load_bounce_ini() {
         '-skip.remaining_plugins',
       ],
     },
-    () => this.load_bounce_ini(),
+    () => this.loadBounceIni(),
   )
 
-  this.validate_config()
+  this.validateConfig()
 
   // legacy settings
   const c = this.cfg
-  if (c.check.reject_all) c.reject.all_bounces = c.check.reject_all
+  if (c.check.rejectAll) c.reject.allBounces = c.check.rejectAll
 }
 
-function validate_config() {
+function validateConfig() {
   const { check, reject, validation } = this.cfg
 
-  if (!validation.max_hash_age_days) validation.max_hash_age_days = MAX_HASH_AGE_DAYS
-  if (!validation.hash_algorithm) validation.hash_algorithm = 'sha256'
+  if (!validation.maxHashAgeDays) validation.maxHashAgeDays = maxHashAgeDays
+  if (!validation.hashAlgorithm) validation.hashAlgorithm = 'sha256'
 
   // checks need to be enabled for rejects to work
-  for (const key of ['single_recipient', 'empty_return_path', 'bounce_spf', 'hash_validation']) {
+  for (const key of ['singleRecipient', 'emptyReturnPath', 'bounceSpf', 'hashValidation']) {
     if (reject[key] && !check[key]) check[key] = true
   }
 
-  if (!check.hash_validation) return
-  if (reject.hash_date && !check.hash_date) check.hash_date = true
+  if (!check.hashValidation) return
+  if (reject.hashDate && !check.hashDate) check.hashDate = true
 
   // confirm that hash algorithm is supported
   const algorithms = crypto.getHashes()
-  if (!algorithms.includes(validation.hash_algorithm)) {
-    this.logerror(`Bounce validation disabled due to invalid hash algorithm: ${validation.hash_algorithm}`)
-    check.hash_validation = false
+  if (!algorithms.includes(validation.hashAlgorithm)) {
+    this.logerror(`Bounce validation disabled due to invalid hash algorithm: ${validation.hashAlgorithm}`)
+    check.hashValidation = false
     return
   }
 
   if (!validation.secret || validation.secret === 'your_generated_secret_here') {
     this.logerror(`Bounce validation disabled due to missing secret.`)
-    check.hash_validation = false
+    check.hashValidation = false
     return
   }
 
   if (validation.secret.length < 32) {
     this.logerror('Bounce validation disabled due to secret that is too short.')
-    check.hash_validation = false
+    check.hashValidation = false
     return
   }
 }
 
-function load_bounce_bad_rcpt() {
-  const raw_list = this.config.get('bounce_bad_rcpt', 'list', () => {
-    this.load_bounce_bad_rcpt()
+function loadBounceBadRcpt() {
+  const rawList = this.config.get('bounce_bad_rcpt', 'list', () => {
+    this.loadBounceBadRcpt()
   })
 
-  this.cfg.invalid_addrs = raw_list.map((n) => n.toLowerCase())
+  this.cfg.invalidAddrs = rawList.map((n) => n.toLowerCase())
 }
 
-function load_bounce_whitelist() {
+function loadBounceWhitelist() {
   this.cfg.whitelist = this.config.get('bounce_whitelist.json', () => {
-    this.load_bounce_whitelist()
+    this.loadBounceWhitelist()
   })
 }
 
@@ -114,10 +114,10 @@ function load_bounce_whitelist() {
  * - Some email providers (e.g., gmx.net) send DMARC reports with a null sender
  * - Some auto-responders send replies with a null sender
  */
-function check_null_sender(next, connection) {
-  if (!connection?.transaction?.mail_from) return next()
+function checkNullSender(next, connection) {
+  if (!connection?.transaction?.mailFrom) return next()
 
-  const isa = connection.transaction.mail_from.isNull()
+  const isa = connection.transaction.mailFrom.isNull()
   connection.transaction.results.add(this, {
     isa,
     human: `isa: ${isa ? 'yes' : 'no'}`,
@@ -129,14 +129,14 @@ function check_null_sender(next, connection) {
 
 // Tri-state: true if a bounce (null sender), false if not, undefined before
 // check_null_sender has run.
-function is_a_bounce(connection) {
+function isABounce(connection) {
   return connection.transaction?.results?.get(this)?.isa
 }
 
-function reject_all(next, connection) {
+function rejectAll(next, connection) {
   if (!connection?.transaction) return next()
-  if (!this.cfg.reject.all_bounces) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.reject.allBounces) return next()
+  if (this.shouldSkip(connection)) return next()
 
   const { transaction } = connection
 
@@ -149,19 +149,19 @@ function reject_all(next, connection) {
   next(DENY, 'Bounces not accepted here')
 }
 
-function single_recipient(next, connection) {
+function singleRecipient(next, connection) {
   if (!connection?.transaction) return next()
-  if (!this.cfg.check.single_recipient) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.check.singleRecipient) return next()
+  if (this.shouldSkip(connection)) return next()
 
   const { transaction } = connection
 
-  if (transaction.rcpt_to.length === 1) {
+  if (transaction.rcptTo.length === 1) {
     transaction.results.add(this, { pass: 'single_recipient', emit: true })
     return next()
   }
 
-  connection.loginfo(this, `bounce with too many recipients to: ${transaction.rcpt_to.join(',')}`)
+  connection.loginfo(this, `bounce with too many recipients to: ${transaction.rcptTo.join(',')}`)
 
   transaction.results.add(this, {
     fail: 'single_recipient',
@@ -169,7 +169,7 @@ function single_recipient(next, connection) {
     emit: true,
   })
 
-  if (this.cfg.reject.single_recipient) {
+  if (this.cfg.reject.singleRecipient) {
     return next(DENY, 'this bounce message has too many recipients')
   }
 
@@ -183,10 +183,10 @@ function single_recipient(next, connection) {
  * Special cases:
  * - Microsoft Exchange distribution lists with null sender may include a Return-Path
  */
-function empty_return_path(next, connection) {
+function emptyReturnPath(next, connection) {
   if (!connection?.transaction) return next()
-  if (!this.cfg.check.empty_return_path) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.check.emptyReturnPath) return next()
+  if (this.shouldSkip(connection)) return next()
 
   const { transaction } = connection
 
@@ -202,7 +202,7 @@ function empty_return_path(next, connection) {
     emit: true,
   })
 
-  if (this.cfg.reject.empty_return_path) {
+  if (this.cfg.reject.emptyReturnPath) {
     return next(DENY, 'bounce with non-empty Return-Path (RFC 3834)')
   }
 
@@ -213,14 +213,14 @@ function empty_return_path(next, connection) {
  * Rejects bounces sent to recipients that should never receive bounces.
  * Rejects when recipient's email address is listed in 'bounce_bad_rcpt'
  */
-function bad_rcpt(next, connection, rcpt) {
+function badRcpt(next, connection, rcpt) {
   if (!connection?.transaction) return next()
-  if (!this.cfg.reject.bad_rcpt) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.reject.badRcpt) return next()
+  if (this.shouldSkip(connection)) return next()
 
   const { transaction } = connection
 
-  if (this.cfg.invalid_addrs.includes(rcpt.address.toLowerCase())) {
+  if (this.cfg.invalidAddrs.includes(rcpt.address.toLowerCase())) {
     transaction.results.add(this, {
       fail: 'bad_rcpt',
       msg: 'rcpt does not accept bounces',
@@ -234,11 +234,11 @@ function bad_rcpt(next, connection, rcpt) {
   next()
 }
 
-function bounce_spf_enable(next, connection) {
+function bounceSpfEnable(next, connection) {
   if (!connection?.transaction) return next()
-  if (this.should_skip(connection)) return next()
+  if (this.shouldSkip(connection)) return next()
 
-  if (this.cfg.check.bounce_spf) connection.transaction.parse_body = true
+  if (this.cfg.check.bounceSpf) connection.transaction.parseBody = true
   next()
 }
 
@@ -257,12 +257,12 @@ function bounce_spf_enable(next, connection) {
  * - NEUTRAL/SOFTFAIL/FAIL: Message fails validation
  */
 // Injectable SPF lookup; overridden in tests to avoid live DNS.
-let spf_lookup = spfLib.defaultLookup
+let spfLookup = spfLib.defaultLookup
 
-async function bounce_spf(next, connection) {
+async function bounceSpf(next, connection) {
   if (!connection?.transaction?.body) return next()
-  if (!this.cfg.check.bounce_spf) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.check.bounceSpf) return next()
+  if (this.shouldSkip(connection)) return next()
   if (connection.transaction.results.has(this, 'pass', 'validate_bounce')) return next()
 
   const { transaction } = connection
@@ -272,7 +272,7 @@ async function bounce_spf(next, connection) {
   if (ips.size === 0) {
     connection.loginfo(this, 'No received headers found in message')
     transaction.results.add(this, {
-      skip: 'bounce_spf',
+      skip: 'bounceSpf',
       msg: 'no IP addresses found in message',
     })
     return next()
@@ -280,25 +280,25 @@ async function bounce_spf(next, connection) {
 
   connection.logdebug(this, `found IPs to check: ${[...ips]}`)
 
-  const verdict = await spfLib.evaluate(ips, transaction.rcpt_to[0], this.spf_lookup)
+  const verdict = await spfLib.evaluate(ips, transaction.rcptTo[0], this.spfLookup)
 
   if (verdict.type === 'pass') {
     connection.loginfo(this, `valid bounce originated from ${verdict.ip}`)
-    transaction.results.add(this, { pass: 'bounce_spf' })
+    transaction.results.add(this, { pass: 'bounceSpf' })
     return next()
   }
 
   if (verdict.type === 'skip') {
-    transaction.results.add(this, { skip: 'bounce_spf', msg: verdict.msg })
+    transaction.results.add(this, { skip: 'bounceSpf', msg: verdict.msg })
     return next()
   }
 
   transaction.results.add(this, {
-    fail: 'bounce_spf',
+    fail: 'bounceSpf',
     msg: verdict.msg,
     emit: true,
   })
-  if (this.cfg.reject.bounce_spf) {
+  if (this.cfg.reject.bounceSpf) {
     return next(DENY, 'Invalid bounce (spoofed sender)')
   }
   next()
@@ -316,30 +316,30 @@ async function bounce_spf(next, connection) {
  *
  * Note: only applies to outbound messages.
  */
-function create_validation_hash(next, connection) {
+function createValidationHash(next, connection) {
   if (!connection?.transaction) return next()
-  if (!this.cfg.check.hash_validation) return next()
+  if (!this.cfg.check.hashValidation) return next()
 
   const { transaction } = connection
 
-  if (!connection.relaying || this.is_a_bounce(connection)) {
+  if (!connection.relaying || this.isABounce(connection)) {
     return next()
   }
 
-  const from_header = transaction.header.get_decoded('From')
-  const date_header = transaction.header.get_decoded('Date')
-  const message_id_header = transaction.header.get_decoded('Message-ID')
+  const fromHeader = transaction.header.getDecoded('From')
+  const dateHeader = transaction.header.getDecoded('Date')
+  const messageIdHeader = transaction.header.getDecoded('Message-ID')
 
   // are any of these headers missing?
-  if (!from_header || !date_header || !message_id_header) return next()
+  if (!fromHeader || !dateHeader || !messageIdHeader) return next()
 
-  const hash = validationLib.computeHash(this.cfg.validation.hash_algorithm, this.cfg.validation.secret, {
-    from: from_header,
-    date: date_header,
-    message_id: message_id_header,
+  const hash = validationLib.computeHash(this.cfg.validation.hashAlgorithm, this.cfg.validation.secret, {
+    from: fromHeader,
+    date: dateHeader,
+    messageId: messageIdHeader,
   })
 
-  transaction.add_header('X-Haraka-Bounce-Validation', hash)
+  transaction.addHeader('X-Haraka-Bounce-Validation', hash)
 
   next()
 }
@@ -367,21 +367,21 @@ function create_validation_hash(next, connection) {
  *
  * Note: This only applies to inbound messages with a null sender.
  */
-function validate_bounce(next, connection) {
+function validateBounce(next, connection) {
   if (!connection?.transaction?.body) return next()
-  if (!this.cfg.check.hash_validation) return next()
-  if (this.should_skip(connection)) return next()
+  if (!this.cfg.check.hashValidation) return next()
+  if (this.shouldSkip(connection)) return next()
 
   const { transaction } = connection
   const headers = validationLib.findBounceHeaders(transaction.body)
 
   const verdict = validationLib.verify(headers, {
-    algorithm: this.cfg.validation.hash_algorithm,
+    algorithm: this.cfg.validation.hashAlgorithm,
     secret: this.cfg.validation.secret,
-    maxAgeDays: this.cfg.validation.max_hash_age_days,
+    maxAgeDays: this.cfg.validation.maxHashAgeDays,
     whitelist: this.cfg.whitelist,
-    rcpt: transaction.rcpt_to[0]?.address?.toLowerCase(),
-    fromHeader: transaction.header.get_decoded('From')?.toLowerCase(),
+    rcpt: transaction.rcptTo[0]?.address?.toLowerCase(),
+    fromHeader: transaction.header.getDecoded('From')?.toLowerCase(),
   })
 
   if (verdict.parseError) {
@@ -389,13 +389,13 @@ function validate_bounce(next, connection) {
   }
 
   if (verdict.type === 'pass') {
-    transaction.results.add(this, { pass: 'validate_bounce' })
-    if (this.cfg.skip.remaining_plugins) return next(OK)
+    transaction.results.add(this, { pass: 'validateBounce' })
+    if (this.cfg.skip.remainingPlugins) return next(OK)
     return next()
   }
 
   if (verdict.type === 'skip') {
-    transaction.results.add(this, { skip: 'validate_bounce', msg: verdict.msg, emit: verdict.emit })
+    transaction.results.add(this, { skip: 'validateBounce', msg: verdict.msg, emit: verdict.emit })
     return next()
   }
 
@@ -405,12 +405,12 @@ function validate_bounce(next, connection) {
 }
 
 // skip checks for outbound emails and non-bounces
-function should_skip(connection) {
+function shouldSkip(connection) {
   if (connection.relaying) return true
-  return this.is_a_bounce(connection) === false
+  return this.isABounce(connection) === false
 }
 
-export { bad_rcpt, bounce_spf, bounce_spf_enable, check_null_sender, create_validation_hash, empty_return_path, is_a_bounce, load_bounce_bad_rcpt, load_bounce_ini, load_bounce_whitelist, register, reject_all, should_skip, single_recipient, spf_lookup, validate_bounce, validate_config }
+export { badRcpt, bounceSpf, bounceSpfEnable, checkNullSender, createValidationHash, emptyReturnPath, isABounce, loadBounceBadRcpt, loadBounceIni, loadBounceWhitelist, register, rejectAll, shouldSkip, singleRecipient, spfLookup, validateBounce, validateConfig }
 
-const plugin = { bad_rcpt, bounce_spf, bounce_spf_enable, check_null_sender, create_validation_hash, empty_return_path, is_a_bounce, load_bounce_bad_rcpt, load_bounce_ini, load_bounce_whitelist, register, reject_all, should_skip, single_recipient, spf_lookup, validate_bounce, validate_config }
+const plugin = { badRcpt, bounceSpf, bounceSpfEnable, checkNullSender, createValidationHash, emptyReturnPath, isABounce, loadBounceBadRcpt, loadBounceIni, loadBounceWhitelist, register, rejectAll, shouldSkip, singleRecipient, spfLookup, validateBounce, validateConfig }
 export default plugin

@@ -12,17 +12,17 @@ describe('get_history_limit', () => {
     ['none (history == 0)', 0, 2],
   ]) {
     it(label, () => {
-      const plugin = bare({ concurrency_history: { ...HIST } })
+      const plugin = bare({ concurrencyHistory: { ...HIST } })
       const c = conn()
       c.results.add({ name: 'karma' }, { history })
-      assert.equal(plugin.get_history_limit('concurrency', c), expected)
+      assert.equal(plugin.getHistoryLimit('concurrency', c), expected)
     })
   }
 
   it('disables the history config when its plugin has no results', () => {
-    const plugin = bare({ concurrency_history: { ...HIST } })
-    assert.equal(plugin.get_history_limit('concurrency', conn()), undefined)
-    assert.equal(plugin.cfg.concurrency_history, undefined)
+    const plugin = bare({ concurrencyHistory: { ...HIST } })
+    assert.equal(plugin.getHistoryLimit('concurrency', conn()), undefined)
+    assert.equal(plugin.cfg.concurrencyHistory, undefined)
   })
 
   for (const [reason, cfg, results] of [
@@ -31,10 +31,10 @@ describe('get_history_limit', () => {
     ['no plugin is named', { enabled: true }, null],
   ]) {
     it(`returns undefined when ${reason}`, () => {
-      const plugin = bare({ concurrency_history: cfg })
+      const plugin = bare({ concurrencyHistory: cfg })
       const c = conn()
       if (results) c.results.add({ name: 'karma' }, results)
-      assert.equal(plugin.get_history_limit('concurrency', c), undefined)
+      assert.equal(plugin.getHistoryLimit('concurrency', c), undefined)
     })
   }
 })

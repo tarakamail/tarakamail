@@ -2,15 +2,15 @@ import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import clusterModule from 'node:cluster'
-import child_processModule from 'node:child_process'
+import childProcessmodule from 'node:child_process'
 import fsModule from 'node:fs'
 import netModule from 'node:net'
 import osModule from 'node:os'
 import pathModule from 'node:path'
 import tlsModule from 'node:tls'
 import constantsModule from '@tarakamail/constants'
-import net_utilsModule from '@tarakamail/net-utils'
-import tls_socketModule from './tls_socket'
+import netUtilsmodule from '@tarakamail/net-utils'
+import tlsSocketmodule from './tls_socket'
 import connectionModule from './connection'
 import outboundModule from './outbound'
 import loggerModule from './logger'
@@ -28,31 +28,31 @@ const require = createRequire(import.meta.url)
 // smtp network server
 
 const cluster = clusterModule
-const { spawn } = child_processModule
+const { spawn } = childProcessmodule
 const fs = fsModule
 const net = netModule
 const os = osModule
 const path = pathModule
 const tls = tlsModule
 const constants = constantsModule
-const net_utils = net_utilsModule
+const netUtils = netUtilsmodule
 
-const { endpoint } = net_utilsModule
+const { endpoint } = netUtilsmodule
 const packageRoot = path.resolve(__dirname, '..')
 
 export function createServer(options = {}) {
 const process = options.platform ?? globalThis.process
 const scheduler = options.scheduler ?? globalThis
-const tls_socket = options.tls ?? tls_socketModule
+const tlsSocket = options.tls ?? tlsSocketmodule
 const conn = options.connection ?? connectionModule
 const outbound = options.outbound ?? outboundModule
 const cluster = options.cluster ?? clusterModule
 const Server = {}
-if (options.compatibilityFacade) conn.set_server(Server)
+if (options.compatibilityFacade) conn.setServer(Server)
 Server.logger = options.logger ?? loggerModule
 Server.config = options.config ?? configModule
 Server.plugins = options.plugins ?? pluginsModule
-Server.tls = tls_socket
+Server.tls = tlsSocket
 Server.outbound = outbound
 Server.installRoot = options.installRoot ?? packageRoot
 Server.invocationDir = options.invocationDir ?? Server.installRoot
@@ -64,18 +64,18 @@ Server.notes = {}
 const { logger } = Server
 
 // Need these here so we can run hooks
-logger.add_log_methods(Server, 'server')
+logger.addLogMethods(Server, 'server')
 
 Server.listeners = []
 
-Server.load_smtp_ini = () => {
+Server.loadSmtpIni = () => {
     Server.cfg = Server.config.get(
         'smtp.ini',
         {
             booleans: ['-main.daemonize', '-main.graceful_shutdown'],
         },
         () => {
-            Server.load_smtp_ini()
+            Server.loadSmtpIni()
         },
     )
 
@@ -84,11 +84,11 @@ Server.load_smtp_ini = () => {
     }
 
     const defaults = {
-        inactivity_timeout: 300,
-        daemon_log_file: '/var/log/haraka.log',
-        daemon_pid_file: '/var/run/haraka.pid',
-        force_shutdown_timeout: 30,
-        smtps_port: 465,
+        inactivityTimeout: 300,
+        daemonLogFile: '/var/log/haraka.log',
+        daemonPidFile: '/var/run/haraka.pid',
+        forceShutdownTimeout: 30,
+        smtpsPort: 465,
         nodes: 1,
     }
 
@@ -98,28 +98,28 @@ Server.load_smtp_ini = () => {
     }
 }
 
-Server.load_http_ini = () => {
+Server.loadHttpIni = () => {
     Server.http = {}
     Server.http.cfg = Server.config.get('http.ini', () => {
-        Server.load_http_ini()
+        Server.loadHttpIni()
     }).main
 }
 
-Server.load_connection_ini = () => {
+Server.loadConnectionIni = () => {
     Server.connection = {}
     Server.connection.cfg = Server.config.get('connection.ini', {
         booleans: ['+haproxy.enabled'],
     })
 }
 
-Server.load_config = () => {
-    Server.load_smtp_ini()
-    Server.load_http_ini()
-    Server.load_connection_ini()
+Server.loadConfig = () => {
+    Server.loadSmtpIni()
+    Server.loadHttpIni()
+    Server.loadConnectionIni()
     Server._configLoaded = true
 }
 
-if (options.loadConfig !== false) Server.load_config()
+if (options.loadConfig !== false) Server.loadConfig()
 
 Server.daemonize = function () {
     const c = this.cfg.main
@@ -128,10 +128,10 @@ Server.daemonize = function () {
     if (!Server.daemonized) {
         Server.lognotice('Daemonizing...')
 
-        const log_fd = fs.openSync(c.daemon_log_file, 'a')
+        const logFd = fs.openSync(c.daemonLogFile, 'a')
         const child = spawn(process.execPath, process.argv.slice(1), {
             detached: true,
-            stdio: ['ignore', log_fd, log_fd],
+            stdio: ['ignore', logFd, logFd],
             env: { ...Server.spawnEnvironment, __daemon: '1' },
             cwd: Server.invocationDir,
         })
@@ -141,21 +141,21 @@ Server.daemonize = function () {
 
     // We are the daemon from here on...
     try {
-        fs.writeFileSync(c.daemon_pid_file, `${process.pid}\n`, { flag: 'wx' })
+        fs.writeFileSync(c.daemonPidFile, `${process.pid}\n`, { flag: 'wx' })
         process.on('exit', () => {
             try {
-                fs.unlinkSync(c.daemon_pid_file)
+                fs.unlinkSync(c.daemonPidFile)
             } catch {}
         })
     } catch (err) {
         Server.logerror(err.message)
-        logger.dump_and_exit(1)
+        logger.dumpAndExit(1)
     }
 }
 
 Server.flushQueue = async (domain) => {
     if (!Server.cluster) {
-        await outbound.flush_queue(domain)
+        await outbound.flushQueue(domain)
         return
     }
 
@@ -164,7 +164,7 @@ Server.flushQueue = async (domain) => {
     }
 }
 
-let graceful_in_progress = false
+let gracefulInProgress = false
 
 Server.gracefulRestart = () => {
     Server._graceful()
@@ -179,7 +179,7 @@ Server.stopListeners = () => {
 }
 
 Server.performShutdown = () => {
-    if (Server.cfg.main.graceful_shutdown) {
+    if (Server.cfg.main.gracefulShutdown) {
         return Server.gracefulShutdown()
     }
     Server.loginfo('Shutting down.')
@@ -200,21 +200,21 @@ Server._graceful = async (shutdown) => {
         for (const module of ['outbound', 'cfreader', 'plugins']) {
             process.emit('message', { event: `${module}.shutdown` })
         }
-        const t = scheduler.setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
+        const t = scheduler.setTimeout(shutdown, Server.cfg.main.forceShutdownTimeout * 1000)
         return t.unref()
     }
 
-    if (graceful_in_progress) {
+    if (gracefulInProgress) {
         Server.lognotice('Restart currently in progress - ignoring request')
         return
     }
 
-    graceful_in_progress = true
+    gracefulInProgress = true
     // TODO: Make these configurable
-    const disconnect_timeout = 30
-    const exit_timeout = 30
+    const disconnectTimeout = 30
+    const exitTimeout = 30
     if (Server._clusterExitListenerInstalled) {
-        cluster.off('exit', cluster_exit_listener)
+        cluster.off('exit', clusterExitListener)
         Server._clusterExitListenerInstalled = false
     }
 
@@ -222,8 +222,8 @@ Server._graceful = async (shutdown) => {
     // this kills all-but-one workers in parallel, leaving one running
     // for new connections, and then restarts that one last worker.
 
-    const worker_ids = Object.keys(cluster.workers)
-    let limit = worker_ids.length - 1
+    const workerIds = Object.keys(cluster.workers)
+    let limit = workerIds.length - 1
     if (limit < 2) limit = 1
 
     const todo = []
@@ -237,17 +237,17 @@ Server._graceful = async (shutdown) => {
                     worker.send({ event: `${module}.shutdown` })
                 }
                 worker.disconnect()
-                let disconnect_received = false
-                const disconnect_timer = scheduler.setTimeout(() => {
-                    if (!disconnect_received) {
+                let disconnectReceived = false
+                const disconnectTimer = scheduler.setTimeout(() => {
+                    if (!disconnectReceived) {
                         Server.logcrit('Disconnect never received by worker. Killing.')
                         worker.kill()
                     }
-                }, disconnect_timeout * 1000)
+                }, disconnectTimeout * 1000)
 
                 worker.once('disconnect', () => {
-                    scheduler.clearTimeout(disconnect_timer)
-                    disconnect_received = true
+                    scheduler.clearTimeout(disconnectTimer)
+                    disconnectReceived = true
                     Server.lognotice('Disconnect complete')
                     let dead = false
                     const timer = scheduler.setTimeout(() => {
@@ -255,7 +255,7 @@ Server._graceful = async (shutdown) => {
                             Server.logcrit(`Worker ${id} failed to shutdown. Killing.`)
                             worker.kill()
                         }
-                    }, exit_timeout * 1000)
+                    }, exitTimeout * 1000)
                     worker.once('exit', () => {
                         dead = true
                         scheduler.clearTimeout(timer)
@@ -267,7 +267,7 @@ Server._graceful = async (shutdown) => {
                     newWorker.once('listening', () => {
                         Server.lognotice('Replacement worker online.')
                         newWorker.on('exit', (code, signal) => {
-                            cluster_exit_listener(newWorker, code, signal)
+                            clusterExitListener(newWorker, code, signal)
                         })
                         resolve()
                     })
@@ -288,10 +288,10 @@ Server._graceful = async (shutdown) => {
         for (const module of ['outbound', 'cfreader', 'plugins']) {
             process.emit('message', { event: `${module}.shutdown` })
         }
-        const t2 = scheduler.setTimeout(shutdown, Server.cfg.main.force_shutdown_timeout * 1000)
+        const t2 = scheduler.setTimeout(shutdown, Server.cfg.main.forceShutdownTimeout * 1000)
         return t2.unref()
     }
-    graceful_in_progress = false
+    gracefulInProgress = false
     Server.lognotice(`Reload complete, workers: ${JSON.stringify(Object.keys(cluster.workers))}`)
 }
 
@@ -322,7 +322,7 @@ function messageHandler(worker, msg) {
     }
 }
 
-Server.get_listen_addrs = (cfg, port) => {
+Server.getListenAddrs = (cfg, port) => {
     if (!port) port = 25
     let listeners = []
     if (cfg?.listen) {
@@ -335,16 +335,16 @@ Server.get_listen_addrs = (cfg, port) => {
         }
     }
     if (cfg.port) {
-        let host = cfg.listen_host
+        let host = cfg.listenHost
         if (!host) {
             host = '[::0]'
-            Server.default_host = true
+            Server.defaultHost = true
         }
         listeners.unshift(`${host}:${cfg.port}`)
     }
     if (listeners.length) return listeners
 
-    Server.default_host = true
+    Server.defaultHost = true
     listeners.push(`[::0]:${port}`)
 
     return listeners
@@ -359,13 +359,13 @@ Server.createServer = async (params = {}) => {
 
     Server.notes = {}
     Server.plugins.server = Server
-    await Server.plugins.load_plugins()
+    await Server.plugins.loadPlugins()
 
-    const inactivity_timeout = (c.inactivity_timeout || 300) * 1000
+    const inactivityTimeout = (c.inactivityTimeout || 300) * 1000
 
     if (!cluster || !c.nodes) {
         Server.daemonize(c)
-        Server.setup_smtp_listeners(Server.plugins, 'master', inactivity_timeout)
+        Server.setupSmtpListeners(Server.plugins, 'master', inactivityTimeout)
         return
     }
 
@@ -374,7 +374,7 @@ Server.createServer = async (params = {}) => {
 
     // Cluster Workers
     if (!cluster.isMaster) {
-        Server.setup_smtp_listeners(Server.plugins, 'child', inactivity_timeout)
+        Server.setupSmtpListeners(Server.plugins, 'child', inactivityTimeout)
         return
     } else {
         // console.log("Setting up message handler");
@@ -385,37 +385,37 @@ Server.createServer = async (params = {}) => {
     // Cluster Master
     // We fork workers in init_master_respond so that plugins
     // can put handlers on cluster events before they are emitted.
-    Server.plugins.run_hooks('init_master', Server)
+    Server.plugins.runHooks('init_master', Server)
 }
 
-Server.load_default_tls_config = (done) => {
+Server.loadDefaultTlsConfig = (done) => {
     // this fn exists solely for testing
-    if (Server.config.root_path != tls_socket.config.root_path) {
-        Server.loginfo(`resetting tls_config.config path to ${Server.config.root_path}`)
-        tls_socket.config = tls_socket.config.module_config(path.dirname(Server.config.root_path))
+    if (Server.config.rootPath != tlsSocket.config.rootPath) {
+        Server.loginfo(`resetting tls_config.config path to ${Server.config.rootPath}`)
+        tlsSocket.config = tlsSocket.config.moduleConfig(path.dirname(Server.config.rootPath))
     }
-    tls_socket.getSocketOpts('*').then((opts) => {
+    tlsSocket.getSocketOpts('*').then((opts) => {
         done(opts)
     })
 }
 
-Server.create_smtps_server = (opts, onConnect) => {
+Server.createSmtpsServer = (opts, onConnect) => {
     let server
-    const socket_tls_state = new Map()
+    const socketTlsState = new Map()
     const proxyPrefix = Buffer.from('PROXY ')
     // Defensive cap while waiting for a PROXY v1 line before TLS starts.
     const proxyLineReadLimit = 512
 
     const tlsServer = tls.createServer(opts, (cleartext) => {
-        const state_key = socket_tls_state_key(cleartext)
-        const smtps_state = socket_tls_state.get(state_key)
-        if (smtps_state) cleartext.haraka_smtps = smtps_state
-        socket_tls_state.delete(state_key)
+        const stateKey = socketTlsStateKey(cleartext)
+        const smtpsState = socketTlsState.get(stateKey)
+        if (smtpsState) cleartext.harakaSmtps = smtpsState
+        socketTlsState.delete(stateKey)
 
         onConnect(cleartext)
     })
 
-    function close_with_proxy_error(socket, timer, msg) {
+    function closeWithProxyError(socket, timer, msg) {
         scheduler.clearTimeout(timer)
         socket.removeAllListeners('data')
         socket.end(`421 ${msg}\r\n`, () => {
@@ -423,27 +423,27 @@ Server.create_smtps_server = (opts, onConnect) => {
         })
     }
 
-    function socket_tls_state_key(socket) {
+    function socketTlsStateKey(socket) {
         return JSON.stringify([socket.remoteAddress, socket.remotePort, socket.localAddress, socket.localPort])
     }
 
-    function start_tls(socket, proxy, peer_allowed) {
-        if (proxy || peer_allowed) {
-            const smtps_state = { peer_allowed }
+    function startTls(socket, proxy, peerAllowed) {
+        if (proxy || peerAllowed) {
+            const smtpsState = { peerAllowed }
             if (proxy) {
-                smtps_state.proxy = {
+                smtpsState.proxy = {
                     ...proxy,
-                    proxy_ip: net_utils.normalize_ip(socket.remoteAddress) || socket.remoteAddress,
+                    proxyIp: netUtils.normalizeIp(socket.remoteAddress) || socket.remoteAddress,
                 }
             }
-            socket_tls_state.set(socket_tls_state_key(socket), smtps_state)
+            socketTlsState.set(socketTlsStateKey(socket), smtpsState)
         }
 
         tlsServer.emit('connection', socket)
     }
 
     tlsServer.on('tlsClientError', (err, cleartext) => {
-        if (cleartext) socket_tls_state.delete(socket_tls_state_key(cleartext))
+        if (cleartext) socketTlsState.delete(socketTlsStateKey(cleartext))
         server.emit('tlsClientError', err, cleartext)
     })
 
@@ -451,83 +451,83 @@ Server.create_smtps_server = (opts, onConnect) => {
         server.emit('secureConnection', cleartext)
     })
 
-    function starts_with_proxy_prefix(data) {
+    function startsWithProxyPrefix(data) {
         if (!data.length) return true
         if (data.length > proxyPrefix.length) return data.subarray(0, proxyPrefix.length).equals(proxyPrefix)
 
         return proxyPrefix.subarray(0, data.length).equals(data)
     }
 
-    function start_tls_with_buffer(socket, data, proxy, peer_allowed) {
+    function startTlsWithBuffer(socket, data, proxy, peerAllowed) {
         // Preserve bytes already read by the PROXY pre-parser, then hand the
         // paused socket to TLS before letting it read again.
         socket.pause()
         if (data?.length) socket.unshift(data)
         scheduler.setImmediate(() => {
-            start_tls(socket, proxy, peer_allowed)
+            startTls(socket, proxy, peerAllowed)
             socket.resume()
         })
     }
 
     server = net.createServer((socket) => {
-        const remote_ip = net_utils.normalize_ip(socket.remoteAddress) || socket.remoteAddress
+        const remoteIp = netUtils.normalizeIp(socket.remoteAddress) || socket.remoteAddress
 
-        if (!net_utils.is_haproxy_allowed(remote_ip)) {
-            start_tls(socket)
+        if (!netUtils.isHaproxyAllowed(remoteIp)) {
+            startTls(socket)
             return
         }
 
-        let current_data = null
-        const proxy_timer = scheduler.setTimeout(() => {
-            close_with_proxy_error(socket, proxy_timer, 'PROXY timeout')
+        let currentData = null
+        const proxyTimer = scheduler.setTimeout(() => {
+            closeWithProxyError(socket, proxyTimer, 'PROXY timeout')
         }, 30 * 1000)
 
         function cleanup() {
-            scheduler.clearTimeout(proxy_timer)
+            scheduler.clearTimeout(proxyTimer)
             // Stop flowing before removing the pre-parser listener so TLS bytes
             // cannot arrive between listener removal and TLS attachment.
             socket.pause()
-            socket.removeListener('data', on_data)
+            socket.removeListener('data', onData)
             socket.removeListener('close', cleanup)
             socket.removeListener('error', cleanup)
         }
 
-        function on_data(data) {
-            current_data = current_data ? Buffer.concat([current_data, data]) : data
+        function onData(data) {
+            currentData = currentData ? Buffer.concat([currentData, data]) : data
 
-            if (!starts_with_proxy_prefix(current_data)) {
+            if (!startsWithProxyPrefix(currentData)) {
                 cleanup()
-                start_tls_with_buffer(socket, current_data, null, true)
+                startTlsWithBuffer(socket, currentData, null, true)
                 return
             }
 
-            const offset = current_data.indexOf(0x0a)
+            const offset = currentData.indexOf(0x0a)
             if (offset === -1) {
-                if (current_data.length > proxyLineReadLimit) {
-                    close_with_proxy_error(socket, proxy_timer, 'Invalid PROXY format')
+                if (currentData.length > proxyLineReadLimit) {
+                    closeWithProxyError(socket, proxyTimer, 'Invalid PROXY format')
                 }
                 return
             }
             if (offset > proxyLineReadLimit) {
-                close_with_proxy_error(socket, proxy_timer, 'Invalid PROXY format')
+                closeWithProxyError(socket, proxyTimer, 'Invalid PROXY format')
                 return
             }
 
             cleanup()
 
-            const proxy = net_utils.parse_proxy_line(current_data.slice(0, offset + 1))
+            const proxy = netUtils.parseProxyLine(currentData.slice(0, offset + 1))
             if (!proxy) {
-                close_with_proxy_error(socket, proxy_timer, 'Invalid PROXY format')
+                closeWithProxyError(socket, proxyTimer, 'Invalid PROXY format')
                 return
             }
 
-            const rest = current_data.slice(offset + 1)
-            start_tls_with_buffer(socket, rest, proxy, true)
+            const rest = currentData.slice(offset + 1)
+            startTlsWithBuffer(socket, rest, proxy, true)
         }
 
         socket.once('close', cleanup)
         socket.once('error', cleanup)
-        socket.on('data', on_data)
+        socket.on('data', onData)
     })
 
     server.tlsServer = tlsServer
@@ -535,14 +535,14 @@ Server.create_smtps_server = (opts, onConnect) => {
     return server
 }
 
-Server.get_smtp_server = async (ep, inactivity_timeout) => {
+Server.getSmtpServer = async (ep, inactivityTimeout) => {
     let server
 
     function onConnect(client) {
-        client.setTimeout(inactivity_timeout)
+        client.setTimeout(inactivityTimeout)
         const connection = conn.createConnection(client, server, Server.cfg)
 
-        if (server.has_tls) {
+        if (server.hasTls) {
             const cipher = client.getCipher()
             cipher.version = client.getProtocol() // replace min with actual
 
@@ -554,44 +554,44 @@ Server.get_smtp_server = async (ep, inactivity_timeout) => {
             })
         }
 
-        if (client.haraka_smtps?.proxy) connection.apply_proxy(client.haraka_smtps.proxy)
+        if (client.harakaSmtps?.proxy) connection.applyProxy(client.harakaSmtps.proxy)
     }
 
-    if (ep.port === parseInt(Server.cfg.main.smtps_port, 10)) {
+    if (ep.port === parseInt(Server.cfg.main.smtpsPort, 10)) {
         Server.loginfo('getting SocketOpts for SMTPS server')
-        const opts = await tls_socket.getSocketOpts('*')
+        const opts = await tlsSocket.getSocketOpts('*')
         Server.loginfo(`Creating TLS server on ${ep}`)
 
-        opts.rejectUnauthorized = tls_socket.get_rejectUnauthorized(
+        opts.rejectUnauthorized = tlsSocket.getRejectunauthorized(
             opts.rejectUnauthorized,
             ep.port,
-            tls_socket.cfg.main.requireAuthorized,
+            tlsSocket.cfg.main.requireAuthorized,
         )
 
         server = Server.connection.cfg.haproxy.enabled
-            ? Server.create_smtps_server(opts, onConnect)
+            ? Server.createSmtpsServer(opts, onConnect)
             : tls.createServer(opts, onConnect)
-        const tls_event_server = server.tlsServer || server
-        tls_socket.addOCSP(tls_event_server)
-        server.has_tls = true
+        const tlsEventServer = server.tlsServer || server
+        tlsSocket.addOCSP(tlsEventServer)
+        server.hasTls = true
         server.runtime = Server
-        tls_event_server.on('resumeSession', (id, rsDone) => {
+        tlsEventServer.on('resumeSession', (id, rsDone) => {
             Server.loginfo('client requested TLS resumeSession')
             rsDone(null, null)
         })
         Server.listeners.push(server)
         return server
     } else {
-        server = tls_socket.createServer(onConnect)
-        server.has_tls = false
+        server = tlsSocket.createServer(onConnect)
+        server.hasTls = false
         server.runtime = Server
-        await tls_socket.getSocketOpts('*')
+        await tlsSocket.getSocketOpts('*')
         Server.listeners.push(server)
         return server
     }
 }
 
-Server.setup_smtp_listeners = async (plugins2, type, inactivity_timeout) => {
+Server.setupSmtpListeners = async (plugins2, type, inactivityTimeout) => {
     const errors = []
 
     for (const [, ifObj] of Object.entries(os.networkInterfaces())) {
@@ -606,15 +606,15 @@ Server.setup_smtp_listeners = async (plugins2, type, inactivity_timeout) => {
         }
     }
 
-    for (const listen_address of Server.get_listen_addrs(Server.cfg.main)) {
-        const ep = endpoint(listen_address, 25)
+    for (const listenAddress of Server.getListenAddrs(Server.cfg.main)) {
+        const ep = endpoint(listenAddress, 25)
 
         if (ep instanceof Error) {
-            Server.logerror(`Invalid "listen" format in smtp.ini: ${listen_address}`)
+            Server.logerror(`Invalid "listen" format in smtp.ini: ${listenAddress}`)
             continue
         }
 
-        const server = await Server.get_smtp_server(ep, inactivity_timeout)
+        const server = await Server.getSmtpServer(ep, inactivityTimeout)
         if (!server) continue
 
         server.notes = Server.notes
@@ -638,7 +638,7 @@ Server.setup_smtp_listeners = async (plugins2, type, inactivity_timeout) => {
                 }
                 // Fallback from IPv6 to IPv4 if not supported
                 // But only if we supplied the default of [::0]:25
-                if (/^::0/.test(ep.host) && Server.default_host) {
+                if (/^::0/.test(ep.host) && Server.defaultHost) {
                     server.listen(ep.port, '0.0.0.0', 0)
                     return
                 }
@@ -653,16 +653,16 @@ Server.setup_smtp_listeners = async (plugins2, type, inactivity_timeout) => {
         for (const e of errors) {
             Server.logerror(`Failed to setup listeners: ${e.message}`)
         }
-        return logger.dump_and_exit(-1)
+        return logger.dumpAndExit(-1)
     }
     Server.listening()
-    plugins2.run_hooks(`init_${type}`, Server)
+    plugins2.runHooks(`init${type[0].toUpperCase() + type.slice(1)}`, Server)
 }
 
-Server.setup_http_listeners = async () => {
+Server.setupHttpListeners = async () => {
     if (!Server.http?.cfg?.listen) return
 
-    const listeners = Server.get_listen_addrs(Server.http.cfg, 80)
+    const listeners = Server.getListenAddrs(Server.http.cfg, 80)
     if (!listeners.length) return
 
     try {
@@ -677,15 +677,15 @@ Server.setup_http_listeners = async () => {
     Server.http.app = app
     Server.loginfo('express app is at Server.http.app')
 
-    for (const listen_address of listeners) {
-        const ep = endpoint(listen_address, 80)
+    for (const listenAddress of listeners) {
+        const ep = endpoint(listenAddress, 80)
         if (ep instanceof Error) {
-            Server.logerror(`Invalid format for listen in http.ini: ${listen_address}`)
+            Server.logerror(`Invalid format for listen in http.ini: ${listenAddress}`)
             continue
         }
 
         if (443 == ep.port) {
-            const tlsOpts = { ...tls_socket.certsByHost['*'] }
+            const tlsOpts = { ...tlsSocket.certsByHost['*'] }
             tlsOpts.requestCert = false // not appropriate for HTTPS
             Server.http.server = httpsModule.createServer(tlsOpts, app)
         } else {
@@ -705,15 +705,15 @@ Server.setup_http_listeners = async () => {
         await ep.bind(Server.http.server, { backlog: 0 })
     }
 
-    Server.plugins.run_hooks('init_http', Server)
-    app.use(Server.http.express.static(Server.get_http_docroot()))
+    Server.plugins.runHooks('init_http', Server)
+    app.use(Server.http.express.static(Server.getHttpDocroot()))
     app.use(Server.handle404)
 }
 
-Server.init_master_respond = async (retval, msg) => {
+Server.initMasterRespond = async (retval, msg) => {
     if (!(retval === constants.ok || retval === constants.cont)) {
         Server.logerror(`init_master returned error${msg ? `: ${msg}` : ''}`)
-        return logger.dump_and_exit(1)
+        return logger.dumpAndExit(1)
     }
 
     const c = Server.cfg.main
@@ -722,28 +722,28 @@ Server.init_master_respond = async (retval, msg) => {
     // Load the queue if we're just one process
     if (!(cluster && c.nodes)) {
         try {
-            await outbound.init_queue()
+            await outbound.initQueue()
         } catch {
             Server.logcrit('Loading queue failed. Shutting down.')
-            return logger.dump_and_exit(1)
+            return logger.dumpAndExit(1)
         }
-        Server.setup_http_listeners()
+        Server.setupHttpListeners()
         return
     }
 
     // Running under cluster, fork children here, so that
     // cluster events can be registered in init_master hooks.
     try {
-        const pids = await outbound.scan_queue_pids()
+        const pids = await outbound.scanQueuePids()
         Server.daemonize()
         // Fork workers
         const workers = c.nodes === 'cpus' ? os.cpus().length : c.nodes
-        const new_workers = []
+        const newWorkers = []
         for (let i = 0; i < workers; i++) {
-            new_workers.push(cluster.fork({ CLUSTER_MASTER_PID: process.pid }))
+            newWorkers.push(cluster.fork({ clusterMasterPid: process.pid }))
         }
         for (let j = 0; j < pids.length; j++) {
-            new_workers[j % new_workers.length].send({
+            newWorkers[j % newWorkers.length].send({
                 event: 'outbound.load_pid_queue',
                 data: pids[j],
             })
@@ -757,15 +757,15 @@ Server.init_master_respond = async (retval, msg) => {
         cluster.on('listening', (worker, address) => {
             Server.lognotice(`worker ${worker.id} listening on ${endpoint(address)}`)
         })
-        cluster.on('exit', cluster_exit_listener)
+        cluster.on('exit', clusterExitListener)
         Server._clusterExitListenerInstalled = true
     } catch {
         Server.logcrit('Scanning queue failed. Shutting down.')
-        logger.dump_and_exit(1)
+        logger.dumpAndExit(1)
     }
 }
 
-function cluster_exit_listener(worker, code, signal) {
+function clusterExitListener(worker, code, signal) {
     if (signal) {
         Server.lognotice(`worker ${worker.id} killed by signal ${signal}`)
     } else if (code !== 0) {
@@ -773,21 +773,21 @@ function cluster_exit_listener(worker, code, signal) {
     }
     if (signal || code !== 0) {
         // Restart worker
-        const new_worker = cluster.fork({
-            CLUSTER_MASTER_PID: process.pid,
+        const newWorker = cluster.fork({
+            clusterMasterPid: process.pid,
         })
-        new_worker.send({
+        newWorker.send({
             event: 'outbound.load_pid_queue',
             data: worker.process.pid,
         })
     }
 }
 
-Server.init_child_respond = (retval, msg) => {
+Server.initChildRespond = (retval, msg) => {
     switch (retval) {
         case constants.ok:
         case constants.cont:
-            Server.setup_http_listeners()
+            Server.setupHttpListeners()
             return
     }
 
@@ -801,7 +801,7 @@ Server.init_child_respond = (retval, msg) => {
     } catch {
         Server.logerror('Terminating child')
     }
-    logger.dump_and_exit(1)
+    logger.dumpAndExit(1)
 }
 
 Server.listening = () => {
@@ -822,7 +822,7 @@ Server.listening = () => {
     Server.ready = 1
 }
 
-Server.init_http_respond = () => {
+Server.initHttpRespond = () => {
     Server.loginfo('init_http_respond')
 
     let WebSocketServer
@@ -841,14 +841,14 @@ Server.init_http_respond = () => {
     Server.http.wss = new WebSocketServer({ server: Server.http.server })
     Server.loginfo('Server.http.wss loaded')
 
-    Server.plugins.run_hooks('init_wss', Server)
+    Server.plugins.runHooks('init_wss', Server)
 }
 
-Server.init_wss_respond = () => {
+Server.initWssRespond = () => {
     Server.loginfo('init_wss_respond')
 }
 
-Server.get_http_docroot = () => {
+Server.getHttpDocroot = () => {
     if (Server.http.cfg.docroot) return Server.http.cfg.docroot
 
     Server.http.cfg.docroot = path.join(Server.installRoot, 'http', 'html')
@@ -858,7 +858,7 @@ Server.get_http_docroot = () => {
 
 Server.handle404 = (req, res) => {
     // abandon all hope, serve up a 404
-    const docroot = Server.get_http_docroot()
+    const docroot = Server.getHttpDocroot()
 
     // respond with html page
     if (req.accepts('html')) {
@@ -876,7 +876,7 @@ Server.handle404 = (req, res) => {
 }
 
 Server.start = async (params = {}) => {
-    if (!Server._configLoaded) Server.load_config()
+    if (!Server._configLoaded) Server.loadConfig()
     Server.plugins.start?.()
     outbound.start?.()
     await Server.createServer(params)
@@ -899,12 +899,12 @@ Server.close = async () => {
         Server._clusterMessageListenerInstalled = false
     }
     if (Server._clusterExitListenerInstalled) {
-        cluster.off('exit', cluster_exit_listener)
+        cluster.off('exit', clusterExitListener)
         Server._clusterExitListenerInstalled = false
     }
     Server.plugins.close?.()
     outbound.close?.()
-    tls_socket.close?.()
+    tlsSocket.close?.()
 }
 
 return Server

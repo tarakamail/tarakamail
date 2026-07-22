@@ -3,23 +3,23 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 import net from 'node:net'
 
 function register() {
-  this.load_dovecot_ini()
-  this.register_hook('rcpt', 'check_rcpt_on_dovecot')
-  this.register_hook('mail', 'check_mail_on_dovecot')
+  this.loadDovecotIni()
+  this.registerHook('rcpt', 'check_rcpt_on_dovecot')
+  this.registerHook('mail', 'check_mail_on_dovecot')
 }
 
-function load_dovecot_ini() {
+function loadDovecotIni() {
   this.cfg = this.config.get(
     'dovecot.ini',
     { booleans: ['+main.check_outbound'] },
     () => {
-      this.load_dovecot_ini()
+      this.loadDovecotIni()
     },
   )
 }
 
-async function check_mail_on_dovecot(next, connection, params) {
-  if (!this.cfg.main.check_outbound) return next()
+async function checkMailOnDovecot(next, connection, params) {
+  if (!this.cfg.main.checkOutbound) return next()
 
   const addr = params?.[0]
   if (!addr) return next()
@@ -30,7 +30,7 @@ async function check_mail_on_dovecot(next, connection, params) {
   const email = addr.address
   if (!email) {
     // likely an IP with relaying permission
-    txn.results.add(this, { skip: 'mail_from.null', emit: true })
+    txn.results.add(this, { skip: 'mailFrom.null', emit: true })
     return next()
   }
 
@@ -39,7 +39,7 @@ async function check_mail_on_dovecot(next, connection, params) {
 
   let result
   try {
-    result = await this.get_dovecot_response(connection, domain, email)
+    result = await this.getDovecotResponse(connection, domain, email)
   } catch (err) {
     txn.results.add(this, { err })
     return next(DENYSOFT, err.message)
@@ -47,21 +47,21 @@ async function check_mail_on_dovecot(next, connection, params) {
 
   // the MAIL FROM sender is verified as a local address
   if (result[0] === OK) {
-    txn.results.add(this, { pass: `mail_from.${result[1]}` })
-    txn.notes.local_sender = true
+    txn.results.add(this, { pass: `mailFrom.${result[1]}` })
+    txn.notes.localSender = true
     return next()
   }
 
   if (result[0] === undefined) {
-    txn.results.add(this, { err: `mail_from.${result[1]}` })
+    txn.results.add(this, { err: `mailFrom.${result[1]}` })
     return next()
   }
 
-  txn.results.add(this, { msg: `mail_from.${result[1]}` })
-  next(CONT, `mail_from.${result[1]}`)
+  txn.results.add(this, { msg: `mailFrom.${result[1]}` })
+  next(CONT, `mailFrom.${result[1]}`)
 }
 
-async function check_rcpt_on_dovecot(next, connection, params) {
+async function checkRcptOnDovecot(next, connection, params) {
   const plugin = this
   const txn = connection.transaction
   if (!txn) return next()
@@ -74,7 +74,7 @@ async function check_rcpt_on_dovecot(next, connection, params) {
 
   let result
   try {
-    result = await plugin.get_dovecot_response(connection, domain, rcpt.address)
+    result = await plugin.getDovecotResponse(connection, domain, rcpt.address)
   } catch (err) {
     connection.logerror(plugin, err.message)
     txn.results.add(plugin, { err })
@@ -88,7 +88,7 @@ async function check_rcpt_on_dovecot(next, connection, params) {
 
   // a client with relaying privileges is sending from a local domain.
   // Any RCPT is acceptable.
-  if (connection.relaying && txn.notes.local_sender) {
+  if (connection.relaying && txn.notes.localSender) {
     txn.results.add(plugin, { pass: 'relaying local_sender' })
     return next(OK)
   }
@@ -106,7 +106,7 @@ async function check_rcpt_on_dovecot(next, connection, params) {
 
 // Resolve the connect-options for `domain`: a per-domain socket overrides
 // the global default. Returns either { path } (unix socket) or { host, port }.
-function dovecot_socket_options(domain) {
+function dovecotSocketOptions(domain) {
   const sources = [this.cfg[domain], this.cfg.main].filter(Boolean)
   for (const src of sources) {
     if (src.path) return { path: src.path }
@@ -120,12 +120,12 @@ function dovecot_socket_options(domain) {
   return {}
 }
 
-function get_dovecot_response(connection, domain, email) {
+function getDovecotResponse(connection, domain, email) {
   const plugin = this
-  const options = plugin.dovecot_socket_options(domain)
+  const options = plugin.dovecotSocketOptions(domain)
 
-  const socket_address = options.path ?? `${options.host}:${options.port}`
-  connection.logdebug(plugin, `sock: ${socket_address}`)
+  const socketAddress = options.path ?? `${options.host}:${options.port}`
+  connection.logdebug(plugin, `sock: ${socketAddress}`)
 
   // milliseconds before a stuck connection is abandoned with DENYSOFT
   const timeout = (plugin.cfg.main.timeout || 30) * 1000
@@ -172,7 +172,7 @@ function get_dovecot_response(connection, domain, email) {
           const line = buffer.slice(0, nl + 1)
           buffer = buffer.slice(nl + 1)
           if (
-            plugin.handle_dovecot_line(
+            plugin.handleDovecotLine(
               client,
               line,
               email,
@@ -196,14 +196,14 @@ function get_dovecot_response(connection, domain, email) {
 // Process one complete dovecot protocol record. Returns true if the caller
 // should keep reading (we sent the USER request and are awaiting the reply);
 // false if the response has been finalized (finish() was invoked).
-function handle_dovecot_line(
+function handleDovecotLine(
   client,
   line,
   email,
   sentUserRequest,
   finish,
 ) {
-  const arr = this.check_dovecot_response(line)
+  const arr = this.checkDovecotResponse(line)
   if (!sentUserRequest && arr[0] === CONT) {
     client.write(`VERSION\t1\t0\nUSER\t1\t${email}\tservice=smtp\n`)
     return true
@@ -212,7 +212,7 @@ function handle_dovecot_line(
   return false
 }
 
-function check_dovecot_response(data) {
+function checkDovecotResponse(data) {
   if (data.match(/^VERSION\t\d+\t/i) && data.slice(-1) === '\n') {
     return [CONT, 'Send now username to check process.']
   } else if (data.match(/^USER\t1/i) && data.slice(-1) === '\n') {
@@ -226,7 +226,7 @@ function check_dovecot_response(data) {
   return [undefined, 'Mailbox not found.']
 }
 
-export { check_dovecot_response, check_mail_on_dovecot, check_rcpt_on_dovecot, dovecot_socket_options, get_dovecot_response, handle_dovecot_line, load_dovecot_ini, register }
+export { checkDovecotResponse, checkMailOnDovecot, checkRcptOnDovecot, dovecotSocketOptions, getDovecotResponse, handleDovecotLine, loadDovecotIni, register }
 
-const plugin = { check_dovecot_response, check_mail_on_dovecot, check_rcpt_on_dovecot, dovecot_socket_options, get_dovecot_response, handle_dovecot_line, load_dovecot_ini, register }
+const plugin = { checkDovecotResponse, checkMailOnDovecot, checkRcptOnDovecot, dovecotSocketOptions, getDovecotResponse, handleDovecotLine, loadDovecotIni, register }
 export default plugin

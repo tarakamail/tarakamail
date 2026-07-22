@@ -1,19 +1,19 @@
 import { SPF } from '@tarakamail/plugin-spf'
 
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 
 // Lazy regexp to get IPs from Received: headers in bounces
-const received_re = net_utils.get_ipany_re('^Received:[\\s\\S]*?[\\[\\(](?:IPv6:)?', '[\\]\\)]')
+const receivedRe = netUtils.getIpanyRe('^Received:[\\s\\S]*?[\\[\\(](?:IPv6:)?', '[\\]\\)]')
 
 // Collects public IP addresses from Received headers throughout the message body.
 function findReceivedHeaders(body, ips = new Set()) {
   if (!body) return ips
 
   let match
-  received_re.lastIndex = 0
-  while ((match = received_re.exec(body.bodytext))) {
+  receivedRe.lastIndex = 0
+  while ((match = receivedRe.exec(body.bodytext))) {
     const ip = match[1]
-    if (net_utils.is_private_ip(ip)) continue
+    if (netUtils.isPrivateIp(ip)) continue
     ips.add(ip)
   }
 
@@ -28,11 +28,11 @@ function findReceivedHeaders(body, ips = new Set()) {
 function classifyResult(spf, result) {
   switch (result) {
     // No SPF record, or a lookup error that every subsequent IP would repeat.
-    case spf.SPF_NONE:
-    case spf.SPF_TEMPERROR:
-    case spf.SPF_PERMERROR:
+    case spf.spfNone:
+    case spf.spfTemperror:
+    case spf.spfPermerror:
       return { action: 'skip', msg: `SPF returned ${spf.result(result)}` }
-    case spf.SPF_PASS:
+    case spf.spfPass:
       return { action: 'pass' }
     default:
       return { action: 'continue' }
@@ -40,7 +40,7 @@ function classifyResult(spf, result) {
 }
 
 function defaultLookup(spf, ip, rcpt) {
-  return spf.check_host(ip, rcpt.host, rcpt.address)
+  return spf.checkHost(ip, rcpt.host, rcpt.address)
 }
 
 // Checks each IP against the recipient domain's SPF, short-circuiting on the

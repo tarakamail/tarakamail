@@ -22,27 +22,27 @@ const transaction = transactionModule
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const endData = (txn) => new Promise((resolve) => txn.end_data(resolve))
-const getData = (stream) => new Promise((resolve) => stream.get_data(resolve))
+const endData = (txn) => new Promise((resolve) => txn.endData(resolve))
+const getData = (stream) => new Promise((resolve) => stream.getData(resolve))
 
 const setUp = () => {
     state.transaction = transaction.createTransaction(undefined, config.get('smtp.ini'))
 }
 
 function addLines(txn, lines) {
-    for (const line of lines) txn.add_data(line)
+    for (const line of lines) txn.addData(line)
 }
 
-function write_file_data_to_transaction(test_transaction, filename) {
+function writeFileDataToTransaction(testTransaction, filename) {
     const specimen = fs.readFileSync(filename, 'utf8')
     const matcher = /[^\n]*([\n]|$)/g
     let line
     do {
         line = matcher.exec(specimen)
         if (line[0] === '') break
-        test_transaction.add_data(line[0])
+        testTransaction.addData(line[0])
     } while (line[0] !== '')
-    test_transaction.end_data()
+    testTransaction.endData()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -63,18 +63,18 @@ describe('transaction', () => {
         })
 
         it('initialises header_pos to 0', () => {
-            assert.equal(state.transaction.header_pos, 0)
+            assert.equal(state.transaction.headerPos, 0)
         })
 
         it('initialises found_hb_sep to false', () => {
-            assert.equal(state.transaction.found_hb_sep, false)
+            assert.equal(state.transaction.foundHbSep, false)
         })
     })
 
     describe('add_body_filter', () => {
         it('filter callback receives correct content-type, encoding, and body', async () => {
             let called = false
-            state.transaction.add_body_filter('text/plain', (ct, enc, buf) => {
+            state.transaction.addBodyFilter('text/plain', (ct, enc, buf) => {
                 assert.ok(ct.startsWith('text/plain'), 'correct content-type')
                 assert.match(enc, /utf-?8/i, 'correct encoding')
                 assert.equal(buf.toString().trim(), 'Text part', 'correct body text')
@@ -94,48 +94,48 @@ describe('transaction', () => {
                 '--abcd--\n',
             ])
             await endData(state.transaction)
-            await getData(state.transaction.message_stream)
+            await getData(state.transaction.messageStream)
             assert.ok(called, 'filter was called')
         })
 
         // Issue #2290: add_body_filter called afterAll ensure_body() has already run must still apply.
         it('filter applied when added afterAll body already initialised', async () => {
-            state.transaction.attachment_hooks(() => {})
-            state.transaction.add_data('Content-Type: text/plain\n')
-            state.transaction.add_data('\n')
+            state.transaction.attachmentHooks(() => {})
+            state.transaction.addData('Content-Type: text/plain\n')
+            state.transaction.addData('\n')
 
-            let filter_called = false
-            state.transaction.add_body_filter('text/plain', (ct, enc, buf) => {
-                filter_called = true
+            let filterCalled = false
+            state.transaction.addBodyFilter('text/plain', (ct, enc, buf) => {
+                filterCalled = true
                 return buf
             })
 
-            state.transaction.add_data('Hello\n')
+            state.transaction.addData('Hello\n')
             await endData(state.transaction)
-            await getData(state.transaction.message_stream)
-            assert.ok(filter_called, 'filter called even when added afterAll body init')
+            await getData(state.transaction.messageStream)
+            assert.ok(filterCalled, 'filter called even when added afterAll body init')
         })
 
         it('filter added afterAll body init can transform content', async () => {
-            state.transaction.attachment_hooks(() => {})
-            state.transaction.add_data('Content-Type: text/plain\n')
-            state.transaction.add_data('\n')
+            state.transaction.attachmentHooks(() => {})
+            state.transaction.addData('Content-Type: text/plain\n')
+            state.transaction.addData('\n')
 
-            state.transaction.add_body_filter('text/plain', (ct, enc, buf) => {
+            state.transaction.addBodyFilter('text/plain', (ct, enc, buf) => {
                 return Buffer.from(buf.toString().replace('Hello', 'World'))
             })
 
-            state.transaction.add_data('Hello\n')
+            state.transaction.addData('Hello\n')
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.toString().includes('World'), 'filter transformed content')
             assert.ok(!body.toString().includes('Hello'), 'original content was replaced')
         })
 
         it('filter with regex ct_match fires on matching part', async () => {
-            let matched_ct = null
-            state.transaction.add_body_filter(/^text\//, (ct, enc, buf) => {
-                matched_ct = ct
+            let matchedCt = null
+            state.transaction.addBodyFilter(/^text\//, (ct, enc, buf) => {
+                matchedCt = ct
                 return buf
             })
             addLines(state.transaction, [
@@ -148,44 +148,44 @@ describe('transaction', () => {
                 '--X--\n',
             ])
             await endData(state.transaction)
-            await getData(state.transaction.message_stream)
-            assert.ok(matched_ct && matched_ct.startsWith('text/'), 'regex matched content-type')
+            await getData(state.transaction.messageStream)
+            assert.ok(matchedCt && matchedCt.startsWith('text/'), 'regex matched content-type')
         })
     })
 
     describe('attachment_hooks', () => {
         it('sets parse_body to true', () => {
-            assert.equal(state.transaction.parse_body, false)
-            state.transaction.attachment_hooks(() => {})
-            assert.equal(state.transaction.parse_body, true)
+            assert.equal(state.transaction.parseBody, false)
+            state.transaction.attachmentHooks(() => {})
+            assert.equal(state.transaction.parseBody, true)
         })
 
         it('attachment_hooks beforeAll set_banner and add_body_filter all cooperate', async () => {
-            state.transaction.attachment_hooks(() => {})
-            state.transaction.set_banner('banner')
-            let filter_called = false
-            state.transaction.add_body_filter('', () => {
-                filter_called = true
+            state.transaction.attachmentHooks(() => {})
+            state.transaction.setBanner('banner')
+            let filterCalled = false
+            state.transaction.addBodyFilter('', () => {
+                filterCalled = true
             })
             addLines(state.transaction, ['Content-Type: text/plain\n', '\n', 'Some text\n'])
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(/banner$/.test(body.toString().trim()), 'banner applied')
-            assert.ok(filter_called, 'body filter called')
+            assert.ok(filterCalled, 'body filter called')
         })
     })
 
     describe('set_banner', () => {
         it('appends text banner to plain-text body', async () => {
-            state.transaction.set_banner('TEXT_BANNER', 'HTML_BANNER')
+            state.transaction.setBanner('TEXT_BANNER', 'HTML_BANNER')
             addLines(state.transaction, ['Content-Type: text/plain\n', '\n', 'Hello\n'])
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.toString().includes('TEXT_BANNER'), 'text banner present')
         })
 
         it('appends banners in nested MIME structure', async () => {
-            state.transaction.set_banner('TEXT_BANNER', 'HTML_BANNER')
+            state.transaction.setBanner('TEXT_BANNER', 'HTML_BANNER')
             addLines(state.transaction, [
                 'Content-Type: multipart/mixed; boundary="TOP_LEVEL"\r\n',
                 '\r\n',
@@ -204,7 +204,7 @@ describe('transaction', () => {
                 '--TOP_LEVEL--\r\n',
             ])
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             const str = body.toString()
             assert.ok(/Hello, this is a text part/.test(str), 'text part present')
             assert.ok(/This is an html part/.test(str), 'html part present')
@@ -221,15 +221,15 @@ describe('transaction', () => {
                 0x6b, 0xf9, 0xf2, 0xfa, 0xec, 0x6c, 0x20, 0xef, 0xe2, 0x62, 0x65, 0x6c, 0x73, 0x6b, 0xe9, 0x20, 0xf3,
                 0x64, 0x79, 0x2e,
             ])
-            state.transaction.parse_body = true
-            state.transaction.attachment_hooks(() => {})
+            state.transaction.parseBody = true
+            state.transaction.attachmentHooks(() => {})
             addLines(state.transaction, [
                 Buffer.from('Content-Type: text/plain; charset=iso-8859-2; format=flowed\n'),
                 '\n',
                 Buffer.from([...message, 0x0a]),
             ])
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.includes(message), 'ISO-8859-2 content not damaged')
         })
 
@@ -242,17 +242,17 @@ describe('transaction', () => {
             ])
             addLines(state.transaction, ['Content-Type: text/plain; charset=iso-8859-2; format=flowed\n', '\n', message])
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.includes(message), 'raw bytes not damaged')
         })
 
         it('add_data auto-converts string input to Buffer', async () => {
             // The code path for string input (should never happen but is defensive)
-            state.transaction.add_data('Subject: string-input\n')
-            state.transaction.add_data('\n')
-            state.transaction.add_data('body\n')
+            state.transaction.addData('Subject: string-input\n')
+            state.transaction.addData('\n')
+            state.transaction.addData('body\n')
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.toString().includes('string-input'), 'string input was processed')
         })
     })
@@ -261,8 +261,8 @@ describe('transaction', () => {
         it('varied fold-lengths preserve data integrity', async () => {
             const parsed = {}
             const pendingStreams = []
-            state.transaction.parse_body = true
-            state.transaction.attachment_hooks((ct, filename, body, stream) => {
+            state.transaction.parseBody = true
+            state.transaction.attachmentHooks((ct, filename, body, stream) => {
                 pendingStreams.push(
                     new Promise((resolve) => {
                         let buf = Buffer.alloc(0)
@@ -278,7 +278,7 @@ describe('transaction', () => {
             })
 
             const specimen = path.join(__dirname, 'mail_specimen', 'varied-fold-lengths-preserve-data.txt')
-            write_file_data_to_transaction(state.transaction, specimen)
+            writeFileDataToTransaction(state.transaction, specimen)
             await Promise.all(pendingStreams)
 
             assert.equal(state.transaction.body.children.length, 6)
@@ -291,9 +291,9 @@ describe('transaction', () => {
         })
 
         it('base64 root HTML decodes correct byte count', () => {
-            state.transaction.parse_body = true
+            state.transaction.parseBody = true
             const specimen = path.join(__dirname, 'mail_specimen', 'base64-root-part.txt')
-            write_file_data_to_transaction(state.transaction, specimen)
+            writeFileDataToTransaction(state.transaction, specimen)
             assert.equal(state.transaction.body.bodytext.length, 425)
         })
     })
@@ -301,9 +301,9 @@ describe('transaction', () => {
     describe('boundary marker corruption (#2244)', () => {
         it('boundary marker is intact afterAll large folded To header', async () => {
             let buf = ''
-            state.transaction.add_data('Content-Type: multipart/alternative; boundary=abcd\r\n')
+            state.transaction.addData('Content-Type: multipart/alternative; boundary=abcd\r\n')
             buf += 'Content-Type: multipart/alternative; boundary=abcd\r\n'
-            state.transaction.add_data(
+            state.transaction.addData(
                 'To: "User1_firstname_middlename_lastname" <user1_firstname_middlename_lastname@test.com>,\r\n',
             )
             buf += 'To: "User1_firstname_middlename_lastname" <user1_firstname_middlename_lastname@test.com>,\r\n'
@@ -311,21 +311,21 @@ describe('transaction', () => {
             // Add enough continuation lines to exceed 64 KB
             for (let i = 0; i < 725; i++) {
                 const line = ` "User${i}_fn_mn_ln" <user${i}_fn_mn_ln@test.com>,\r\n`
-                state.transaction.add_data(line)
+                state.transaction.addData(line)
                 buf += line
             }
             const last = ' "Final_User_fn_mn_ln" <final_user_fn_mn_ln@test.com>\r\n'
-            state.transaction.add_data(last)
+            state.transaction.addData(last)
             buf += last
-            state.transaction.add_data('Message-ID: <Boundary_Marker_Test>\r\n')
+            state.transaction.addData('Message-ID: <Boundary_Marker_Test>\r\n')
             buf += 'Message-ID: <Boundary_Marker_Test>\r\n'
-            state.transaction.add_data('MIME-Version: 1.0\r\n')
+            state.transaction.addData('MIME-Version: 1.0\r\n')
             buf += 'MIME-Version: 1.0\r\n'
-            state.transaction.add_data('Date: Wed, 1 Jun 2022 16:44:39 +0530\r\n')
+            state.transaction.addData('Date: Wed, 1 Jun 2022 16:44:39 +0530\r\n')
             buf += 'Date: Wed, 1 Jun 2022 16:44:39 +0530\r\n'
-            state.transaction.add_data('\r\n')
+            state.transaction.addData('\r\n')
             buf += '\r\n'
-            state.transaction.add_data('--abcd\r\n')
+            state.transaction.addData('--abcd\r\n')
             buf += '--abcd\r\n'
 
             const rest = [
@@ -339,12 +339,12 @@ describe('transaction', () => {
                 '--abcd--\r\n',
             ]
             for (const line of rest) {
-                state.transaction.add_data(line)
+                state.transaction.addData(line)
                 buf += line
             }
 
             await endData(state.transaction)
-            const body = await getData(state.transaction.message_stream)
+            const body = await getData(state.transaction.messageStream)
             assert.ok(body.includes(Buffer.from(buf)), 'message not damaged')
         })
     })
@@ -361,7 +361,7 @@ describe('transaction', () => {
 
         for (const { desc, input, expected } of cases) {
             it(desc, () => {
-                const result = state.transaction.remove_final_cr(Buffer.from(input))
+                const result = state.transaction.removeFinalCr(Buffer.from(input))
                 assert.equal(result.toString(), expected)
             })
         }
@@ -381,7 +381,7 @@ describe('transaction', () => {
 
         for (const { desc, input, expected } of cases) {
             it(desc, () => {
-                const result = state.transaction.add_dot_stuffing_and_ensure_crlf_newlines(Buffer.from(input))
+                const result = state.transaction.addDotStuffingAndEnsureCrlfNewlines(Buffer.from(input))
                 assert.equal(result.toString(), expected)
             })
         }
@@ -391,29 +391,29 @@ describe('transaction', () => {
         it('add_header appends a header', async () => {
             addLines(state.transaction, ['Subject: original\n', '\n', 'body\n'])
             await endData(state.transaction)
-            state.transaction.add_header('X-Test', 'added')
-            assert.deepEqual(state.transaction.header.get_all('X-Test'), ['added'])
+            state.transaction.addHeader('X-Test', 'added')
+            assert.deepEqual(state.transaction.header.getAll('X-Test'), ['added'])
         })
 
         it('add_leading_header prepends a header', async () => {
             addLines(state.transaction, ['Subject: original\n', '\n', 'body\n'])
             await endData(state.transaction)
-            state.transaction.add_leading_header('X-Lead', 'first')
-            assert.deepEqual(state.transaction.header.get_all('X-Lead'), ['first'])
+            state.transaction.addLeadingHeader('X-Lead', 'first')
+            assert.deepEqual(state.transaction.header.getAll('X-Lead'), ['first'])
         })
 
         it('remove_header removes a header', async () => {
             addLines(state.transaction, ['X-Remove: gone\n', '\n', 'body\n'])
             await endData(state.transaction)
-            state.transaction.remove_header('X-Remove')
-            assert.equal(state.transaction.header.get_all('X-Remove').length, 0)
+            state.transaction.removeHeader('X-Remove')
+            assert.equal(state.transaction.header.getAll('X-Remove').length, 0)
         })
 
         it('add_header appears in message stream output', async () => {
             addLines(state.transaction, ['Subject: original\n', '\n', 'body\n'])
             await endData(state.transaction)
-            state.transaction.add_header('X-Added', 'yes')
-            const output = (await getData(state.transaction.message_stream)).toString()
+            state.transaction.addHeader('X-Added', 'yes')
+            const output = (await getData(state.transaction.messageStream)).toString()
             assert.ok(output.includes('X-Added: yes'), 'added header in output')
         })
 
@@ -422,8 +422,8 @@ describe('transaction', () => {
             // ctor-headers path then replaces raw headers, omitting X-Remove.
             addLines(state.transaction, ['Subject: Keep\n', 'X-Remove: gone\n', '\n', 'body\n'])
             await endData(state.transaction)
-            state.transaction.remove_header('X-Remove')
-            const output = (await getData(state.transaction.message_stream)).toString()
+            state.transaction.removeHeader('X-Remove')
+            const output = (await getData(state.transaction.messageStream)).toString()
             assert.ok(output.includes('Subject: Keep'), 'non-removed header present')
             assert.ok(!output.includes('X-Remove'), 'removed header not in output')
         })
@@ -446,13 +446,13 @@ describe('transaction', () => {
         it('add_header beforeAll data preserves all email headers', async () => {
             // Simulates record_envelope_addresses which calls add_header in hook_mail/hook_rcpt
             // beforeAll DATA is received. Must not corrupt header_pos.
-            state.transaction.add_header('X-Envelope-From', 'sender@example.com')
-            state.transaction.add_header('X-Envelope-To', 'rcpt@example.com')
+            state.transaction.addHeader('X-Envelope-From', 'sender@example.com')
+            state.transaction.addHeader('X-Envelope-To', 'rcpt@example.com')
 
             addLines(state.transaction, ['Subject: Test\r\n', 'From: sender@example.com\r\n', '\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('Subject: Test'), 'Subject preserved')
             assert.ok(str.includes('From: sender@example.com'), 'From preserved')
             assert.ok(str.includes('X-Envelope-From: sender@example.com'), 'pre-data header present')
@@ -461,24 +461,24 @@ describe('transaction', () => {
         })
 
         it('add_leading_header beforeAll data does not corrupt header_pos', async () => {
-            state.transaction.add_leading_header('X-Early', 'value')
+            state.transaction.addLeadingHeader('X-Early', 'value')
 
             addLines(state.transaction, ['Subject: Check\r\n', '\r\n', 'body\r\n'])
             await endData(state.transaction)
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('Subject: Check'), 'Subject preserved afterAll add_leading_header')
             assert.ok(str.includes('X-Early: value'), 'pre-data leading header present')
         })
 
         it('remove_header beforeAll data does not corrupt header_pos', async () => {
             // Calling remove_header beforeAll data arrives should be a no-op for header_pos
-            state.transaction.remove_header('X-Nonexistent')
+            state.transaction.removeHeader('X-Nonexistent')
 
             addLines(state.transaction, ['Subject: Check\r\n', '\r\n', 'body\r\n'])
             await endData(state.transaction)
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('Subject: Check'), 'Subject preserved afterAll pre-data remove_header')
         })
     })
@@ -487,9 +487,9 @@ describe('transaction', () => {
         it('late add_header to busted email appears beforeAll body', async () => {
             addLines(state.transaction, ['Subject: Test\r\n', 'From: user@example.com\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
-            state.transaction.add_header('X-Late', 'true')
+            state.transaction.addHeader('X-Late', 'true')
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
             assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
@@ -497,9 +497,9 @@ describe('transaction', () => {
         it('late add_header to clean email appears beforeAll body', async () => {
             addLines(state.transaction, ['Subject: Clean\r\n', '\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
-            state.transaction.add_header('X-Late', 'true')
+            state.transaction.addHeader('X-Late', 'true')
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
             assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
@@ -507,23 +507,23 @@ describe('transaction', () => {
 
     describe('incr_mime_count', () => {
         it('increments mime_part_count', () => {
-            assert.equal(state.transaction.mime_part_count, 0)
-            state.transaction.incr_mime_count()
-            assert.equal(state.transaction.mime_part_count, 1)
-            state.transaction.incr_mime_count()
-            assert.equal(state.transaction.mime_part_count, 2)
+            assert.equal(state.transaction.mimePartCount, 0)
+            state.transaction.incrMimeCount()
+            assert.equal(state.transaction.mimePartCount, 1)
+            state.transaction.incrMimeCount()
+            assert.equal(state.transaction.mimePartCount, 2)
         })
     })
 
     describe('discard_data', () => {
         it('end_data calls callback even when discard_data is true', async () => {
-            state.transaction.discard_data = true
+            state.transaction.discardData = true
             addLines(state.transaction, ['Subject: test\n', '\n', 'body\n'])
             await endData(state.transaction) // resolves → callback was called
         })
 
         it('discard_data with broken email (no separator) calls callback', async () => {
-            state.transaction.discard_data = true
+            state.transaction.discardData = true
             addLines(state.transaction, ['Subject: test\n', 'From: a@b.com\n', 'Body\n'])
             await endData(state.transaction)
         })
@@ -537,7 +537,7 @@ describe('transaction', () => {
             assert.equal(state.transaction.header.get('Subject').trim(), 'test')
             assert.equal(state.transaction.header.get('From').trim(), 'a@b.com')
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('Subject: test'), 'Subject in output')
             assert.ok(str.includes('Body line 1'), 'Body in output')
         })
@@ -545,9 +545,9 @@ describe('transaction', () => {
         it('late add_header to busted email ends up beforeAll body in output', async () => {
             addLines(state.transaction, ['Subject: Test\r\n', 'From: user@example.com\r\n', 'Body line 1\r\n'])
             await endData(state.transaction)
-            state.transaction.add_header('X-Late', 'true')
+            state.transaction.addHeader('X-Late', 'true')
 
-            const str = (await getData(state.transaction.message_stream)).toString()
+            const str = (await getData(state.transaction.messageStream)).toString()
             assert.ok(str.includes('X-Late: true'), 'late header present')
             assert.ok(str.indexOf('X-Late: true') < str.indexOf('Body line 1'), 'late header beforeAll body')
         })
@@ -555,10 +555,10 @@ describe('transaction', () => {
 
     describe('parse_body enabled afterAll separator', () => {
         it('does not throw when parse_body set true afterAll separator seen', async () => {
-            state.transaction.add_data('Subject: test\n')
-            state.transaction.add_data('\n')
-            state.transaction.parse_body = true
-            assert.doesNotThrow(() => state.transaction.add_data('body line\n'))
+            state.transaction.addData('Subject: test\n')
+            state.transaction.addData('\n')
+            state.transaction.parseBody = true
+            assert.doesNotThrow(() => state.transaction.addData('body line\n'))
             await endData(state.transaction)
             assert.ok(state.transaction.body, 'body was lazily created')
         })

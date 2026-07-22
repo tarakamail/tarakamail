@@ -25,7 +25,7 @@ describe('connection', () => {
   })
 
   it('creates a new transaction', () => {
-    conn.init_transaction()
+    conn.initTransaction()
     assert.ok(conn.transaction)
   })
 
@@ -36,8 +36,8 @@ describe('connection', () => {
       closed: false,
       host: null,
       info: null,
-      is_local: false,
-      is_private: false,
+      isLocal: false,
+      isPrivate: false,
     })
   })
 
@@ -116,7 +116,7 @@ describe('relaying', () => {
   })
 
   it('set with a transaction is scoped to the transaction', () => {
-    conn.init_transaction()
+    conn.initTransaction()
     conn.relaying = true
     assert.equal(conn.relaying, true)
     assert.equal(conn.transaction._relaying, true)
@@ -124,7 +124,7 @@ describe('relaying', () => {
 
   it('transaction value overrides the connection value', () => {
     conn.relaying = true
-    conn.init_transaction()
+    conn.initTransaction()
     conn.relaying = false
     assert.equal(conn.relaying, false)
   })
@@ -139,7 +139,7 @@ describe('transaction lifecycle', () => {
 
   it('init_transaction invokes the done callback', () => {
     let called = false
-    conn.init_transaction(() => {
+    conn.initTransaction(() => {
       called = true
     })
     assert.ok(conn.transaction)
@@ -148,16 +148,16 @@ describe('transaction lifecycle', () => {
   })
 
   it('reset_transaction marks resetting, then clears', () => {
-    conn.init_transaction()
+    conn.initTransaction()
     conn.transaction.resetting = false
-    conn.reset_transaction()
+    conn.resetTransaction()
     assert.equal(conn.transaction.resetting, true)
-    conn.reset_transaction()
+    conn.resetTransaction()
     assert.equal(conn.transaction, null)
   })
 
   it('disconnect drops the transaction', () => {
-    conn.init_transaction()
+    conn.initTransaction()
     conn.disconnect()
     assert.equal(conn.transaction, null)
   })
@@ -171,7 +171,7 @@ describe('capabilities & TLS', () => {
   })
 
   it('get_capabilities includes PIPELINING and SIZE', () => {
-    const caps = conn.get_capabilities()
+    const caps = conn.getCapabilities()
     assert.ok(caps.includes('PIPELINING'))
     assert.ok(caps.some((c) => c.startsWith('SIZE ')))
   })
@@ -191,58 +191,58 @@ describe('hook responders', () => {
 
   beforeEach(() => {
     conn = connection.createConnection()
-    conn.init_transaction()
-    conn.transaction.mail_from = new Address('<sender@example.com>')
+    conn.initTransaction()
+    conn.transaction.mailFrom = new Address('<sender@example.com>')
   })
 
   it('mail_respond accept records an accept result (no throw)', () => {
-    conn.mail_respond('cont')
+    conn.mailRespond('cont')
     const res = conn.transaction.results.get('mail_from')
     assert.equal(res.action, 'accept')
     assert.equal(res.address, 'sender@example.com')
   })
 
   it('mail_respond deny records a reject result', () => {
-    conn.mail_respond('deny')
+    conn.mailRespond('deny')
     assert.equal(conn.transaction.results.get('mail_from').action, 'reject')
   })
 
   it('mail_respond denysoft records a tempfail result', () => {
-    conn.mail_respond('denysoft')
+    conn.mailRespond('denysoft')
     assert.equal(conn.transaction.results.get('mail_from').action, 'tempfail')
   })
 
   it('rcpt_ok_respond accept increments counts and records the rcpt', () => {
-    conn.transaction.rcpt_to.push(new Address('<rcpt@example.com>'))
-    conn.rcpt_ok_respond('cont')
-    assert.equal(conn.transaction.rcpt_count.accept, 1)
-    assert.equal(conn.rcpt_count.accept, 1)
+    conn.transaction.rcptTo.push(new Address('<rcpt@example.com>'))
+    conn.rcptOkRespond('cont')
+    assert.equal(conn.transaction.rcptCount.accept, 1)
+    assert.equal(conn.rcptCount.accept, 1)
     const res = conn.transaction.results.get('rcpt_to')
     assert.equal(res.recipient[0].address, 'rcpt@example.com')
     assert.equal(res.recipient[0].action, 'accept')
   })
 
   it('rcpt_respond ok stashes the message for rcpt_ok_respond', () => {
-    conn.transaction.rcpt_to.push(new Address('<rcpt@example.com>'))
-    conn.rcpt_respond('ok', 'queued msg')
-    assert.equal(conn.last_rcpt_msg, 'queued msg')
+    conn.transaction.rcptTo.push(new Address('<rcpt@example.com>'))
+    conn.rcptRespond('ok', 'queued msg')
+    assert.equal(conn.lastRcptMsg, 'queued msg')
   })
 
   it('rcpt_respond default rejects and pops the recipient', () => {
-    conn.transaction.rcpt_to.push(new Address('<rcpt@example.com>'))
-    conn.rcpt_respond(undefined)
-    assert.equal(conn.transaction.rcpt_count.reject, 1)
-    assert.equal(conn.transaction.rcpt_to.length, 0)
+    conn.transaction.rcptTo.push(new Address('<rcpt@example.com>'))
+    conn.rcptRespond(undefined)
+    assert.equal(conn.transaction.rcptCount.reject, 1)
+    assert.equal(conn.transaction.rcptTo.length, 0)
   })
 
   it('data_respond accept advances to DATA state', () => {
-    conn.data_respond('cont')
-    assert.equal(conn.transaction.data_bytes, 0)
+    conn.dataRespond('cont')
+    assert.equal(conn.transaction.dataBytes, 0)
   })
 
   it('data_respond deny resets the transaction', () => {
     conn.transaction.resetting = false
-    conn.data_respond('deny')
+    conn.dataRespond('deny')
     assert.equal(conn.transaction.resetting, true)
   })
 })

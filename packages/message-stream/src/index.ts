@@ -6,24 +6,24 @@ import HeaderSkipper from "./lib/header-skipper"
 import LineTransformer from "./lib/line-transformer"
 
 const STATE = { HEADERS: 1, BODY: 2 }
-const MAX_IDX_KEYS = 1000
+const maxIdxKeys = 1000
 
 // Default spool threshold when cfg.main.spool_after is missing. Previously
 // the missing-value fallback was "never spool", which was an unbounded-memory
 // DoS for an MTA accepting attacker-controlled SMTP data. 25 MiB keeps the
 // vast majority of real-world traffic in RAM while still bounding worst case.
-const SPOOL_AFTER_DEFAULT = 25 * 1024 * 1024
+const spoolAfterDefault = 25 * 1024 * 1024
 
 function resolveSpoolAfter(raw) {
-  if (raw === undefined || raw === null) return SPOOL_AFTER_DEFAULT
+  if (raw === undefined || raw === null) return spoolAfterDefault
   const n = typeof raw === 'number' ? raw : Number(raw)
   // `-1` is the documented "never spool" sentinel (see Haraka connection.ini).
   if (n === -1) return Infinity
   if (!Number.isFinite(n) || n < 0) {
     console.warn(
-      `message-stream: invalid spool_after=${JSON.stringify(raw)}; using default ${SPOOL_AFTER_DEFAULT}`,
+      `message-stream: invalid spoolAfter=${JSON.stringify(raw)}; using default ${spoolAfterDefault}`,
     )
-    return SPOOL_AFTER_DEFAULT
+    return spoolAfterDefault
   }
   return n
 }
@@ -31,15 +31,15 @@ function resolveSpoolAfter(raw) {
 class MessageStream extends Stream {
   // Public observable state
   uuid
-  bytes_read = 0
+  bytesRead = 0
   state = STATE.HEADERS
   // null-prototype so attacker-controlled boundary names like `__proto__` or
   // `constructor` can't mutate Object.prototype via `idx[boundary] = ...`.
   idx = Object.create(null)
   spooling = false
   buffered = 0
-  total_buffered = 0
-  max_data_inflight = 0
+  totalBuffered = 0
+  maxDataInflight = 0
   headers
 
   // Private write-side state
@@ -71,14 +71,14 @@ class MessageStream extends Stream {
     if (!id) throw new Error('id required')
     this.uuid = id
     this.headers = headers ?? []
-    this.#bufferMax = resolveSpoolAfter(cfg?.main?.spool_after)
-    this.#spoolDir = cfg?.main?.spool_dir ?? '/tmp'
+    this.#bufferMax = resolveSpoolAfter(cfg?.main?.spoolAfter)
+    this.#spoolDir = cfg?.main?.spoolDir ?? '/tmp'
     this.#filename = path.join(this.#spoolDir, `${path.basename(id)}.eml`)
   }
 
   // ── Write side ────────────────────────────────────────────────────────────
 
-  add_line(line) {
+  addLine(line) {
     if (typeof line === 'string') line = Buffer.from(line)
 
     if (!this.#writeCe) {
@@ -86,16 +86,16 @@ class MessageStream extends Stream {
       this.#writeCe.on('data', (chunk) => this.#write(chunk))
     }
 
-    this.bytes_read += line.length
+    this.bytesRead += line.length
 
     // Build up an index of 'interesting' data on the fly
     if (this.state === STATE.HEADERS) {
       // Look for end of headers line
       if (line.length === 2 && line[0] === 0x0d && line[1] === 0x0a) {
-        this.idx.headers = { start: 0, end: this.bytes_read - line.length }
+        this.idx.headers = { start: 0, end: this.bytesRead - line.length }
         this.#idxCount++
         this.state = STATE.BODY
-        this.idx.body = { start: this.bytes_read }
+        this.idx.body = { start: this.bytesRead }
         this.#idxCount++
       }
     }
@@ -106,10 +106,10 @@ class MessageStream extends Stream {
         let boundary = line.slice(2).toString().trimEnd()
         if (/--\s*$/.test(line)) {
           boundary = boundary.slice(0, -2)
-          if (this.idx[boundary]) this.idx[boundary].end = this.bytes_read
+          if (this.idx[boundary]) this.idx[boundary].end = this.bytesRead
         } else {
-          if (!this.idx[boundary] && this.#idxCount < MAX_IDX_KEYS) {
-            this.idx[boundary] = { start: this.bytes_read - line.length }
+          if (!this.idx[boundary] && this.#idxCount < maxIdxKeys) {
+            this.idx[boundary] = { start: this.bytesRead - line.length }
             this.#idxCount++
           }
         }
@@ -119,8 +119,8 @@ class MessageStream extends Stream {
     this.#writeCe.fill(line)
   }
 
-  add_line_end(cb) {
-    if (this.idx.body) this.idx.body.end = this.bytes_read
+  addLineEnd(cb) {
+    if (this.idx.body) this.idx.body.end = this.bytesRead
     this.#endCalled = true
     if (typeof cb === 'function') this.#endCallback = cb
     // Call _write() only if no new data was emitted This might happen if the
@@ -131,15 +131,15 @@ class MessageStream extends Stream {
   #write(data) {
     if (data) {
       this.buffered += data.length
-      this.total_buffered += data.length
+      this.totalBuffered += data.length
       this.#queue.push(data)
     }
-    if (this.buffered > this.max_data_inflight)
-      this.max_data_inflight = this.buffered
+    if (this.buffered > this.maxDataInflight)
+      this.maxDataInflight = this.buffered
 
     if (this.#openPending || this.#writePending) return false
 
-    if (this.total_buffered > this.#bufferMax) this.spooling = true
+    if (this.totalBuffered > this.#bufferMax) this.spooling = true
 
     if (this.#endCalled && (!this.spooling || !this.#queue.length)) {
       if (this.spooling && this.#ws && !this.#wsEnded) {
@@ -214,8 +214,8 @@ class MessageStream extends Stream {
   pipe(destination, options = {}) {
     if (this.#inPipe) throw new Error('Cannot pipe while currently piping')
 
-    const lineEndings = options?.line_endings ?? '\r\n'
-    const skipHeaders = !!options?.skip_headers
+    const lineEndings = options?.lineEndings ?? '\r\n'
+    const skipHeaders = !!options?.skipHeaders
 
     this.#inPipe = true
 
@@ -223,14 +223,14 @@ class MessageStream extends Stream {
     //   dot_stuffing: true  → dot_stuffed: false (preserve stored dot-stuffing for SMTP)
     //   dot_stuffing: false → dot_stuffed: true  (unstuff for local delivery/scanning)
     const dotStuffed =
-      options?.dot_stuffed ??
-      (options?.dot_stuffing !== undefined ? !options.dot_stuffing : true)
+      options?.dotStuffed ??
+      (options?.dotStuffing !== undefined ? !options.dotStuffing : true)
 
     const transformer = new LineTransformer({
       lineEndings,
       dotStuffed,
-      endingDot: options?.ending_dot ?? false,
-      clamdStyle: !!options?.clamd_style,
+      endingDot: options?.endingDot ?? false,
+      clamdStyle: !!options?.clamdStyle,
     })
     const source = new PassThrough()
     this.#currentSource = source
@@ -383,7 +383,7 @@ class MessageStream extends Stream {
     }
   }
 
-  get_data(options, cb) {
+  getData(options, cb) {
     if (arguments.length === 1) {
       cb = options
       options = {}

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest'
 import assert from 'node:assert'
 
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import tlds from '@tarakamail/tld'
 import uribl from '../src/index'
 
@@ -37,44 +37,44 @@ describe('uribl', () => {
   })
 
   it('load_uribl_ini', () => {
-    plugin.load_uribl_ini()
-    assert.equal(plugin.cfg.main.max_uris_per_list, 20)
+    plugin.loadUriblIni()
+    assert.equal(plugin.cfg.main.maxUrisPerList, 20)
   })
 
   it('load_uribl_exludes', () => {
-    plugin.load_uribl_exludes()
+    plugin.loadUriblExludes()
     assert.deepEqual(plugin.excludes, new Set(['test.com']))
   })
 })
 
 describe('register', () => {
   it('buildExtractRegexps is a no-op until the TLD set loads', () => {
-    const saved = tlds.top_level_tlds
-    tlds.top_level_tlds = new Set()
+    const saved = tlds.topLevelTlds
+    tlds.topLevelTlds = new Set()
     try {
       assert.doesNotThrow(() => plugin.buildExtractRegexps())
     } finally {
-      tlds.top_level_tlds = saved
+      tlds.topLevelTlds = saved
     }
   })
 
   it('buildExtractRegexps rebuilds from the TLD set', () => {
-    const saved = tlds.top_level_tlds
-    tlds.top_level_tlds = new Set(['com', 'net', 'example'])
+    const saved = tlds.topLevelTlds
+    tlds.topLevelTlds = new Set(['com', 'net', 'example'])
     try {
       assert.doesNotThrow(() => plugin.buildExtractRegexps())
     } finally {
-      tlds.top_level_tlds = saved
+      tlds.topLevelTlds = saved
     }
   })
 
   it('aborts and registers no hooks when no zones are configured', () => {
     const p = makePlugin('uribl', { configDir: moduleDir, register: false })
-    p.load_uribl_ini = function () {
+    p.loadUriblIni = function () {
       p.cfg = { main: {} }
       p.zones = []
     }
-    p.load_uribl_exludes = function () {
+    p.loadUriblExludes = function () {
       p.excludes = new Set()
     }
     let logged
@@ -193,12 +193,12 @@ describe('getIPv6Lookup', () => {
         'multi.uribl.com',
         connection.results,
       ),
-      net_utils.ipv6_reverse('2001:db8::1'),
+      netUtils.ipv6Reverse('2001:db8::1'),
     )
   })
 
   it('skips when the zone is not ipv6 compatible', () => {
-    plugin.cfg['multi.uribl.com'].not_ipv6_compatible = '1'
+    plugin.cfg['multi.uribl.com'].notIpv6Compatible = '1'
     try {
       assert.equal(
         plugin.getIPv6Lookup(
@@ -209,7 +209,7 @@ describe('getIPv6Lookup', () => {
         undefined,
       )
     } finally {
-      delete plugin.cfg['multi.uribl.com'].not_ipv6_compatible
+      delete plugin.cfg['multi.uribl.com'].notIpv6Compatible
     }
   })
 
@@ -259,12 +259,12 @@ describe('isValidTLD', () => {
   })
 
   it('falls open while the TLD set is still loading', () => {
-    const saved = tlds.top_level_tlds
-    tlds.top_level_tlds = new Set()
+    const saved = tlds.topLevelTlds
+    tlds.topLevelTlds = new Set()
     try {
       assert.equal(plugin.isValidTLD('host.invalidtld'), true)
     } finally {
-      tlds.top_level_tlds = saved
+      tlds.topLevelTlds = saved
     }
   })
 })
@@ -362,7 +362,7 @@ describe('buildLookup', () => {
   })
 
   it('appends a configured dqs_key', () => {
-    plugin.cfg['multi.surbl.org'].dqs_key = 'key123'
+    plugin.cfg['multi.surbl.org'].dqsKey = 'key123'
     try {
       assert.equal(
         plugin.buildLookup(
@@ -373,7 +373,7 @@ describe('buildLookup', () => {
         'example.com.key123',
       )
     } finally {
-      delete plugin.cfg['multi.surbl.org'].dqs_key
+      delete plugin.cfg['multi.surbl.org'].dqsKey
     }
   })
 
@@ -391,7 +391,7 @@ describe('buildLookup', () => {
   it('reverses an IPv6 host', () => {
     assert.equal(
       plugin.buildLookup('2001:db8::1', 'multi.uribl.com', connection.results),
-      net_utils.ipv6_reverse('2001:db8::1'),
+      netUtils.ipv6Reverse('2001:db8::1'),
     )
   })
 
@@ -413,7 +413,7 @@ describe('do_lookups', () => {
   })
 
   it('lookup_test_ip: 127.0.0.2', async () => {
-    const result = await plugin.do_lookups(connection, ['127.0.0.2'], 'body')
+    const result = await plugin.doLookups(connection, ['127.0.0.2'], 'body')
     assert.equal(result, undefined)
   })
 
@@ -421,7 +421,7 @@ describe('do_lookups', () => {
   // blocked/slow public DNSBL rejects (treated as "not listed") well within
   // this budget instead of hanging on the c-ares default (~25s).
   it('lookup_test_ip: test.uribl.com', { timeout: 8000 }, async () => {
-    const result = await plugin.do_lookups(
+    const result = await plugin.doLookups(
       connection,
       ['test.uribl.com'],
       'body',
@@ -465,7 +465,7 @@ describe('do_lookups (local resolver)', () => {
   })
 
   const runLookups = async (hosts, type) => {
-    const result = await plugin.do_lookups(connection, hosts, type)
+    const result = await plugin.doLookups(connection, hosts, type)
     return [result?.code, result?.msg]
   }
 
@@ -552,7 +552,7 @@ describe('do_lookups (local resolver)', () => {
   })
 
   it('appends a dqs_key to the lookup', async () => {
-    plugin.cfg['multi.surbl.org'].dqs_key = 'key123'
+    plugin.cfg['multi.surbl.org'].dqsKey = 'key123'
     dnsServer.setZone('example.com.key123.multi.surbl.org', {
       a: ['127.0.0.2'],
     })
@@ -560,12 +560,12 @@ describe('do_lookups (local resolver)', () => {
       const [code] = await runLookups(['dqs.example.com'], 'body')
       assert.equal(code, DENY)
     } finally {
-      delete plugin.cfg['multi.surbl.org'].dqs_key
+      delete plugin.cfg['multi.surbl.org'].dqsKey
     }
   })
 
   it('discards lookups beyond max_uris_per_list', async () => {
-    plugin.cfg.main.max_uris_per_list = 1
+    plugin.cfg.main.maxUrisPerList = 1
     try {
       const [code] = await runLookups(['a.one.com', 'b.two.com'], 'body')
       assert.equal(code, undefined)
@@ -575,7 +575,7 @@ describe('do_lookups (local resolver)', () => {
         ),
       )
     } finally {
-      plugin.cfg.main.max_uris_per_list = 20
+      plugin.cfg.main.maxUrisPerList = 20
     }
   })
 
@@ -628,13 +628,13 @@ describe('do_lookups (local resolver)', () => {
 
     it('enable_body_parsing sets parse_body on the transaction', async () => {
       const conn = makeConnection({ withTxn: true })
-      await new Promise((next) => plugin.enable_body_parsing(next, conn))
-      assert.equal(conn.transaction.parse_body, true)
+      await new Promise((next) => plugin.enableBodyParsing(next, conn))
+      assert.equal(conn.transaction.parseBody, true)
     })
 
     it('enable_body_parsing tolerates a missing transaction', async () => {
       const conn = makeConnection()
-      await new Promise((next) => plugin.enable_body_parsing(next, conn))
+      await new Promise((next) => plugin.enableBodyParsing(next, conn))
     })
 
     it('lookup_header_zones walks headers and the body', async () => {
@@ -747,7 +747,7 @@ describe('do_lookups (local resolver)', () => {
     })
 
     it('continues (fail-open) when a lookup rejects', async () => {
-      plugin.do_lookups = async () => {
+      plugin.doLookups = async () => {
         throw new Error('boom')
       }
       const { rc } = await callHook(plugin, 'lookup_mailfrom', connection, [

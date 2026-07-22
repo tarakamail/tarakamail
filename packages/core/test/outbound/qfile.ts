@@ -23,7 +23,7 @@ describe('outbound/qfile', () => {
         it('name() with overrides', () => {
             const overrides = {
                 arrival: 12345,
-                next_attempt: 12345,
+                nextAttempt: 12345,
                 attempts: 15,
                 pid: process.pid,
                 uid: 'XXYYZZ',
@@ -33,7 +33,7 @@ describe('outbound/qfile', () => {
             const split = name.split('_')
             assert.equal(split.length, 7)
             assert.equal(split[0], overrides.arrival)
-            assert.equal(split[1], overrides.next_attempt)
+            assert.equal(split[1], overrides.nextAttempt)
             assert.equal(split[2], overrides.attempts)
             assert.equal(split[3], overrides.pid)
             assert.equal(split[4], overrides.uid)
@@ -42,9 +42,9 @@ describe('outbound/qfile', () => {
 
         it('rnd_unique() is unique-ish', () => {
             const repeats = 1000
-            const u = qfile.rnd_unique()
+            const u = qfile.rndUnique()
             for (let i = 0; i < repeats; i++) {
-                assert.notEqual(u, qfile.rnd_unique())
+                assert.notEqual(u, qfile.rndUnique())
             }
         })
     })
@@ -54,7 +54,7 @@ describe('outbound/qfile', () => {
             // $nextattempt_$attempts_$pid_$uniq.$host
             const name = '1111_0_2222_3333.foo.example.com'
             const parts = qfile.parts(name)
-            assert.equal(parts.next_attempt, 1111)
+            assert.equal(parts.nextAttempt, 1111)
             assert.equal(parts.attempts, 0)
             assert.equal(parts.pid, 2222)
             assert.equal(parts.host, 'foo.example.com')
@@ -63,7 +63,7 @@ describe('outbound/qfile', () => {
         it('parts() handles standard queue filenames', () => {
             const overrides = {
                 arrival: 12345,
-                next_attempt: 12345,
+                nextAttempt: 12345,
                 attempts: 15,
                 pid: process.pid,
                 uid: 'XXYYZZ',
@@ -72,7 +72,7 @@ describe('outbound/qfile', () => {
             const name = qfile.name(overrides)
             const parts = qfile.parts(name)
             assert.equal(parts.arrival, overrides.arrival)
-            assert.equal(parts.next_attempt, overrides.next_attempt)
+            assert.equal(parts.nextAttempt, overrides.nextAttempt)
             assert.equal(parts.attempts, overrides.attempts)
             assert.equal(parts.pid, overrides.pid)
             assert.equal(parts.uid, overrides.uid)
@@ -85,7 +85,7 @@ describe('outbound/qfile', () => {
             delete r.uid
             delete r.counter
             assert.deepEqual(r, {
-                next_attempt: 1484878079415,
+                nextAttempt: 1484878079415,
                 attempts: 0,
                 pid: 12345,
                 host: 'mta1.example.com',
@@ -98,7 +98,7 @@ describe('outbound/qfile', () => {
             delete r.age
             assert.deepEqual(r, {
                 arrival: 1516650518128,
-                next_attempt: 1516667073032,
+                nextAttempt: 1516667073032,
                 attempts: 8,
                 pid: 29538,
                 uid: 'TkPZWz',

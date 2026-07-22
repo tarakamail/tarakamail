@@ -30,7 +30,7 @@ logger.formats = {
 logger.loglevel = logger.levels.WARN
 logger.format = logger.formats.DEFAULT
 logger.timestamps = false
-logger.deferred_logs = []
+logger.deferredLogs = []
 
 logger.log = function (level, data) {
   if (level === 'PROTOCOL') return
@@ -41,14 +41,14 @@ logger.log = function (level, data) {
   return true
 }
 
-logger.set_loglevel = function (level) {
+logger.setLoglevel = function (level) {
   if (level === undefined || level === null) return
 
-  const loglevel_num = parseInt(level)
+  const loglevelNum = parseInt(level)
   if (typeof level === 'string') {
     logger.loglevel = logger.levels[level.toUpperCase()]
   } else {
-    logger.loglevel = loglevel_num
+    logger.loglevel = loglevelNum
   }
 
   if (!Number.isInteger(logger.loglevel)) {
@@ -56,12 +56,12 @@ logger.set_loglevel = function (level) {
   }
 }
 
-logger.would_log = function (level) {
+logger.wouldLog = function (level) {
   if (logger.loglevel < level) return false
   return true
 }
 
-logger.set_format = function (format) {
+logger.setFormat = function (format) {
   if (format) {
     logger.format = logger.formats[format.toUpperCase()]
   }
@@ -70,11 +70,11 @@ logger.set_format = function (format) {
   }
 }
 
-logger.set_timestamps = function (value) {
+logger.setTimestamps = function (value) {
   logger.timestamps = !!value
 }
 
-logger.log_if_level = function (level, key, plugin) {
+logger.logIfLevel = function (level, key, plugin) {
   return function () {
     if (logger.loglevel < logger[key]) return
     const levelstr = `[${level}]`
@@ -99,16 +99,16 @@ logger.log_if_level = function (level, key, plugin) {
   }
 }
 
-logger.add_log_methods = function (object, plugin) {
+logger.addLogMethods = function (object, plugin) {
   if (!object) return
   if (typeof object !== 'object') return
   for (const level in logger.levels) {
     const fname = `log${level.toLowerCase()}`
     if (object[fname]) continue // already added
-    object[fname] = logger.log_if_level(level, `LOG${level}`, plugin)
+    object[fname] = logger.logIfLevel(level, `LOG${level}`, plugin)
   }
 }
 
-logger.add_log_methods(logger, { name: 'test-fixture' })
+logger.addLogMethods(logger, { name: 'test-fixture' })
 
 export default api

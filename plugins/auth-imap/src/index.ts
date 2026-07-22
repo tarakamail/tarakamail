@@ -16,10 +16,10 @@ function register() {
     }
 
     plugin.inherits('auth/auth_base');
-    plugin.load_imap_ini();
+    plugin.loadImapIni();
 };
 
-function load_imap_ini() {
+function loadImapIni() {
     const plugin = this;
     plugin.cfg = plugin.config.get('auth_imap.ini', {
         booleans: [
@@ -28,30 +28,30 @@ function load_imap_ini() {
         ],
     },
     function () {
-        plugin.load_imap_ini();
+        plugin.loadImapIni();
     });
 };
 
-function hook_capabilities(next, connection) {
+function hookCapabilities(next, connection) {
     // Don't offer AUTH capabilities by default unless session is encrypted
     if (connection.tls.enabled) {
         const methods = ['PLAIN', 'LOGIN'];
         connection.capabilities.push(`AUTH ${  methods.join(' ')}`);
-        connection.notes.allowed_auth_methods = methods;
+        connection.notes.allowedAuthMethods = methods;
     }
     next();
 };
 
-const ca_cache = {}
-function check_plain_passwd(connection, user, passwd, cb) {
+const caCache = {}
+function checkPlainPasswd(connection, user, passwd, cb) {
     const plugin = this;
-    let trace_imap = false;
+    let traceImap = false;
     const domain = (user.split('@'))[1];
     let sect = plugin.cfg.main;
-    let section_name = 'main';
+    let sectionName = 'main';
     if (domain && plugin.cfg[domain]) {
         sect = plugin.cfg[domain];
-        section_name = domain;
+        sectionName = domain;
     }
 
     const config = {
@@ -65,8 +65,8 @@ function check_plain_passwd(connection, user, passwd, cb) {
         }
     };
 
-    if (sect.trace_imap == 'true') {
-        trace_imap = true;
+    if (sect.traceImap == 'true') {
+        traceImap = true;
         config.debug = function (info) {
             connection.logdebug(plugin, info);
         }
@@ -78,10 +78,10 @@ function check_plain_passwd(connection, user, passwd, cb) {
         config.port = sect.port;
     }
     if (sect.ca) {
-        if (!ca_cache[section_name]) {
-            ca_cache[section_name] = fs.readFileSync(sect.ca);
+        if (!caCache[sectionName]) {
+            caCache[sectionName] = fs.readFileSync(sect.ca);
         }
-        config.tlsOptions.ca = [ca_cache[section_name]];
+        config.tlsOptions.ca = [caCache[sectionName]];
     }
     if (sect.connTimeout) {
         config.connTimeout = parseInt(sect.connTimeout, 10);
@@ -101,7 +101,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
 
     const client = new plugin.imap(config);
 
-    let message = `section="${  section_name  }" host="${
+    let message = `section="${  sectionName  }" host="${
         config.host  }" port="${  config.port  }" tls=${  config.tls}`;
     if (config.tlsOptions) {
         message += ` rejectUnauthorized=${  config.tlsOptions
@@ -119,7 +119,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
 
         connection.loginfo(plugin, `AUTH user="${  user
         }" success=true`);
-        if (trace_imap) {
+        if (traceImap) {
             connection.logdebug(plugin, client);
         }
         client.end();
@@ -129,7 +129,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
     client.once('error', function (err) {
         connection.loginfo(plugin, `AUTH user="${  user
         }" success=false error="${  err.message  }"`);
-        if (trace_imap) {
+        if (traceImap) {
             connection.logdebug(plugin, client);
         }
         return cb(false);
@@ -138,7 +138,7 @@ function check_plain_passwd(connection, user, passwd, cb) {
     client.connect();
 };
 
-export { check_plain_passwd, hook_capabilities, load_imap_ini, register }
+export { checkPlainPasswd, hookCapabilities, loadImapIni, register }
 
-const plugin = { check_plain_passwd, hook_capabilities, load_imap_ini, register }
+const plugin = { checkPlainPasswd, hookCapabilities, loadImapIni, register }
 export default plugin

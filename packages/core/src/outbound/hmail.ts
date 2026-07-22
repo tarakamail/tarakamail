@@ -4,17 +4,17 @@ import fsModule from 'node:fs'
 import dnsModule from 'node:dns'
 import netModule from 'node:net'
 import pathModule from 'node:path'
-import email_addressModule from '@tarakamail/email-address'
+import emailAddressmodule from '@tarakamail/email-address'
 import configModule from '@tarakamail/config'
 import constantsModule from '@tarakamail/constants'
 import dsnModule from '@tarakamail/dsn'
-import email_messageModule from '@tarakamail/email-message'
-import net_utilsModule from '@tarakamail/net-utils'
+import emailMessagemodule from '@tarakamail/email-message'
+import netUtilsmodule from '@tarakamail/net-utils'
 import notesModule from '@tarakamail/notes'
 import utilsModule from '@tarakamail/utils'
 import loggerModule from '../logger'
 import pluginsModule from '../plugins'
-import client_poolModule from './client_pool'
+import clientPoolmodule from './client_pool'
 import qfileModule from './qfile'
 import tlsModule from './tls'
 import configModule2 from './config'
@@ -27,19 +27,19 @@ const dns = dnsModule
 const net = netModule
 const path = pathModule
 
-const { Address } = email_addressModule
+const { Address } = emailAddressmodule
 const config = configModule
 const constants = constantsModule
 const DSN = dsnModule
-const message = email_messageModule
-const net_utils = net_utilsModule
+const message = emailMessagemodule
+const netUtils = netUtilsmodule
 const Notes = notesModule
 const utils = utilsModule
 
 const logger = loggerModule
 const plugins = pluginsModule
 
-const client_pool = client_poolModule
+const clientPool = clientPoolmodule
 const _qfile = qfileModule
 let outbound
 const obtls = tlsModule
@@ -53,7 +53,7 @@ const obc = configModule2
 /////////////////////////////////////////////////////////////////////////////
 // HMailItem - encapsulates an individual outbound mail item
 
-function dummy_func() {}
+function dummyFunc() {}
 
 class HMailItem extends events.EventEmitter {
     constructor(filename, filePath, notes, queue = defaultQueue, outboundRuntime = outbound) {
@@ -67,29 +67,29 @@ class HMailItem extends events.EventEmitter {
         this.name = 'outbound'
         this.path = filePath
         this.filename = filename
-        this.next_process = parts.next_attempt
-        this.num_failures = parts.attempts
+        this.nextProcess = parts.nextAttempt
+        this.numFailures = parts.attempts
         this.pid = parts.pid
         this.notes = notes || new Notes()
         this.queue = queue
         this.outbound = outboundRuntime
         this.refcount = 1
         this.todo = null
-        this.file_size = 0
-        this.next_cb = dummy_func
-        this.bounce_error = null
+        this.fileSize = 0
+        this.nextCb = dummyFunc
+        this.bounceError = null
         this.hook = null
-        this.size_file()
+        this.sizeFile()
     }
 
-    data_stream() {
+    dataStream() {
         return createReadStream(this.path, {
-            start: this.data_start,
-            end: this.file_size,
+            start: this.dataStart,
+            end: this.fileSize,
         })
     }
 
-    async size_file() {
+    async sizeFile() {
         try {
             const stats = await fs.stat(this.path)
             if (stats.size === 0) {
@@ -98,30 +98,30 @@ class HMailItem extends events.EventEmitter {
                 return
             }
 
-            this.file_size = stats.size
-            this.read_todo()
+            this.fileSize = stats.size
+            this.readTodo()
         } catch (err) {
             // The file is unreadable (deleted, permissions, I/O error) and this.todo
             // is still null, so there is no sender to bounce to. Release the queue slot.
             this.logerror(`Error obtaining file size: ${err}`)
-            this.next_cb()
+            this.nextCb()
         }
     }
 
-    async read_todo() {
+    async readTodo() {
         try {
-            const bytes = await this._stream_bytes_from(this.path, { start: 0, end: 3 })
+            const bytes = await this._streamBytesFrom(this.path, { start: 0, end: 3 })
 
-            const todo_len = bytes.readUInt32BE(0)
-            this.logdebug(`todo header length: ${todo_len}`)
-            this.data_start = todo_len + 4
+            const todoLen = bytes.readUInt32BE(0)
+            this.logdebug(`todo header length: ${todoLen}`)
+            this.dataStart = todoLen + 4
 
-            const todo_bytes = await this._stream_bytes_from(this.path, { start: 4, end: todo_len + 3 })
-            if (todo_bytes.length !== todo_len) {
+            const todoBytes = await this._streamBytesFrom(this.path, { start: 4, end: todoLen + 3 })
+            if (todoBytes.length !== todoLen) {
                 const wrongLength = `Didn't find right amount of data in todo: ${this.path}`
                 this.logcrit(wrongLength)
                 try {
-                    await fs.rename(this.path, path.join(this.queue.queue_dir, `error.${this.filename}`))
+                    await fs.rename(this.path, path.join(this.queue.queueDir, `error.${this.filename}`))
                 } catch (renameErr) {
                     this.logerror(`Failed to move corrupt todo file ${this.path} to error queue: ${renameErr}`)
                 }
@@ -130,25 +130,30 @@ class HMailItem extends events.EventEmitter {
             }
 
             // we read everything
-            const todo_json = todo_bytes.toString().trim()
-            const last_char = todo_json.charAt(todo_json.length - 1)
-            if (last_char !== '}') {
-                this.emit('error', `invalid todo header end char: ${last_char} at pos ${todo_len} of ${this.filename}`)
+            const todoJson = todoBytes.toString().trim()
+            const lastChar = todoJson.charAt(todoJson.length - 1)
+            if (lastChar !== '}') {
+                this.emit('error', `invalid todo header end char: ${lastChar} at pos ${todoLen} of ${this.filename}`)
                 return
             }
-            this.todo = JSON.parse(todo_json)
-            this.todo.mail_from = new Address(this.todo.mail_from)
-            this.todo.rcpt_to = this.todo.rcpt_to.map((a) => new Address(a))
+            this.todo = JSON.parse(todoJson)
+            // Queue files are durable data. Accept files created before the
+            // camelCase migration while exposing only camelCase properties to
+            // the delivery pipeline.
+            this.todo.mailFrom ??= this.todo['mail_from']
+            this.todo.rcptTo ??= this.todo['rcpt_to']
+            this.todo.mailFrom = new Address(this.todo.mailFrom)
+            this.todo.rcptTo = this.todo.rcptTo.map((a) => new Address(a))
             this.todo.notes = new Notes(this.todo.notes)
             this.emit('ready')
         } catch (err) {
             const errMsg = `Error reading queue file ${this.filename}: ${err}`
             this.logerror(errMsg)
-            this.temp_fail(errMsg)
+            this.tempFail(errMsg)
         }
     }
 
-    _stream_bytes_from(file_path, opts) {
+    _streamBytesFrom(filePath, opts) {
         return new Promise((resolve, reject) => {
             if (opts.encoding !== undefined) {
                 // passing an encoding to fs.createReadStream will change the type of data returned
@@ -157,16 +162,16 @@ class HMailItem extends events.EventEmitter {
                 reject(new Error('Thar be dragons here! Encode/decode on the result of this function'))
                 return
             }
-            const stream = createReadStream(file_path, opts)
+            const stream = createReadStream(filePath, opts)
             stream.on('error', reject)
 
-            let raw_bytes = Buffer.alloc(0)
+            let rawBytes = Buffer.alloc(0)
             stream.on('data', (data) => {
-                raw_bytes = Buffer.concat([raw_bytes, data])
+                rawBytes = Buffer.concat([rawBytes, data])
             })
 
             stream.on('end', () => {
-                resolve(raw_bytes)
+                resolve(rawBytes)
             })
         })
     }
@@ -191,110 +196,110 @@ class HMailItem extends events.EventEmitter {
     }
 
     _send() {
-        plugins.run_hooks('send_email', this)
+        plugins.runHooks('send_email', this)
     }
 
-    send_email_respond(retval, delay_seconds) {
+    sendEmailRespond(retval, delaySeconds) {
         if (retval === constants.delay) {
             // Try again in 'delay' seconds.
-            this.logdebug(`Delivery of this email delayed for ${delay_seconds} seconds`)
-            this.next_cb()
-            this.queue.temp_fail_queue.add(this.filename, delay_seconds * 1000, () => {
-                this.queue.delivery_queue.push(this)
+            this.logdebug(`Delivery of this email delayed for ${delaySeconds} seconds`)
+            this.nextCb()
+            this.queue.tempFailQueue.add(this.filename, delaySeconds * 1000, () => {
+                this.queue.deliveryQueue.push(this)
             })
         } else {
             this.logdebug(`Sending mail: ${this.filename}`)
-            this.get_mx()
+            this.getMx()
         }
     }
 
-    get_mx() {
+    getMx() {
         const { domain } = this.todo
-        plugins.run_hooks('get_mx', this, domain)
+        plugins.runHooks('get_mx', this, domain)
     }
 
-    async get_mx_respond(retval, mx) {
+    async getMxRespond(retval, mx) {
         switch (retval) {
             case constants.ok: {
                 this.logdebug(`MX from Plugin: ${this.todo.domain} => 0 ${JSON.stringify(mx)}`)
-                let mx_list
+                let mxList
                 if (Array.isArray(mx)) {
-                    mx_list = mx.map((m) => new net_utils.HarakaMx(m))
+                    mxList = mx.map((m) => new netUtils.HarakaMx(m))
                 } else {
-                    mx_list = [new net_utils.HarakaMx(mx)]
+                    mxList = [new netUtils.HarakaMx(mx)]
                 }
-                return this.found_mx(mx_list)
+                return this.foundMx(mxList)
             }
             case constants.deny:
                 this.logwarn(`get_mx plugin returned DENY: ${mx}`)
-                for (const rcpt of this.todo.rcpt_to) {
-                    this.extend_rcpt_with_dsn(rcpt, DSN.addr_bad_dest_system(`No MX for ${this.todo.domain}`))
+                for (const rcpt of this.todo.rcptTo) {
+                    this.extendRcptWithDsn(rcpt, DSN.addrBadDestSystem(`No MX for ${this.todo.domain}`))
                 }
                 return this.bounce(`No MX for ${this.todo.domain}`)
             case constants.denysoft:
                 this.logwarn(`get_mx plugin returned DENYSOFT: ${mx}`)
-                for (const rcpt of this.todo.rcpt_to) {
-                    this.extend_rcpt_with_dsn(
+                for (const rcpt of this.todo.rcptTo) {
+                    this.extendRcptWithDsn(
                         rcpt,
-                        DSN.addr_bad_dest_system(`Temporary MX lookup error for ${this.todo.domain}`, 450),
+                        DSN.addrBadDestSystem(`Temporary MX lookup error for ${this.todo.domain}`, 450),
                     )
                 }
-                return this.temp_fail(`Temporary MX lookup error for ${this.todo.domain}`)
+                return this.tempFail(`Temporary MX lookup error for ${this.todo.domain}`)
         }
 
         // none of the above return codes, drop through to DNS
         try {
-            const exchanges = await net_utils.get_mx(this.todo.domain)
+            const exchanges = await netUtils.getMx(this.todo.domain)
 
             if (exchanges.length) {
-                this.found_mx(this.sort_mx(exchanges))
+                this.foundMx(this.sortMx(exchanges))
             } else {
-                for (const rcpt of this.todo.rcpt_to) {
-                    this.extend_rcpt_with_dsn(
+                for (const rcpt of this.todo.rcptTo) {
+                    this.extendRcptWithDsn(
                         rcpt,
-                        DSN.addr_bad_dest_system(`Nowhere to deliver mail to for domain: ${this.todo.domain}`),
+                        DSN.addrBadDestSystem(`Nowhere to deliver mail to for domain: ${this.todo.domain}`),
                     )
                 }
                 this.bounce(`Nowhere to deliver mail to for domain: ${this.todo.domain}`)
             }
         } catch (e) {
-            this.get_mx_error(e)
+            this.getMxError(e)
         }
     }
 
-    get_mx_error(err) {
+    getMxError(err) {
         this.lognotice(`MX Lookup for ${this.todo.domain} failed: ${err}`)
 
         if (err.code === dns.NXDOMAIN || err.code === dns.NOTFOUND) {
-            for (const rcpt of this.todo.rcpt_to) {
-                this.extend_rcpt_with_dsn(rcpt, DSN.addr_bad_dest_system(`No Such Domain: ${this.todo.domain}`))
+            for (const rcpt of this.todo.rcptTo) {
+                this.extendRcptWithDsn(rcpt, DSN.addrBadDestSystem(`No Such Domain: ${this.todo.domain}`))
             }
             this.bounce(`No Such Domain: ${this.todo.domain}`)
         } else {
             // every other error is transient
-            for (const rcpt of this.todo.rcpt_to) {
-                this.extend_rcpt_with_dsn(rcpt, DSN.addr_unspecified(`DNS lookup failure: ${this.todo.domain}`))
+            for (const rcpt of this.todo.rcptTo) {
+                this.extendRcptWithDsn(rcpt, DSN.addrUnspecified(`DNS lookup failure: ${this.todo.domain}`))
             }
-            this.temp_fail(`DNS lookup failure: ${err}`)
+            this.tempFail(`DNS lookup failure: ${err}`)
         }
     }
 
-    async found_mx(mxs) {
+    async foundMx(mxs) {
         // support RFC 7505 null MX
         if (mxs.length === 1 && mxs[0].priority === 0 && mxs[0].exchange === '') {
-            for (const rcpt of this.todo.rcpt_to) {
-                this.extend_rcpt_with_dsn(
+            for (const rcpt of this.todo.rcptTo) {
+                this.extendRcptWithDsn(
                     rcpt,
-                    DSN.addr_null_mx(`Domain ${this.todo.domain} sends and receives no email (NULL MX)`),
+                    DSN.addrNullMx(`Domain ${this.todo.domain} sends and receives no email (NULL MX)`),
                 )
             }
             return this.bounce(`Domain ${this.todo.domain} sends and receives no email (NULL MX)`)
         }
 
         // resolves the MX hostnames to IPs
-        this.mxlist = await net_utils.resolve_mx_hosts(mxs)
+        this.mxlist = await netUtils.resolveMxHosts(mxs)
 
-        switch (obc.cfg.inet_prefer) {
+        switch (obc.cfg.inetPrefer) {
             case 'v4':
                 this.mxlist = [
                     ...this.mxlist.filter((mx) => !net.isIP(mx.exchange) || net.isIPv4(mx.exchange)),
@@ -309,46 +314,46 @@ class HMailItem extends events.EventEmitter {
                 break
         }
 
-        this.try_deliver()
+        this.tryDeliver()
     }
 
-    async try_deliver() {
+    async tryDeliver() {
         // are any MXs left?
         if (this.mxlist.length === 0) {
-            for (const rcpt of this.todo.rcpt_to) {
-                this.extend_rcpt_with_dsn(rcpt, DSN.addr_bad_dest_system(`Tried all MXs ${this.todo.domain}`))
+            for (const rcpt of this.todo.rcptTo) {
+                this.extendRcptWithDsn(rcpt, DSN.addrBadDestSystem(`Tried all MXs ${this.todo.domain}`))
             }
-            return this.temp_fail('Tried all MXs')
+            return this.tempFail('Tried all MXs')
         }
 
         const mx = this.mxlist.shift()
 
-        if (!obc.cfg.local_mx_ok && mx.from_dns && (await net_utils.is_local_host(mx.exchange))) {
+        if (!obc.cfg.localMxOk && mx.fromDns && (await netUtils.isLocalHost(mx.exchange))) {
             this.loginfo(`MX ${mx.exchange} is local, skipping since local_mx_ok=false`)
-            return this.try_deliver() // try next MX
+            return this.tryDeliver() // try next MX
         }
 
-        this.force_tls = this.get_force_tls(mx)
+        this.forceTls = this.getForceTls(mx)
 
-        if (this.todo.notes.outbound_ip) {
+        if (this.todo.notes.outboundIp) {
             this.logerror(`notes.outbound_ip is deprecated. Use get_mx.bind instead!`)
-            if (!mx.bind) mx.bind = this.todo.notes.outbound_ip
+            if (!mx.bind) mx.bind = this.todo.notes.outboundIp
         }
 
         // Allow transaction notes to set outbound IP helo
-        if (this.todo.notes.outbound_helo) {
-            mx.bind_helo = this.todo.notes.outbound_helo
+        if (this.todo.notes.outboundHelo) {
+            mx.bindHelo = this.todo.notes.outboundHelo
         }
 
         const host = mx.path ? mx.path : mx.exchange
-        const lmtp = mx.using_lmtp ? ' using LMTP' : ''
-        if (!mx.port) mx.port = mx.using_lmtp ? 24 : 25
-        const from_dns = mx.from_dns ? ' (via DNS)' : ''
+        const lmtp = mx.usingLmtp ? ' using LMTP' : ''
+        if (!mx.port) mx.port = mx.usingLmtp ? 24 : 25
+        const fromDns = mx.fromDns ? ' (via DNS)' : ''
 
         this.logdebug(
-            `deliver: ${mx.bind_helo} -> ${host}${lmtp}${from_dns} (${this.queue.delivery_queue.length()}) (${this.queue.temp_fail_queue.length()})`,
+            `deliver: ${mx.bindHelo} -> ${host}${lmtp}${fromDns} (${this.queue.deliveryQueue.length()}) (${this.queue.tempFailQueue.length()})`,
         )
-        client_pool.get_client(mx, (err, socket) => {
+        clientPool.getClient(mx, (err, socket) => {
             if (err) {
                 if (/connection timed out|connect ECONNREFUSED/.test(err)) {
                     logger.notice(this, `Failed to get socket: ${err}`)
@@ -356,16 +361,16 @@ class HMailItem extends events.EventEmitter {
                     logger.error(this, `Failed to get socket: ${err}`)
                 }
 
-                return this.try_deliver() // try next MX
+                return this.tryDeliver() // try next MX
             }
-            this.try_deliver_host_on_socket(mx, host, mx.port, socket)
+            this.tryDeliverHostOnSocket(mx, host, mx.port, socket)
         })
     }
 
-    try_deliver_host_on_socket(mx, host, port, socket) {
+    tryDeliverHostOnSocket(mx, host, port, socket) {
         const self = this
-        let processing_mail = true
-        let command = mx.using_lmtp ? 'connect_lmtp' : 'connect'
+        let processingMail = true
+        let command = mx.usingLmtp ? 'connect_lmtp' : 'connect'
 
         for (const l of ['error', 'timeout', 'close', 'end']) {
             socket.removeAllListeners(l)
@@ -376,71 +381,71 @@ class HMailItem extends events.EventEmitter {
         })
 
         socket.on('error', (err) => {
-            if (!processing_mail) return
+            if (!processingMail) return
 
             self.logerror(`Ongoing connection failed to ${host}:${port} : ${err}`)
-            processing_mail = false
-            client_pool.release_client(socket, mx)
+            processingMail = false
+            clientPool.releaseClient(socket, mx)
             if (err.source === 'tls')
                 // exception thrown from tls_socket during tls upgrade
-                return obtls.mark_tls_nogo(host, () => {
-                    return self.try_deliver()
+                return obtls.markTlsNogo(host, () => {
+                    return self.tryDeliver()
                 })
-            self.try_deliver() // try the next MX
+            self.tryDeliver() // try the next MX
         })
 
         socket.once('close', () => {
-            if (!processing_mail) return
+            if (!processingMail) return
 
             self.logerror(`Remote end ${host}:${port} closed connection while we were processing mail. Trying next MX.`)
-            processing_mail = false
-            client_pool.release_client(socket, mx)
-            self.try_deliver()
+            processingMail = false
+            clientPool.releaseClient(socket, mx)
+            self.tryDeliver()
         })
 
         socket.once('end', () => {
             socket.writable = false
-            if (!processing_mail) client_pool.release_client(socket, mx)
+            if (!processingMail) clientPool.releaseClient(socket, mx)
         })
 
         let response = []
 
-        let recip_index = 0
-        const recipients = this.todo.rcpt_to
-        let lmtp_rcpt_idx = 0
+        let recipIndex = 0
+        const recipients = this.todo.rcptTo
+        let lmtpRcptIdx = 0
 
-        let last_recip = null
-        const ok_recips = []
-        const fail_recips = []
-        const bounce_recips = []
+        let lastRecip = null
+        const okRecips = []
+        const failRecips = []
+        const bounceRecips = []
         let secured = false
         let authenticating = false
         let authenticated = false
-        let smtp_properties = {
+        let smtpProperties = {
             tls: false,
-            max_size: 0,
+            maxSize: 0,
             eightbitmime: false,
-            enh_status_codes: false,
+            enhStatusCodes: false,
             auth: [],
         }
 
-        const send_command = (socket.send_command = (cmd, data) => {
+        const sendCommand = (socket.sendCommand = (cmd, data) => {
             if (!socket.writable) {
                 self.logerror('Socket writability went away')
-                if (processing_mail) {
-                    processing_mail = false
-                    client_pool.release_client(socket, mx)
-                    return self.try_deliver()
+                if (processingMail) {
+                    processingMail = false
+                    clientPool.releaseClient(socket, mx)
+                    return self.tryDeliver()
                 }
                 return
             }
-            if (self.force_tls && !['EHLO', 'LHLO', 'STARTTLS'].includes(cmd.toUpperCase()) && !socket.isSecure()) {
+            if (self.forceTls && !['EHLO', 'LHLO', 'STARTTLS'].includes(cmd.toUpperCase()) && !socket.isSecure()) {
                 // For safety against programming mistakes
                 self.logerror(
                     'Blocking attempt to send unencrypted data to forced TLS socket. This message indicates a programming error in the software.',
                 )
-                processing_mail = false
-                client_pool.release_client(socket, mx)
+                processingMail = false
+                clientPool.releaseClient(socket, mx)
                 return
             }
 
@@ -463,144 +468,144 @@ class HMailItem extends events.EventEmitter {
             response = []
         })
 
-        function set_ehlo_props() {
+        function setEhloProps() {
             for (let i = 0, l = response.length; i < l; i++) {
                 const r = response[i]
                 if (r.toUpperCase() === '8BITMIME') {
-                    smtp_properties.eightbitmime = true
+                    smtpProperties.eightbitmime = true
                 } else if (r.toUpperCase() === 'STARTTLS') {
-                    smtp_properties.tls = true
+                    smtpProperties.tls = true
                 } else if (r.toUpperCase() === 'ENHANCEDSTATUSCODES') {
-                    smtp_properties.enh_status_codes = true
+                    smtpProperties.enhStatusCodes = true
                 } else if (r.toUpperCase() === 'SMTPUTF8') {
-                    smtp_properties.smtputf8 = true
+                    smtpProperties.smtputf8 = true
                 } else {
                     // Check for SIZE parameter and limit
                     let matches = r.match(/^SIZE\s+(\d+)$/)
                     if (matches) {
-                        smtp_properties.max_size = matches[1]
+                        smtpProperties.maxSize = matches[1]
                     }
                     // Check for AUTH
                     matches = r.match(/^AUTH\s+(.+)$/)
                     if (matches) {
-                        smtp_properties.auth = matches[1].split(/\s+/)
+                        smtpProperties.auth = matches[1].split(/\s+/)
                     }
                 }
             }
         }
 
-        function get_reverse_path_with_params() {
-            const rp = self.todo.mail_from.format(!smtp_properties.smtputf8)
-            let rp_params = ''
-            if (smtp_properties.smtputf8 && has_non_ascii(rp)) rp_params += ' SMTPUTF8'
-            return `FROM:${rp}${rp_params}`
+        function getReversePathWithParams() {
+            const rp = self.todo.mailFrom.format(!smtpProperties.smtputf8)
+            let rpParams = ''
+            if (smtpProperties.smtputf8 && hasNonAscii(rp)) rpParams += ' SMTPUTF8'
+            return `FROM:${rp}${rpParams}`
         }
 
-        function has_non_ascii(string) {
+        function hasNonAscii(string) {
             return [...string].some((char) => char.charCodeAt(0) > 127)
         }
 
-        function auth_and_mail_phase() {
-            if (!authenticated && mx.auth_user && mx.auth_pass) {
+        function authAndMailPhase() {
+            if (!authenticated && mx.authUser && mx.authPass) {
                 // We have AUTH credentials to send for this domain
 
-                if (!(Array.isArray(smtp_properties.auth) && smtp_properties.auth.length)) {
+                if (!(Array.isArray(smtpProperties.auth) && smtpProperties.auth.length)) {
                     // AUTH not offered
                     self.logwarn(
                         `AUTH configured for domain ${self.todo.domain} but host ${host} did not advertise AUTH capability`,
                     )
                     // Try and send the message without authentication
-                    return send_command('MAIL', get_reverse_path_with_params())
+                    return sendCommand('MAIL', getReversePathWithParams())
                 }
 
-                if (!mx.auth_type) {
+                if (!mx.authType) {
                     // User hasn't specified an authentication type, so we pick one
                     // We'll prefer CRAM-MD5 as it's the most secure that we support.
-                    if (smtp_properties.auth.includes('CRAM-MD5')) {
-                        mx.auth_type = 'CRAM-MD5'
+                    if (smtpProperties.auth.includes('CRAM-MD5')) {
+                        mx.authType = 'CRAM-MD5'
                     }
                     // PLAIN requires less round-trips compared to LOGIN
-                    else if (smtp_properties.auth.includes('PLAIN')) {
+                    else if (smtpProperties.auth.includes('PLAIN')) {
                         // PLAIN requires less round trips compared to LOGIN
                         // So we'll make this our 2nd pick.
-                        mx.auth_type = 'PLAIN'
-                    } else if (smtp_properties.auth.includes('LOGIN')) {
-                        mx.auth_type = 'LOGIN'
+                        mx.authType = 'PLAIN'
+                    } else if (smtpProperties.auth.includes('LOGIN')) {
+                        mx.authType = 'LOGIN'
                     }
                 }
 
-                if (!mx.auth_type || (mx.auth_type && !smtp_properties.auth.includes(mx.auth_type.toUpperCase()))) {
+                if (!mx.authType || (mx.authType && !smtpProperties.auth.includes(mx.authType.toUpperCase()))) {
                     // No compatible authentication types offered by the server
                     self.logwarn(
-                        `AUTH configured for domain ${self.todo.domain} but host ${host}did not offer any compatible types${mx.auth_type ? ` (requested: ${mx.auth_type})` : ''} (offered: ${smtp_properties.auth.join(',')})`,
+                        `AUTH configured for domain ${self.todo.domain} but host ${host}did not offer any compatible types${mx.authType ? ` (requested: ${mx.authType})` : ''} (offered: ${smtpProperties.auth.join(',')})`,
                     )
                     // Proceed without authentication
-                    return send_command('MAIL', get_reverse_path_with_params())
+                    return sendCommand('MAIL', getReversePathWithParams())
                 }
 
-                switch (mx.auth_type.toUpperCase()) {
+                switch (mx.authType.toUpperCase()) {
                     case 'PLAIN':
-                        return send_command('AUTH', `PLAIN ${utils.base64(`\0${mx.auth_user}\0${mx.auth_pass}`)}`)
+                        return sendCommand('AUTH', `PLAIN ${utils.base64(`\0${mx.authUser}\0${mx.authPass}`)}`)
                     case 'LOGIN':
                         authenticating = true
-                        return send_command('AUTH', 'LOGIN')
+                        return sendCommand('AUTH', 'LOGIN')
                     case 'CRAM-MD5':
                         authenticating = true
-                        return send_command('AUTH', 'CRAM-MD5')
+                        return sendCommand('AUTH', 'CRAM-MD5')
                     default:
                         // Unsupported AUTH type
                         self.logwarn(
-                            `Unsupported authentication type ${mx.auth_type.toUpperCase()} requested for domain ${self.todo.domain}`,
+                            `Unsupported authentication type ${mx.authType.toUpperCase()} requested for domain ${self.todo.domain}`,
                         )
-                        return send_command('MAIL', get_reverse_path_with_params())
+                        return sendCommand('MAIL', getReversePathWithParams())
                 }
             }
 
-            return send_command('MAIL', get_reverse_path_with_params())
+            return sendCommand('MAIL', getReversePathWithParams())
         }
 
         // IMPORTANT: do STARTTLS before AUTH for security
-        function process_ehlo_data() {
-            set_ehlo_props()
+        function processEhloData() {
+            setEhloProps()
 
-            if (secured) return auth_and_mail_phase() // TLS already negotiated
+            if (secured) return authAndMailPhase() // TLS already negotiated
 
-            if (self.force_tls) {
+            if (self.forceTls) {
                 self.logdebug(`Using TLS for domain: ${self.todo.domain}, host: ${host}`)
 
-                if (!obc.cfg.enable_tls || !smtp_properties.tls) {
+                if (!obc.cfg.enableTls || !smtpProperties.tls) {
                     // Prevent further use of the non-securable socket
-                    processing_mail = false
+                    processingMail = false
                     socket.write('QUIT\r\n', 'utf8') // courtesy
                     socket.end()
-                    client_pool.release_client(socket, mx)
-                    return self.temp_fail(`No TLS available but required by configuration.`)
+                    clientPool.releaseClient(socket, mx)
+                    return self.tempFail(`No TLS available but required by configuration.`)
                 }
 
                 socket.once('secure', () => {
                     // Set this flag so we don't try STARTTLS again if it
                     // is incorrectly offered at EHLO once we are secured.
                     secured = true
-                    send_command(mx.using_lmtp ? 'LHLO' : 'EHLO', mx.bind_helo)
+                    sendCommand(mx.usingLmtp ? 'LHLO' : 'EHLO', mx.bindHelo)
                 })
-                return send_command('STARTTLS')
+                return sendCommand('STARTTLS')
             }
-            if (!obc.cfg.enable_tls) return auth_and_mail_phase() // TLS not enabled
-            if (!smtp_properties.tls) return auth_and_mail_phase() // TLS not advertised by remote
+            if (!obc.cfg.enableTls) return authAndMailPhase() // TLS not enabled
+            if (!smtpProperties.tls) return authAndMailPhase() // TLS not advertised by remote
 
             if (obtls.cfg === undefined) {
                 self.logerror(`Oops, TLS config not loaded yet!`)
-                return auth_and_mail_phase() // no outbound TLS config
+                return authAndMailPhase() // no outbound TLS config
             }
 
             // TLS is configured and available
 
             // TLS exclude lists checks for MX host or remote domain
-            if (net_utils.ip_in_list(obtls.cfg.no_tls_hosts, host)) return auth_and_mail_phase()
-            if (net_utils.ip_in_list(obtls.cfg.no_tls_hosts, self.todo.domain)) return auth_and_mail_phase()
+            if (netUtils.ipInList(obtls.cfg.noTlsHosts, host)) return authAndMailPhase()
+            if (netUtils.ipInList(obtls.cfg.noTlsHosts, self.todo.domain)) return authAndMailPhase()
 
             // Check Redis and skip for hosts that failed past TLS upgrade
-            return obtls.check_tls_nogo(
+            return obtls.checkTlsNogo(
                 host,
                 () => {
                     // Clear to GO
@@ -610,63 +615,63 @@ class HMailItem extends events.EventEmitter {
                         // Set this flag so we don't try STARTTLS again if it
                         // is incorrectly offered at EHLO once we are secured.
                         secured = true
-                        send_command(mx.using_lmtp ? 'LHLO' : 'EHLO', mx.bind_helo)
+                        sendCommand(mx.usingLmtp ? 'LHLO' : 'EHLO', mx.bindHelo)
                     })
-                    return send_command('STARTTLS')
+                    return sendCommand('STARTTLS')
                 },
                 (when) => {
                     // No GO
                     self.loginfo(`TLS disabled for ${host} because it was marked as non-TLS on ${when}`)
-                    return auth_and_mail_phase()
+                    return authAndMailPhase()
                 },
             )
         }
 
-        let fp_called = false
+        let fpCalled = false
 
-        function finish_processing_mail(success) {
-            if (fp_called) {
+        function finishProcessingMail(success) {
+            if (fpCalled) {
                 return self.logerror(`finish_processing_mail called multiple times! Stack: ${new Error().stack}`)
             }
-            fp_called = true
-            if (fail_recips.length) {
+            fpCalled = true
+            if (failRecips.length) {
                 self.refcount++
-                self.split_to_new_recipients(fail_recips, 'Some recipients temporarily failed', (hmail) => {
+                self.splitToNewRecipients(failRecips, 'Some recipients temporarily failed', (hmail) => {
                     self.discard()
-                    hmail.temp_fail(`Some recipients temp failed: ${fail_recips.join(', ')}`, {
-                        fail_recips,
+                    hmail.tempFail(`Some recipients temp failed: ${failRecips.join(', ')}`, {
+                        failRecips,
                         mx,
                     })
                 })
             }
-            if (bounce_recips.length) {
+            if (bounceRecips.length) {
                 self.refcount++
-                self.split_to_new_recipients(bounce_recips, 'Some recipients rejected', (hmail) => {
+                self.splitToNewRecipients(bounceRecips, 'Some recipients rejected', (hmail) => {
                     self.discard()
-                    hmail.bounce(`Some recipients failed: ${bounce_recips.join(', ')}`, {
-                        bounce_recips,
+                    hmail.bounce(`Some recipients failed: ${bounceRecips.join(', ')}`, {
+                        bounceRecips,
                         mx,
                     })
                 })
             }
-            processing_mail = false
+            processingMail = false
             if (success) {
                 const reason = response.join(' ')
 
                 let hostname = mx.exchange
-                if (net.isIP(hostname) && mx.from_dns && !net.isIP(mx.from_dns)) {
-                    hostname = mx.from_dns
+                if (net.isIP(hostname) && mx.fromDns && !net.isIP(mx.fromDns)) {
+                    hostname = mx.fromDns
                 }
 
                 self.delivered(
                     host,
                     port,
-                    mx.using_lmtp ? 'LMTP' : 'SMTP',
+                    mx.usingLmtp ? 'LMTP' : 'SMTP',
                     hostname,
                     reason,
-                    ok_recips,
-                    fail_recips,
-                    bounce_recips,
+                    okRecips,
+                    failRecips,
+                    bounceRecips,
                     secured,
                     authenticated,
                 )
@@ -674,28 +679,28 @@ class HMailItem extends events.EventEmitter {
                 self.discard()
             }
 
-            send_command('QUIT')
+            sendCommand('QUIT')
         }
 
         socket.on('line', (line) => {
-            if (!processing_mail && command !== 'rset') {
+            if (!processingMail && command !== 'rset') {
                 if (command !== 'quit') {
                     self.logprotocol(`Received data after stopping processing: ${line}`)
                 }
                 return
             }
             self.logprotocol(`S: ${line}`)
-            const matches = smtp_regexp.exec(line)
+            const matches = smtpRegexp.exec(line)
             if (!matches) {
                 // Unrecognized response.
                 self.logerror(`Unrecognized response from upstream server: ${line}`)
-                processing_mail = false
+                processingMail = false
                 // Release back to the pool and instruct it to terminate this connection
-                client_pool.release_client(socket, mx)
-                for (const rcpt of self.todo.rcpt_to) {
-                    self.extend_rcpt_with_dsn(
+                clientPool.releaseClient(socket, mx)
+                for (const rcpt of self.todo.rcptTo) {
+                    self.extendRcptWithDsn(
                         rcpt,
-                        DSN.proto_invalid_command(`Unrecognized response from upstream server: ${line}`),
+                        DSN.protoInvalidCommand(`Unrecognized response from upstream server: ${line}`),
                     )
                 }
                 self.bounce(`Unrecognized response from upstream server: ${line}`, { mx })
@@ -715,19 +720,19 @@ class HMailItem extends events.EventEmitter {
             } else if (code.match(/^3/) && command !== 'data') {
                 if (authenticating) {
                     const resp = response.join(' ')
-                    switch (mx.auth_type.toUpperCase()) {
+                    switch (mx.authType.toUpperCase()) {
                         case 'LOGIN':
                             if (resp === 'VXNlcm5hbWU6') {
                                 // Username:
-                                return send_command(utils.base64(mx.auth_user))
+                                return sendCommand(utils.base64(mx.authUser))
                             } else if (resp === 'UGFzc3dvcmQ6') {
                                 // Password:
-                                return send_command(utils.base64(mx.auth_pass))
+                                return sendCommand(utils.base64(mx.authPass))
                             }
                             break
                         case 'CRAM-MD5':
                             // The response is our challenge
-                            return send_command(utils.cram_md5_response(mx.auth_user, mx.auth_pass, resp))
+                            return sendCommand(utils.cramMd5Response(mx.authUser, mx.authPass, resp))
                         default:
                         // This shouldn't happen...
                     }
@@ -735,119 +740,119 @@ class HMailItem extends events.EventEmitter {
                 // Error
                 reason = response.join(' ')
                 for (const rcpt of recipients) {
-                    rcpt.dsn_action = 'delayed'
-                    rcpt.dsn_smtp_code = code
-                    rcpt.dsn_smtp_extc = extc
-                    rcpt.dsn_status = extc
-                    rcpt.dsn_smtp_response = response.join(' ')
-                    rcpt.dsn_remote_mta = mx.exchange
+                    rcpt.dsnAction = 'delayed'
+                    rcpt.dsnSmtpCode = code
+                    rcpt.dsnSmtpExtc = extc
+                    rcpt.dsnStatus = extc
+                    rcpt.dsnSmtpResponse = response.join(' ')
+                    rcpt.dsnRemoteMta = mx.exchange
                 }
-                send_command('QUIT')
-                processing_mail = false
-                return self.temp_fail(`Upstream error: ${code} ${extc ? `${extc} ` : ''}${reason}`)
+                sendCommand('QUIT')
+                processingMail = false
+                return self.tempFail(`Upstream error: ${code} ${extc ? `${extc} ` : ''}${reason}`)
             } else if (code.match(/^4/)) {
                 authenticating = false
                 if (/^rcpt/.test(command) || command === 'dot_lmtp') {
-                    if (command === 'dot_lmtp') last_recip = ok_recips.shift()
+                    if (command === 'dot_lmtp') lastRecip = okRecips.shift()
                     // this recipient was rejected
                     reason = `${code} ${extc ? `${extc} ` : ''}${response.join(' ')}`
-                    self.lognotice(`recipient ${last_recip} deferred: ${reason}`)
-                    last_recip.reason = reason
+                    self.lognotice(`recipient ${lastRecip} deferred: ${reason}`)
+                    lastRecip.reason = reason
 
-                    last_recip.dsn_action = 'delayed'
-                    last_recip.dsn_smtp_code = code
-                    last_recip.dsn_smtp_extc = extc
-                    last_recip.dsn_status = extc
-                    last_recip.dsn_smtp_response = response.join(' ')
-                    last_recip.dsn_remote_mta = mx.exchange
+                    lastRecip.dsnAction = 'delayed'
+                    lastRecip.dsnSmtpCode = code
+                    lastRecip.dsnSmtpExtc = extc
+                    lastRecip.dsnStatus = extc
+                    lastRecip.dsnSmtpResponse = response.join(' ')
+                    lastRecip.dsnRemoteMta = mx.exchange
 
-                    fail_recips.push(last_recip)
+                    failRecips.push(lastRecip)
                     if (command === 'dot_lmtp') {
                         response = []
-                        if (ok_recips.length === 0) {
-                            return finish_processing_mail(false)
+                        if (okRecips.length === 0) {
+                            return finishProcessingMail(false)
                         }
                     }
-                } else if (processing_mail) {
+                } else if (processingMail) {
                     reason = response.join(' ')
                     for (const rcpt of recipients) {
-                        rcpt.dsn_action = 'delayed'
-                        rcpt.dsn_smtp_code = code
-                        rcpt.dsn_smtp_extc = extc
-                        rcpt.dsn_status = extc
-                        rcpt.dsn_smtp_response = response.join(' ')
-                        rcpt.dsn_remote_mta = mx.exchange
+                        rcpt.dsnAction = 'delayed'
+                        rcpt.dsnSmtpCode = code
+                        rcpt.dsnSmtpExtc = extc
+                        rcpt.dsnStatus = extc
+                        rcpt.dsnSmtpResponse = response.join(' ')
+                        rcpt.dsnRemoteMta = mx.exchange
                     }
-                    send_command('QUIT')
-                    processing_mail = false
-                    return self.temp_fail(`Upstream error: ${code} ${extc ? `${extc} ` : ''}${reason}`)
+                    sendCommand('QUIT')
+                    processingMail = false
+                    return self.tempFail(`Upstream error: ${code} ${extc ? `${extc} ` : ''}${reason}`)
                 } else {
                     reason = response.join(' ')
                     self.lognotice(`Error - but not processing mail: ${code} ${extc ? `${extc} ` : ''}${reason}`)
-                    return client_pool.release_client(socket, mx)
+                    return clientPool.releaseClient(socket, mx)
                 }
             } else if (code.match(/^5/)) {
                 authenticating = false
                 if (command === 'ehlo') {
                     // EHLO command was rejected; fall-back to HELO
-                    return send_command('HELO', mx.bind_helo)
+                    return sendCommand('HELO', mx.bindHelo)
                 }
                 if (command === 'rset') {
                     // Broken server doesn't accept RSET, terminate the connection
-                    return client_pool.release_client(socket, mx)
+                    return clientPool.releaseClient(socket, mx)
                 }
                 reason = `${code} ${extc ? `${extc} ` : ''}${response.join(' ')}`
                 if (/^rcpt/.test(command) || command === 'dot_lmtp') {
-                    if (command === 'dot_lmtp') last_recip = ok_recips.shift()
-                    self.lognotice(`recipient ${last_recip} rejected: ${reason}`)
-                    last_recip.reason = reason
+                    if (command === 'dot_lmtp') lastRecip = okRecips.shift()
+                    self.lognotice(`recipient ${lastRecip} rejected: ${reason}`)
+                    lastRecip.reason = reason
 
-                    last_recip.dsn_action = 'failed'
-                    last_recip.dsn_smtp_code = code
-                    last_recip.dsn_smtp_extc = extc
-                    last_recip.dsn_status = extc
-                    last_recip.dsn_smtp_response = response.join(' ')
-                    last_recip.dsn_remote_mta = mx.exchange
+                    lastRecip.dsnAction = 'failed'
+                    lastRecip.dsnSmtpCode = code
+                    lastRecip.dsnSmtpExtc = extc
+                    lastRecip.dsnStatus = extc
+                    lastRecip.dsnSmtpResponse = response.join(' ')
+                    lastRecip.dsnRemoteMta = mx.exchange
 
-                    bounce_recips.push(last_recip)
+                    bounceRecips.push(lastRecip)
                     if (command === 'dot_lmtp') {
                         response = []
-                        if (ok_recips.length === 0) {
-                            return finish_processing_mail(false)
+                        if (okRecips.length === 0) {
+                            return finishProcessingMail(false)
                         }
                     }
                 } else {
                     for (const rcpt of recipients) {
-                        rcpt.dsn_action = 'failed'
-                        rcpt.dsn_smtp_code = code
-                        rcpt.dsn_smtp_extc = extc
-                        rcpt.dsn_status = extc
-                        rcpt.dsn_smtp_response = response.join(' ')
-                        rcpt.dsn_remote_mta = mx.exchange
+                        rcpt.dsnAction = 'failed'
+                        rcpt.dsnSmtpCode = code
+                        rcpt.dsnSmtpExtc = extc
+                        rcpt.dsnStatus = extc
+                        rcpt.dsnSmtpResponse = response.join(' ')
+                        rcpt.dsnRemoteMta = mx.exchange
                     }
-                    send_command('QUIT')
-                    processing_mail = false
+                    sendCommand('QUIT')
+                    processingMail = false
                     return self.bounce(reason, { mx })
                 }
             }
 
             switch (command) {
                 case 'connect':
-                    send_command('EHLO', mx.bind_helo)
+                    sendCommand('EHLO', mx.bindHelo)
                     break
                 case 'connect_lmtp':
-                    send_command('LHLO', mx.bind_helo)
+                    sendCommand('LHLO', mx.bindHelo)
                     break
                 case 'lhlo':
                 case 'ehlo':
-                    process_ehlo_data()
+                    processEhloData()
                     break
                 case 'starttls': {
-                    const tls_options = obtls.get_tls_options(mx)
-                    if (self.force_tls) tls_options.rejectUnauthorized = true
+                    const tlsOptions = obtls.getTlsOptions(mx)
+                    if (self.forceTls) tlsOptions.rejectUnauthorized = true
 
-                    smtp_properties = {}
-                    socket.upgrade(tls_options, (authorized, verifyError, cert, cipher) => {
+                    smtpProperties = {}
+                    socket.upgrade(tlsOptions, (authorized, verifyError, cert, cipher) => {
                         const loginfo = {
                             verified: authorized,
                         }
@@ -861,15 +866,15 @@ class HMailItem extends events.EventEmitter {
                             loginfo.organization = cert.subject.O
                         }
                         if (cert?.issuer) loginfo.issuer = cert.issuer.O
-                        if (cert?.valid_to) loginfo.expires = cert.valid_to
+                        if (cert?.validTo) loginfo.expires = cert.validTo
                         if (cert?.fingerprint) loginfo.fingerprint = cert.fingerprint
                         self.loginfo('secured', loginfo)
 
-                        if (self.force_tls && !authorized) {
-                            processing_mail = false
+                        if (self.forceTls && !authorized) {
+                            processingMail = false
                             socket.end()
-                            self.temp_fail('Host failed TLS verification required by configuration.')
-                            client_pool.release_client(socket, mx)
+                            self.tempFail('Host failed TLS verification required by configuration.')
+                            clientPool.releaseClient(socket, mx)
                         }
                     })
                     break
@@ -877,59 +882,59 @@ class HMailItem extends events.EventEmitter {
                 case 'auth':
                     authenticating = false
                     authenticated = true
-                    send_command('MAIL', get_reverse_path_with_params())
+                    sendCommand('MAIL', getReversePathWithParams())
                     break
                 case 'helo':
-                    send_command('MAIL', get_reverse_path_with_params())
+                    sendCommand('MAIL', getReversePathWithParams())
                     break
                 case 'mail':
-                    last_recip = recipients[recip_index]
-                    recip_index++
-                    send_command('RCPT', `TO:${last_recip.format(!smtp_properties.smtputf8)}`)
+                    lastRecip = recipients[recipIndex]
+                    recipIndex++
+                    sendCommand('RCPT', `TO:${lastRecip.format(!smtpProperties.smtputf8)}`)
                     break
                 case 'rcpt':
-                    if (last_recip && code.match(/^250/)) {
-                        ok_recips.push(last_recip)
+                    if (lastRecip && code.match(/^250/)) {
+                        okRecips.push(lastRecip)
                     }
-                    if (recip_index === recipients.length) {
+                    if (recipIndex === recipients.length) {
                         // End of RCPT TOs
-                        if (ok_recips.length > 0) {
-                            send_command('DATA')
+                        if (okRecips.length > 0) {
+                            sendCommand('DATA')
                         } else {
-                            finish_processing_mail(false)
+                            finishProcessingMail(false)
                         }
                     } else {
-                        last_recip = recipients[recip_index]
-                        recip_index++
-                        send_command('RCPT', `TO:${last_recip.format(!smtp_properties.smtputf8)}`)
+                        lastRecip = recipients[recipIndex]
+                        recipIndex++
+                        sendCommand('RCPT', `TO:${lastRecip.format(!smtpProperties.smtputf8)}`)
                     }
                     break
                 case 'data': {
-                    const data_stream = self.data_stream()
-                    data_stream.on('data', (data) => {
+                    const dataStream = self.dataStream()
+                    dataStream.on('data', (data) => {
                         self.logdata(`C: ${data}`)
                     })
-                    data_stream.on('error', (err) => {
+                    dataStream.on('error', (err) => {
                         self.logerror(`Reading from the data stream failed: ${err}`)
                     })
-                    data_stream.on('end', () => {
-                        send_command(mx.using_lmtp ? 'dot_lmtp' : 'dot')
+                    dataStream.on('end', () => {
+                        sendCommand(mx.usingLmtp ? 'dot_lmtp' : 'dot')
                     })
-                    data_stream.pipe(socket, { end: false })
+                    dataStream.pipe(socket, { end: false })
                     break
                 }
                 case 'dot':
-                    finish_processing_mail(true)
+                    finishProcessingMail(true)
                     break
                 case 'dot_lmtp':
-                    if (code.match(/^2/)) lmtp_rcpt_idx++
-                    if (lmtp_rcpt_idx === ok_recips.length) {
-                        finish_processing_mail(true)
+                    if (code.match(/^2/)) lmtpRcptIdx++
+                    if (lmtpRcptIdx === okRecips.length) {
+                        finishProcessingMail(true)
                     }
                     break
                 case 'quit':
                 case 'rset':
-                    client_pool.release_client(socket, mx)
+                    clientPool.releaseClient(socket, mx)
                     break
                 default:
                     // should never get here - means we did something
@@ -942,55 +947,55 @@ class HMailItem extends events.EventEmitter {
             logger.debug(this, 'got socket, trying to deliver')
             secured = socket.isEncrypted()
             logger.debug(this, `got ${secured ? 'TLS ' : ''}socket, trying to deliver`)
-            send_command('MAIL', get_reverse_path_with_params())
+            sendCommand('MAIL', getReversePathWithParams())
         }
     }
 
-    extend_rcpt_with_dsn(rcpt, dsn) {
-        rcpt.dsn_code = dsn.code
-        rcpt.dsn_msg = dsn.msg
-        rcpt.dsn_status = `${dsn.cls}.${dsn.sub}.${dsn.det}`
+    extendRcptWithDsn(rcpt, dsn) {
+        rcpt.dsnCode = dsn.code
+        rcpt.dsnMsg = dsn.msg
+        rcpt.dsnStatus = `${dsn.cls}.${dsn.sub}.${dsn.det}`
         if (dsn.cls === 4) {
-            rcpt.dsn_action = 'delayed'
+            rcpt.dsnAction = 'delayed'
         } else if (dsn.cls === 5) {
-            rcpt.dsn_action = 'failed'
+            rcpt.dsnAction = 'failed'
         }
     }
 
-    populate_bounce_message(from, to, reason, cb) {
+    populateBounceMessage(from, to, reason, cb) {
         let buf = ''
-        const original_header_lines = []
-        let headers_done = false
+        const originalHeaderLines = []
+        let headersDone = false
         const header = new message.Header()
 
         try {
-            const data_stream = this.data_stream()
-            data_stream.on('data', (data) => {
-                if (headers_done === false) {
+            const dataStream = this.dataStream()
+            dataStream.on('data', (data) => {
+                if (headersDone === false) {
                     buf += data
                     let results
-                    while ((results = utils.line_regexp.exec(buf))) {
-                        const this_line = results[1]
-                        if (this_line === '\n' || this_line === '\r\n') {
-                            headers_done = true
+                    while ((results = utils.lineRegexp.exec(buf))) {
+                        const thisLine = results[1]
+                        if (thisLine === '\n' || thisLine === '\r\n') {
+                            headersDone = true
                             break
                         }
-                        buf = buf.slice(this_line.length)
-                        original_header_lines.push(this_line)
+                        buf = buf.slice(thisLine.length)
+                        originalHeaderLines.push(thisLine)
                     }
                 }
             })
-            data_stream.on('end', () => {
-                if (original_header_lines.length > 0) {
-                    header.parse(original_header_lines)
+            dataStream.on('end', () => {
+                if (originalHeaderLines.length > 0) {
+                    header.parse(originalHeaderLines)
                 }
-                this.populate_bounce_message_with_headers(from, to, reason, header, cb)
+                this.populateBounceMessageWithHeaders(from, to, reason, header, cb)
             })
-            data_stream.on('error', (err) => {
+            dataStream.on('error', (err) => {
                 cb(err)
             })
         } catch {
-            this.populate_bounce_message_with_headers(from, to, reason, header, cb)
+            this.populateBounceMessageWithHeaders(from, to, reason, header, cb)
         }
     }
 
@@ -1016,30 +1021,30 @@ class HMailItem extends events.EventEmitter {
      * @param header
      * @param cb - a callback for fn(err, message_body_lines)
      */
-    populate_bounce_message_with_headers(from, to, reason, header, cb) {
+    populateBounceMessageWithHeaders(from, to, reason, header, cb) {
         const CRLF = '\r\n'
 
         const originalMessageId = header.get('Message-Id')
 
-        const bounce_msg_ = config.get('outbound.bounce_message', 'data')
-        const bounce_msg_html_ = config.get('outbound.bounce_message_html', 'data')
-        const bounce_msg_image_ = config.get('outbound.bounce_message_image', 'data')
+        const bounceMsg = config.get('outbound.bounce_message', 'data')
+        const bounceMsgHtml = config.get('outbound.bounce_message_html', 'data')
+        const bounceMsgImage = config.get('outbound.bounce_message_image', 'data')
 
-        const bounce_header_lines = []
-        const bounce_body_lines = []
-        const bounce_html_lines = []
-        const bounce_image_lines = []
-        let bounce_headers_done = false
+        const bounceHeaderLines = []
+        const bounceBodyLines = []
+        const bounceHtmlLines = []
+        const bounceImageLines = []
+        let bounceHeadersDone = false
 
         const values = {
-            date: utils.date_to_str(new Date()),
-            me: net_utils.get_primary_host_name(),
+            date: utils.dateToStr(new Date()),
+            me: netUtils.getPrimaryHostName(),
             from,
             to,
-            subject: header.get_decoded('Subject').trim(),
-            recipients: this.todo.rcpt_to.join(', '),
+            subject: header.getDecoded('Subject').trim(),
+            recipients: this.todo.rcptTo.join(', '),
             reason,
-            extended_reason: this.todo.rcpt_to
+            extendedReason: this.todo.rcptTo
                 .map((recip) => {
                     if (recip.reason) {
                         return `${recip.original}: ${recip.reason}`
@@ -1047,22 +1052,22 @@ class HMailItem extends events.EventEmitter {
                 })
                 .join('\n'),
             pid: process.pid,
-            msgid: `<${utils.uuid()}@${net_utils.get_primary_host_name()}>`,
+            msgid: `<${utils.uuid()}@${netUtils.getPrimaryHostName()}>`,
         }
 
-        for (let line of bounce_msg_) {
+        for (let line of bounceMsg) {
             line = line.replace(/\{(\w+)\}/g, (i, word) => values[word] || '?')
 
-            if (bounce_headers_done === false && line === '') {
-                bounce_headers_done = true
-            } else if (bounce_headers_done === false) {
-                bounce_header_lines.push(line)
-            } else if (bounce_headers_done === true) {
-                bounce_body_lines.push(line)
+            if (bounceHeadersDone === false && line === '') {
+                bounceHeadersDone = true
+            } else if (bounceHeadersDone === false) {
+                bounceHeaderLines.push(line)
+            } else if (bounceHeadersDone === true) {
+                bounceBodyLines.push(line)
             }
         }
 
-        const escaped_chars = {
+        const escapedChars = {
             '&': 'amp',
             '<': 'lt',
             '>': 'gt',
@@ -1071,172 +1076,172 @@ class HMailItem extends events.EventEmitter {
             '\r': '#10',
             '\n': '#13',
         }
-        const escape_pattern = new RegExp(`[${Object.keys(escaped_chars).join('')}]`, 'g')
+        const escapePattern = new RegExp(`[${Object.keys(escapedChars).join('')}]`, 'g')
 
-        for (let line of bounce_msg_html_) {
+        for (let line of bounceMsgHtml) {
             line = line.replace(/\{(\w+)\}/g, (i, word) => {
                 if (word in values) {
-                    return String(values[word]).replace(escape_pattern, (m) => `&${escaped_chars[m]};`)
+                    return String(values[word]).replace(escapePattern, (m) => `&${escapedChars[m]};`)
                 } else {
                     return '?'
                 }
             })
 
-            bounce_html_lines.push(line)
+            bounceHtmlLines.push(line)
         }
 
-        for (const line of bounce_msg_image_) {
-            bounce_image_lines.push(line)
+        for (const line of bounceMsgImage) {
+            bounceImageLines.push(line)
         }
 
         const boundary = `boundary_${utils.uuid()}`
-        const bounce_body = []
+        const bounceBody = []
 
-        for (const line of bounce_header_lines) {
-            bounce_body.push(`${line}${CRLF}`)
+        for (const line of bounceHeaderLines) {
+            bounceBody.push(`${line}${CRLF}`)
         }
-        bounce_body.push(
+        bounceBody.push(
             `Content-Type: multipart/report; report-type=delivery-status;${CRLF}    boundary="${boundary}"${CRLF}`,
         )
         // Adding references to original msg id
         if (originalMessageId != '') {
-            bounce_body.push(`References: ${originalMessageId.replace(/(\r?\n)*$/, '')}${CRLF}`)
+            bounceBody.push(`References: ${originalMessageId.replace(/(\r?\n)*$/, '')}${CRLF}`)
         }
 
-        bounce_body.push(CRLF)
-        bounce_body.push(`This is a MIME-encapsulated message.${CRLF}`)
-        bounce_body.push(CRLF)
+        bounceBody.push(CRLF)
+        bounceBody.push(`This is a MIME-encapsulated message.${CRLF}`)
+        bounceBody.push(CRLF)
 
-        let boundary_incr = ''
-        if (bounce_html_lines.length > 1) {
-            boundary_incr = 'a'
-            bounce_body.push(`--${boundary}${CRLF}`)
-            bounce_body.push(`Content-Type: multipart/related; boundary="${boundary}${boundary_incr}"${CRLF}`)
-            bounce_body.push(CRLF)
-            bounce_body.push(`--${boundary}${boundary_incr}${CRLF}`)
-            boundary_incr = 'b'
-            bounce_body.push(`Content-Type: multipart/alternative; boundary="${boundary}${boundary_incr}"${CRLF}`)
-            bounce_body.push(CRLF)
+        let boundaryIncr = ''
+        if (bounceHtmlLines.length > 1) {
+            boundaryIncr = 'a'
+            bounceBody.push(`--${boundary}${CRLF}`)
+            bounceBody.push(`Content-Type: multipart/related; boundary="${boundary}${boundaryIncr}"${CRLF}`)
+            bounceBody.push(CRLF)
+            bounceBody.push(`--${boundary}${boundaryIncr}${CRLF}`)
+            boundaryIncr = 'b'
+            bounceBody.push(`Content-Type: multipart/alternative; boundary="${boundary}${boundaryIncr}"${CRLF}`)
+            bounceBody.push(CRLF)
         }
 
-        bounce_body.push(`--${boundary}${boundary_incr}${CRLF}`)
-        bounce_body.push(`Content-Type: text/plain; charset=us-ascii${CRLF}`)
-        bounce_body.push(CRLF)
-        for (const line of bounce_body_lines) {
-            bounce_body.push(`${line}${CRLF}`)
+        bounceBody.push(`--${boundary}${boundaryIncr}${CRLF}`)
+        bounceBody.push(`Content-Type: text/plain; charset=us-ascii${CRLF}`)
+        bounceBody.push(CRLF)
+        for (const line of bounceBodyLines) {
+            bounceBody.push(`${line}${CRLF}`)
         }
-        bounce_body.push(CRLF)
+        bounceBody.push(CRLF)
 
-        if (bounce_html_lines.length > 1) {
-            bounce_body.push(`--${boundary}${boundary_incr}${CRLF}`)
-            bounce_body.push(`Content-Type: text/html; charset=us-ascii${CRLF}`)
-            bounce_body.push(CRLF)
-            for (const line of bounce_html_lines) {
-                bounce_body.push(`${line}${CRLF}`)
+        if (bounceHtmlLines.length > 1) {
+            bounceBody.push(`--${boundary}${boundaryIncr}${CRLF}`)
+            bounceBody.push(`Content-Type: text/html; charset=us-ascii${CRLF}`)
+            bounceBody.push(CRLF)
+            for (const line of bounceHtmlLines) {
+                bounceBody.push(`${line}${CRLF}`)
             }
-            bounce_body.push(CRLF)
-            bounce_body.push(`--${boundary}${boundary_incr}--${CRLF}`)
+            bounceBody.push(CRLF)
+            bounceBody.push(`--${boundary}${boundaryIncr}--${CRLF}`)
 
-            if (bounce_image_lines.length > 1) {
-                boundary_incr = 'a'
-                bounce_body.push(`--${boundary}${boundary_incr}${CRLF}`)
+            if (bounceImageLines.length > 1) {
+                boundaryIncr = 'a'
+                bounceBody.push(`--${boundary}${boundaryIncr}${CRLF}`)
                 //bounce_body.push(`Content-Type: text/html; charset=us-ascii${CRLF}`);
                 //bounce_body.push(CRLF);
-                for (const line of bounce_image_lines) {
-                    bounce_body.push(`${line}${CRLF}`)
+                for (const line of bounceImageLines) {
+                    bounceBody.push(`${line}${CRLF}`)
                 }
-                bounce_body.push(CRLF)
-                bounce_body.push(`--${boundary}${boundary_incr}--${CRLF}`)
+                bounceBody.push(CRLF)
+                bounceBody.push(`--${boundary}${boundaryIncr}--${CRLF}`)
             }
         }
 
-        bounce_body.push(`--${boundary}${CRLF}`)
-        bounce_body.push(`Content-type: message/delivery-status${CRLF}`)
-        bounce_body.push(CRLF)
+        bounceBody.push(`--${boundary}${CRLF}`)
+        bounceBody.push(`Content-type: message/delivery-status${CRLF}`)
+        bounceBody.push(CRLF)
         if (originalMessageId != '') {
-            bounce_body.push(`Original-Envelope-Id: ${originalMessageId.replace(/(\r?\n)*$/, '')}${CRLF}`)
+            bounceBody.push(`Original-Envelope-Id: ${originalMessageId.replace(/(\r?\n)*$/, '')}${CRLF}`)
         }
-        bounce_body.push(`Reporting-MTA: dns;${net_utils.get_primary_host_name()}${CRLF}`)
-        if (this.todo.queue_time) {
-            bounce_body.push(`Arrival-Date: ${utils.date_to_str(new Date(this.todo.queue_time))}${CRLF}`)
+        bounceBody.push(`Reporting-MTA: dns;${netUtils.getPrimaryHostName()}${CRLF}`)
+        if (this.todo.queueTime) {
+            bounceBody.push(`Arrival-Date: ${utils.dateToStr(new Date(this.todo.queueTime))}${CRLF}`)
         }
-        for (const rcpt_to of this.todo.rcpt_to) {
-            bounce_body.push(CRLF)
-            bounce_body.push(`Final-Recipient: rfc822;${rcpt_to.address}${CRLF}`)
-            let dsn_action = null
-            if (rcpt_to.dsn_action) {
-                dsn_action = rcpt_to.dsn_action
-            } else if (rcpt_to.dsn_code) {
-                if (/^5/.exec(rcpt_to.dsn_code)) {
-                    dsn_action = 'failed'
-                } else if (/^4/.exec(rcpt_to.dsn_code)) {
-                    dsn_action = 'delayed'
-                } else if (/^2/.exec(rcpt_to.dsn_code)) {
-                    dsn_action = 'delivered'
+        for (const rcptTo of this.todo.rcptTo) {
+            bounceBody.push(CRLF)
+            bounceBody.push(`Final-Recipient: rfc822;${rcptTo.address}${CRLF}`)
+            let dsnAction = null
+            if (rcptTo.dsnAction) {
+                dsnAction = rcptTo.dsnAction
+            } else if (rcptTo.dsnCode) {
+                if (/^5/.exec(rcptTo.dsnCode)) {
+                    dsnAction = 'failed'
+                } else if (/^4/.exec(rcptTo.dsnCode)) {
+                    dsnAction = 'delayed'
+                } else if (/^2/.exec(rcptTo.dsnCode)) {
+                    dsnAction = 'delivered'
                 }
-            } else if (rcpt_to.dsn_smtp_code) {
-                if (/^5/.exec(rcpt_to.dsn_smtp_code)) {
-                    dsn_action = 'failed'
-                } else if (/^4/.exec(rcpt_to.dsn_smtp_code)) {
-                    dsn_action = 'delayed'
-                } else if (/^2/.exec(rcpt_to.dsn_smtp_code)) {
-                    dsn_action = 'delivered'
+            } else if (rcptTo.dsnSmtpCode) {
+                if (/^5/.exec(rcptTo.dsnSmtpCode)) {
+                    dsnAction = 'failed'
+                } else if (/^4/.exec(rcptTo.dsnSmtpCode)) {
+                    dsnAction = 'delayed'
+                } else if (/^2/.exec(rcptTo.dsnSmtpCode)) {
+                    dsnAction = 'delivered'
                 }
             }
-            if (dsn_action != null) {
-                bounce_body.push(`Action: ${dsn_action}${CRLF}`)
+            if (dsnAction != null) {
+                bounceBody.push(`Action: ${dsnAction}${CRLF}`)
             }
-            if (rcpt_to.dsn_status) {
-                let { dsn_status } = rcpt_to
-                if (rcpt_to.dsn_code || rcpt_to.dsn_msg) {
-                    dsn_status += ' ('
-                    if (rcpt_to.dsn_code) {
-                        dsn_status += rcpt_to.dsn_code
+            if (rcptTo.dsnStatus) {
+                let { dsnStatus } = rcptTo
+                if (rcptTo.dsnCode || rcptTo.dsnMsg) {
+                    dsnStatus += ' ('
+                    if (rcptTo.dsnCode) {
+                        dsnStatus += rcptTo.dsnCode
                     }
-                    if (rcpt_to.dsn_code || rcpt_to.dsn_msg) {
-                        dsn_status += ' '
+                    if (rcptTo.dsnCode || rcptTo.dsnMsg) {
+                        dsnStatus += ' '
                     }
-                    if (rcpt_to.dsn_msg) {
-                        dsn_status += rcpt_to.dsn_msg
+                    if (rcptTo.dsnMsg) {
+                        dsnStatus += rcptTo.dsnMsg
                     }
-                    dsn_status += ')'
+                    dsnStatus += ')'
                 }
-                bounce_body.push(`Status: ${dsn_status}${CRLF}`)
+                bounceBody.push(`Status: ${dsnStatus}${CRLF}`)
             }
-            if (rcpt_to.dsn_remote_mta) {
-                bounce_body.push(`Remote-MTA: ${rcpt_to.dsn_remote_mta}${CRLF}`)
+            if (rcptTo.dsnRemoteMta) {
+                bounceBody.push(`Remote-MTA: ${rcptTo.dsnRemoteMta}${CRLF}`)
             }
-            let diag_code = null
-            if (rcpt_to.dsn_smtp_code || rcpt_to.dsn_smtp_extc || rcpt_to.dsn_smtp_response) {
-                diag_code = 'smtp;'
-                if (rcpt_to.dsn_smtp_code) {
-                    diag_code += `${rcpt_to.dsn_smtp_code} `
+            let diagCode = null
+            if (rcptTo.dsnSmtpCode || rcptTo.dsnSmtpExtc || rcptTo.dsnSmtpResponse) {
+                diagCode = 'smtp;'
+                if (rcptTo.dsnSmtpCode) {
+                    diagCode += `${rcptTo.dsnSmtpCode} `
                 }
-                if (rcpt_to.dsn_smtp_extc) {
-                    diag_code += `${rcpt_to.dsn_smtp_extc} `
+                if (rcptTo.dsnSmtpExtc) {
+                    diagCode += `${rcptTo.dsnSmtpExtc} `
                 }
-                if (rcpt_to.dsn_smtp_response) {
-                    diag_code += `${rcpt_to.dsn_smtp_response} `
+                if (rcptTo.dsnSmtpResponse) {
+                    diagCode += `${rcptTo.dsnSmtpResponse} `
                 }
             }
-            if (diag_code != null) {
-                bounce_body.push(`Diagnostic-Code: ${diag_code}${CRLF}`)
+            if (diagCode != null) {
+                bounceBody.push(`Diagnostic-Code: ${diagCode}${CRLF}`)
             }
         }
-        bounce_body.push(CRLF)
+        bounceBody.push(CRLF)
 
-        bounce_body.push(`--${boundary}${CRLF}`)
-        bounce_body.push(`Content-Description: Undelivered Message Headers${CRLF}`)
-        bounce_body.push(`Content-Type: text/rfc822-headers${CRLF}`)
-        bounce_body.push(CRLF)
-        for (const line of header.header_list) {
-            bounce_body.push(line)
+        bounceBody.push(`--${boundary}${CRLF}`)
+        bounceBody.push(`Content-Description: Undelivered Message Headers${CRLF}`)
+        bounceBody.push(`Content-Type: text/rfc822-headers${CRLF}`)
+        bounceBody.push(CRLF)
+        for (const line of header.headerList) {
+            bounceBody.push(line)
         }
-        bounce_body.push(CRLF)
+        bounceBody.push(CRLF)
 
-        bounce_body.push(`--${boundary}--${CRLF}`)
+        bounceBody.push(`--${boundary}--${CRLF}`)
 
-        cb(null, bounce_body)
+        cb(null, bounceBody)
     }
 
     bounce(err, opts) {
@@ -1254,42 +1259,42 @@ class HMailItem extends events.EventEmitter {
         err = new Error(err)
         if (opts) {
             err.mx = opts.mx
-            err.deferred_rcpt = opts.fail_recips
-            err.bounced_rcpt = opts.bounce_recips
+            err.deferredRcpt = opts.failRecips
+            err.bouncedRcpt = opts.bounceRecips
         }
-        this.bounce_error = err
-        plugins.run_hooks('bounce', this, err)
+        this.bounceError = err
+        plugins.runHooks('bounce', this, err)
     }
 
-    bounce_respond(retval) {
+    bounceRespond(retval) {
         if (retval !== constants.cont) {
             this.loginfo(`Plugin responded with: ${retval}. Not sending bounce.`)
             return this.discard() // calls next_cb
         }
 
         const self = this
-        const err = this.bounce_error
+        const err = this.bounceError
 
-        if (!this.todo.mail_from.user) {
+        if (!this.todo.mailFrom.user) {
             // double bounce - mail was already a bounce
-            return this.double_bounce('Mail was already a bounce')
+            return this.doubleBounce('Mail was already a bounce')
         }
 
         const from = new Address('<>')
-        const recip = new Address(this.todo.mail_from.user, this.todo.mail_from.host)
-        this.populate_bounce_message(from, recip, err, function (err2, data_lines) {
+        const recip = new Address(this.todo.mailFrom.user, this.todo.mailFrom.host)
+        this.populateBounceMessage(from, recip, err, function (err2, dataLines) {
             if (err2) {
-                return self.double_bounce(`Error populating bounce message: ${err2}`)
+                return self.doubleBounce(`Error populating bounce message: ${err2}`)
             }
 
-            self.outbound.send_email(
+            self.outbound.sendEmail(
                 from,
                 recip,
-                data_lines.join(''),
+                dataLines.join(''),
                 (code) => {
                     if (code === constants.deny) {
                         // failed to even queue the mail
-                        return self.double_bounce('Unable to queue the bounce message. Not sending bounce!')
+                        return self.doubleBounce('Unable to queue the bounce message. Not sending bounce!')
                     }
                     self.discard()
                 },
@@ -1298,17 +1303,17 @@ class HMailItem extends events.EventEmitter {
         })
     }
 
-    double_bounce(err) {
+    doubleBounce(err) {
         this.lognotice(`Double bounce: ${err}`)
         fs.unlink(this.path).catch(() => {})
-        this.next_cb()
+        this.nextCb()
         // TODO: fill this in... ?
         // One strategy is perhaps log to an mbox file. What do other servers do?
         // Another strategy might be delivery "plugins" to cope with this.
     }
 
-    delivered(ip, port, mode, host, response, ok_recips, fail_recips, bounce_recips, secured, authenticated) {
-        const delay = (Date.now() - this.todo.queue_time) / 1000
+    delivered(ip, port, mode, host, response, okRecips, failRecips, bounceRecips, secured, authenticated) {
+        const delay = (Date.now() - this.todo.queueTime) / 1000
         this.lognotice({
             'delivered file': this.filename,
             domain: this.todo.domain,
@@ -1320,10 +1325,10 @@ class HMailItem extends events.EventEmitter {
             auth: authenticated ? 'Y' : 'N',
             response,
             delay,
-            fails: this.num_failures,
-            rcpts: `${ok_recips.length}/${fail_recips.length}/${bounce_recips.length}`,
+            fails: this.numFailures,
+            rcpts: `${okRecips.length}/${failRecips.length}/${bounceRecips.length}`,
         })
-        plugins.run_hooks('delivered', this, [host, ip, response, delay, port, mode, ok_recips, secured, authenticated])
+        plugins.runHooks('delivered', this, [host, ip, response, delay, port, mode, okRecips, secured, authenticated])
     }
 
     discard() {
@@ -1331,35 +1336,35 @@ class HMailItem extends events.EventEmitter {
         if (this.refcount === 0) {
             // Remove the file.
             fs.unlink(this.path).catch(() => {})
-            this.next_cb()
+            this.nextCb()
         }
     }
 
-    convert_temp_failed_to_bounce(err, extra) {
-        for (const rcpt_to of this.todo.rcpt_to) {
-            rcpt_to.dsn_action = 'failed'
-            if (rcpt_to.dsn_status) {
-                rcpt_to.dsn_status = `${rcpt_to.dsn_status}`.replace(/^4/, '5')
+    convertTempFailedToBounce(err, extra) {
+        for (const rcptTo of this.todo.rcptTo) {
+            rcptTo.dsnAction = 'failed'
+            if (rcptTo.dsnStatus) {
+                rcptTo.dsnStatus = `${rcptTo.dsnStatus}`.replace(/^4/, '5')
             }
         }
         return this.bounce(err, extra)
     }
 
-    temp_fail(err, extra) {
+    tempFail(err, extra) {
         logger.debug(this, `Temp fail for: ${err}`)
-        this.num_failures++
+        this.numFailures++
 
         // Test for max failures which is configurable.
-        if (this.num_failures > obc.cfg.temp_fail_intervals.length) {
-            return this.convert_temp_failed_to_bounce(`Too many failures (${err})`, extra)
+        if (this.numFailures > obc.cfg.tempFailIntervals.length) {
+            return this.convertTempFailedToBounce(`Too many failures (${err})`, extra)
         }
 
-        const delay = obc.cfg.temp_fail_intervals[this.num_failures - 1]
+        const delay = obc.cfg.tempFailIntervals[this.numFailures - 1]
 
-        plugins.run_hooks('deferred', this, { delay, err, ...(extra || {}) })
+        plugins.runHooks('deferred', this, { delay, err, ...(extra || {}) })
     }
 
-    async deferred_respond(retval, msg, params) {
+    async deferredRespond(retval, msg, params) {
         if (retval !== constants.cont && retval !== constants.denysoft) {
             this.loginfo(`plugin responded with: ${retval}. Not deferring. Deleting mail.`)
             return this.discard() // calls next_cb
@@ -1373,19 +1378,19 @@ class HMailItem extends events.EventEmitter {
 
         this.loginfo(`Temp failing ${this.filename} for ${delay / 1000} seconds: ${params.err}`)
         const parts = _qfile.parts(this.filename)
-        parts.next_attempt = Date.now() + delay
-        parts.attempts = this.num_failures
-        const new_filename = _qfile.name(parts)
+        parts.nextAttempt = Date.now() + delay
+        parts.attempts = this.numFailures
+        const newFilename = _qfile.name(parts)
 
         try {
-            await fs.rename(this.path, path.join(this.queue.queue_dir, new_filename))
-            this.path = path.join(this.queue.queue_dir, new_filename)
-            this.filename = new_filename
+            await fs.rename(this.path, path.join(this.queue.queueDir, newFilename))
+            this.path = path.join(this.queue.queueDir, newFilename)
+            this.filename = newFilename
 
-            this.next_cb()
+            this.nextCb()
 
-            this.queue.temp_fail_queue.add(this.filename, delay, () => {
-                this.queue.delivery_queue.push(this)
+            this.queue.tempFailQueue.add(this.filename, delay, () => {
+                this.queue.deliveryQueue.push(this)
             })
         } catch (err) {
             return this.bounce(`Error re-queueing email: ${err}`)
@@ -1393,32 +1398,32 @@ class HMailItem extends events.EventEmitter {
     }
 
     // The following handler impacts outgoing mail. It removes the queue file.
-    delivered_respond(retval, msg) {
+    deliveredRespond(retval, msg) {
         if (retval !== constants.cont && retval !== constants.ok) {
             this.logwarn('delivered plugin responded', { retval, msg })
         }
         this.discard()
     }
 
-    get_force_tls(mx) {
+    getForceTls(mx) {
         if (!mx.exchange) return false
-        if (!obtls.cfg.force_tls_hosts) return false
+        if (!obtls.cfg.forceTlsHosts) return false
 
-        if (net_utils.ip_in_list(obtls.cfg.force_tls_hosts, mx.exchange)) {
+        if (netUtils.ipInList(obtls.cfg.forceTlsHosts, mx.exchange)) {
             this.logdebug(`Forcing TLS for host ${mx.exchange}`)
             return true
         }
 
-        if (mx.from_dns) {
+        if (mx.fromDns) {
             // the MX was looked up in DNS and already resolved to IP(s).
             // This checks the hostname.
-            if (net_utils.ip_in_list(obtls.cfg.force_tls_hosts, mx.from_dns)) {
-                this.logdebug(`Forcing TLS for host ${mx.from_dns}`)
+            if (netUtils.ipInList(obtls.cfg.forceTlsHosts, mx.fromDns)) {
+                this.logdebug(`Forcing TLS for host ${mx.fromDns}`)
                 return true
             }
         }
 
-        if (net_utils.ip_in_list(obtls.cfg.force_tls_hosts, this.todo.domain)) {
+        if (netUtils.ipInList(obtls.cfg.forceTlsHosts, this.todo.domain)) {
             this.logdebug(`Forcing TLS for domain ${this.todo.domain}`)
             return true
         }
@@ -1426,9 +1431,9 @@ class HMailItem extends events.EventEmitter {
         return false
     }
 
-    sort_mx(mx_list) {
+    sortMx(mxList) {
         // MXs must be sorted by priority.
-        const sorted = mx_list.sort((a, b) => a.priority - b.priority)
+        const sorted = mxList.sort((a, b) => a.priority - b.priority)
 
         // Matched priorities must be randomly shuffled.
         // This isn't a very good shuffle but it'll do for now.
@@ -1446,51 +1451,51 @@ class HMailItem extends events.EventEmitter {
         return sorted
     }
 
-    split_to_new_recipients(recipients, response, cb) {
+    splitToNewRecipients(recipients, response, cb) {
         const hmail = this
-        if (recipients.length === hmail.todo.rcpt_to.length) {
+        if (recipients.length === hmail.todo.rcptTo.length) {
             // Split to new for no reason - increase refcount and return self
             hmail.refcount++
             return cb(hmail)
         }
         const fname = _qfile.name()
-        const tmp_path = path.join(this.queue.queue_dir, `${_qfile.platformDOT}${fname}`)
-        const ws = new FsyncWriteStream(tmp_path, {
-            flags: constants.WRITE_EXCL,
+        const tmpPath = path.join(this.queue.queueDir, `${_qfile.platformDOT}${fname}`)
+        const ws = new FsyncWriteStream(tmpPath, {
+            flags: constants.writeExcl,
         })
-        function err_handler(err, location) {
+        function errHandler(err, location) {
             logger.error(this, `Error while splitting to new recipients (${location}): ${err}`)
-            for (const rcpt of hmail.todo.rcpt_to) {
-                hmail.extend_rcpt_with_dsn(rcpt, DSN.sys_unspecified(`Error splitting to new recipients: ${err}`))
+            for (const rcpt of hmail.todo.rcptTo) {
+                hmail.extendRcptWithDsn(rcpt, DSN.sysUnspecified(`Error splitting to new recipients: ${err}`))
             }
             hmail.bounce(`Error splitting to new recipients: ${err}`)
         }
 
         ws.on('error', (err) => {
-            err_handler(err, 'tmp file writer')
+            errHandler(err, 'tmp file writer')
         })
 
         let writing = false
 
-        function write_more() {
+        function writeMore() {
             if (writing) return
             writing = true
-            const rs = hmail.data_stream()
+            const rs = hmail.dataStream()
             rs.pipe(ws, { end: false })
             rs.on('error', (err) => {
-                err_handler(err, 'hmail.data_stream reader')
+                errHandler(err, 'hmail.data_stream reader')
             })
             rs.on('end', async () => {
                 try {
                     await ws.close()
-                    const dest_path = path.join(this.queue.queue_dir, fname)
-                    await fs.rename(tmp_path, dest_path)
-                    const split_mail = new HMailItem(fname, dest_path, hmail.notes, this.queue, this.outbound)
-                    split_mail.once('ready', () => {
-                        cb(split_mail)
+                    const destPath = path.join(this.queue.queueDir, fname)
+                    await fs.rename(tmpPath, destPath)
+                    const splitMail = new HMailItem(fname, destPath, hmail.notes, this.queue, this.outbound)
+                    splitMail.once('ready', () => {
+                        cb(splitMail)
                     })
                 } catch (err) {
-                    err_handler(err, 'tmp file close/rename')
+                    errHandler(err, 'tmp file close/rename')
                 }
             })
         }
@@ -1498,32 +1503,32 @@ class HMailItem extends events.EventEmitter {
         ws.on('error', (err) => {
             logger.error(this, `Unable to write queue file (${fname}): ${err}`)
             ws.destroy()
-            for (const rcpt of hmail.todo.rcpt_to) {
-                hmail.extend_rcpt_with_dsn(rcpt, DSN.sys_unspecified(`Error re-queueing some recipients: ${err}`))
+            for (const rcpt of hmail.todo.rcptTo) {
+                hmail.extendRcptWithDsn(rcpt, DSN.sysUnspecified(`Error re-queueing some recipients: ${err}`))
             }
             hmail.bounce(`Error re-queueing some recipients: ${err}`)
         })
 
-        const new_todo = JSON.parse(JSON.stringify(hmail.todo))
-        new_todo.rcpt_to = recipients
-        this.outbound.build_todo(new_todo, ws, write_more)
+        const newTodo = JSON.parse(JSON.stringify(hmail.todo))
+        newTodo.rcptTo = recipients
+        this.outbound.buildTodo(newTodo, ws, writeMore)
     }
 }
 
 
 HMailItem.obtls = obtls
-HMailItem.set_outbound = (api) => {
+HMailItem.setOutbound = (api) => {
     outbound = api
 }
-HMailItem.set_queue = (api) => {
+HMailItem.setQueue = (api) => {
     defaultQueue = api
 }
 
-logger.add_log_methods(HMailItem)
+logger.addLogMethods(HMailItem)
 
-const smtp_regexp = /^([2345]\d\d)([ -])#?(?:(\d\.\d\.\d)\s)?(.*)/
+const smtpRegexp = /^([2345]\d\d)([ -])#?(?:(\d\.\d\.\d)\s)?(.*)/
 
 export default HMailItem
 export { obtls }
-export const set_outbound = HMailItem.set_outbound
-export const set_queue = HMailItem.set_queue
+export const setOutbound = HMailItem.setOutbound
+export const setQueue = HMailItem.setQueue

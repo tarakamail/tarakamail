@@ -35,22 +35,22 @@ describe('haraka-plugin-headers', () => {
 
 describe('load_headers_ini', () => {
   it('loads headers.ini from config/headers.ini', () => {
-    plugin.load_headers_ini()
+    plugin.loadHeadersIni()
     // console.log(plugin.cfg);
     assert.ok(plugin.cfg)
   })
 
   it('initializes enabled boolean', () => {
-    plugin.load_headers_ini()
-    assert.equal(plugin.cfg.check.duplicate_singular, true)
+    plugin.loadHeadersIni()
+    assert.equal(plugin.cfg.check.duplicateSingular, true)
   })
 })
 
 describe('user_agent', () => {
   it('none', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.user_agent = true
-    plugin.user_agent(() => {
+    plugin.cfg.check.userAgent = true
+    plugin.userAgent(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(/UA/.test(r.fail), true)
       assert.equal(/UA/.test(r.pass), false)
@@ -61,9 +61,9 @@ describe('user_agent', () => {
 
   it('thunderbird', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.user_agent = true
-    connection.transaction.header.add_end('User-Agent', 'Thunderbird')
-    plugin.user_agent(() => {
+    plugin.cfg.check.userAgent = true
+    connection.transaction.header.addEnd('User-Agent', 'Thunderbird')
+    plugin.userAgent(() => {
       const r = connection.transaction.results.get(plugin)
       // console.log(r)
       assert.equal(true, /UA/.test(r.pass))
@@ -75,9 +75,9 @@ describe('user_agent', () => {
 
   it('X-mailer', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.user_agent = true
-    connection.transaction.header.add_end('X-Mailer', 'Apple Mail')
-    plugin.user_agent(() => {
+    plugin.cfg.check.userAgent = true
+    connection.transaction.header.addEnd('X-Mailer', 'Apple Mail')
+    plugin.userAgent(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /UA/.test(r.pass))
       assert.equal(false, /UA/.test(r.fail))
@@ -90,9 +90,9 @@ describe('user_agent', () => {
 describe('direct_to_mx', () => {
   it('auth user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.notes.auth_user = 'test@example.com'
-    plugin.cfg.check.direct_to_mx = true
-    plugin.direct_to_mx(() => {
+    connection.notes.authUser = 'test@example.com'
+    plugin.cfg.check.directToMx = true
+    plugin.directToMx(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /^direct-to-mx/.test(r.skip))
       assert.equal(false, /^direct-to-mx/.test(r.pass))
@@ -104,8 +104,8 @@ describe('direct_to_mx', () => {
 
   it('received 0', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.direct_to_mx = true
-    plugin.direct_to_mx(() => {
+    plugin.cfg.check.directToMx = true
+    plugin.directToMx(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /^direct-to-mx/.test(r.fail))
       assert.equal(false, /^direct-to-mx/.test(r.pass))
@@ -116,9 +116,9 @@ describe('direct_to_mx', () => {
 }))
   it('received 1', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.direct_to_mx = true
-    connection.transaction.header.add_end('Received', 'blah')
-    plugin.direct_to_mx(() => {
+    plugin.cfg.check.directToMx = true
+    connection.transaction.header.addEnd('Received', 'blah')
+    plugin.directToMx(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /^direct-to-mx/.test(r.fail))
       done()
@@ -127,10 +127,10 @@ describe('direct_to_mx', () => {
 }))
   it('received 2', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.direct_to_mx = true
-    connection.transaction.header.add_end('Received', 'blah1')
-    connection.transaction.header.add_end('Received', 'blah2')
-    plugin.direct_to_mx(() => {
+    plugin.cfg.check.directToMx = true
+    connection.transaction.header.addEnd('Received', 'blah1')
+    connection.transaction.header.addEnd('Received', 'blah2')
+    plugin.directToMx(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /^direct-to-mx/.test(r.pass))
       assert.equal(false, /^direct-to-mx/.test(r.fail))
@@ -144,36 +144,36 @@ describe('direct_to_mx', () => {
 describe('from_match', () => {
   it('match bare', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.from_match = true
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', 'test@example.com')
-    plugin.from_match(() => {
+    plugin.cfg.check.fromMatch = true
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', 'test@example.com')
+    plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('from_match'))
+      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
       done()
     }, connection)
 
 }))
   it('match typical', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.from_match = true
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', '"Test User" <test@example.com>')
-    plugin.from_match(() => {
+    plugin.cfg.check.fromMatch = true
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', '"Test User" <test@example.com>')
+    plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('from_match'))
+      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
       done()
     }, connection)
 
 }))
   it('match unquoted', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.from_match = true
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', 'Test User <test@example.com>')
-    plugin.from_match(() => {
+    plugin.cfg.check.fromMatch = true
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', 'Test User <test@example.com>')
+    plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('from_match'))
+      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
       done()
     }, connection)
 
@@ -181,13 +181,13 @@ describe('from_match', () => {
 
   it('mismatch', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.from_match = true
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', 'test@example.net')
+    plugin.cfg.check.fromMatch = true
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', 'test@example.net')
     // console.log(testState.connection.transaction.results);
-    plugin.from_match(() => {
+    plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.equal(true, /^from_match/.test(r.fail))
+      assert.equal(true, /^fromMatch/.test(r.fail))
       done()
     }, connection)
 
@@ -197,9 +197,9 @@ describe('from_match', () => {
 describe('mailing_list', () => {
   it('ezmlm true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('Mailing-List', 'blah blah: run by ezmlm')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('Mailing-List', 'blah blah: run by ezmlm')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /ezmlm/.test(r.pass))
       assert.equal(0, r.fail.length)
@@ -209,9 +209,9 @@ describe('mailing_list', () => {
 }))
   it('ezmlm false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('Mailing-List', 'blah blah random header tokens')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('Mailing-List', 'blah blah random header tokens')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(r.pass.length, 0)
       assert.equal(true, /not/.test(r.msg))
@@ -221,9 +221,9 @@ describe('mailing_list', () => {
 }))
   it('yahoogroups', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('Mailing-List', 'blah blah such-and-such@yahoogroups.com email list')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('Mailing-List', 'blah blah such-and-such@yahoogroups.com email list')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /yahoogroups/.test(r.pass))
       done()
@@ -232,9 +232,9 @@ describe('mailing_list', () => {
 }))
   it('majordomo', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('Sender', 'owner-blah-blah whatcha')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('Sender', 'owner-blah-blah whatcha')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /majordomo/.test(r.pass))
       done()
@@ -243,9 +243,9 @@ describe('mailing_list', () => {
 }))
   it('mailman', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.header.add_end('X-Mailman-Version', 'owner-blah-blah whatcha')
-    plugin.cfg.check.mailing_list = true
-    plugin.mailing_list(() => {
+    connection.transaction.header.addEnd('X-Mailman-Version', 'owner-blah-blah whatcha')
+    plugin.cfg.check.mailingList = true
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /mailman/.test(r.pass))
       done()
@@ -254,9 +254,9 @@ describe('mailing_list', () => {
 }))
   it('majordomo v', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('X-Majordomo-Version', 'owner-blah-blah whatcha')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('X-Majordomo-Version', 'owner-blah-blah whatcha')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /majordomo/.test(r.pass))
       done()
@@ -265,9 +265,9 @@ describe('mailing_list', () => {
 }))
   it('google groups', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.mailing_list = true
-    connection.transaction.header.add_end('X-Google-Loop', 'blah-blah whatcha')
-    plugin.mailing_list(() => {
+    plugin.cfg.check.mailingList = true
+    connection.transaction.header.addEnd('X-Google-Loop', 'blah-blah whatcha')
+    plugin.mailingList(() => {
       const r = connection.transaction.results.get(plugin)
       assert.equal(true, /googlegroups/.test(r.pass))
       done()
@@ -279,8 +279,8 @@ describe('mailing_list', () => {
 describe('delivered_to', () => {
   it('disabled', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.delivered_to = false
-    plugin.delivered_to(function (res, msg) {
+    plugin.cfg.check.deliveredTo = false
+    plugin.deliveredTo(function (res, msg) {
       assert.equal(undefined, res)
       assert.equal(undefined, msg)
       done()
@@ -290,8 +290,8 @@ describe('delivered_to', () => {
 
   it('header not present', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.delivered_to = true
-    plugin.delivered_to(function (res, msg) {
+    plugin.cfg.check.deliveredTo = true
+    plugin.deliveredTo(function (res, msg) {
       assert.equal(undefined, res)
       assert.equal(undefined, msg)
       done()
@@ -301,10 +301,10 @@ describe('delivered_to', () => {
 
   it('no recipient match', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.delivered_to = true
+    plugin.cfg.check.deliveredTo = true
     // testState.connection.transaction.mail_from = new Address('<test@example.com>');
-    connection.transaction.header.add_end('Delivered-To', 'user@example.com')
-    plugin.delivered_to(function (res, msg) {
+    connection.transaction.header.addEnd('Delivered-To', 'user@example.com')
+    plugin.deliveredTo(function (res, msg) {
       assert.equal(undefined, res)
       assert.equal(undefined, msg)
       done()
@@ -314,11 +314,11 @@ describe('delivered_to', () => {
 
   it('recipient match', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.delivered_to = true
+    plugin.cfg.check.deliveredTo = true
     // testState.connection.transaction.mail_from = new Address('<test@example.com>');
-    connection.transaction.header.add_end('Delivered-To', 'user@example.com')
-    connection.transaction.rcpt_to.push(new Address('user@example.com'))
-    plugin.delivered_to(function (res, msg) {
+    connection.transaction.header.addEnd('Delivered-To', 'user@example.com')
+    connection.transaction.rcptTo.push(new Address('user@example.com'))
+    plugin.deliveredTo(function (res, msg) {
       assert.equal(DENY, res)
       assert.equal('Invalid Delivered-To header content', msg)
       done()
@@ -328,12 +328,12 @@ describe('delivered_to', () => {
 
   it('recipient match, reject disabled', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.check.delivered_to = true
-    plugin.cfg.reject.delivered_to = false
+    plugin.cfg.check.deliveredTo = true
+    plugin.cfg.reject.deliveredTo = false
     // testState.connection.transaction.mail_from = new Address('<test@example.com>');
-    connection.transaction.header.add_end('Delivered-To', 'user@example.com')
-    connection.transaction.rcpt_to.push(new Address('user@example.com'))
-    plugin.delivered_to(function (res, msg) {
+    connection.transaction.header.addEnd('Delivered-To', 'user@example.com')
+    connection.transaction.rcptTo.push(new Address('user@example.com'))
+    plugin.deliveredTo(function (res, msg) {
       assert.equal(undefined, res)
       assert.equal(undefined, msg)
       done()
@@ -345,7 +345,7 @@ describe('delivered_to', () => {
 describe('has_auth_match', () => {
   it('detects an absense of auth data', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    assert.equal(plugin.has_auth_match('test.com', connection), false)
+    assert.equal(plugin.hasAuthMatch('test.com', connection), false)
     done()
 
 }))
@@ -353,15 +353,15 @@ describe('has_auth_match', () => {
   it('detects a passed SPF auth', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.transaction.results.add({ name: 'spf' }, { pass: 'test.com' })
-    assert.equal(plugin.has_auth_match('test.com', connection), true)
+    assert.equal(plugin.hasAuthMatch('test.com', connection), true)
     done()
 
 }))
 
   it('detects a passed DKIM auth (notes)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.notes.dkim_results = [{ result: 'pass', domain: 'test.com' }]
-    assert.equal(plugin.has_auth_match('test.com', connection), true)
+    connection.transaction.notes.dkimResults = [{ result: 'pass', domain: 'test.com' }]
+    assert.equal(plugin.hasAuthMatch('test.com', connection), true)
     done()
 
 }))
@@ -369,7 +369,7 @@ describe('has_auth_match', () => {
   it('detects a passed DKIM auth (results)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.transaction.results.add({ name: 'dkim' }, { pass: 'test.com' })
-    assert.equal(plugin.has_auth_match('test.com', connection), true)
+    assert.equal(plugin.hasAuthMatch('test.com', connection), true)
     done()
 
 }))
@@ -378,12 +378,12 @@ describe('has_auth_match', () => {
 describe('from_phish', () => {
   it('passes mfrom match', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', '"Test User" <test@example.com>')
-    plugin.from_phish(() => {
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', '"Test User" <test@example.com>')
+    plugin.fromPhish(() => {
       const r = connection.transaction.results.get(plugin)
       // console.log(r)
-      assert.equal(true, r.pass.includes('from_phish'))
+      assert.equal(true, r.pass.includes('fromPhish'))
       done()
     }, connection)
 
@@ -391,9 +391,9 @@ describe('from_phish', () => {
 
   it('fails when amazon is in the From display name and not envelope sender', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    connection.transaction.header.add_end('From', 'Amazon <test@ayodongbanyak08.com>')
-    plugin.from_phish(() => {
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    connection.transaction.header.addEnd('From', 'Amazon <test@ayodongbanyak08.com>')
+    plugin.fromPhish(() => {
       const r = connection.transaction.results.get(plugin)
       // console.log(r)
       assert.equal(r.fail.length, 1)
@@ -405,15 +405,15 @@ describe('from_phish', () => {
   it('passes dkim match', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     // testState.plugin.cfg.check.from_phish=true;
-    connection.transaction.mail_from = new Address(
+    connection.transaction.mailFrom = new Address(
       '<01010173e2d51ce9-fda858da-b513-412f-b03b-6db12012417e-000000@us-west-2.amazonses.com>',
     )
-    connection.transaction.header.add_end('From', 'Amazon Business <no-reply@business.amazon.com>')
+    connection.transaction.header.addEnd('From', 'Amazon Business <no-reply@business.amazon.com>')
     connection.transaction.results.add({ name: 'dkim' }, { pass: ['business.amazon.com', 'amazonses.com'] })
-    plugin.from_phish(() => {
+    plugin.fromPhish(() => {
       const r = connection.transaction.results.get(plugin)
       assert.deepEqual(r.fail, [])
-      assert.deepEqual(r.pass, ['from_phish'])
+      assert.deepEqual(r.pass, ['fromPhish'])
       done()
     }, connection)
 
@@ -425,7 +425,7 @@ describe('from_phish', () => {
       from: 'Costco Support <spam@spammer.com>',
       expectedCode: undefined,
       setup: function (connection, plugin) {
-        plugin.phish_targets = []
+        plugin.phishTargets = []
       },
     },
     {
@@ -500,13 +500,13 @@ describe('from_phish', () => {
   const done = (error) => (error ? reject(error) : resolve())
       if (!plugin.cfg) plugin.cfg = {}
       if (!plugin.cfg.reject) plugin.cfg.reject = {}
-      plugin.cfg.reject.from_phish = true
+      plugin.cfg.reject.fromPhish = true
 
       if (testCase.setup) testCase.setup(connection, plugin)
 
       connection.transaction.header.add('From', testCase.from)
 
-      plugin.from_phish((code, msg) => {
+      plugin.fromPhish((code, msg) => {
         assert.equal(code, testCase.expectedCode)
 
         if (testCase.assertMsg) testCase.assertMsg(msg)
@@ -521,8 +521,8 @@ describe('from_phish', () => {
 describe('duplicate_singular', () => {
   it('passes when singular headers are unique', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Subject', 'hi')
-    plugin.duplicate_singular((code) => {
+    connection.transaction.addHeader('Subject', 'hi')
+    plugin.duplicateSingular((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).pass.includes('duplicate'))
       done()
@@ -532,10 +532,10 @@ describe('duplicate_singular', () => {
 
   it('records a failure for a duplicated singular header', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Subject', 'one')
-    connection.transaction.add_header('Subject', 'two')
-    plugin.cfg.reject.duplicate_singular = false
-    plugin.duplicate_singular((code) => {
+    connection.transaction.addHeader('Subject', 'one')
+    connection.transaction.addHeader('Subject', 'two')
+    plugin.cfg.reject.duplicateSingular = false
+    plugin.duplicateSingular((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).fail.includes('duplicate:Subject'))
       done()
@@ -545,10 +545,10 @@ describe('duplicate_singular', () => {
 
   it('DENYs a duplicated singular header when configured', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('From', 'a@b.com')
-    connection.transaction.add_header('From', 'c@d.com')
-    plugin.cfg.reject.duplicate_singular = true
-    plugin.duplicate_singular((code, msg) => {
+    connection.transaction.addHeader('From', 'a@b.com')
+    connection.transaction.addHeader('From', 'c@d.com')
+    plugin.cfg.reject.duplicateSingular = true
+    plugin.duplicateSingular((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /Only one From header/)
       done()
@@ -560,9 +560,9 @@ describe('duplicate_singular', () => {
 describe('missing_required', () => {
   it('passes when required headers are present', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', new Date().toUTCString())
-    connection.transaction.add_header('From', 'a@b.com')
-    plugin.missing_required((code) => {
+    connection.transaction.addHeader('Date', new Date().toUTCString())
+    connection.transaction.addHeader('From', 'a@b.com')
+    plugin.missingRequired((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).pass.includes('missing'))
       done()
@@ -572,9 +572,9 @@ describe('missing_required', () => {
 
   it('DENYs when a required header is missing and reject is on', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('From', 'a@b.com') // no Date
-    plugin.cfg.reject.missing_required = true
-    plugin.missing_required((code, msg) => {
+    connection.transaction.addHeader('From', 'a@b.com') // no Date
+    plugin.cfg.reject.missingRequired = true
+    plugin.missingRequired((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /Required header 'Date' missing/)
       done()
@@ -584,9 +584,9 @@ describe('missing_required', () => {
 
   it('only records a failure when reject is off', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('From', 'a@b.com') // no Date
-    plugin.cfg.reject.missing_required = false
-    plugin.missing_required((code) => {
+    connection.transaction.addHeader('From', 'a@b.com') // no Date
+    plugin.cfg.reject.missingRequired = false
+    plugin.missingRequired((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).fail.includes('missing:Date'))
       done()
@@ -598,7 +598,7 @@ describe('missing_required', () => {
 describe('invalid_return_path', () => {
   it('passes when no Return-Path is present', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.invalid_return_path((code) => {
+    plugin.invalidReturnPath((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).pass.includes('Return-Path'))
       done()
@@ -608,9 +608,9 @@ describe('invalid_return_path', () => {
 
   it('strips Return-Path on inbound mail', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Return-Path', '<a@b.com>')
+    connection.transaction.addHeader('Return-Path', '<a@b.com>')
     connection.relaying = false
-    plugin.invalid_return_path((code) => {
+    plugin.invalidReturnPath((code) => {
       assert.equal(code, undefined)
       assert.equal(connection.transaction.header.get('Return-Path'), '')
       done()
@@ -620,10 +620,10 @@ describe('invalid_return_path', () => {
 
   it('DENYs outbound mail carrying a Return-Path when configured', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Return-Path', '<a@b.com>')
+    connection.transaction.addHeader('Return-Path', '<a@b.com>')
     connection.relaying = true
-    plugin.cfg.reject.invalid_return_path = true
-    plugin.invalid_return_path((code, msg) => {
+    plugin.cfg.reject.invalidReturnPath = true
+    plugin.invalidReturnPath((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /must not have a Return-Path/)
       done()
@@ -633,10 +633,10 @@ describe('invalid_return_path', () => {
 
   it('only flags outbound Return-Path when reject is off', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Return-Path', '<a@b.com>')
+    connection.transaction.addHeader('Return-Path', '<a@b.com>')
     connection.relaying = true
-    plugin.cfg.reject.invalid_return_path = false
-    plugin.invalid_return_path((code) => {
+    plugin.cfg.reject.invalidReturnPath = false
+    plugin.invalidReturnPath((code) => {
       assert.equal(code, undefined)
       assert.ok(connection.transaction.results.get(plugin).fail.includes('Return-Path'))
       done()
@@ -650,7 +650,7 @@ describe('invalid_date', () => {
 
   it('passes with no Date header', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.invalid_date((code) => {
+    plugin.invalidDate((code) => {
       assert.equal(code, undefined)
       done()
     }, connection)
@@ -659,10 +659,10 @@ describe('invalid_date', () => {
 
   it('passes a sane Date', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', new Date().toUTCString())
-    plugin.invalid_date((code) => {
+    connection.transaction.addHeader('Date', new Date().toUTCString())
+    plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).pass.includes('invalid_date'))
+      assert.ok(connection.transaction.results.get(plugin).pass.includes('invalidDate'))
       done()
     }, connection)
 
@@ -670,9 +670,9 @@ describe('invalid_date', () => {
 
   it('DENYs a Date too far in the future', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', daysFromNow(30))
-    plugin.cfg.reject.invalid_date = true
-    plugin.invalid_date((code, msg) => {
+    connection.transaction.addHeader('Date', daysFromNow(30))
+    plugin.cfg.reject.invalidDate = true
+    plugin.invalidDate((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /too far in the future/)
       done()
@@ -682,9 +682,9 @@ describe('invalid_date', () => {
 
   it('DENYs a Date too far in the past', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', daysFromNow(-60))
-    plugin.cfg.reject.invalid_date = true
-    plugin.invalid_date((code, msg) => {
+    connection.transaction.addHeader('Date', daysFromNow(-60))
+    plugin.cfg.reject.invalidDate = true
+    plugin.invalidDate((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /too old/)
       done()
@@ -694,11 +694,11 @@ describe('invalid_date', () => {
 
   it('only flags a bad Date when reject is off', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', daysFromNow(30))
-    plugin.cfg.reject.invalid_date = false
-    plugin.invalid_date((code) => {
+    connection.transaction.addHeader('Date', daysFromNow(30))
+    plugin.cfg.reject.invalidDate = false
+    plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalid_date(future)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalidDate(future)'))
       done()
     }, connection)
 
@@ -706,11 +706,11 @@ describe('invalid_date', () => {
 
   it('only flags an old Date when reject is off', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', daysFromNow(-60))
-    plugin.cfg.reject.invalid_date = false
-    plugin.invalid_date((code) => {
+    connection.transaction.addHeader('Date', daysFromNow(-60))
+    plugin.cfg.reject.invalidDate = false
+    plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalid_date(past)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalidDate(past)'))
       done()
     }, connection)
 
@@ -718,13 +718,13 @@ describe('invalid_date', () => {
 
   it('flags an unparseable Date as fail rather than passing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', 'not a real date')
-    plugin.cfg.reject.invalid_date = false
-    plugin.invalid_date((code) => {
+    connection.transaction.addHeader('Date', 'not a real date')
+    plugin.cfg.reject.invalidDate = false
+    plugin.invalidDate((code) => {
       assert.equal(code, undefined)
       const r = connection.transaction.results.get(plugin)
-      assert.ok(r.fail.includes('invalid_date(unparseable)'))
-      assert.equal(r.pass.includes('invalid_date'), false)
+      assert.ok(r.fail.includes('invalidDate(unparseable)'))
+      assert.equal(r.pass.includes('invalidDate'), false)
       done()
     }, connection)
 
@@ -732,9 +732,9 @@ describe('invalid_date', () => {
 
   it('DENYs an unparseable Date when reject is on', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.add_header('Date', 'not a real date')
-    plugin.cfg.reject.invalid_date = true
-    plugin.invalid_date((code, msg) => {
+    connection.transaction.addHeader('Date', 'not a real date')
+    plugin.cfg.reject.invalidDate = true
+    plugin.invalidDate((code, msg) => {
       assert.equal(code, constants.DENY)
       assert.match(msg, /could not be parsed/)
       done()
@@ -745,28 +745,28 @@ describe('invalid_date', () => {
 
 describe('normalize_lookalikes', () => {
   it('maps homoglyph digits/symbols back to letters', () => {
-    assert.equal(plugin.normalize_lookalikes('4M4Z0N'), 'amazon')
-    assert.equal(plugin.normalize_lookalikes('PayPa|'), 'paypal')
-    assert.equal(plugin.normalize_lookalikes('g$5'), 'gss')
+    assert.equal(plugin.normalizeLookalikes('4M4Z0N'), 'amazon')
+    assert.equal(plugin.normalizeLookalikes('PayPa|'), 'paypal')
+    assert.equal(plugin.normalizeLookalikes('g$5'), 'gss')
   })
 })
 
 describe('has_fcrdns_match', () => {
 
   it('false without fcrdns results', () => {
-    assert.equal(plugin.has_fcrdns_match('example.com', connection), false)
+    assert.equal(plugin.hasFcrdnsMatch('example.com', connection), false)
   })
 
   it('true when fcrdns org-domain matches the sender', async () => {
     await tlds.ready
     connection.results.add({ name: 'fcrdns' }, { fcrdns: 'mail.example.com' })
-    assert.equal(plugin.has_fcrdns_match('example.com', connection), true)
+    assert.equal(plugin.hasFcrdnsMatch('example.com', connection), true)
   })
 
   it('false when fcrdns org-domain differs', async () => {
     await tlds.ready
     connection.results.add({ name: 'fcrdns' }, { fcrdns: 'mail.other.com' })
-    assert.equal(plugin.has_fcrdns_match('example.com', connection), false)
+    assert.equal(plugin.hasFcrdnsMatch('example.com', connection), false)
   })
 })
 
@@ -774,9 +774,9 @@ describe('from_match edge cases', () => {
 
   it('fails when there is no envelope sender', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.header.add_end('From', 'a@b.com')
-    plugin.from_match(() => {
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('from_match(null)'))
+    connection.transaction.header.addEnd('From', 'a@b.com')
+    plugin.fromMatch(() => {
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('fromMatch(null)'))
       done()
     }, connection)
 
@@ -784,9 +784,9 @@ describe('from_match edge cases', () => {
 
   it('fails when the From header is missing', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction.mail_from = new Address('<test@example.com>')
-    plugin.from_match(() => {
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('from_match(missing)'))
+    connection.transaction.mailFrom = new Address('<test@example.com>')
+    plugin.fromMatch(() => {
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('fromMatch(missing)'))
       done()
     }, connection)
 
@@ -794,12 +794,12 @@ describe('from_match edge cases', () => {
 
   it('passes on an organizational-domain match', async () => {
     await tlds.ready
-    connection.transaction.mail_from = new Address('<bounce@example.com>')
-    connection.transaction.header.add_end('From', 'news@mail.example.com')
+    connection.transaction.mailFrom = new Address('<bounce@example.com>')
+    connection.transaction.header.addEnd('From', 'news@mail.example.com')
     await new Promise((resolve) =>
-      plugin.from_match(() => {
+      plugin.fromMatch(() => {
         const pass = connection.transaction.results.get(plugin).pass
-        assert.ok(pass.some((p) => p.startsWith('from_match(domain')))
+        assert.ok(pass.some((p) => p.startsWith('fromMatch(domain')))
         resolve()
       }, connection),
     )
@@ -807,11 +807,11 @@ describe('from_match edge cases', () => {
 
   it('credits helo when helo_host has the from-domain as a suffix', async () => {
     await tlds.ready
-    connection.transaction.mail_from = new Address('<bounce@example.com>')
-    connection.transaction.header.add_end('From', 'news@mail.example.com')
-    connection.results.add({ name: 'helo.checks' }, { helo_host: 'mta.example.com' })
+    connection.transaction.mailFrom = new Address('<bounce@example.com>')
+    connection.transaction.header.addEnd('From', 'news@mail.example.com')
+    connection.results.add({ name: 'helo.checks' }, { heloHost: 'mta.example.com' })
     await new Promise((resolve) =>
-      plugin.from_match(() => {
+      plugin.fromMatch(() => {
         const pass = connection.transaction.results.get(plugin).pass
         assert.ok(
           pass.some((p) => p.includes('helo')),
@@ -824,11 +824,11 @@ describe('from_match edge cases', () => {
 
   it('does not credit helo when helo_host literally contains "msg_dom"', async () => {
     await tlds.ready
-    connection.transaction.mail_from = new Address('<bounce@example.com>')
-    connection.transaction.header.add_end('From', 'news@mail.example.com')
-    connection.results.add({ name: 'helo.checks' }, { helo_host: 'mta.msg_dom' })
+    connection.transaction.mailFrom = new Address('<bounce@example.com>')
+    connection.transaction.header.addEnd('From', 'news@mail.example.com')
+    connection.results.add({ name: 'helo.checks' }, { heloHost: 'mta.msg_dom' })
     await new Promise((resolve) =>
-      plugin.from_match(() => {
+      plugin.fromMatch(() => {
         const pass = connection.transaction.results.get(plugin).pass
         assert.ok(!pass.some((p) => p.includes('helo')), `helo wrongly credited; got ${JSON.stringify(pass)}`)
         resolve()
@@ -838,11 +838,11 @@ describe('from_match edge cases', () => {
 
   it('credits fcrdns when fcrdns has the from-domain as a suffix', async () => {
     await tlds.ready
-    connection.transaction.mail_from = new Address('<bounce@example.com>')
-    connection.transaction.header.add_end('From', 'news@mail.example.com')
+    connection.transaction.mailFrom = new Address('<bounce@example.com>')
+    connection.transaction.header.addEnd('From', 'news@mail.example.com')
     connection.results.add({ name: 'fcrdns' }, { fcrdns: 'mta.example.com' })
     await new Promise((resolve) =>
-      plugin.from_match(() => {
+      plugin.fromMatch(() => {
         const pass = connection.transaction.results.get(plugin).pass
         assert.ok(
           pass.some((p) => p.includes('fcrdns')),
@@ -858,6 +858,6 @@ describe('has_auth_match', () => {
   it('escapes domain dots so multi-dot domains match literally', () => {
     // Without full escaping, 'example.co.uk' as a regex would match 'exampleXco.uk'.
     connection.transaction.results.add({ name: 'spf' }, { pass: 'exampleXcoXuk' })
-    assert.equal(plugin.has_auth_match('example.co.uk', connection), false)
+    assert.equal(plugin.hasAuthMatch('example.co.uk', connection), false)
   })
 })

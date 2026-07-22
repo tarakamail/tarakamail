@@ -15,43 +15,43 @@ const api = {}
 
 /* eslint no-control-regex: 0 */
 // Anchored at end. `\S+` (instead of `.*`) avoids the polynomial backtracking
-const tail_token_re = /\s(\S+)$/
-const param_form_re = /^[A-Za-z0-9][A-Za-z0-9-]*(?:=[^= \x00-\x1f]+)?$/
+const tailTokenRe = /\s(\S+)$/
+const paramFormRe = /^[A-Za-z0-9][A-Za-z0-9-]*(?:=[^= \x00-\x1f]+)?$/
 
 // Prefix matchers are anchored at start. Without `^`, a misrouted call like
 // parse('mail', 'TO:<addr>') would silently no-op the replace and pass the
 // `TO:<addr>` through as if it were the address.
-const mail_prefix_re = /^from:\s*/i
-const mail_prefix_strict_re = /^from:/i
-const rcpt_prefix_re = /^to:\s*/i
-const rcpt_prefix_strict_re = /^to:/i
+const mailPrefixRe = /^from:\s*/i
+const mailPrefixStrictRe = /^from:/i
+const rcptPrefixRe = /^to:\s*/i
+const rcptPrefixStrictRe = /^to:/i
 
 api.parse = (type, line, strict) => {
   let params = []
   line = String(line).trimEnd()
 
-  const prefix_re =
+  const prefixRe =
     type === 'mail'
       ? strict
-        ? mail_prefix_strict_re
-        : mail_prefix_re
+        ? mailPrefixStrictRe
+        : mailPrefixRe
       : strict
-        ? rcpt_prefix_strict_re
-        : rcpt_prefix_re
-  if (!prefix_re.test(line)) {
+        ? rcptPrefixStrictRe
+        : rcptPrefixRe
+  if (!prefixRe.test(line)) {
     const expected = type === 'mail' ? 'FROM:' : 'TO:'
     throw new Error(
       `Invalid format of ${type} command: missing ${expected} prefix`,
     )
   }
-  line = line.replace(prefix_re, '')
+  line = line.replace(prefixRe, '')
 
   // Peel one trailing keyword[=value] token at a time. Each iteration is
   // linear in `line.length`; total is O(N * length), N = number of params.
   while (true) {
-    const m = tail_token_re.exec(line)
+    const m = tailTokenRe.exec(line)
     if (!m) break
-    if (!param_form_re.test(m[1])) break
+    if (!paramFormRe.test(m[1])) break
     params.push(m[1])
     line = line.slice(0, m.index).trimEnd()
   }

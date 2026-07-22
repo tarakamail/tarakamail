@@ -5,33 +5,33 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 // Overrides the MX and sets the same AUTH user and password
 
 export function register () {
-    this.load_flat_ini()
+    this.loadFlatIni()
 }
 
-export function load_flat_ini () {
+export function loadFlatIni () {
     this.cfg = this.config.get('smtp_bridge.ini', () => {
-        this.load_flat_ini()
+        this.loadFlatIni()
     })
 }
 
-export const hook_data_post = (next, connection) => {
+export const hookDataPost = (next, connection) => {
     const txn = connection?.transaction
     if (!txn) return next()
 
     // Copy auth notes to transaction notes so they're available in hmail.todo.notes
-    txn.notes.auth_user = connection.notes.auth_user
-    txn.notes.auth_passwd = connection.notes.auth_passwd
+    txn.notes.authUser = connection.notes.authUser
+    txn.notes.authPasswd = connection.notes.authPasswd
     return next()
 }
 
-export function hook_get_mx (next, hmail) {
+export function hookGetMx (next, hmail) {
     let priority = 10
     if (this.cfg.main.priority) {
         priority = this.cfg.main.priority
     }
     let authType = null
-    if (this.cfg.main.auth_type) {
-        authType = this.cfg.main.auth_type
+    if (this.cfg.main.authType) {
+        authType = this.cfg.main.authType
     }
     let port = null
     if (this.cfg.main.port) {
@@ -41,11 +41,11 @@ export function hook_get_mx (next, hmail) {
         priority,
         exchange: this.cfg.main.host,
         port,
-        auth_type: authType,
-        auth_user: hmail.todo.notes.auth_user,
-        auth_pass: hmail.todo.notes.auth_passwd,
+        authType: authType,
+        authUser: hmail.todo.notes.authUser,
+        authPass: hmail.todo.notes.authPasswd,
     })
 }
 
-const plugin = { hook_data_post, hook_get_mx, load_flat_ini, register }
+const plugin = { hookDataPost, hookGetMx, loadFlatIni, register }
 export default plugin

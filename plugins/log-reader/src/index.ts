@@ -14,9 +14,9 @@ function escapeHtml(str) {
 }
 
 // eslint-disable-next-line no-control-regex
-const ANSI_RE = /\x1B\[[0-9;]*[mGKHF]/g
+const ansiRe = /\x1B\[[0-9;]*[mGKHF]/g
 function stripAnsi(str) {
-  return str.replace(ANSI_RE, '')
+  return str.replace(ansiRe, '')
 }
 
 function parseLogLine(line) {
@@ -202,48 +202,48 @@ function formatPluginLink(name) {
 }
 
 function register() {
-  this.log_file = '/var/log/haraka.log'
-  this.get_logreader_ini()
-  this.load_karma_ini()
+  this.logFile = '/var/log/haraka.log'
+  this.getLogreaderIni()
+  this.loadKarmaIni()
 }
 
-function hook_init_http(next, server) {
-  server.http.app.get('/logs/:uuid', (req, res) => this.get_logs(req, res))
-  server.http.app.get('/karma/rules', (req, res) => this.get_rules(req, res))
+function hookInitHttp(next, server) {
+  server.http.app.get('/logs/:uuid', (req, res) => this.getLogs(req, res))
+  server.http.app.get('/karma/rules', (req, res) => this.getRules(req, res))
   next()
 }
 
-function get_logreader_ini() {
+function getLogreaderIni() {
   this.cfg = this.config.get(
     'log.reader.ini',
     {
       booleans: ['-main.allow_rules_endpoint'],
     },
     function () {
-      this.get_logreader_ini()
+      this.getLogreaderIni()
     },
   )
 
   if (this.cfg.log && this.cfg.log.file) {
-    this.log_file = this.cfg.log.file
+    this.logFile = this.cfg.log.file
   }
 }
 
-function load_karma_ini() {
-  this.karma_cfg = this.config.get('karma.ini', () => {
-    this.load_karma_ini()
+function loadKarmaIni() {
+  this.karmaCfg = this.config.get('karma.ini', () => {
+    this.loadKarmaIni()
   })
 
-  if (!this.karma_cfg.result_awards) return
-  if (!this.result_awards) this.result_awards = {}
+  if (!this.karmaCfg.resultAwards) return
+  if (!this.resultAwards) this.resultAwards = {}
 
-  for (const anum of Object.keys(this.karma_cfg.result_awards)) {
-    const parts = this.karma_cfg.result_awards[anum]
+  for (const anum of Object.keys(this.karmaCfg.resultAwards)) {
+    const parts = this.karmaCfg.resultAwards[anum]
       .replace(/\s+/g, ' ')
       .split(/(?:\s*\|\s*)/)
 
-    this.result_awards[anum] = {
-      pi_name: parts[0],
+    this.resultAwards[anum] = {
+      piName: parts[0],
       property: parts[1],
       operator: parts[2],
       value: parts[3],
@@ -254,14 +254,14 @@ function load_karma_ini() {
   }
 }
 
-function get_rules(req, res) {
-  if (this.cfg.main.allow_rules_endpoint === true) {
-    return res.send(JSON.stringify(this.result_awards))
+function getRules(req, res) {
+  if (this.cfg.main.allowRulesEndpoint === true) {
+    return res.send(JSON.stringify(this.resultAwards))
   }
   return res.status(403).send('<html><body>Forbidden</body></html>')
 }
 
-function get_logs(req, res) {
+function getLogs(req, res) {
   const uuid = req.params.uuid
   // Canonical Haraka connection UUID (RFC-4122 shape: 8-4-4-4-12 hex),
   // with an optional .N transaction suffix. Strict validation keeps
@@ -276,7 +276,7 @@ function get_logs(req, res) {
   }
 
   // spawning a grep process is quite a lot faster than fs.read
-  this.grepLog(this.log_file, uuid, (err, matched) => {
+  this.grepLog(this.logFile, uuid, (err, matched) => {
     if (err) {
       this.logerror(err)
       return res
@@ -290,8 +290,8 @@ function get_logs(req, res) {
   })
 }
 
-const GREP_MAX_BYTES = 5 * 1024 * 1024 // cap response buffering
-const GREP_TIMEOUT_MS = 20 * 1000
+const grepMaxBytes = 5 * 1024 * 1024 // cap response buffering
+const grepTimeoutMs = 20 * 1000
 
 function grepLog(file, uuid, done) {
   let searchString = uuid
@@ -321,14 +321,14 @@ function grepLog(file, uuid, done) {
 
   timer = setTimeout(() => {
     child.kill('SIGKILL')
-    finish(new Error(`grep timed out after ${GREP_TIMEOUT_MS}ms`))
-  }, GREP_TIMEOUT_MS)
+    finish(new Error(`grep timed out after ${grepTimeoutMs}ms`))
+  }, grepTimeoutMs)
 
   child.stdout.on('data', (buffer) => {
     matched += buffer.toString()
-    if (matched.length > GREP_MAX_BYTES) {
+    if (matched.length > grepMaxBytes) {
       child.kill('SIGKILL')
-      finish(new Error(`log match exceeded ${GREP_MAX_BYTES} bytes`))
+      finish(new Error(`log match exceeded ${grepMaxBytes} bytes`))
     }
   })
 
@@ -451,8 +451,8 @@ function asHtml(uuid, matched, done) {
       htmlBody(
         `for connection ${escapeHtml(uuid)} on ${escapeHtml(monthDay)}`,
         txns,
-        getAwards(this.result_awards, awardNums).join(''),
-        getResolutions(this.result_awards, awardNums).join(''),
+        getAwards(this.resultAwards, awardNums).join(''),
+        getResolutions(this.resultAwards, awardNums).join(''),
       ) +
       table
     }</div></body></html>`,
@@ -480,7 +480,7 @@ function getAwards(resultAwards, awardNums) {
       continue
     }
     listItems.push(
-      `${start + escapeHtml(a.pi_name)} ${escapeHtml(a.property)} ${escapeHtml(a.value)}</li>`,
+      `${start + escapeHtml(a.piName)} ${escapeHtml(a.property)} ${escapeHtml(a.value)}</li>`,
     )
   }
   return listItems
@@ -617,7 +617,7 @@ function htmlBody(desc, txns, awards, resolve) {
   return str
 }
 
-export { asHtml, detectDisposition, detectTransactions, findDecisive, get_logreader_ini, get_logs, get_rules, grepLog, hook_init_http, load_karma_ini, parseLogLine, register, stripAnsi }
+export { asHtml, detectDisposition, detectTransactions, findDecisive, getLogreaderIni, getLogs, getRules, grepLog, hookInitHttp, loadKarmaIni, parseLogLine, register, stripAnsi }
 
-const pluginApi = { asHtml, detectDisposition, detectTransactions, findDecisive, get_logreader_ini, get_logs, get_rules, grepLog, hook_init_http, load_karma_ini, parseLogLine, register, stripAnsi }
+const pluginApi = { asHtml, detectDisposition, detectTransactions, findDecisive, getLogreaderIni, getLogs, getRules, grepLog, hookInitHttp, loadKarmaIni, parseLogLine, register, stripAnsi }
 export default pluginApi

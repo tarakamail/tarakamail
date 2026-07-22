@@ -4,7 +4,7 @@ const api = {}
 
 // A subclass of Socket which reads data by line
 
-const LINE_REGEXP = /^([^\n]*\n)/
+const lineRegexp = /^([^\n]*\n)/
 
 class Socket extends EventEmitter {
   constructor(port, host) {
@@ -44,7 +44,7 @@ function setupLineProcessor(socket) {
   socket.on('data', function onSocketData(data) {
     currentData += data
     let results
-    while ((results = LINE_REGEXP.exec(currentData))) {
+    while ((results = lineRegexp.exec(currentData))) {
       const thisLine = results[1]
       currentData = currentData.slice(thisLine.length)
       socket.emit('line', thisLine)

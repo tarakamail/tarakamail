@@ -9,13 +9,13 @@ import ipaddr from 'ipaddr.js'
 class P0FClient {
   constructor(path) {
     this.sock = null
-    this.send_queue = []
-    this.receive_queue = []
-    this.recv_buffer = Buffer.alloc(0)
+    this.sendQueue = []
+    this.receiveQueue = []
+    this.recvBuffer = Buffer.alloc(0)
     this.connected = false
     this.ready = false
-    this.socket_has_error = false
-    this.restart_interval = false
+    this.socketHasError = false
+    this.restartInterval = false
 
     this.connect(path)
   }
@@ -23,41 +23,41 @@ class P0FClient {
   connect(path) {
     // each (re)connect attempt starts clean so queries arriving while we
     // reconnect get queued and drained, rather than failing fast.
-    this.socket_has_error = false
+    this.socketHasError = false
     this.sock = net.createConnection(path)
     this.sock.setTimeout(5 * 1000)
 
     this.sock.on('connect', () => {
       this.sock.setTimeout(30 * 1000)
       this.connected = true
-      this.socket_has_error = false
+      this.socketHasError = false
       this.ready = true
-      if (this.restart_interval) {
-        clearInterval(this.restart_interval)
-        this.restart_interval = false
+      if (this.restartInterval) {
+        clearInterval(this.restartInterval)
+        this.restartInterval = false
       }
-      this.process_send_queue()
+      this.processSendQueue()
     })
 
     this.sock.on('data', (data) => {
-      this.recv_buffer = Buffer.concat([this.recv_buffer, data])
-      while (this.recv_buffer.length >= 232) {
-        const frame = this.recv_buffer.subarray(0, 232)
-        this.recv_buffer = this.recv_buffer.subarray(232)
+      this.recvBuffer = Buffer.concat([this.recvBuffer, data])
+      while (this.recvBuffer.length >= 232) {
+        const frame = this.recvBuffer.subarray(0, 232)
+        this.recvBuffer = this.recvBuffer.subarray(232)
         try {
-          this.decode_response(frame)
+          this.decodeResponse(frame)
         } catch (err) {
           if (err?.message !== 'unexpected data received') throw err
         }
       }
       // subarray() keeps a view of the full backing allocation; copy the
       // unparsed remainder into a fresh buffer so a large chunk isn't held.
-      this.recv_buffer = Buffer.from(this.recv_buffer)
+      this.recvBuffer = Buffer.from(this.recvBuffer)
     })
 
     this.sock.on('drain', () => {
       this.ready = true
-      this.process_send_queue()
+      this.processSendQueue()
     })
 
     // a stalled socket emits 'timeout' but stays open; surface it as an error
@@ -70,33 +70,33 @@ class P0FClient {
       this.connected = false
       this.ready = false
       error.message = `${error.message} (socket: ${path})`
-      this.socket_has_error = error
+      this.socketHasError = error
       // drop partial bytes so they can't corrupt the next connection's frame
-      this.recv_buffer = Buffer.alloc(0)
+      this.recvBuffer = Buffer.alloc(0)
       this.sock.destroy()
 
       // Try and reconnect
-      if (!this.restart_interval) {
-        this.restart_interval = setInterval(() => {
+      if (!this.restartInterval) {
+        this.restartInterval = setInterval(() => {
           this.connect(path)
         }, 5 * 1000)
       }
-      while (this.receive_queue.length) {
-        const item = this.receive_queue.shift()
-        item.cb(this.socket_has_error)
+      while (this.receiveQueue.length) {
+        const item = this.receiveQueue.shift()
+        item.cb(this.socketHasError)
       }
-      this.process_send_queue()
+      this.processSendQueue()
     })
   }
 
   shutdown() {
-    if (this.restart_interval) {
-      clearInterval(this.restart_interval)
+    if (this.restartInterval) {
+      clearInterval(this.restartInterval)
     }
   }
 
-  decode_response(data) {
-    function decode_string(data2, start, end) {
+  decodeResponse(data) {
+    function decodeString(data2, start, end) {
       let str = ''
       for (let a = start; a < end; a++) {
         const b = data2.readUInt8(a)
@@ -106,10 +106,10 @@ class P0FClient {
       return str
     }
 
-    if (this.receive_queue.length <= 0) {
+    if (this.receiveQueue.length <= 0) {
       throw new Error('unexpected data received')
     }
-    const item = this.receive_queue.shift()
+    const item = this.receiveQueue.shift()
 
     ///////////////////
     // Decode packet //
@@ -128,22 +128,22 @@ class P0FClient {
       case 0x10: {
         const p0f = {
           query: item.ip,
-          first_seen: data.readUInt32LE(8),
-          last_seen: data.readUInt32LE(12),
-          total_conn: data.readUInt32LE(16),
-          uptime_min: data.readUInt32LE(20),
-          up_mod_days: data.readUInt32LE(24),
-          last_nat: data.readUInt32LE(28),
-          last_chg: data.readUInt32LE(32),
+          firstSeen: data.readUInt32LE(8),
+          lastSeen: data.readUInt32LE(12),
+          totalConn: data.readUInt32LE(16),
+          uptimeMin: data.readUInt32LE(20),
+          upModDays: data.readUInt32LE(24),
+          lastNat: data.readUInt32LE(28),
+          lastChg: data.readUInt32LE(32),
           distance: data.readInt16LE(36),
-          bad_sw: data.readUInt8(38),
-          os_match_q: data.readUInt8(39),
-          os_name: decode_string(data, 40, 72),
-          os_flavor: decode_string(data, 72, 104),
-          http_name: decode_string(data, 104, 136),
-          http_flavor: decode_string(data, 136, 168),
-          link_type: decode_string(data, 168, 200),
-          language: decode_string(data, 200, 232),
+          badSw: data.readUInt8(38),
+          osMatchQ: data.readUInt8(39),
+          osName: decodeString(data, 40, 72),
+          osFlavor: decodeString(data, 72, 104),
+          httpName: decodeString(data, 104, 136),
+          httpFlavor: decodeString(data, 136, 168),
+          linkType: decodeString(data, 168, 200),
+          language: decodeString(data, 200, 232),
         }
         return item.cb(null, p0f)
       }
@@ -155,8 +155,8 @@ class P0FClient {
   }
 
   query(ip, cb) {
-    if (this.socket_has_error) {
-      return cb(this.socket_has_error)
+    if (this.socketHasError) {
+      return cb(this.socketHasError)
     }
     const addr = ipaddr.parse(ip)
     const bytes = addr.toByteArray()
@@ -168,23 +168,23 @@ class P0FClient {
     }
     // enqueue and drain on connect rather than failing fast.
     if (!this.connected || !this.ready) {
-      this.send_queue.push({ ip, cb, buf })
+      this.sendQueue.push({ ip, cb, buf })
       return
     }
-    this.receive_queue.push({ ip, cb })
+    this.receiveQueue.push({ ip, cb })
     if (!this.sock.write(buf)) this.ready = false
   }
 
-  process_send_queue() {
-    while (this.send_queue.length) {
-      if (this.socket_has_error) {
-        const item = this.send_queue.shift()
-        item.cb(this.socket_has_error)
+  processSendQueue() {
+    while (this.sendQueue.length) {
+      if (this.socketHasError) {
+        const item = this.sendQueue.shift()
+        item.cb(this.socketHasError)
         continue
       }
       if (!this.ready) break
-      const item = this.send_queue.shift()
-      this.receive_queue.push({ ip: item.ip, cb: item.cb })
+      const item = this.sendQueue.shift()
+      this.receiveQueue.push({ ip: item.ip, cb: item.cb })
       if (!this.sock.write(item.buf)) {
         this.ready = false
       }
@@ -194,40 +194,40 @@ class P0FClient {
 
 
 function register() {
-  this.load_p0f_ini()
+  this.loadP0fIni()
 
-  this.register_hook('init_master', 'start_p0f_client')
-  this.register_hook('init_child', 'start_p0f_client')
+  this.registerHook('init_master', 'start_p0f_client')
+  this.registerHook('init_child', 'start_p0f_client')
 
-  this.register_hook('lookup_rdns', 'query_p0f')
-  this.register_hook('data_post', 'add_p0f_header')
+  this.registerHook('lookup_rdns', 'query_p0f')
+  this.registerHook('data_post', 'add_p0f_header')
 }
 
-function load_p0f_ini() {
+function loadP0fIni() {
   this.cfg = this.config.get('p0f.ini', () => {
-    this.load_p0f_ini()
+    this.loadP0fIni()
   })
 }
 
-function start_p0f_client(next, server) {
-  if (!this.cfg.main.socket_path) {
+function startP0fClient(next, server) {
+  if (!this.cfg.main.socketPath) {
     server.logerror('main.socket_path not defined in p0f.ini!')
     return next()
   }
   // Start p0f process
-  server.notes.p0f_client = new P0FClient(this.cfg.main.socket_path)
+  server.notes.p0fClient = new P0FClient(this.cfg.main.socketPath)
   next()
 }
 
-let query_p0f = function onLookup(next, connection) {
-  if (connection.remote.is_private) return next()
+let queryP0f = function onLookup(next, connection) {
+  if (connection.remote.isPrivate) return next()
 
-  if (!connection.server.notes.p0f_client) {
+  if (!connection.server.notes.p0fClient) {
     connection.logerror(this, 'missing p0f client')
     return next()
   }
 
-  connection.server.notes.p0f_client.query(connection.remote.ip, (err, result) => {
+  connection.server.notes.p0fClient.query(connection.remote.ip, (err, result) => {
     if (err) {
       connection.results.add(this, { err: err.message })
       return next()
@@ -238,45 +238,45 @@ let query_p0f = function onLookup(next, connection) {
       return next()
     }
 
-    connection.loginfo(this, format_results(result))
+    connection.loginfo(this, formatResults(result))
     connection.results.add(this, result)
     next()
   })
 }
 
-function format_results(r) {
+function formatResults(r) {
   const data = []
-  if (r.os_name) data.push(`os="${r.os_name} ${r.os_flavor}"`)
-  if (r.link_type) data.push(`link_type="${r.link_type}"`)
+  if (r.osName) data.push(`os="${r.osName} ${r.osFlavor}"`)
+  if (r.linkType) data.push(`link_type="${r.linkType}"`)
   if (r.distance) data.push(`distance=${r.distance}`)
-  if (r.total_conn) data.push(`total_conn=${r.total_conn}`)
-  if (r.last_nat) data.push(`shared_ip=${r.last_nat === 0 ? 'N' : 'Y'}`)
+  if (r.totalConn) data.push(`total_conn=${r.totalConn}`)
+  if (r.lastNat) data.push(`shared_ip=${r.lastNat === 0 ? 'N' : 'Y'}`)
   return data.join(' ')
 }
 
-function add_p0f_header(next, connection) {
-  if (connection.remote.is_private) return next()
+function addP0fHeader(next, connection) {
+  if (connection.remote.isPrivate) return next()
 
-  const header_name = this.cfg.main.add_header
-  if (!header_name) {
+  const headerName = this.cfg.main.addHeader
+  if (!headerName) {
     connection.logdebug(this, 'header disabled in ini')
     return next()
   }
 
-  connection.transaction.remove_header(header_name)
+  connection.transaction.removeHeader(headerName)
   const result = connection.results.get('p0f')
-  if (!result || !result.os_name) {
+  if (!result || !result.osName) {
     connection.results.add(this, { err: 'no p0f note' })
     return next()
   }
 
   connection.logdebug(this, 'adding header')
-  connection.transaction.add_header(header_name, format_results(result))
+  connection.transaction.addHeader(headerName, formatResults(result))
 
   next()
 }
 
-export { P0FClient, add_p0f_header, load_p0f_ini, query_p0f, register, start_p0f_client }
+export { P0FClient, addP0fHeader, loadP0fIni, queryP0f, register, startP0fClient }
 
-const plugin = { P0FClient, add_p0f_header, load_p0f_ini, query_p0f, register, start_p0f_client }
+const plugin = { P0FClient, addP0fHeader, loadP0fIni, queryP0f, register, startP0fClient }
 export default plugin

@@ -44,7 +44,7 @@ function redisPlugin(database) {
     port: redisEndpoint.port,
   }
   return new Promise((resolve) => {
-    p.init_redis_plugin(() => resolve(p), { notes: {} })
+    p.initRedisPlugin(() => resolve(p), { notes: {} })
   })
 }
 

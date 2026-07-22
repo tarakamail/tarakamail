@@ -15,7 +15,7 @@ import { ldapEndpoints } from './ldap-endpoints'
 
 let user, group, plugin, connection
 
-const _set_up = () => new Promise((resolve, reject) => {
+const _setUp = () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
   user = {
     uid: 'user1',
@@ -57,11 +57,11 @@ const _set_up = () => new Promise((resolve, reject) => {
 })
 
 describe('_get_alias', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('ok with test group', async () => {
-    connection.server.notes.ldappool.config.aliases.attribute_is_dn = true
-    const result = await plugin._get_alias(group.mail, connection)
+    connection.server.notes.ldappool.config.aliases.attributeIsDn = true
+    const result = await plugin._getAlias(group.mail, connection)
     assert.deepStrictEqual(
       ['nonunique1@example.com', 'user1@example.com', 'user2@example.com'],
       result.sort(),
@@ -72,34 +72,34 @@ describe('_get_alias', () => {
     connection.server.notes.ldappool.config.aliases.searchfilter =
       '(&(objectclass=*)(mailLocalAddress=%a))'
     connection.server.notes.ldappool.config.aliases.attribute = 'mailRoutingAddress'
-    const result = await plugin._get_alias('forwarder@example.com', connection)
+    const result = await plugin._getAlias('forwarder@example.com', connection)
     assert.equal('user2@example.com', result[0])
   })
 
   it('ok with resolve-by-dn', async () => {
-    connection.server.notes.ldappool.config.aliases.attribute_is_dn = true
+    connection.server.notes.ldappool.config.aliases.attributeIsDn = true
     const expected = ['user1@example.com', 'user2@example.com', 'nonunique1@example.com']
     expected.sort()
-    const result = await plugin._get_alias('postmaster@example.com', connection)
+    const result = await plugin._getAlias('postmaster@example.com', connection)
     result.sort()
     assert.equal(util.inspect(expected), util.inspect(result))
   })
 
   it('empty result with invalid mail', async () => {
-    const result = await plugin._get_alias('invalid@email', connection)
+    const result = await plugin._getAlias('invalid@email', connection)
     assert.deepStrictEqual([], result)
   })
 })
 
 describe('_get_search_conf_alias', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('get defaults', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.aliases.searchfilter = undefined
     pool.config.aliases.attribute = undefined
-    const opts = plugin._get_search_conf_alias('testMail', connection)
+    const opts = plugin._getSearchConfAlias('testMail', connection)
     assert.equal(opts.basedn, pool.config.basedn)
     assert.equal(opts.filter, '(&(objectclass=*)(mail=testMail)(mailForwardAddress=*))')
     assert.equal(opts.scope, pool.config.scope)
@@ -114,7 +114,7 @@ describe('_get_search_conf_alias', () => {
     pool.config.aliases.basedn = 'hop around as you like'
     pool.config.aliases.searchfilter = '(&(objectclass=posixAccount)(mail=%a))'
     pool.config.aliases.scope = 'one two three'
-    const opts = plugin._get_search_conf_alias('testMail', connection)
+    const opts = plugin._getSearchConfAlias('testMail', connection)
     assert.equal(opts.basedn, 'hop around as you like')
     assert.equal(opts.filter, '(&(objectclass=posixAccount)(mail=testMail))')
     assert.equal(opts.scope, 'one two three')
@@ -127,7 +127,7 @@ describe('_get_search_conf_alias', () => {
   const done = (error) => (error ? reject(error) : resolve())
     const pool = connection.server.notes.ldappool
     pool.config.aliases.searchfilter = undefined
-    const opts = plugin._get_search_conf_alias('*)(mail=*', connection)
+    const opts = plugin._getSearchConfAlias('*)(mail=*', connection)
     assert.equal(
       opts.filter,
       '(&(objectclass=*)(mail=\\2a\\29\\28mail=\\2a)(mailForwardAddress=*))',
@@ -138,15 +138,15 @@ describe('_get_search_conf_alias', () => {
 })
 
 describe('_resolve_dn_to_alias', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('ok one', async () => {
-    const result = await plugin._resolve_dn_to_alias([user.dn], connection)
+    const result = await plugin._resolveDnToAlias([user.dn], connection)
     assert.equal(user.mail, result)
   })
 
   it('ok multiple', async () => {
-    const result = await plugin._resolve_dn_to_alias(group.member, connection)
+    const result = await plugin._resolveDnToAlias(group.member, connection)
     result.sort()
     assert.equal('nonunique1@example.com', result[0])
     assert.equal('user1@example.com', result[1])
@@ -154,13 +154,13 @@ describe('_resolve_dn_to_alias', () => {
   })
 
   it('empty array when unknown dn', async () => {
-    const result = await plugin._resolve_dn_to_alias(['uid=unknown,dc=wherever,dc=com'], connection)
+    const result = await plugin._resolveDnToAlias(['uid=unknown,dc=wherever,dc=com'], connection)
     assert.equal(0, result.length)
   })
 })
 
 describe('aliases', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('ignore if invalid call / no rcpt', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
@@ -205,14 +205,14 @@ describe('aliases', () => {
 }))
   it('resolve group members', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction = { rcpt_to: [group.mail] }
-    connection.server.notes.ldappool.config.aliases.attribute_is_dn = true
+    connection.transaction = { rcptTo: [group.mail] }
+    connection.server.notes.ldappool.config.aliases.attributeIsDn = true
     const expected = ['<user1@example.com>', '<user2@example.com>', '<nonunique1@example.com>']
     expected.sort()
     function next(result) {
       assert.equal(undefined, result)
-      connection.transaction.rcpt_to.sort()
-      assert.equal(expected.toString(), connection.transaction.rcpt_to.toString())
+      connection.transaction.rcptTo.sort()
+      assert.equal(expected.toString(), connection.transaction.rcptTo.toString())
       done()
     }
     plugin.aliases(next, connection, [{ address: group.mail }])
@@ -220,10 +220,10 @@ describe('aliases', () => {
 }))
   it('do not change non-aliased user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction = { rcpt_to: ['still the same'] }
+    connection.transaction = { rcptTo: ['still the same'] }
     function next(result) {
       assert.equal(undefined, result)
-      assert.equal('still the same', connection.transaction.rcpt_to.toString())
+      assert.equal('still the same', connection.transaction.rcptTo.toString())
       done()
     }
     plugin.aliases(next, connection, [{ address: user.mail }])
@@ -231,13 +231,13 @@ describe('aliases', () => {
 }))
   it('resolve forwarding user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction = { rcpt_to: ['forwarder@example.com'] }
+    connection.transaction = { rcptTo: ['forwarder@example.com'] }
     connection.server.notes.ldappool.config.aliases.searchfilter =
       '(&(objectclass=*)(mailLocalAddress=%a))'
     connection.server.notes.ldappool.config.aliases.attribute = 'mailRoutingAddress'
     function next(result) {
       assert.equal(undefined, result)
-      assert.equal('<user2@example.com>', connection.transaction.rcpt_to.toString())
+      assert.equal('<user2@example.com>', connection.transaction.rcptTo.toString())
       done()
     }
     plugin.aliases(next, connection, [{ address: 'forwarder@example.com' }])

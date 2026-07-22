@@ -4,47 +4,47 @@ import { parseHeader } from '@tarakamail/email-address'
 
 import tlds from '@tarakamail/tld'
 
-import net_utils from '@tarakamail/net-utils'
+import netUtils from '@tarakamail/net-utils'
 import utils from '@tarakamail/utils'
 // access plugin
 
 
 function register() {
-  this.init_config() // init this.cfg
-  this.init_lists()
-  this.load_access_ini() // update with *.ini settings
+  this.initConfig() // init this.cfg
+  this.initLists()
+  this.loadAccessIni() // update with *.ini settings
 
   for (const c of ['black', 'white']) {
     for (const p in this.cfg[c]) {
-      this.load_file(c, p)
+      this.loadFile(c, p)
     }
     for (const p in this.cfg.re[c]) {
-      this.load_re_file(c, p)
+      this.loadReFile(c, p)
     }
   }
 
   if (this.cfg.check.conn) {
-    this.register_hook('connect', 'rdns_access')
+    this.registerHook('connect', 'rdns_access')
   }
   if (this.cfg.check.mail) {
-    this.register_hook('mail', 'mail_from_access')
+    this.registerHook('mail', 'mail_from_access')
   }
   if (this.cfg.check.rcpt) {
-    this.register_hook('rcpt', 'rcpt_to_access')
+    this.registerHook('rcpt', 'rcpt_to_access')
   }
 
   if (this.cfg.check.any) {
-    this.load_domain_file('domain', 'any')
+    this.loadDomainFile('domain', 'any')
     for (const hook of ['connect', 'helo', 'ehlo', 'mail', 'rcpt']) {
-      this.register_hook(hook, 'any')
+      this.registerHook(hook, 'any')
     }
-    this.register_hook('data_post', 'data_any')
+    this.registerHook('data_post', 'data_any')
   }
 }
 
-function init_config() {
+function initConfig() {
   this.cfg = {
-    deny_msg: {
+    denyMsg: {
       conn: 'You are not allowed to connect',
       mail: 'That sender cannot send mail here',
       rcpt: 'That recipient is not allowed',
@@ -77,7 +77,7 @@ function init_config() {
   }
 }
 
-function load_access_ini() {
+function loadAccessIni() {
   const cfg = this.config.get(
     'access.ini',
     {
@@ -90,13 +90,13 @@ function load_access_ini() {
       ],
     },
     () => {
-      this.load_access_ini()
+      this.loadAccessIni()
     },
   )
 
   this.cfg.check = cfg.check
-  if (cfg.deny_msg) {
-    Object.assign(this.cfg.deny_msg, cfg.deny_msg)
+  if (cfg.denyMsg) {
+    Object.assign(this.cfg.denyMsg, cfg.denyMsg)
   }
 
   this.cfg.rcpt = cfg.rcpt
@@ -110,13 +110,13 @@ function load_access_ini() {
   }
   for (const [phase, file] of Object.entries(compatFiles)) {
     const compat = this.config.get(file)
-    if (compat?.general?.deny_msg) {
-      this.cfg.deny_msg[phase] = compat.general.deny_msg
+    if (compat?.general?.denyMsg) {
+      this.cfg.denyMsg[phase] = compat.general.denyMsg
     }
   }
 }
 
-function init_lists() {
+function initLists() {
   // null-prototype maps prevent prototype pollution from config-file entries
   // (e.g. an entry of `__proto__` cannot reach Object.prototype)
   const bag = () => Object.create(null)
@@ -125,7 +125,7 @@ function init_lists() {
     white: { conn: bag(), mail: bag(), rcpt: bag() },
     domain: { any: bag() },
   }
-  this.list_re = {
+  this.listRe = {
     black: bag(),
     white: bag(),
   }
@@ -140,14 +140,14 @@ const invalidHosts = new Set([
   'NXDOMAIN',
 ])
 
-function get_domain(hook, connection, params) {
+function getDomain(hook, connection, params) {
   switch (hook) {
     case 'connect':
       if (invalidHosts.has(connection.remote.host)) return
       return connection.remote.host
     case 'helo':
     case 'ehlo':
-      if (net_utils.is_ip_literal(params)) return
+      if (netUtils.isIpLiteral(params)) return
       return params
     case 'mail':
     case 'rcpt':
@@ -156,20 +156,20 @@ function get_domain(hook, connection, params) {
   return
 }
 
-function any_whitelist(
+function anyWhitelist(
   connection,
   hook,
   params,
   domain,
-  org_domain,
+  orgDomain,
 ) {
   if (['mail', 'rcpt'].includes(hook)) {
     const email = params?.[0]?.address
-    if (email && this.in_list('domain', 'any', `!${email}`)) return true
+    if (email && this.inList('domain', 'any', `!${email}`)) return true
   }
 
-  if (this.in_list('domain', 'any', `!${org_domain}`)) return true
-  if (this.in_list('domain', 'any', `!${domain}`)) return true
+  if (this.inList('domain', 'any', `!${orgDomain}`)) return true
+  if (this.inList('domain', 'any', `!${domain}`)) return true
 
   return false
 }
@@ -184,7 +184,7 @@ function any(next, connection, params) {
   }
 
   // step 1: get a domain name from whatever info is available
-  const domain = this.get_domain(hook, connection, params)
+  const domain = this.getDomain(hook, connection, params)
   if (!domain) {
     connection.logdebug(this, `domain detect failed on hook: ${hook}`)
     return next()
@@ -197,8 +197,8 @@ function any(next, connection, params) {
     return next()
   }
 
-  const org_domain = tlds.get_organizational_domain(domain)
-  if (!org_domain) {
+  const orgDomain = tlds.getOrganizationalDomain(domain)
+  if (!orgDomain) {
     connection.loginfo(this, `no org domain from ${domain}`)
     return next()
   }
@@ -206,7 +206,7 @@ function any(next, connection, params) {
   const file = this.cfg.domain.any
 
   // step 2: check for whitelist
-  if (this.any_whitelist(connection, hook, params, domain, org_domain)) {
+  if (this.anyWhitelist(connection, hook, params, domain, orgDomain)) {
     const whiteResults = {
       pass: `${hook}:${file}`,
       whitelist: true,
@@ -217,9 +217,9 @@ function any(next, connection, params) {
   }
 
   // step 3: check for blacklist
-  if (this.in_list('domain', 'any', org_domain)) {
+  if (this.inList('domain', 'any', orgDomain)) {
     connection.results.add(this, {
-      fail: `${file}(${org_domain})`,
+      fail: `${file}(${orgDomain})`,
       blacklist: true,
       emit: true,
     })
@@ -230,7 +230,7 @@ function any(next, connection, params) {
   next()
 }
 
-function rdns_store_results(connection, color, file) {
+function rdnsStoreResults(connection, color, file) {
   switch (color) {
     case 'white':
       connection.results.add(this, { whitelist: true, pass: file, emit: true })
@@ -241,7 +241,7 @@ function rdns_store_results(connection, color, file) {
   }
 }
 
-function rdns_is_listed(connection, color) {
+function rdnsIsListed(connection, color) {
   const addrs = [connection.remote.ip, connection.remote.host]
 
   for (let addr of addrs) {
@@ -251,15 +251,15 @@ function rdns_is_listed(connection, color) {
     let file = this.cfg[color].conn
     connection.logdebug(this, `checking ${addr} against ${file}`)
 
-    if (this.in_list(color, 'conn', addr)) {
-      this.rdns_store_results(connection, color, file)
+    if (this.inList(color, 'conn', addr)) {
+      this.rdnsStoreResults(connection, color, file)
       return true
     }
 
     file = this.cfg.re[color].conn
     connection.logdebug(this, `checking ${addr} against ${file}`)
-    if (this.in_re_list(color, 'conn', addr, connection)) {
-      this.rdns_store_results(connection, color, file)
+    if (this.inReList(color, 'conn', addr, connection)) {
+      this.rdnsStoreResults(connection, color, file)
       return true
     }
   }
@@ -267,24 +267,24 @@ function rdns_is_listed(connection, color) {
   return false
 }
 
-function rdns_access(next, connection) {
+function rdnsAccess(next, connection) {
   if (!this.cfg.check.conn) return next()
 
-  if (this.rdns_is_listed(connection, 'white')) return next()
+  if (this.rdnsIsListed(connection, 'white')) return next()
 
-  const deny_msg = `${connection.remote.host} [${connection.remote.ip}] ${this.cfg.deny_msg.conn}`
-  if (this.rdns_is_listed(connection, 'black'))
-    return next(DENYDISCONNECT, deny_msg)
+  const denyMsg = `${connection.remote.host} [${connection.remote.ip}] ${this.cfg.denyMsg.conn}`
+  if (this.rdnsIsListed(connection, 'black'))
+    return next(DENYDISCONNECT, denyMsg)
 
   connection.results.add(this, { msg: 'unlisted(conn)' })
   next()
 }
 
-function mail_from_access(next, connection, params) {
+function mailFromAccess(next, connection, params) {
   if (!this.cfg.check.mail) return next()
 
-  const mail_from = params?.[0]?.address
-  if (!mail_from) {
+  const mailFrom = params?.[0]?.address
+  if (!mailFrom) {
     connection.transaction.results.add(this, {
       skip: 'null sender',
       emit: true,
@@ -294,46 +294,46 @@ function mail_from_access(next, connection, params) {
 
   // address whitelist checks
   let file = this.cfg.white.mail
-  connection.logdebug(this, `checking ${mail_from} against ${file}`)
-  if (this.in_list('white', 'mail', mail_from)) {
+  connection.logdebug(this, `checking ${mailFrom} against ${file}`)
+  if (this.inList('white', 'mail', mailFrom)) {
     connection.transaction.results.add(this, { pass: file, emit: true })
     return next()
   }
 
   file = this.cfg.re.white.mail
-  connection.logdebug(this, `checking ${mail_from} against ${file}`)
-  if (this.in_re_list('white', 'mail', mail_from, connection)) {
+  connection.logdebug(this, `checking ${mailFrom} against ${file}`)
+  if (this.inReList('white', 'mail', mailFrom, connection)) {
     connection.transaction.results.add(this, { pass: file, emit: true })
     return next()
   }
 
   // address blacklist checks
   file = this.cfg.black.mail
-  if (this.in_list('black', 'mail', mail_from)) {
+  if (this.inList('black', 'mail', mailFrom)) {
     connection.transaction.results.add(this, { fail: file, emit: true })
-    return next(DENY, `${mail_from} ${this.cfg.deny_msg.mail}`)
+    return next(DENY, `${mailFrom} ${this.cfg.denyMsg.mail}`)
   }
 
   file = this.cfg.re.black.mail
-  connection.logdebug(this, `checking ${mail_from} against ${file}`)
-  if (this.in_re_list('black', 'mail', mail_from, connection)) {
+  connection.logdebug(this, `checking ${mailFrom} against ${file}`)
+  if (this.inReList('black', 'mail', mailFrom, connection)) {
     connection.transaction.results.add(this, { fail: file, emit: true })
-    return next(DENY, `${mail_from} ${this.cfg.deny_msg.mail}`)
+    return next(DENY, `${mailFrom} ${this.cfg.denyMsg.mail}`)
   }
 
   connection.transaction.results.add(this, { msg: 'unlisted(mail)' })
   next()
 }
 
-function rcpt_to_access(next, connection, params) {
+function rcptToAccess(next, connection, params) {
   if (!this.cfg.check.rcpt) return next()
 
-  const pass_status = this.cfg.rcpt.accept ? OK : undefined
+  const passStatus = this.cfg.rcpt.accept ? OK : undefined
 
-  const rcpt_to = params?.[0]?.address
+  const rcptTo = params?.[0]?.address
 
   // address whitelist checks
-  if (!rcpt_to) {
+  if (!rcptTo) {
     connection.transaction.results.add(this, {
       skip: 'null rcpt',
       emit: true,
@@ -342,71 +342,71 @@ function rcpt_to_access(next, connection, params) {
   }
 
   let file = this.cfg.white.rcpt
-  if (this.in_list('white', 'rcpt', rcpt_to)) {
+  if (this.inList('white', 'rcpt', rcptTo)) {
     connection.transaction.results.add(this, { pass: file, emit: true })
-    return next(pass_status)
+    return next(passStatus)
   }
 
   file = this.cfg.re.white.rcpt
-  if (this.in_re_list('white', 'rcpt', rcpt_to, connection)) {
+  if (this.inReList('white', 'rcpt', rcptTo, connection)) {
     connection.transaction.results.add(this, { pass: file, emit: true })
-    return next(pass_status)
+    return next(passStatus)
   }
 
   // address blacklist checks
   file = this.cfg.black.rcpt
-  if (this.in_list('black', 'rcpt', rcpt_to)) {
+  if (this.inList('black', 'rcpt', rcptTo)) {
     connection.transaction.results.add(this, { fail: file, emit: true })
-    return next(DENY, `${rcpt_to} ${this.cfg.deny_msg.rcpt}`)
+    return next(DENY, `${rcptTo} ${this.cfg.denyMsg.rcpt}`)
   }
 
   file = this.cfg.re.black.rcpt
-  if (this.in_re_list('black', 'rcpt', rcpt_to, connection)) {
+  if (this.inReList('black', 'rcpt', rcptTo, connection)) {
     connection.transaction.results.add(this, { fail: file, emit: true })
-    return next(DENY, `${rcpt_to} ${this.cfg.deny_msg.rcpt}`)
+    return next(DENY, `${rcptTo} ${this.cfg.denyMsg.rcpt}`)
   }
 
   connection.transaction.results.add(this, { msg: 'unlisted(rcpt)' })
   next()
 }
 
-function data_any(next, connection) {
-  const hdr_from = connection.transaction.header.get_decoded('From')
-  if (!hdr_from) {
+function dataAny(next, connection) {
+  const hdrFrom = connection.transaction.header.getDecoded('From')
+  if (!hdrFrom) {
     connection.transaction.results.add(this, { fail: 'data(missing_from)' })
     return next()
   }
 
-  let hdr_addr
+  let hdrAddr
   try {
-    hdr_addr = parseHeader(hdr_from)[0]
+    hdrAddr = parseHeader(hdrFrom)[0]
   } catch {
     /* hdr_addr stays undefined */
   }
-  if (!hdr_addr) {
+  if (!hdrAddr) {
     connection.transaction.results.add(this, {
-      fail: `data(unparsable_from:${hdr_from})`,
+      fail: `data(unparsable_from:${hdrFrom})`,
     })
     return next()
   }
 
-  const hdr_dom = tlds.get_organizational_domain(hdr_addr.host)
-  if (!hdr_dom) {
+  const hdrDom = tlds.getOrganizationalDomain(hdrAddr.host)
+  if (!hdrDom) {
     connection.transaction.results.add(this, {
-      fail: `data(no_od_from:${hdr_addr})`,
+      fail: `data(no_od_from:${hdrAddr})`,
     })
     return next()
   }
 
   const file = this.cfg.domain.any
-  if (this.in_list('domain', 'any', `!${hdr_dom}`)) {
+  if (this.inList('domain', 'any', `!${hdrDom}`)) {
     connection.results.add(this, { pass: file, whitelist: true, emit: true })
     return next()
   }
 
-  if (this.in_list('domain', 'any', hdr_dom)) {
+  if (this.inList('domain', 'any', hdrDom)) {
     connection.results.add(this, {
-      fail: `${file}(${hdr_dom})`,
+      fail: `${file}(${hdrDom})`,
       blacklist: true,
       emit: true,
     })
@@ -417,7 +417,7 @@ function data_any(next, connection) {
   next()
 }
 
-function in_list(type, phase, address) {
+function inList(type, phase, address) {
   if (this.list[type][phase] === undefined) {
     this.logdebug(`phase not defined: ${phase}`)
     return false
@@ -427,8 +427,8 @@ function in_list(type, phase, address) {
   return false
 }
 
-function in_re_list(type, phase, address, connection) {
-  const regexes = this.list_re[type][phase]
+function inReList(type, phase, address, connection) {
+  const regexes = this.listRe[type][phase]
   if (!regexes?.length) return false
 
   const log = connection
@@ -445,17 +445,17 @@ function in_re_list(type, phase, address, connection) {
   return false
 }
 
-function load_file(type, phase) {
+function loadFile(type, phase) {
   if (!this.cfg.check[phase]) {
     this.logdebug(`skipping ${this.cfg[type][phase]}`)
     return
   }
 
-  const file_name = this.cfg[type][phase]
+  const fileName = this.cfg[type][phase]
 
   // load config with a self-referential callback
-  const list = this.config.get(file_name, 'list', () => {
-    this.load_file(type, phase)
+  const list = this.config.get(fileName, 'list', () => {
+    this.loadFile(type, phase)
   })
 
   // toLower when loading spends a fraction of a second at load time
@@ -467,37 +467,37 @@ function load_file(type, phase) {
   this.list[type][phase] = listAsHash
 }
 
-function load_re_file(type, phase) {
+function loadReFile(type, phase) {
   if (!this.cfg.check[phase]) {
     this.logdebug(`skipping ${this.cfg.re[type][phase]}`)
     return
   }
 
-  const regex_list = utils.valid_regexes(
+  const regexList = utils.validRegexes(
     this.config.get(this.cfg.re[type][phase], 'list', () => {
-      this.load_re_file(type, phase)
+      this.loadReFile(type, phase)
     }),
   )
 
-  if (regex_list.length === 0) {
+  if (regexList.length === 0) {
     this.logdebug(`empty file: ${this.cfg.re[type][phase]}`)
-    this.list_re[type][phase] = []
+    this.listRe[type][phase] = []
     return
   }
 
   // compile the regexes at the designated location
-  this.list_re[type][phase] = regex_list.map((r) => new RegExp(`^(${r})$`, 'i'))
+  this.listRe[type][phase] = regexList.map((r) => new RegExp(`^(${r})$`, 'i'))
 }
 
-function load_domain_file(type, phase) {
+function loadDomainFile(type, phase) {
   if (!this.cfg.check[phase]) {
     this.logdebug(`skipping ${this.cfg[type][phase]}`)
     return
   }
 
-  const file_name = this.cfg[type][phase]
-  const list = this.config.get(file_name, 'list', () => {
-    this.load_domain_file(type, phase)
+  const fileName = this.cfg[type][phase]
+  const list = this.config.get(fileName, 'list', () => {
+    this.loadDomainFile(type, phase)
   })
 
   // lowercase list items at load (much faster than at run time)
@@ -508,12 +508,12 @@ function load_domain_file(type, phase) {
       this.list[type][phase][entry.toLowerCase()] = true
       continue
     }
-    const d = tlds.get_organizational_domain(entry)
+    const d = tlds.getOrganizationalDomain(entry)
     if (d) this.list[type][phase][d.toLowerCase()] = true
   }
 }
 
-export { any, any_whitelist, data_any, get_domain, in_list, in_re_list, init_config, init_lists, load_access_ini, load_domain_file, load_file, load_re_file, mail_from_access, rcpt_to_access, rdns_access, rdns_is_listed, rdns_store_results, register }
+export { any, anyWhitelist, dataAny, getDomain, inList, inReList, initConfig, initLists, loadAccessIni, loadDomainFile, loadFile, loadReFile, mailFromAccess, rcptToAccess, rdnsAccess, rdnsIsListed, rdnsStoreResults, register }
 
-const plugin = { any, any_whitelist, data_any, get_domain, in_list, in_re_list, init_config, init_lists, load_access_ini, load_domain_file, load_file, load_re_file, mail_from_access, rcpt_to_access, rdns_access, rdns_is_listed, rdns_store_results, register }
+const plugin = { any, anyWhitelist, dataAny, getDomain, inList, inReList, initConfig, initLists, loadAccessIni, loadDomainFile, loadFile, loadReFile, mailFromAccess, rcptToAccess, rdnsAccess, rdnsIsListed, rdnsStoreResults, register }
 export default plugin

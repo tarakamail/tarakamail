@@ -7,7 +7,14 @@ const require = createRequire(import.meta.url)
 const api = {}
 
 
-const UNSUPPORTED_TYPE = 'Unsupported structured config type'
+const unsupportedType = 'Unsupported structured config type'
+const camelCaseName = (name) => name.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
+
+function camelCaseKeys(value) {
+  if (Array.isArray(value)) return value.map(camelCaseKeys)
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [camelCaseName(key), camelCaseKeys(item)]))
+}
 
 const parseHjson = (data) => {
   try {
@@ -31,13 +38,13 @@ const getParser = (type) => {
     case 'yaml':
       return yaml.parse
     default:
-      throw new Error(`${UNSUPPORTED_TYPE}: ${type}`)
+      throw new Error(`${unsupportedType}: ${type}`)
   }
 }
 
-api.load = (name, type) => getParser(type)(fs.readFileSync(name, 'UTF-8'))
+api.load = (name, type) => camelCaseKeys(getParser(type)(fs.readFileSync(name, 'UTF-8')))
 
-api.loadPromise = async (name, type) => getParser(type)(await fsp.readFile(name, 'UTF-8'))
+api.loadPromise = async (name, type) => camelCaseKeys(getParser(type)(await fsp.readFile(name, 'UTF-8')))
 
 api.empty = () => ({})
 

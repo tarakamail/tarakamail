@@ -5,14 +5,14 @@ import utils from '@tarakamail/utils'
 
 
 function register() {
-  this.syslog_module ??= modernSyslog
-  this.load_syslog_ini()
-  this.init_syslog()
-  this.register_hook('log', 'syslog')
+  this.syslogModule ??= modernSyslog
+  this.loadSyslogIni()
+  this.initSyslog()
+  this.registerHook('log', 'syslog')
 }
 
-function init_syslog() {
-  const syslog = this.syslog_module
+function initSyslog() {
+  const syslog = this.syslogModule
   let options = 0
   for (const opt of ['pid', 'odelay', 'cons', 'ndelay', 'nowait']) {
     if (this.cfg.general[opt]) options |= syslog[`LOG_${opt.toUpperCase()}`]
@@ -22,7 +22,7 @@ function init_syslog() {
   syslog.init(name, options, syslog[`LOG_${facility}`] ?? syslog.LOG_MAIL)
 }
 
-function load_syslog_ini() {
+function loadSyslogIni() {
   this.cfg = this.config.get(
     'syslog.ini',
     {
@@ -36,9 +36,9 @@ function load_syslog_ini() {
       ],
     },
     () => {
-      this.load_syslog_ini()
+      this.loadSyslogIni()
       // skip on the initial call from register()
-      if (this.hooks?.log) this.init_syslog()
+      if (this.hooks?.log) this.initSyslog()
     },
   )
 
@@ -46,7 +46,7 @@ function load_syslog_ini() {
 }
 
 function syslog(next, logger, log) {
-  const syslog = this.syslog_module
+  const syslog = this.syslogModule
   const data = utils.sanitize(log.data, { replacement: ' ', keepTab: true })
   switch (log.level.toUpperCase()) {
     case 'INFO':
@@ -79,14 +79,14 @@ function syslog(next, logger, log) {
       syslog.log(syslog.LOG_DEBUG, data)
   }
 
-  if (this.cfg.general.always_ok) {
+  if (this.cfg.general.alwaysOk) {
     next(constants.OK)
     return
   }
   next()
 }
 
-export { init_syslog, load_syslog_ini, register, syslog }
+export { initSyslog, loadSyslogIni, register, syslog }
 
-const plugin = { init_syslog, load_syslog_ini, register, syslog }
+const plugin = { initSyslog, loadSyslogIni, register, syslog }
 export default plugin

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 describe('parse_routeviews', () => {
   const plugin = makePlugin('asn', { configDir: 'test' })
-  plugin.load_asn_ini()
+  plugin.loadAsnIni()
 
   const cases = [
     { input: '40431', expected: undefined, desc: 'asn-only string returns undefined' },
@@ -39,7 +39,7 @@ describe('parse_routeviews', () => {
 
   for (const { input, expected, desc } of cases) {
     it(desc, () => {
-      assert.deepEqual(plugin.parse_routeviews(input), expected)
+      assert.deepEqual(plugin.parseRouteviews(input), expected)
     })
   }
 })

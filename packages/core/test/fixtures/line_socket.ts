@@ -1,10 +1,10 @@
 const fixture = {}
 import eventsModule from 'node:events'
-import test_fixturesModule from '@tarakamail/test-fixtures'
+import testFixturesmodule from '@tarakamail/test-fixtures'
 
 
 const events = eventsModule
-const fixtures = test_fixturesModule
+const fixtures = testFixturesmodule
 const { stub } = fixtures.stub
 
 class Socket extends events.EventEmitter {

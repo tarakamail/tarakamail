@@ -18,11 +18,11 @@ import { domainToASCII } from 'node:url'
 import {
   Cursor,
   parseError,
-  IPV4_RE,
-  IPV6_HEX_RE,
-  STANDARDIZED_TAG_RE,
-  DCONTENT_RE,
-  NON_ASCII_RE,
+  ipv4Re,
+  ipv6HexRe,
+  standardizedTagRe,
+  dcontentRe,
+  nonAsciiRe,
 } from './cursor'
 
 function parseAddressLiteral(cursor) {
@@ -53,13 +53,13 @@ function parseAddressLiteral(cursor) {
 }
 
 function validateLiteralBody(body, opts) {
-  if (IPV4_RE.test(body)) return true
+  if (ipv4Re.test(body)) return true
   const colonIdx = body.indexOf(':')
   if (colonIdx < 1) return false
   const tag = body.slice(0, colonIdx)
   const content = body.slice(colonIdx + 1)
-  if (!STANDARDIZED_TAG_RE.test(tag)) return false
-  if (!content || !DCONTENT_RE.test(content)) return false
+  if (!standardizedTagRe.test(tag)) return false
+  if (!content || !dcontentRe.test(content)) return false
   // The "IPv6" tag is reserved by RFC-5321 for IPv6-addr — reject
   // malformed addresses unless the caller has opted into postel mode.
   if (!opts?.postel && tag.toLowerCase() === 'ipv6') {
@@ -89,7 +89,7 @@ function validateIPv6(s) {
   if (dotIdx !== -1) {
     const sepIdx = s.lastIndexOf(':', dotIdx)
     if (sepIdx === -1) return false
-    if (!IPV4_RE.test(s.slice(sepIdx + 1))) return false
+    if (!ipv4Re.test(s.slice(sepIdx + 1))) return false
     body = `${s.slice(0, sepIdx + 1)}0:0`
   }
 
@@ -99,15 +99,15 @@ function validateIPv6(s) {
     const right = body.slice(dc + 2)
     const leftGroups = left === '' ? [] : left.split(':')
     const rightGroups = right === '' ? [] : right.split(':')
-    for (const g of leftGroups) if (!IPV6_HEX_RE.test(g)) return false
-    for (const g of rightGroups) if (!IPV6_HEX_RE.test(g)) return false
+    for (const g of leftGroups) if (!ipv6HexRe.test(g)) return false
+    for (const g of rightGroups) if (!ipv6HexRe.test(g)) return false
     // "::" represents at least 2 zero groups; total explicit groups ≤ 6.
     return leftGroups.length + rightGroups.length <= 6
   }
 
   const groups = body.split(':')
   if (groups.length !== 8) return false
-  for (const g of groups) if (!IPV6_HEX_RE.test(g)) return false
+  for (const g of groups) if (!ipv6HexRe.test(g)) return false
   return true
 }
 
@@ -115,7 +115,7 @@ function validateIPv6(s) {
 // platform's UTS-46 implementation. Returns the original string when
 // there is no non-ASCII content, throws on invalid IDN input.
 function toASCIIDomain(domain) {
-  if (!NON_ASCII_RE.test(domain)) return domain
+  if (!nonAsciiRe.test(domain)) return domain
   const ascii = domainToASCII(domain)
   if (!ascii) throw new Error('invalid IDN domain')
   return ascii

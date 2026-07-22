@@ -68,7 +68,7 @@ describe('extractName — ReDoS resistance', () => {
   // runner. Earlier revisions tried 100ms then a scaling ratio; both
   // were flaky precisely because linear timings here are tiny and
   // noisy. Don't reintroduce a tight bound.
-  const BUDGET_MS = 1500
+  const budgetMs = 1500
   const REPS = 100_000
 
   // Best of a few runs — discards GC/scheduler transients. The bound is
@@ -99,8 +99,8 @@ describe('extractName — ReDoS resistance', () => {
       extractName(...args) // warm the JIT
       const ms = minMs(() => extractName(...args))
       assert.ok(
-        ms < BUDGET_MS,
-        `${name}: ${ms.toFixed(1)}ms (≥ ${BUDGET_MS}ms ⇒ catastrophic backtracking)`,
+        ms < budgetMs,
+        `${name}: ${ms.toFixed(1)}ms (≥ ${budgetMs}ms ⇒ catastrophic backtracking)`,
       )
     })
   }

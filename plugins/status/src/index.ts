@@ -11,20 +11,20 @@ import outboundQueue from '@tarakamail/core/outbound/queue'
 
 export function register () {
     this.outbound = outbound
-    this.queue_dir = outboundQueue.queue_dir
+    this.queueDir = outboundQueue.queueDir
 }
 
-export const hook_capabilities = (next, connection) => {
-    if (connection.remote.is_local) {
+export const hookCapabilities = (next, connection) => {
+    if (connection.remote.isLocal) {
         connection.capabilities.push('STATUS')
     }
 
     next()
 }
 
-export function hook_unrecognized_command (next, connection, params) {
+export function hookUnrecognizedCommand (next, connection, params) {
     if (params[0] !== 'STATUS') return next()
-    if (!connection.remote.is_local) return next(DENY, 'STATUS not allowed remotely')
+    if (!connection.remote.isLocal) return next(DENY, 'STATUS not allowed remotely')
 
     this.run(params[1], (err, result) => {
         if (err) return next(DENY, err.message)
@@ -35,52 +35,52 @@ export function hook_unrecognized_command (next, connection, params) {
 
 export function run (cmd, cb) {
     if (this.server.cluster && !/^QUEUE LIST/.test(cmd)) {
-        this.call_master(cmd, cb)
+        this.callMaster(cmd, cb)
     } else {
-        this.command_action(cmd, cb)
+        this.commandAction(cmd, cb)
     }
 }
 
-export function command_action (cmd, cb) {
+export function commandAction (cmd, cb) {
     const params = cmd.split(' ')
 
     switch (params.shift()) {
         case 'POOL':
-            return this.pool_action(params, cb)
+            return this.poolAction(params, cb)
         case 'QUEUE':
-            return this.queue_action(params, cb)
+            return this.queueAction(params, cb)
         default:
             cb('unknown STATUS command')
     }
 }
 
-export function pool_action (params, cb) {
+export function poolAction (params, cb) {
     switch (params.shift()) {
         case 'LIST':
-            return this.pool_list(cb)
+            return this.poolList(cb)
         default:
             cb('unknown POOL command')
     }
 }
 
-export function queue_action (params, cb) {
+export function queueAction (params, cb) {
     switch (params.shift()) {
         case 'LIST':
-            return this.queue_list(cb)
+            return this.queueList(cb)
         case 'STATS':
-            return this.queue_stats(cb)
+            return this.queueStats(cb)
         case 'INSPECT':
-            return this.queue_inspect(cb)
+            return this.queueInspect(cb)
         case 'DISCARD':
-            return this.queue_discard(params.shift(), cb)
+            return this.queueDiscard(params.shift(), cb)
         case 'PUSH':
-            return this.queue_push(params.shift(), cb)
+            return this.queuePush(params.shift(), cb)
         default:
             cb('unknown QUEUE command')
     }
 }
 
-export function pool_list (cb) {
+export function poolList (cb) {
     const result = {}
 
     if (this.server.notes.pool) {
@@ -97,19 +97,19 @@ export function pool_list (cb) {
     cb(null, result)
 }
 
-export async function queue_list (cb) {
+export async function queueList (cb) {
     try {
-        const qlist = await this.outbound.list_queue()
+        const qlist = await this.outbound.listQueue()
         const result = []
 
         for (const todo of qlist) {
             result.push({
                 file: todo.file,
                 uuid: todo.uuid,
-                queue_time: todo.queue_time,
+                queueTime: todo.queueTime,
                 domain: todo.domain,
-                from: todo.mail_from.toString(),
-                to: todo.rcpt_to.map((r) => r.toString()),
+                from: todo.mailFrom.toString(),
+                to: todo.rcptTo.map((r) => r.toString()),
             })
         }
 
@@ -119,39 +119,39 @@ export async function queue_list (cb) {
     }
 }
 
-export function queue_stats (cb) {
-    cb(null, this.outbound.get_stats())
+export function queueStats (cb) {
+    cb(null, this.outbound.getStats())
 }
 
-export function queue_inspect (cb) {
-    const delivery_queue_items = this.outbound.delivery_queue.tasks
-    const fail_queue_items = this.outbound.temp_fail_queue.queue
+export function queueInspect (cb) {
+    const deliveryQueueItems = this.outbound.deliveryQueue.tasks
+    const failQueueItems = this.outbound.tempFailQueue.queue
 
     cb(null, {
-        delivery_queue: delivery_queue_items.map((hmail) => ({
+        deliveryQueue: deliveryQueueItems.map((hmail) => ({
             id: hmail.file,
         })),
-        temp_fail_queue: fail_queue_items.map((tqtimer) => ({
+        tempFailQueue: failQueueItems.map((tqtimer) => ({
             id: tqtimer.id,
-            fire_time: tqtimer.fire_time,
+            fireTime: tqtimer.fireTime,
         })),
     })
 }
 
-export function queue_discard (file, cb) {
+export function queueDiscard (file, cb) {
     try {
-        this.outbound.temp_fail_queue.discard(file)
+        this.outbound.tempFailQueue.discard(file)
     } catch {
         // ignore not found error
     }
 
-    fs.unlink(path.join(this.queue_dir || '', file), () => {
+    fs.unlink(path.join(this.queueDir || '', file), () => {
         cb(null, 'OK')
     })
 }
 
-export function queue_push (file, cb) {
-    const { queue } = this.outbound.temp_fail_queue
+export function queuePush (file, cb) {
+    const { queue } = this.outbound.tempFailQueue
 
     for (let i = 0; i < queue.length; i++) {
         if (queue[i].id !== file) continue
@@ -167,63 +167,63 @@ export function queue_push (file, cb) {
 
 // cluster IPC
 
-export function hook_init_master (next) {
+export function hookInitMaster (next) {
     const plugin = this
 
     if (!this.server.cluster) return next()
 
-    function message_handler(sender, msg) {
+    function messageHandler(sender, msg) {
         if (msg.event !== 'status.request') return
 
-        plugin.call_workers(msg, (response) => {
+        plugin.callWorkers(msg, (response) => {
             const valid = response.filter((el) => el != null)
-            msg.result = plugin.merge_worker_responses(msg.params, valid)
+            msg.result = plugin.mergeWorkerResponses(msg.params, valid)
             msg.event = 'status.result'
             sender.send(msg)
         })
     }
 
-    this.server.cluster.on('message', message_handler)
+    this.server.cluster.on('message', messageHandler)
     next()
 }
 
-export function hook_init_child (next) {
+export function hookInitChild (next) {
     const self = this
 
-    function message_handler(msg) {
+    function messageHandler(msg) {
         if (msg.event !== 'status.request') return
 
-        self.command_action(msg.params, (err, result) => {
+        self.commandAction(msg.params, (err, result) => {
             msg.event = 'status.response'
             msg.result = result
             process.send(msg)
         })
     }
 
-    process.on('message', message_handler)
+    process.on('message', messageHandler)
     next()
 }
 
-export const call_master = (cmd, cb) => {
-    function message_handler(msg) {
+export const callMaster = (cmd, cb) => {
+    function messageHandler(msg) {
         if (msg.event !== 'status.result') return
 
-        process.removeListener('message', message_handler)
+        process.removeListener('message', messageHandler)
         cb(null, msg.result)
     }
 
-    process.on('message', message_handler)
+    process.on('message', messageHandler)
     process.send({ event: 'status.request', params: cmd })
 }
 
-export function call_workers (cmd, cb) {
-    Promise.allSettled(Object.values(this.server.cluster.workers).map((w) => this.call_worker(w, cmd))).then((r) => {
+export function callWorkers (cmd, cb) {
+    Promise.allSettled(Object.values(this.server.cluster.workers).map((w) => this.callWorker(w, cmd))).then((r) => {
         cb(r.filter((s) => s.status === 'fulfilled').map((s) => s.value))
     })
 }
 
 // Merge per-worker responses into a single result matching non-cluster output shape.
-export const merge_worker_responses = (params, results) => {
+export const mergeWorkerResponses = (params, results) => {
     const cmd = params.trim().split(/\s+/).slice(0, 2).join(' ').toUpperCase()
 
     switch (cmd) {
@@ -231,11 +231,11 @@ export const merge_worker_responses = (params, results) => {
             return Object.assign({}, ...results)
         }
         case 'QUEUE INSPECT': {
-            const merged = { delivery_queue: [], temp_fail_queue: [] }
+            const merged = { deliveryQueue: [], tempFailQueue: [] }
             for (const r of results) {
                 if (!r) continue
-                if (Array.isArray(r.delivery_queue)) merged.delivery_queue.push(...r.delivery_queue)
-                if (Array.isArray(r.temp_fail_queue)) merged.temp_fail_queue.push(...r.temp_fail_queue)
+                if (Array.isArray(r.deliveryQueue)) merged.deliveryQueue.push(...r.deliveryQueue)
+                if (Array.isArray(r.tempFailQueue)) merged.tempFailQueue.push(...r.tempFailQueue)
             }
             return merged
         }
@@ -254,30 +254,30 @@ export const merge_worker_responses = (params, results) => {
 }
 
 // sends command to worker and then wait for response or timeout
-export function call_worker (worker, cmd) {
+export function callWorker (worker, cmd) {
     const plugin = this
     return new Promise((resolve) => {
         let timeout
 
-        function message_handler(sender, msg) {
+        function messageHandler(sender, msg) {
             if (sender.id !== worker.id) return
             if (msg.event !== 'status.response') return
 
             clearTimeout(timeout)
-            plugin.server.cluster.removeListener('message', message_handler)
+            plugin.server.cluster.removeListener('message', messageHandler)
 
             resolve(msg.result)
         }
 
         timeout = setTimeout(() => {
-            plugin.server.cluster.removeListener('message', message_handler)
+            plugin.server.cluster.removeListener('message', messageHandler)
             resolve()
         }, 1000)
 
-        plugin.server.cluster.on('message', message_handler)
+        plugin.server.cluster.on('message', messageHandler)
         worker.send(cmd)
     })
 }
 
-const plugin = { call_master, call_worker, call_workers, command_action, hook_capabilities, hook_init_child, hook_init_master, hook_unrecognized_command, merge_worker_responses, pool_action, pool_list, queue_action, queue_discard, queue_inspect, queue_list, queue_push, queue_stats, register, run }
+const plugin = { callMaster, callWorker, callWorkers, commandAction, hookCapabilities, hookInitChild, hookInitMaster, hookUnrecognizedCommand, mergeWorkerResponses, poolAction, poolList, queueAction, queueDiscard, queueInspect, queueList, queuePush, queueStats, register, run }
 export default plugin

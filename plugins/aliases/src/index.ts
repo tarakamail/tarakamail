@@ -5,19 +5,19 @@ import { Address } from '@tarakamail/email-address'
 function register() {
   this.inherits('queue/discard')
 
-  this.load_aliases()
+  this.loadAliases()
 
-  this.register_hook('rcpt', 'aliases')
+  this.registerHook('rcpt', 'aliases')
 }
 
-function load_aliases() {
+function loadAliases() {
   this.cfg = this.config.get('aliases.json', 'json', () => {
-    this.load_aliases()
+    this.loadAliases()
   })
 
   if (this.cfg === undefined) {
     this.cfg = this.config.get('aliases', 'json', () => {
-      this.load_aliases()
+      this.loadAliases()
     })
   }
 
@@ -79,17 +79,17 @@ function _alias(plugin, connection, { key, config, host, params }) {
   const txn = connection.transaction
   let firstTarget
   if (Array.isArray(config.to)) {
-    connection.loginfo(plugin, `aliasing ${txn.rcpt_to} to ${config.to}`)
-    txn.rcpt_to.pop()
+    connection.loginfo(plugin, `aliasing ${txn.rcptTo} to ${config.to}`)
+    txn.rcptTo.pop()
     for (const addr of config.to) {
-      txn.rcpt_to.push(new Address(`<${addr}>`))
+      txn.rcptTo.push(new Address(`<${addr}>`))
     }
     firstTarget = config.to[0]
   } else {
     const to = config.to.search('@') === -1 ? `${config.to}@${host}` : config.to
-    connection.loginfo(plugin, `aliasing ${txn.rcpt_to} to ${to}`)
-    txn.rcpt_to.pop()
-    txn.rcpt_to.push(new Address(`<${to}>`))
+    connection.loginfo(plugin, `aliasing ${txn.rcptTo} to ${to}`)
+    txn.rcptTo.pop()
+    txn.rcptTo.push(new Address(`<${to}>`))
     firstTarget = to
   }
 
@@ -106,7 +106,7 @@ function _alias(plugin, connection, { key, config, host, params }) {
   txn.notes.forward = true
 }
 
-export { aliases, load_aliases, register }
+export { aliases, loadAliases, register }
 
-const plugin = { aliases, load_aliases, register }
+const plugin = { aliases, loadAliases, register }
 export default plugin

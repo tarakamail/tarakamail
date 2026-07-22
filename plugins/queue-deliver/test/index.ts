@@ -23,13 +23,13 @@ describe('queue/deliver', () => {
 
         beforeEach(() => {
             plugin = makePlugin('queue/deliver')
-            mockOutbound.send_trans_email = () => {}
+            mockOutbound.sendTransEmail = () => {}
         })
 
         it('calls next() when connection is not relaying', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: false })
-            plugin.hook_queue_outbound((rc) => {
+            plugin.hookQueueOutbound((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, conn)
@@ -38,7 +38,7 @@ describe('queue/deliver', () => {
 
         it('calls next() when connection is undefined', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-            plugin.hook_queue_outbound((rc) => {
+            plugin.hookQueueOutbound((rc) => {
                 assert.equal(rc, undefined)
                 done()
             }, undefined)
@@ -48,11 +48,11 @@ describe('queue/deliver', () => {
         it('calls outbound.send_trans_email when relaying is true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: true })
-            mockOutbound.send_trans_email = (txn, next) => {
+            mockOutbound.sendTransEmail = (txn, next) => {
                 assert.equal(txn, conn.transaction)
                 next(OK)
             }
-            plugin.hook_queue_outbound((rc) => {
+            plugin.hookQueueOutbound((rc) => {
                 assert.equal(rc, OK)
                 done()
             }, conn)
@@ -63,11 +63,11 @@ describe('queue/deliver', () => {
   const done = (error) => (error ? reject(error) : resolve())
             conn = buildConnection({ relaying: true })
             let capturedTxn
-            mockOutbound.send_trans_email = (txn, next) => {
+            mockOutbound.sendTransEmail = (txn, next) => {
                 capturedTxn = txn
                 next(OK)
             }
-            plugin.hook_queue_outbound(() => {
+            plugin.hookQueueOutbound(() => {
                 assert.equal(capturedTxn, conn.transaction)
                 done()
             }, conn)

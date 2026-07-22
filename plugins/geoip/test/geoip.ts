@@ -12,42 +12,42 @@ const databaseNames = ['GeoLite2-City.mmdb', 'GeoLite2-Country.mmdb', 'GeoLite2-
 const cityRecords = {
   '192.48.85.146': {
     continent: { code: 'NA' },
-    country: { iso_code: 'US' },
+    country: { isoCode: 'US' },
     city: { names: { en: 'Seattle' } },
     location: { latitude: 47.6738, longitude: -122.3419 },
   },
   '199.176.179.3': {
     continent: { code: 'NA' },
-    country: { iso_code: 'US' },
+    country: { isoCode: 'US' },
     location: { latitude: 38, longitude: -97 },
   },
   '41.78.192.1': {
     continent: { code: 'AF' },
-    country: { iso_code: 'CD' },
+    country: { isoCode: 'CD' },
     location: { latitude: 0, longitude: 25 },
   },
   '60.168.181.159': {
     continent: { code: 'AS' },
-    country: { iso_code: 'CN' },
+    country: { isoCode: 'CN' },
     location: { latitude: 32, longitude: 117 },
   },
   '2607:f060:b008:feed::6': {
     continent: { code: 'NA' },
-    country: { iso_code: 'US' },
+    country: { isoCode: 'US' },
   },
 }
 
 const countryRecords = {
   '8.8.8.8': {
     continent: { code: 'NA' },
-    country: { iso_code: 'US' },
+    country: { isoCode: 'US' },
   },
 }
 
 const asnRecords = {
   '192.48.85.146': {
-    autonomous_system_number: 64512,
-    autonomous_system_organization: 'TarakaMail Test Network',
+    autonomousSystemNumber: 64512,
+    autonomousSystemOrganization: 'TarakaMail Test Network',
   },
 }
 
@@ -75,7 +75,7 @@ function openTestDatabase(dbPath) {
   }
 }
 
-const plugin_name = 'geoip'
+const pluginName = 'geoip'
 
 let plugin
 let connection
@@ -93,13 +93,13 @@ describe('register', () => {
     assert.ok(plugin.cfg.main)
   })
 
-  if (plugin_name === 'geoip') {
+  if (pluginName === 'geoip') {
     it('maxmind module loaded', () => {
       assert.ok(plugin.maxmind)
     })
   }
 
-  if (plugin_name === 'geoip-lite') {
+  if (pluginName === 'geoip-lite') {
     it('geoip-lite module loads', () => {
       assert.ok(plugin.geoip)
     })
@@ -108,43 +108,43 @@ describe('register', () => {
 
 describe('database lookups', () => {
   beforeEach(async () => {
-    if (plugin_name === 'geoip') {
+    if (pluginName === 'geoip') {
       plugin.cfg.main.dbdir = fixturesDir
-      await plugin.load_dbs()
+      await plugin.loadDbs()
     }
   })
 
   describe('get_geoip', () => {
     it('no IP fails', () => {
-      assert.ok(!plugin.get_geoip())
+      assert.ok(!plugin.getGeoip())
     })
 
     it('ipv4 private fails', () => {
-      assert.ok(!plugin.get_geoip('192.168.2.3'))
+      assert.ok(!plugin.getGeoip('192.168.2.3'))
     })
 
     it('ipv4 public passes', () => {
-      const r = plugin.get_geoip('192.48.85.146')
-      if (plugin_name === 'geoip') {
+      const r = plugin.getGeoip('192.48.85.146')
+      if (pluginName === 'geoip') {
         assert.equal(r.continent.code, 'NA')
-        assert.equal(r.country.iso_code, 'US')
+        assert.equal(r.country.isoCode, 'US')
       }
-      if (plugin_name === 'geoip-lite') {
+      if (pluginName === 'geoip-lite') {
         assert.equal(r.country, 'US')
       }
     })
 
-    if (plugin_name === 'geoip') {
+    if (pluginName === 'geoip') {
       it('ipv6 public passes', () => {
-        const r = plugin.get_geoip('2607:f060:b008:feed::6')
+        const r = plugin.getGeoip('2607:f060:b008:feed::6')
         assert.equal(r.continent.code, 'NA')
-        assert.equal(r.country.iso_code, 'US')
+        assert.equal(r.country.isoCode, 'US')
       })
 
       it('falls back to the country database', () => {
-        const r = plugin.get_geoip('8.8.8.8')
+        const r = plugin.getGeoip('8.8.8.8')
         assert.equal(r.continent.code, 'NA')
-        assert.equal(r.country.iso_code, 'US')
+        assert.equal(r.country.isoCode, 'US')
       })
     }
   })
@@ -180,20 +180,20 @@ describe('database lookups', () => {
     // WMISD  [ 38, -97 ]
 
     it('seattle to michigan', async () => {
-      plugin.cfg.main.calc_distance = true
-      plugin.local_ip = '192.48.85.146'
+      plugin.cfg.main.calcDistance = true
+      plugin.localIp = '192.48.85.146'
       connection.remote.ip = '199.176.179.3'
-      delete plugin.local_geoip
-      const d = await plugin.calculate_distance(connection, [38, -97])
+      delete plugin.localGeoip
+      const d = await plugin.calculateDistance(connection, [38, -97])
       assert.ok(d > 50 && d < 4000)
     })
 
     it('congo to china', async () => {
-      plugin.cfg.main.calc_distance = true
-      plugin.local_ip = '41.78.192.1'
+      plugin.cfg.main.calcDistance = true
+      plugin.localIp = '41.78.192.1'
       connection.remote.ip = '60.168.181.159'
-      delete plugin.local_geoip
-      const d = await plugin.calculate_distance(connection, [38, -97])
+      delete plugin.localGeoip
+      const d = await plugin.calculateDistance(connection, [38, -97])
       assert.ok(d > 10000)
     })
   })
@@ -215,16 +215,16 @@ describe('haversine', () => {
 
 describe('received_headers', () => {
   beforeEach(async () => {
-    if (plugin_name === 'geoip') {
+    if (pluginName === 'geoip') {
       plugin.cfg.main.dbdir = fixturesDir
-      await plugin.load_dbs()
+      await plugin.loadDbs()
     }
   })
 
   it('generates results for each received header', () => {
-    connection.transaction.header.add_end('Received', 'from [199.176.179.3]')
-    connection.transaction.header.add_end('Received', 'from [192.48.85.146]')
-    const results = plugin.received_headers(connection)
+    connection.transaction.header.addEnd('Received', 'from [199.176.179.3]')
+    connection.transaction.header.addEnd('Received', 'from [192.48.85.146]')
+    const results = plugin.receivedHeaders(connection)
     assert.equal(results.length, 2)
   })
 })
@@ -233,7 +233,7 @@ describe('add_headers', () => {
   it('calls next() when there is no transaction (C1)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.transaction = null
-    plugin.add_headers((rc) => {
+    plugin.addHeaders((rc) => {
       assert.equal(rc, undefined)
       done()
     }, connection)
@@ -244,12 +244,12 @@ describe('add_headers', () => {
 describe('ASN data flow (C2)', () => {
   beforeEach(async () => {
     plugin.cfg.main.dbdir = fixturesDir
-    await plugin.load_dbs()
+    await plugin.loadDbs()
   })
 
   it('get_geoip_maxmind merges ASN data when ASNLookup is available', () => {
-    const r = plugin.get_geoip_maxmind('192.48.85.146')
+    const r = plugin.getGeoipMaxmind('192.48.85.146')
     assert.equal(r.asn, 64512)
-    assert.equal(r.asn_org, 'TarakaMail Test Network')
+    assert.equal(r.asnOrg, 'TarakaMail Test Network')
   })
 })

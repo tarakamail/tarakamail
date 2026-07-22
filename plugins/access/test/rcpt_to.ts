@@ -58,7 +58,7 @@ describe('rcpt_to_access', () => {
       name: 'regex whitelisted addr, accept enabled',
       setup: (p) => {
         p.cfg.rcpt.accept = true
-        p.list_re.white.rcpt = [/^user@example.com$/i]
+        p.listRe.white.rcpt = [/^user@example.com$/i]
       },
       addr: 'user@example.com',
       expect: { rc: OK, bucket: 'pass' },
@@ -74,7 +74,7 @@ describe('rcpt_to_access', () => {
     {
       name: 'blacklisted domain',
       setup: (p) => {
-        p.list_re.black.rcpt = [/^(.*@spam.com)$/i]
+        p.listRe.black.rcpt = [/^(.*@spam.com)$/i]
       },
       addr: 'bad@spam.com',
       expect: { rc: DENY, bucket: 'fail' },
@@ -83,7 +83,7 @@ describe('rcpt_to_access', () => {
       name: 'blacklisted domain, white addr',
       setup: (p) => {
         p.list.white.rcpt['special@spam.com'] = true
-        p.list_re.black.rcpt = [/^(.*@spam.com)$/i]
+        p.listRe.black.rcpt = [/^(.*@spam.com)$/i]
       },
       addr: 'special@spam.com',
       expect: { rc: undefined, bucket: 'pass' },

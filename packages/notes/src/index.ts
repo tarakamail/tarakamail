@@ -1,7 +1,7 @@
 
 // Path segments that would let a caller walk into a prototype and pollute
 // it process-wide. Rejected in both get() and set().
-const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
+const forbiddenSegments = new Set(['__proto__', 'constructor', 'prototype'])
 
 class Notes {
   constructor(notes) {
@@ -43,7 +43,7 @@ function getSegments(path) {
   }
 
   for (const segment of segments) {
-    if (FORBIDDEN_SEGMENTS.has(segment)) {
+    if (forbiddenSegments.has(segment)) {
       throw new TypeError(`notes path segment "${segment}" is not allowed`)
     }
   }

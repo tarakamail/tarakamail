@@ -1,3 +1,3 @@
 exports.register = () => {}
 
-exports.core_override = true
+exports.coreOverride = true

@@ -6,16 +6,16 @@ import os from 'node:os'
 
 const tempDir = os.tmpdir()
 
-export function hook_queue (next, connection) {
+export function hookQueue (next, connection) {
     const txn = connection?.transaction
     if (!txn) return next()
 
-    const file_path = `${tempDir}/mail_${txn.uuid}.eml`
-    const ws = fs.createWriteStream(file_path)
-    connection.logdebug(this, `Saving to ${file_path}`)
+    const filePath = `${tempDir}/mail_${txn.uuid}.eml`
+    const ws = fs.createWriteStream(filePath)
+    connection.logdebug(this, `Saving to ${filePath}`)
     ws.once('close', () => next(OK))
-    connection.transaction.message_stream.pipe(ws)
+    connection.transaction.messageStream.pipe(ws)
 }
 
-const plugin = { hook_queue }
+const plugin = { hookQueue }
 export default plugin

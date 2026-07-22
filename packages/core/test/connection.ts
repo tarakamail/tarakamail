@@ -3,7 +3,7 @@ import * as testModule from 'vitest'
 import strictModule from 'node:assert/strict'
 import constantsModule from '@tarakamail/constants'
 import dsnModule from '@tarakamail/dsn'
-import email_addressModule from '@tarakamail/email-address'
+import emailAddressmodule from '@tarakamail/email-address'
 import connectionModule from '../src/connection'
 import serverModule from '../src/server'
 import pluginsModule from '../src/plugins'
@@ -18,7 +18,7 @@ const assert = strictModule
 
 const constants = constantsModule
 const DSN = dsnModule
-const { Address } = email_addressModule
+const { Address } = emailAddressmodule
 
 const connection = connectionModule
 const Server = serverModule
@@ -39,9 +39,9 @@ function makeClient(opts = {}) {
 
 function makeServer(ip = null) {
     return {
-        ip_address: ip,
+        ipAddress: ip,
         address() {
-            return this.ip_address
+            return this.ipAddress
         },
     }
 }
@@ -63,8 +63,8 @@ describe('connection', () => {
                 host: null,
                 info: null,
                 closed: false,
-                is_private: false,
-                is_local: false,
+                isPrivate: false,
+                isLocal: false,
             })
         })
 
@@ -109,8 +109,8 @@ describe('connection', () => {
         })
 
         it('remote.is_private and remote.is_local default to false', () => {
-            assert.equal(state.connection.remote.is_private, false)
-            assert.equal(state.connection.remote.is_local, false)
+            assert.equal(state.connection.remote.isPrivate, false)
+            assert.equal(state.connection.remote.isLocal, false)
         })
     })
 
@@ -129,11 +129,11 @@ describe('connection', () => {
         })
 
         it('remote.is_private is true', () => {
-            assert.equal(state.connection.remote.is_private, true)
+            assert.equal(state.connection.remote.isPrivate, true)
         })
 
         it('remote.is_local is false', () => {
-            assert.equal(state.connection.remote.is_local, false)
+            assert.equal(state.connection.remote.isLocal, false)
         })
 
         it('remote.port is set', () => {
@@ -151,11 +151,11 @@ describe('connection', () => {
         })
 
         it('remote.is_private is true', () => {
-            assert.equal(state.connection.remote.is_private, true)
+            assert.equal(state.connection.remote.isPrivate, true)
         })
 
         it('remote.is_local is true', () => {
-            assert.equal(state.connection.remote.is_local, true)
+            assert.equal(state.connection.remote.isLocal, true)
         })
     })
 
@@ -165,24 +165,24 @@ describe('connection', () => {
         it('formats host and IP', () => {
             state.connection.remote.host = 'a.host.tld'
             state.connection.remote.ip = '172.16.199.198'
-            assert.equal(state.connection.get_remote('host'), 'a.host.tld [172.16.199.198]')
+            assert.equal(state.connection.getRemote('host'), 'a.host.tld [172.16.199.198]')
         })
 
         it('falls back to bracketed IP when no host', () => {
             state.connection.remote.ip = '172.16.199.198'
-            assert.equal(state.connection.get_remote('host'), '[172.16.199.198]')
+            assert.equal(state.connection.getRemote('host'), '[172.16.199.198]')
         })
 
         it('DNSERROR suppresses hostname', () => {
             state.connection.remote.host = 'DNSERROR'
             state.connection.remote.ip = '172.16.199.198'
-            assert.equal(state.connection.get_remote('host'), '[172.16.199.198]')
+            assert.equal(state.connection.getRemote('host'), '[172.16.199.198]')
         })
 
         it('NXDOMAIN suppresses hostname', () => {
             state.connection.remote.host = 'NXDOMAIN'
             state.connection.remote.ip = '172.16.199.198'
-            assert.equal(state.connection.get_remote('host'), '[172.16.199.198]')
+            assert.equal(state.connection.getRemote('host'), '[172.16.199.198]')
         })
     })
 
@@ -198,7 +198,7 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('returns empty array by default', () => {
-            assert.deepEqual(state.connection.get_capabilities(), [])
+            assert.deepEqual(state.connection.getCapabilities(), [])
         })
     })
 
@@ -282,21 +282,21 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('returns supplied message when given', () => {
-            assert.equal(state.connection.queue_msg(1, 'test message'), 'test message')
+            assert.equal(state.connection.queueMsg(1, 'test message'), 'test message')
         })
 
         it('returns default DENY message', () => {
-            assert.equal(state.connection.queue_msg(DENY), 'Message denied')
-            assert.equal(state.connection.queue_msg(DENYDISCONNECT), 'Message denied')
+            assert.equal(state.connection.queueMsg(DENY), 'Message denied')
+            assert.equal(state.connection.queueMsg(DENYDISCONNECT), 'Message denied')
         })
 
         it('returns default DENYSOFT message', () => {
-            assert.equal(state.connection.queue_msg(DENYSOFT), 'Message denied temporarily')
-            assert.equal(state.connection.queue_msg(DENYSOFTDISCONNECT), 'Message denied temporarily')
+            assert.equal(state.connection.queueMsg(DENYSOFT), 'Message denied temporarily')
+            assert.equal(state.connection.queueMsg(DENYSOFTDISCONNECT), 'Message denied temporarily')
         })
 
         it('returns empty string for unrecognised code', () => {
-            assert.equal(state.connection.queue_msg('hello'), '')
+            assert.equal(state.connection.queueMsg('hello'), '')
         })
     })
 
@@ -329,7 +329,7 @@ describe('connection', () => {
 
         it('DSN addr_bad_dest_system (5.1.2)', () => {
             assert.equal(
-                state.connection.respond(550, DSN.addr_bad_dest_system('Domain not in use', 550)),
+                state.connection.respond(550, DSN.addrBadDestSystem('Domain not in use', 550)),
                 '550 5.1.2 Domain not in use\r\n',
             )
         })
@@ -355,7 +355,7 @@ describe('connection', () => {
             }
             state.connection.respond(250, 'OK')
             assert.ok(written.includes('250 OK'), 'data written to socket')
-            assert.ok(state.connection.last_response.includes('250 OK'), 'last_response updated')
+            assert.ok(state.connection.lastResponse.includes('250 OK'), 'last_response updated')
         })
     })
 
@@ -363,20 +363,20 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('restores previous state when still paused at resume', () => {
-            state.connection.state = constants.connection.state.PAUSE_SMTP
+            state.connection.state = constants.connection.state.pauseSmtp
             state.connection.pause()
             state.connection.resume()
-            assert.equal(state.connection.state, constants.connection.state.PAUSE_SMTP)
-            assert.equal(state.connection.prev_state, null)
+            assert.equal(state.connection.state, constants.connection.state.pauseSmtp)
+            assert.equal(state.connection.prevState, null)
         })
 
         it('does not overwrite state changed while paused', () => {
-            state.connection.state = constants.connection.state.PAUSE_SMTP
+            state.connection.state = constants.connection.state.pauseSmtp
             state.connection.pause()
             state.connection.state = constants.connection.state.CMD
             state.connection.resume()
             assert.equal(state.connection.state, constants.connection.state.CMD)
-            assert.equal(state.connection.prev_state, null)
+            assert.equal(state.connection.prevState, null)
         })
     })
 
@@ -384,19 +384,19 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('sets state to LOOP', () => {
-            state.connection.loop_respond(554, 'Denied')
+            state.connection.loopRespond(554, 'Denied')
             assert.equal(state.connection.state, constants.connection.state.LOOP)
         })
 
         it('records loop_code and loop_msg', () => {
-            state.connection.loop_respond(554, 'Denied')
-            assert.equal(state.connection.loop_code, 554)
-            assert.equal(state.connection.loop_msg, 'Denied')
+            state.connection.loopRespond(554, 'Denied')
+            assert.equal(state.connection.loopCode, 554)
+            assert.equal(state.connection.loopMsg, 'Denied')
         })
 
         it('does nothing when already disconnecting', () => {
             state.connection.state = constants.connection.state.DISCONNECTING
-            state.connection.loop_respond(554, 'Denied')
+            state.connection.loopRespond(554, 'Denied')
             assert.equal(state.connection.state, constants.connection.state.DISCONNECTING)
         })
     })
@@ -405,16 +405,16 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('increments tran_count on each call', () => {
-            assert.equal(state.connection.tran_count, 0)
-            const u1 = state.connection.tran_uuid()
-            assert.equal(state.connection.tran_count, 1)
-            const u2 = state.connection.tran_uuid()
-            assert.equal(state.connection.tran_count, 2)
+            assert.equal(state.connection.tranCount, 0)
+            const u1 = state.connection.tranUuid()
+            assert.equal(state.connection.tranCount, 1)
+            const u2 = state.connection.tranUuid()
+            assert.equal(state.connection.tranCount, 2)
             assert.notEqual(u1, u2)
         })
 
         it('formats as <connection-uuid>.<count>', () => {
-            const u = state.connection.tran_uuid()
+            const u = state.connection.tranUuid()
             assert.match(u, new RegExp(`^${state.connection.uuid}\\.1$`))
         })
     })
@@ -424,30 +424,30 @@ describe('connection', () => {
 
         it('quit hook fires only once when two QUITs arrive in LOOP state', async () => {
             const conn = state.connection
-            conn.loop_respond(554, 'Denied')
+            conn.loopRespond(554, 'Denied')
             assert.equal(conn.state, constants.connection.state.LOOP)
 
-            let quit_hook_calls = 0
+            let quitHookCalls = 0
             const plugins = pluginsModule
-            const original_run_hooks = plugins.run_hooks
-            plugins.run_hooks = (hook, c, params) => {
+            const originalRunHooks = plugins.runHooks
+            plugins.runHooks = (hook, c, params) => {
                 if (hook === 'quit') {
-                    quit_hook_calls++
-                    if (quit_hook_calls === 1) {
-                        setTimeout(() => c.quit_respond(constants.ok), 50)
+                    quitHookCalls++
+                    if (quitHookCalls === 1) {
+                        setTimeout(() => c.quitRespond(constants.ok), 50)
                     }
                     return
                 }
-                original_run_hooks(hook, c, params)
+                originalRunHooks(hook, c, params)
             }
 
-            conn.process_line(Buffer.from('QUIT\r\n'))
-            conn.process_line(Buffer.from('QUIT\r\n'))
+            conn.processLine(Buffer.from('QUIT\r\n'))
+            conn.processLine(Buffer.from('QUIT\r\n'))
 
             await new Promise((resolve) => {
                 setTimeout(() => {
-                    plugins.run_hooks = original_run_hooks
-                    assert.equal(quit_hook_calls, 1, 'quit hook called exactly once')
+                    plugins.runHooks = originalRunHooks
+                    assert.equal(quitHookCalls, 1, 'quit hook called exactly once')
                     resolve()
                 }, 100)
             })
@@ -458,13 +458,13 @@ describe('connection', () => {
         beforeEach(setUp)
 
         const prepQueueTestConnection = () => {
-            const calls = { respond: [], reset: 0, disconnect: 0, queue_ok: 0, results: [] }
+            const calls = { respond: [], reset: 0, disconnect: 0, queueOk: 0, results: [] }
             const plugins = pluginsModule
-            const originalRunHooks = plugins.run_hooks
+            const originalRunHooks = plugins.runHooks
 
             state.connection.transaction = {
                 uuid: 'txn-123',
-                msg_status: null,
+                msgStatus: null,
                 results: {
                     add(_meta, payload) {
                         calls.results.push(payload)
@@ -476,7 +476,7 @@ describe('connection', () => {
                 calls.respond.push({ code, msg })
                 if (cb) cb()
             }
-            state.connection.reset_transaction = (cb) => {
+            state.connection.resetTransaction = (cb) => {
                 calls.reset++
                 state.connection.transaction = state.connection.transaction || {}
                 if (cb) cb()
@@ -484,14 +484,14 @@ describe('connection', () => {
             state.connection.disconnect = () => {
                 calls.disconnect++
             }
-            plugins.run_hooks = (hook) => {
-                if (hook === 'queue_ok') calls.queue_ok++
+            plugins.runHooks = (hook) => {
+                if (hook === 'queue_ok') calls.queueOk++
             }
 
             return {
                 calls,
                 restore() {
-                    plugins.run_hooks = originalRunHooks
+                    plugins.runHooks = originalRunHooks
                 },
             }
         }
@@ -499,10 +499,10 @@ describe('connection', () => {
         it('queue_respond handles denydisconnect and marks message rejected', () => {
             const harness = prepQueueTestConnection()
             try {
-                state.connection.queue_respond(constants.denydisconnect)
+                state.connection.queueRespond(constants.denydisconnect)
                 assert.equal(harness.calls.respond[0].code, 550)
-                assert.equal(state.connection.msg_count.reject, 1)
-                assert.equal(state.connection.transaction.msg_status, 'rejected')
+                assert.equal(state.connection.msgCount.reject, 1)
+                assert.equal(state.connection.transaction.msgStatus, 'rejected')
                 assert.equal(harness.calls.disconnect, 1)
                 assert.deepEqual(harness.calls.results[0], { fail: 'Message denied' })
             } finally {
@@ -513,10 +513,10 @@ describe('connection', () => {
         it('queue_respond handles denysoft and resets transaction', () => {
             const harness = prepQueueTestConnection()
             try {
-                state.connection.queue_respond(constants.denysoft)
+                state.connection.queueRespond(constants.denysoft)
                 assert.equal(harness.calls.respond[0].code, 450)
-                assert.equal(state.connection.msg_count.tempfail, 1)
-                assert.equal(state.connection.transaction.msg_status, 'deferred')
+                assert.equal(state.connection.msgCount.tempfail, 1)
+                assert.equal(state.connection.transaction.msgStatus, 'deferred')
                 assert.equal(harness.calls.reset, 1)
                 assert.deepEqual(harness.calls.results[0], {
                     fail: 'Message denied temporarily',
@@ -530,10 +530,10 @@ describe('connection', () => {
         it('queue_respond handles denysoftdisconnect and disconnects', () => {
             const harness = prepQueueTestConnection()
             try {
-                state.connection.queue_respond(constants.denysoftdisconnect)
+                state.connection.queueRespond(constants.denysoftdisconnect)
                 assert.equal(harness.calls.respond[0].code, 450)
-                assert.equal(state.connection.msg_count.tempfail, 1)
-                assert.equal(state.connection.transaction.msg_status, 'deferred')
+                assert.equal(state.connection.msgCount.tempfail, 1)
+                assert.equal(state.connection.transaction.msgStatus, 'deferred')
                 assert.equal(harness.calls.disconnect, 1)
             } finally {
                 harness.restore()
@@ -543,10 +543,10 @@ describe('connection', () => {
         it('queue_respond default path returns 451 and resets transaction', () => {
             const harness = prepQueueTestConnection()
             try {
-                state.connection.queue_respond(constants.cont)
+                state.connection.queueRespond(constants.cont)
                 assert.equal(harness.calls.respond[0].code, 451)
-                assert.equal(state.connection.msg_count.tempfail, 1)
-                assert.equal(state.connection.transaction.msg_status, 'deferred')
+                assert.equal(state.connection.msgCount.tempfail, 1)
+                assert.equal(state.connection.transaction.msgStatus, 'deferred')
                 assert.equal(harness.calls.reset, 1)
             } finally {
                 harness.restore()
@@ -556,10 +556,10 @@ describe('connection', () => {
         it('queue_ok_respond accepts and resets transaction', () => {
             const harness = prepQueueTestConnection()
             try {
-                state.connection.queue_ok_respond(constants.ok, null, 'queued')
+                state.connection.queueOkRespond(constants.ok, null, 'queued')
                 assert.equal(harness.calls.respond[0].code, 250)
-                assert.equal(state.connection.msg_count.accept, 1)
-                assert.equal(state.connection.transaction.msg_status, 'accepted')
+                assert.equal(state.connection.msgCount.accept, 1)
+                assert.equal(state.connection.transaction.msgStatus, 'accepted')
                 assert.equal(harness.calls.reset, 1)
             } finally {
                 harness.restore()
@@ -572,50 +572,50 @@ describe('connection', () => {
 
         it('rcpt_respond deny removes recipient and records reject', () => {
             const plugins = pluginsModule
-            const originalRunHooks = plugins.run_hooks
+            const originalRunHooks = plugins.runHooks
             const rcpt = new Address('<to@example.com>')
             const sender = new Address('<from@example.com>')
             const actions = []
 
             state.connection.transaction = {
-                rcpt_to: [rcpt],
-                mail_from: sender,
+                rcptTo: [rcpt],
+                mailFrom: sender,
                 results: { push() {} },
             }
-            state.connection.rcpt_incr = (_rcpt, action) => actions.push(action)
+            state.connection.rcptIncr = (_rcpt, action) => actions.push(action)
             state.connection.respond = (_code, _msg, cb) => cb && cb()
-            plugins.run_hooks = () => {}
+            plugins.runHooks = () => {}
 
             try {
-                state.connection.rcpt_respond(constants.deny, 'no')
+                state.connection.rcptRespond(constants.deny, 'no')
                 assert.equal(actions[0], 'reject')
-                assert.equal(state.connection.transaction.rcpt_to.length, 0)
+                assert.equal(state.connection.transaction.rcptTo.length, 0)
             } finally {
-                plugins.run_hooks = originalRunHooks
+                plugins.runHooks = originalRunHooks
             }
         })
 
         it('rcpt_respond ok runs rcpt_ok hook', () => {
             const plugins = pluginsModule
-            const originalRunHooks = plugins.run_hooks
+            const originalRunHooks = plugins.runHooks
             const rcpt = new Address('<to@example.com>')
             const sender = new Address('<from@example.com>')
             const hooks = []
 
             state.connection.transaction = {
-                rcpt_to: [rcpt],
-                mail_from: sender,
+                rcptTo: [rcpt],
+                mailFrom: sender,
                 results: { push() {} },
             }
             state.connection.respond = (_code, _msg, cb) => cb && cb()
-            plugins.run_hooks = (hook) => hooks.push(hook)
+            plugins.runHooks = (hook) => hooks.push(hook)
 
             try {
-                state.connection.rcpt_respond(constants.ok, 'ok')
+                state.connection.rcptRespond(constants.ok, 'ok')
                 assert.equal(hooks.includes('rcpt_ok'), true)
-                assert.equal(state.connection.last_rcpt_msg, 'ok')
+                assert.equal(state.connection.lastRcptMsg, 'ok')
             } finally {
-                plugins.run_hooks = originalRunHooks
+                plugins.runHooks = originalRunHooks
             }
         })
 
@@ -626,28 +626,28 @@ describe('connection', () => {
                 code = c
             }
             state.connection.disconnect = () => {}
-            state.connection.cmd_proxy('TCP4 1.2.3.4 5.6.7.8 100 25')
+            state.connection.cmdProxy('TCP4 1.2.3.4 5.6.7.8 100 25')
             assert.equal(code, 421)
         })
 
         it('cmd_proxy accepts valid TCP4 proxy line and runs connect_init', () => {
             const plugins = pluginsModule
-            const originalRunHooks = plugins.run_hooks
+            const originalRunHooks = plugins.runHooks
             const hooks = []
             state.connection.proxy.allowed = true
             state.connection.remote.ip = '10.0.0.1'
-            state.connection.reset_transaction = (cb) => cb && cb()
+            state.connection.resetTransaction = (cb) => cb && cb()
             state.connection.respond = () => {}
-            plugins.run_hooks = (hook) => hooks.push(hook)
+            plugins.runHooks = (hook) => hooks.push(hook)
 
             try {
-                state.connection.cmd_proxy('TCP4 1.2.3.4 5.6.7.8 100 25')
+                state.connection.cmdProxy('TCP4 1.2.3.4 5.6.7.8 100 25')
                 assert.equal(state.connection.proxy.type, 'haproxy')
                 assert.equal(state.connection.remote.ip, '1.2.3.4')
                 assert.equal(state.connection.local.ip, '5.6.7.8')
                 assert.equal(hooks.includes('connect_init'), true)
             } finally {
-                plugins.run_hooks = originalRunHooks
+                plugins.runHooks = originalRunHooks
             }
         })
 
@@ -657,10 +657,10 @@ describe('connection', () => {
                 responses.push([code, msg])
             }
 
-            state.connection.cmd_data('unexpected')
-            state.connection.cmd_data()
-            state.connection.transaction = { rcpt_to: [] }
-            state.connection.cmd_data()
+            state.connection.cmdData('unexpected')
+            state.connection.cmdData()
+            state.connection.transaction = { rcptTo: [] }
+            state.connection.cmdData()
 
             assert.equal(responses[0][0], 501)
             assert.equal(responses[1][0], 503)
@@ -676,7 +676,7 @@ describe('connection', () => {
                 responses.push({ code, msg })
             }
 
-            state.connection.cmd_mail('FROM:<mail\x00@example.com>')
+            state.connection.cmdMail('FROM:<mail\x00@example.com>')
 
             assert.equal(responses[0].code, 501)
             assert.match(responses[0].msg, /^Invalid MAIL FROM address /)
@@ -689,13 +689,13 @@ describe('connection', () => {
         it('cmd_rcpt strips control chars from invalid address logs', () => {
             const notices = []
             const responses = []
-            state.connection.transaction = { mail_from: new Address('<from@example.com>'), rcpt_to: [] }
+            state.connection.transaction = { mailFrom: new Address('<from@example.com>'), rcptTo: [] }
             state.connection.lognotice = (msg) => notices.push(msg)
             state.connection.respond = (code, msg) => {
                 responses.push({ code, msg })
             }
 
-            state.connection.cmd_rcpt('TO:<rcpt\x00@example.com>')
+            state.connection.cmdRcpt('TO:<rcpt\x00@example.com>')
 
             assert.equal(responses[0].code, 501)
             assert.match(responses[0].msg, /^Invalid RCPT TO address /)
@@ -711,7 +711,7 @@ describe('connection', () => {
             state.connection.lognotice = () => {}
             state.connection.respond = (code, msg) => responses.push({ code, msg })
 
-            state.connection.cmd_mail('FROM:<foo@[IPv6:bogus::xyz]>')
+            state.connection.cmdMail('FROM:<foo@[IPv6:bogus::xyz]>')
 
             assert.equal(responses[0].code, 501)
             assert.match(responses[0].msg, /^Invalid MAIL FROM address /)
@@ -722,13 +722,13 @@ describe('connection', () => {
             let started = false
             state.connection.hello.host = 'example.test'
             state.connection.respond = (code, msg) => responses.push({ code, msg })
-            state.connection.init_transaction = () => {
+            state.connection.initTransaction = () => {
                 started = true
             }
 
             connection.cfg.main.postel = true
             try {
-                state.connection.cmd_mail('FROM:<foo@[IPv6:bogus::xyz]>')
+                state.connection.cmdMail('FROM:<foo@[IPv6:bogus::xyz]>')
             } finally {
                 connection.cfg.main.postel = false
             }
@@ -743,13 +743,13 @@ describe('connection', () => {
         it('cmd_rcpt rejects a postel-only address when main.postel is false', () => {
             const responses = []
             state.connection.transaction = {
-                mail_from: new Address('<from@example.com>'),
-                rcpt_to: [],
+                mailFrom: new Address('<from@example.com>'),
+                rcptTo: [],
             }
             state.connection.lognotice = () => {}
             state.connection.respond = (code, msg) => responses.push({ code, msg })
 
-            state.connection.cmd_rcpt('TO:<foo@[IPv6:bogus::xyz]>')
+            state.connection.cmdRcpt('TO:<foo@[IPv6:bogus::xyz]>')
 
             assert.equal(responses[0].code, 501)
             assert.match(responses[0].msg, /^Invalid RCPT TO address /)
@@ -757,24 +757,24 @@ describe('connection', () => {
 
         it('cmd_rcpt accepts a postel-only address when main.postel is true', () => {
             const plugins = pluginsModule
-            const originalRunHooks = plugins.run_hooks
+            const originalRunHooks = plugins.runHooks
             const responses = []
             state.connection.transaction = {
-                mail_from: new Address('<from@example.com>'),
-                rcpt_to: [],
+                mailFrom: new Address('<from@example.com>'),
+                rcptTo: [],
             }
             state.connection.respond = (code, msg) => responses.push({ code, msg })
-            plugins.run_hooks = () => {}
+            plugins.runHooks = () => {}
 
             connection.cfg.main.postel = true
             try {
-                state.connection.cmd_rcpt('TO:<foo@[IPv6:bogus::xyz]>')
+                state.connection.cmdRcpt('TO:<foo@[IPv6:bogus::xyz]>')
             } finally {
                 connection.cfg.main.postel = false
-                plugins.run_hooks = originalRunHooks
+                plugins.runHooks = originalRunHooks
             }
 
-            assert.equal(state.connection.transaction.rcpt_to.length, 1)
+            assert.equal(state.connection.transaction.rcptTo.length, 1)
             assert.equal(
                 responses.some((r) => r.code === 501),
                 false,
@@ -784,7 +784,7 @@ describe('connection', () => {
         it('data_respond denysoftdisconnect disconnects and default enters DATA', () => {
             const responses = []
             let disconnected = 0
-            state.connection.transaction = { data_bytes: 5 }
+            state.connection.transaction = { dataBytes: 5 }
             state.connection.respond = (code, _msg, cb) => {
                 responses.push(code)
                 if (cb) cb()
@@ -793,14 +793,14 @@ describe('connection', () => {
                 disconnected++
             }
 
-            state.connection.data_respond(constants.denysoftdisconnect, 'tmpfail')
-            state.connection.data_respond(constants.ok, 'ok')
+            state.connection.dataRespond(constants.denysoftdisconnect, 'tmpfail')
+            state.connection.dataRespond(constants.ok, 'ok')
 
             assert.equal(responses[0], 451)
             assert.equal(disconnected, 1)
             assert.equal(responses[1], 354)
             assert.equal(state.connection.state, constants.connection.state.DATA)
-            assert.equal(state.connection.transaction.data_bytes, 0)
+            assert.equal(state.connection.transaction.dataBytes, 0)
         })
     })
 
@@ -808,19 +808,19 @@ describe('connection', () => {
         beforeEach(setUp)
 
         it('cmd_helo rejects control chars in the host', () => {
-            const r = state.connection.cmd_helo('evil\rINJECTED')
+            const r = state.connection.cmdHelo('evil\rINJECTED')
             assert.match(String(r), /^501/)
             assert.equal(state.connection.hello.host, null)
         })
 
         it('cmd_ehlo rejects control chars in the host', () => {
-            const r = state.connection.cmd_ehlo('evil\r\nINJECTED')
+            const r = state.connection.cmdEhlo('evil\r\nINJECTED')
             assert.match(String(r), /^501/)
             assert.equal(state.connection.hello.host, null)
         })
 
         it('auth_results strips CR/LF so it cannot inject a header', () => {
-            const out = state.connection.auth_results('auth=fail smtp.auth=evil\r\nInjected-Header: pwned')
+            const out = state.connection.authResults('auth=fail smtp.auth=evil\r\nInjected-Header: pwned')
             assert.ok(!out.includes('\r\nInjected-Header:'))
             // the only CRLF present is the legitimate folding (;\r\n\t)
             assert.equal(out.replace(/;\r\n\t/g, '').includes('\r'), false)

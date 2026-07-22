@@ -2,17 +2,17 @@ import ldap from 'ldapjs'
 
 class LdapPool {
   constructor(config) {
-    this._set_config(config)
+    this._setConfig(config)
     this.pool = { servers: [] }
   }
 
-  _set_config(config = {}) {
+  _setConfig(config = {}) {
     if (config.main === undefined) config.main = {}
     this.config = {
       servers: config.main.server || ['ldap://localhost:389'],
       timeout: config.main.timeout,
-      tls_enabled: config.main.tls_enabled || false,
-      tls_rejectUnauthorized: config.main.tls_rejectUnauthorized,
+      tlsEnabled: config.main.tlsEnabled || false,
+      tlsRejectunauthorized: config.main.tlsRejectunauthorized,
       scope: config.main.scope || 'sub',
       binddn: config.main.binddn,
       bindpw: config.main.bindpw,
@@ -20,27 +20,27 @@ class LdapPool {
       aliases: config.aliases,
       authn: config.authn,
       authz: config.authz,
-      rcpt_to: config.rcpt_to,
+      rcptTo: config.rcptTo,
     }
     return this.config
   }
 
-  _get_ldapjs_config() {
+  _getLdapjsConfig() {
     const config = {
       url: this.config.servers.shift(),
       timeout: this.config.timeout,
     }
     this.config.servers.push(config.url)
-    if (this.config.tls_rejectUnauthorized !== undefined) {
+    if (this.config.tlsRejectunauthorized !== undefined) {
       config.tlsOptions = {
-        rejectUnauthorized: this.config.tls_rejectUnauthorized,
+        rejectUnauthorized: this.config.tlsRejectunauthorized,
       }
     }
     return config
   }
 
-  _create_client(next) {
-    const client = ldap.createClient(this._get_ldapjs_config())
+  _createClient(next) {
+    const client = ldap.createClient(this._getLdapjsConfig())
 
     client.on('connectError', (err) => {
       console.error(err)
@@ -50,10 +50,10 @@ class LdapPool {
       console.error(err)
     })
 
-    if (!this.config.tls_enabled) return next(null, client)
+    if (!this.config.tlsEnabled) return next(null, client)
 
     client.starttls(
-      { rejectUnauthorized: this.config.tls_rejectUnauthorized },
+      { rejectUnauthorized: this.config.tlsRejectunauthorized },
       null,
       (err) => {
       if (err) return next(err)
@@ -80,10 +80,10 @@ class LdapPool {
     ).then((errs) => next(errs.find((e) => e) || undefined))
   }
 
-  _bind_default(next) {
+  _bindDefault(next) {
     const cfg = this.config
 
-    this._create_client((err, client) => {
+    this._createClient((err, client) => {
       if (err) return next(err)
 
       if (cfg.binddn && cfg.bindpw) {
@@ -106,7 +106,7 @@ class LdapPool {
       return next(null, client)
     }
 
-    this._bind_default((err, client) => {
+    this._bindDefault((err, client) => {
       if (!err && client) pool.servers.push(client)
       next(err, client)
     })

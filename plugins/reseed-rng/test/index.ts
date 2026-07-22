@@ -16,7 +16,7 @@ describe('reseed_rng', () => {
                 called = true
                 calledArg = arg
             }
-            plugin.hook_init_child((rc) => {
+            plugin.hookInitChild((rc) => {
                 delete Math.seedrandom
                 assert.equal(rc, undefined)
                 assert.ok(called, 'Math.seedrandom should have been called')
@@ -30,7 +30,7 @@ describe('reseed_rng', () => {
         it('throws when Math.seedrandom is not defined', () => {
             const plugin = makePlugin('reseed_rng', { register: false })
             delete Math.seedrandom
-            assert.throws(() => plugin.hook_init_child(() => {}), /Math\.seedrandom is not a function/)
+            assert.throws(() => plugin.hookInitChild(() => {}), /Math\.seedrandom is not a function/)
         })
     })
 })

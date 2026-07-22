@@ -1,7 +1,7 @@
 import utils from "@tarakamail/utils"
 
 // Enhanced Status Codes, see RFCs in README#References
-const enum_status_codes = [
+const enumStatusCodes = [
   [ // X.0.XXX Other or Undefined Status        (unspecified)
     "Other undefined status",                                          // X.0.0
   ],
@@ -101,7 +101,7 @@ class DSN {
     this.cls = parseInt(String(this.code)[0]);
     this.sub = subject || 0;
     this.det = detail || 0;
-    this.default_msg = ((enum_status_codes[this.sub]) ? enum_status_codes[this.sub][this.det] : '') || '';
+    this.defaultMsg = ((enumStatusCodes[this.sub]) ? enumStatusCodes[this.sub][this.det] : '') || '';
 
     // multi-line replies — copy the array (C1) and sanitize each element
     if (Array.isArray(this.msg)) {
@@ -112,7 +112,7 @@ class DSN {
       return
     }
 
-    this.reply = `${[this.cls, this.sub, this.det].join('.')} ${utils.sanitize(this.msg || this.default_msg)}`;
+    this.reply = `${[this.cls, this.sub, this.det].join('.')} ${utils.sanitize(this.msg || this.defaultMsg)}`;
   }
 
   toString () {
@@ -126,94 +126,94 @@ class DSN {
   static unspecified (msg, code) {                  return new DSN(code, msg, 450, 0, 0); }
 
   // addr_*
-  static addr_unspecified (msg, code) {             return new DSN(code, msg, 450, 1, 0); }
-  static addr_bad_dest_mbox (msg, code) {           return new DSN(code, msg, 550, 1, 1); }
-  static no_such_user (msg, code) {                 return new DSN(code, msg || 'No such user', 550, 1, 1); }
-  static addr_bad_dest_system (msg, code) {         return new DSN(code, msg, 550, 1, 2); }
-  static addr_bad_dest_syntax (msg, code) {         return new DSN(code, msg, 550, 1, 3); }
-  static addr_dest_ambigous (msg, code) {           return new DSN(code, msg, 450, 1, 4); }
-  static addr_rcpt_ok (msg, code) {                 return new DSN(code, msg, 250, 1, 5); }
-  static addr_mbox_moved (msg, code) {              return new DSN(code, msg, 550, 1, 6); }
-  static addr_bad_from_syntax (msg, code) {         return new DSN(code, msg, 550, 1, 7); }
-  static addr_bad_from_system (msg, code) {         return new DSN(code, msg, 550, 1, 8); }
+  static addrUnspecified (msg, code) {             return new DSN(code, msg, 450, 1, 0); }
+  static addrBadDestMbox (msg, code) {           return new DSN(code, msg, 550, 1, 1); }
+  static noSuchUser (msg, code) {                 return new DSN(code, msg || 'No such user', 550, 1, 1); }
+  static addrBadDestSystem (msg, code) {         return new DSN(code, msg, 550, 1, 2); }
+  static addrBadDestSyntax (msg, code) {         return new DSN(code, msg, 550, 1, 3); }
+  static addrDestAmbigous (msg, code) {           return new DSN(code, msg, 450, 1, 4); }
+  static addrRcptOk (msg, code) {                 return new DSN(code, msg, 250, 1, 5); }
+  static addrMboxMoved (msg, code) {              return new DSN(code, msg, 550, 1, 6); }
+  static addrBadFromSyntax (msg, code) {         return new DSN(code, msg, 550, 1, 7); }
+  static addrBadFromSystem (msg, code) {         return new DSN(code, msg, 550, 1, 8); }
 
   // mbox_*
-  static mbox_unspecified (msg, code) {             return new DSN(code, msg, 450, 2, 0); }
-  static mbox_disabled (msg, code) {                return new DSN(code, msg, 550, 2, 1); }
-  static mbox_full (msg, code) {                    return new DSN(code, msg, 450, 2, 2); }
-  static mbox_msg_too_long (msg, code) {            return new DSN(code, msg, 550, 2, 3); }
-  static mbox_list_expansion_problem (msg, code) {  return new DSN(code, msg, 450, 2, 4); }
+  static mboxUnspecified (msg, code) {             return new DSN(code, msg, 450, 2, 0); }
+  static mboxDisabled (msg, code) {                return new DSN(code, msg, 550, 2, 1); }
+  static mboxFull (msg, code) {                    return new DSN(code, msg, 450, 2, 2); }
+  static mboxMsgTooLong (msg, code) {            return new DSN(code, msg, 550, 2, 3); }
+  static mboxListExpansionProblem (msg, code) {  return new DSN(code, msg, 450, 2, 4); }
 
   // sys_*
-  static sys_unspecified (msg, code) {              return new DSN(code, msg, 450, 3, 0); }
-  static sys_disk_full (msg, code) {                return new DSN(code, msg, 450, 3, 1); }
-  static sys_not_accepting_mail (msg, code) {       return new DSN(code, msg, 450, 3, 2); }
-  static sys_not_supported (msg, code) {            return new DSN(code, msg, 450, 3, 3); }
-  static sys_msg_too_big (msg, code) {              return new DSN(code, msg, 550, 3, 4); }
-  static sys_incorrectly_configured (msg, code) {   return new DSN(code, msg, 450, 3, 5); }
+  static sysUnspecified (msg, code) {              return new DSN(code, msg, 450, 3, 0); }
+  static sysDiskFull (msg, code) {                return new DSN(code, msg, 450, 3, 1); }
+  static sysNotAcceptingMail (msg, code) {       return new DSN(code, msg, 450, 3, 2); }
+  static sysNotSupported (msg, code) {            return new DSN(code, msg, 450, 3, 3); }
+  static sysMsgTooBig (msg, code) {              return new DSN(code, msg, 550, 3, 4); }
+  static sysIncorrectlyConfigured (msg, code) {   return new DSN(code, msg, 450, 3, 5); }
 
   // net_*
-  static net_unspecified (msg, code) {              return new DSN(code, msg, 450, 4, 0); }
-  static net_no_answer (msg, code) {                return new DSN(code, msg, 450, 4, 1); }
-  static net_bad_connection (msg, code) {           return new DSN(code, msg, 450, 4, 2); }
-  static net_directory_server_failed (msg, code) {  return new DSN(code, msg, 450, 4, 3); }
-  static temp_resolver_failed (msg, code) {         return new DSN(code, msg || 'Temporary address resolution failure', 450, 4, 3); }
-  static net_unable_to_route (msg, code) {          return new DSN(code, msg, 550, 4, 4); }
-  static net_system_congested (msg, code) {         return new DSN(code, msg, 450, 4, 5); }
-  static net_routing_loop (msg, code) {             return new DSN(code, msg, 550, 4, 6); }
-  static too_many_hops (msg, code) {                return new DSN(code, msg || 'Too many hops', 550, 4, 6); }
-  static net_delivery_time_expired (msg, code) {    return new DSN(code, msg, 550, 4, 7); }
+  static netUnspecified (msg, code) {              return new DSN(code, msg, 450, 4, 0); }
+  static netNoAnswer (msg, code) {                return new DSN(code, msg, 450, 4, 1); }
+  static netBadConnection (msg, code) {           return new DSN(code, msg, 450, 4, 2); }
+  static netDirectoryServerFailed (msg, code) {  return new DSN(code, msg, 450, 4, 3); }
+  static tempResolverFailed (msg, code) {         return new DSN(code, msg || 'Temporary address resolution failure', 450, 4, 3); }
+  static netUnableToRoute (msg, code) {          return new DSN(code, msg, 550, 4, 4); }
+  static netSystemCongested (msg, code) {         return new DSN(code, msg, 450, 4, 5); }
+  static netRoutingLoop (msg, code) {             return new DSN(code, msg, 550, 4, 6); }
+  static tooManyHops (msg, code) {                return new DSN(code, msg || 'Too many hops', 550, 4, 6); }
+  static netDeliveryTimeExpired (msg, code) {    return new DSN(code, msg, 550, 4, 7); }
 
   // proto_*
-  static proto_unspecified (msg, code) {            return new DSN(code, msg, 450, 5, 0); }
-  static proto_invalid_command (msg, code) {        return new DSN(code, msg, 550, 5, 1); }
-  static proto_syntax_error (msg, code) {           return new DSN(code, msg, 550, 5, 2); }
-  static proto_too_many_rcpts (msg, code) {         return new DSN(code, msg, 450, 5, 3); }
-  static proto_invalid_cmd_args (msg, code) {       return new DSN(code, msg, 550, 5, 4); }
-  static proto_wrong_version (msg, code) {          return new DSN(code, msg, 450, 5, 5); }
+  static protoUnspecified (msg, code) {            return new DSN(code, msg, 450, 5, 0); }
+  static protoInvalidCommand (msg, code) {        return new DSN(code, msg, 550, 5, 1); }
+  static protoSyntaxError (msg, code) {           return new DSN(code, msg, 550, 5, 2); }
+  static protoTooManyRcpts (msg, code) {         return new DSN(code, msg, 450, 5, 3); }
+  static protoInvalidCmdArgs (msg, code) {       return new DSN(code, msg, 550, 5, 4); }
+  static protoWrongVersion (msg, code) {          return new DSN(code, msg, 450, 5, 5); }
 
   // media_*
-  static media_unspecified (msg, code) {            return new DSN(code, msg, 450, 6, 0); }
-  static media_unsupported (msg, code) {            return new DSN(code, msg, 550, 6, 1); }
-  static media_conv_prohibited (msg, code) {        return new DSN(code, msg, 550, 6, 2); }
-  static media_conv_unsupported (msg, code) {       return new DSN(code, msg, 450, 6, 3); }
-  static media_conv_lossy (msg, code) {             return new DSN(code, msg, 450, 6, 4); }
-  static media_conv_failed (msg, code) {            return new DSN(code, msg, 450, 6, 5); }
+  static mediaUnspecified (msg, code) {            return new DSN(code, msg, 450, 6, 0); }
+  static mediaUnsupported (msg, code) {            return new DSN(code, msg, 550, 6, 1); }
+  static mediaConvProhibited (msg, code) {        return new DSN(code, msg, 550, 6, 2); }
+  static mediaConvUnsupported (msg, code) {       return new DSN(code, msg, 450, 6, 3); }
+  static mediaConvLossy (msg, code) {             return new DSN(code, msg, 450, 6, 4); }
+  static mediaConvFailed (msg, code) {            return new DSN(code, msg, 450, 6, 5); }
 
   // sec_*
-  static sec_unspecified (msg, code) {              return new DSN(code, msg || 'Other or undefined security status', 450, 7, 0); }
-  static sec_unauthorized (msg, code) {             return new DSN(code, msg, 550, 7, 1); }
-  static bad_sender_ip (msg, code) {                return new DSN(code, msg || 'Bad sender IP', 550, 7, 1); }
-  static relaying_denied (msg, code) {              return new DSN(code, msg || 'Relaying denied', 550, 7, 1); }
-  static sec_list_expn_prohibited (msg, code) {     return new DSN(code, msg, 550, 7, 2); }
-  static sec_conv_failed (msg, code) {              return new DSN(code, msg, 550, 7, 3); }
-  static sec_feature_unsupported (msg, code) {      return new DSN(code, msg, 550, 7, 4); }
-  static sec_crypto_failure (msg, code) {           return new DSN(code, msg, 550, 7, 5); }
-  static sec_crypto_algo_unsupported (msg, code) {  return new DSN(code, msg, 450, 7, 6); }
-  static sec_msg_integrity_failure (msg, code) {    return new DSN(code, msg, 550, 7, 7); }
+  static secUnspecified (msg, code) {              return new DSN(code, msg || 'Other or undefined security status', 450, 7, 0); }
+  static secUnauthorized (msg, code) {             return new DSN(code, msg, 550, 7, 1); }
+  static badSenderIp (msg, code) {                return new DSN(code, msg || 'Bad sender IP', 550, 7, 1); }
+  static relayingDenied (msg, code) {              return new DSN(code, msg || 'Relaying denied', 550, 7, 1); }
+  static secListExpnProhibited (msg, code) {     return new DSN(code, msg, 550, 7, 2); }
+  static secConvFailed (msg, code) {              return new DSN(code, msg, 550, 7, 3); }
+  static secFeatureUnsupported (msg, code) {      return new DSN(code, msg, 550, 7, 4); }
+  static secCryptoFailure (msg, code) {           return new DSN(code, msg, 550, 7, 5); }
+  static secCryptoAlgoUnsupported (msg, code) {  return new DSN(code, msg, 450, 7, 6); }
+  static secMsgIntegrityFailure (msg, code) {    return new DSN(code, msg, 550, 7, 7); }
 
   // RFC4954
-  static auth_succeeded (msg, code) {               return new DSN(code, msg || 'Authentication Succeeded', 235, 7, 0); }
-  static auth_pass_transition_needed (msg, code) {  return new DSN(code, msg, 432, 7, 12); }
-  static auth_temp_fail (msg, code) {               return new DSN(code, msg || 'Temporary authentication failure', 454, 7, 0); }
-  static auth_too_weak (msg, code) {                return new DSN(code, msg, 534, 7, 9); }
-  static auth_invalid (msg, code) {                 return new DSN(code, msg, 535, 7, 8); }
-  static auth_exch_too_long (msg, code) {           return new DSN(code, msg, 500, 5, 6)}
-  static auth_required (msg, code) {                return new DSN(code, msg || 'Authentication required', 530, 7, 0); }
-  static auth_crypt_required (msg, code) {          return new DSN(code, msg, 538, 7, 11); }
+  static authSucceeded (msg, code) {               return new DSN(code, msg || 'Authentication Succeeded', 235, 7, 0); }
+  static authPassTransitionNeeded (msg, code) {  return new DSN(code, msg, 432, 7, 12); }
+  static authTempFail (msg, code) {               return new DSN(code, msg || 'Temporary authentication failure', 454, 7, 0); }
+  static authTooWeak (msg, code) {                return new DSN(code, msg, 534, 7, 9); }
+  static authInvalid (msg, code) {                 return new DSN(code, msg, 535, 7, 8); }
+  static authExchTooLong (msg, code) {           return new DSN(code, msg, 500, 5, 6)}
+  static authRequired (msg, code) {                return new DSN(code, msg || 'Authentication required', 530, 7, 0); }
+  static authCryptRequired (msg, code) {          return new DSN(code, msg, 538, 7, 11); }
 
   // RFC 7505 — null MX
-  static addr_null_mx (msg, code) {                 return new DSN(code, msg, 556, 1, 10); }
-  static sec_null_mx_sender (msg, code) {           return new DSN(code, msg, 550, 7, 27); }
+  static addrNullMx (msg, code) {                 return new DSN(code, msg, 556, 1, 10); }
+  static secNullMxSender (msg, code) {           return new DSN(code, msg, 550, 7, 27); }
 
   // RFC 7372 — email authentication
-  static sec_dkim_no_pass (msg, code) {             return new DSN(code, msg, 550, 7, 20); }
-  static sec_dkim_not_acceptable (msg, code) {      return new DSN(code, msg, 550, 7, 21); }
-  static sec_dkim_no_author_match (msg, code) {     return new DSN(code, msg, 550, 7, 22); }
-  static sec_spf_fail (msg, code) {                 return new DSN(code, msg, 550, 7, 23); }
-  static sec_spf_error (msg, code) {                return new DSN(code, msg, 451, 7, 24); }
-  static sec_rdns_fail (msg, code) {                return new DSN(code, msg, 550, 7, 25); }
-  static sec_multi_auth_fail (msg, code) {          return new DSN(code, msg, 550, 7, 26); }
+  static secDkimNoPass (msg, code) {             return new DSN(code, msg, 550, 7, 20); }
+  static secDkimNotAcceptable (msg, code) {      return new DSN(code, msg, 550, 7, 21); }
+  static secDkimNoAuthorMatch (msg, code) {     return new DSN(code, msg, 550, 7, 22); }
+  static secSpfFail (msg, code) {                 return new DSN(code, msg, 550, 7, 23); }
+  static secSpfError (msg, code) {                return new DSN(code, msg, 451, 7, 24); }
+  static secRdnsFail (msg, code) {                return new DSN(code, msg, 550, 7, 25); }
+  static secMultiAuthFail (msg, code) {          return new DSN(code, msg, 550, 7, 26); }
 }
 
 const api = DSN

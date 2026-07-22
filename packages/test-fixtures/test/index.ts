@@ -22,7 +22,7 @@ describe('test-fixtures', () => {
   })
 
   it('line_socket', () => {
-    assert.equal('function', typeof fixtures.line_socket.connect)
+    assert.equal('function', typeof fixtures.lineSocket.connect)
   })
 
   it('plugin', () => {
@@ -31,12 +31,12 @@ describe('test-fixtures', () => {
   })
 
   it('result_store', () => {
-    const rs = new fixtures.result_store()
+    const rs = new fixtures.resultStore()
     // console.log(rs);
     assert.equal('function', typeof rs.add)
   })
 
   it('util_hmailitem', () => {
-    assert.equal('function', typeof fixtures.util_hmailitem.newMockHMailItem)
+    assert.equal('function', typeof fixtures.utilHmailitem.newMockHMailItem)
   })
 })

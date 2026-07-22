@@ -1,4 +1,4 @@
-import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, next_hook as NEXT_HOOK, ok as OK } from '@tarakamail/constants'
+import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, nextHook as nextHook, ok as OK } from '@tarakamail/constants'
 import assert from 'node:assert/strict'
 import { describe, it, beforeEach } from 'vitest'
 import { makeConnection, makePlugin } from '@tarakamail/test-fixtures'
@@ -7,14 +7,14 @@ const state = {}
 'use strict'
 
 
-const _set_up = () => {
+const _setUp = () => {
     state.plugin = makePlugin('xclient', { register: false })
     state.connection = makeConnection()
     state.connection.capabilities = []
 }
 
 describe('xclient', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     describe('hook_capabilities', () => {
         const cases = [
@@ -26,7 +26,7 @@ describe('xclient', () => {
         for (const { desc, ip, expected } of cases) {
             it(desc, async () => {
                 state.connection.remote.ip = ip
-                await new Promise((resolve) => state.plugin.hook_capabilities(resolve, state.connection))
+                await new Promise((resolve) => state.plugin.hookCapabilities(resolve, state.connection))
                 const hasXclient = state.connection.capabilities.some((c) => c.startsWith('XCLIENT'))
                 assert.equal(hasXclient, expected)
             })
@@ -36,7 +36,7 @@ describe('xclient', () => {
     describe('hook_unrecognized_command', () => {
         const callHook = (params) =>
             new Promise((resolve) => {
-                state.plugin.hook_unrecognized_command((code) => resolve(code), state.connection, params)
+                state.plugin.hookUnrecognizedCommand((code) => resolve(code), state.connection, params)
             })
 
         const cases = [
@@ -76,7 +76,7 @@ describe('xclient', () => {
                     state.connection.remote.ip = '127.0.0.1'
                 },
                 params: ['XCLIENT', 'ADDR=1.2.3.4'],
-                check: (code) => assert.ok(code === NEXT_HOOK || code === undefined),
+                check: (code) => assert.ok(code === nextHook || code === undefined),
             },
             {
                 desc: 'accepts XCLIENT with valid IPv6 ADDR from allowed host',
@@ -84,7 +84,7 @@ describe('xclient', () => {
                     state.connection.remote.ip = '127.0.0.1'
                 },
                 params: ['XCLIENT', 'ADDR=IPV6:2001:db8::1'],
-                check: (code) => assert.ok(code === NEXT_HOOK || code === undefined),
+                check: (code) => assert.ok(code === nextHook || code === undefined),
             },
             {
                 desc: 'accepts XCLIENT with ADDR and NAME, skipping rdns lookup',
@@ -92,7 +92,7 @@ describe('xclient', () => {
                     state.connection.remote.ip = '127.0.0.1'
                 },
                 params: ['XCLIENT', 'ADDR=1.2.3.4 NAME=example.com'],
-                check: (code) => assert.equal(code, NEXT_HOOK),
+                check: (code) => assert.equal(code, nextHook),
             },
         ]
 
@@ -109,7 +109,7 @@ describe('xclient', () => {
         it('stores local.port as an integer (587/465 auth check)', async () => {
             state.connection.remote.ip = '127.0.0.1'
             await new Promise((resolve) => {
-                state.plugin.hook_unrecognized_command(() => resolve(), state.connection, [
+                state.plugin.hookUnrecognizedCommand(() => resolve(), state.connection, [
                     'XCLIENT',
                     'ADDR=1.2.3.4 DESTPORT=587',
                 ])

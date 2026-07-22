@@ -30,7 +30,7 @@ describe('milter', function () {
 describe('load_milter_ini', function () {
     it('loads milter.ini from config/milter.ini', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_milter_ini();
+        testState.plugin.loadMilterIni();
         assert.ok(testState.plugin.cfg);
         done();
 
@@ -38,7 +38,7 @@ describe('load_milter_ini', function () {
 
     it('initializes enabled boolean', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_milter_ini();
+        testState.plugin.loadMilterIni();
         assert.equal(testState.plugin.cfg.main.enabled, true, testState.plugin.cfg);
         done();
 

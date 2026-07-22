@@ -17,7 +17,7 @@ describe('avg', function () {
 
 describe('load_avg_ini', function () {
   it('loads avg.ini from config/avg.ini', function () {
-    testState.plugin.load_avg_ini()
+    testState.plugin.loadAvgIni()
     assert.ok(testState.plugin.cfg)
   })
 })

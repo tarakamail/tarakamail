@@ -5,17 +5,17 @@ import * as redis from 'redis'
 
 
 export function register () {
-  this.load_redis_ini()
+  this.loadRedisIni()
 
   // another plugin has called us with: inherits('@tarakamail/plugin-redis')
   if (this.name !== 'redis') return
 
   // register when 'redis' is declared in config/plugins
-  this.register_hook('init_master', 'init_redis_shared')
-  this.register_hook('init_child', 'init_redis_shared')
+  this.registerHook('init_master', 'init_redis_shared')
+  this.registerHook('init_child', 'init_redis_shared')
 }
 
-const DEFAULT_SOCKET = Object.freeze({ host: '127.0.0.1', port: '6379' })
+const defaultSocket = Object.freeze({ host: '127.0.0.1', port: '6379' })
 const socketOpts = [
   'host',
   'port',
@@ -29,9 +29,9 @@ const socketOpts = [
 
 // Normalize one endpoint section (server, pubsub, or a merged plugin [redis]).
 // Pure: returns a fresh object. Promotes legacy top-level fields into .socket.
-export function normalize_endpoint(section = {}, opts = {}) {
+export function normalizeEndpoint(section = {}, opts = {}) {
   const merged = { ...opts, ...section }
-  const socket = { ...DEFAULT_SOCKET, ...merged.socket }
+  const socket = { ...defaultSocket, ...merged.socket }
 
   if (merged.ip && !merged.host) merged.host = merged.ip // legacy: ip → host
   delete merged.ip
@@ -50,12 +50,12 @@ export function normalize_endpoint(section = {}, opts = {}) {
 
 // Normalize the whole redis.ini blob. Pure: returns a fresh object so the
 // caller cannot accidentally mutate @tarakamail/config's cached value.
-export function normalize_redis_ini(raw = {}) {
+export function normalizeRedisIni(raw = {}) {
   const out = {
     main: { ...raw.main },
     opts: { ...raw.opts },
-    server: normalize_endpoint(raw.server, raw.opts),
-    pubsub: normalize_endpoint(raw.pubsub, raw.opts),
+    server: normalizeEndpoint(raw.server, raw.opts),
+    pubsub: normalizeEndpoint(raw.pubsub, raw.opts),
   }
   // legacy: top-level db → database. Keep both when both are set.
   if (raw.database !== undefined) out.database = raw.database
@@ -64,20 +64,20 @@ export function normalize_redis_ini(raw = {}) {
   return out
 }
 
-export function load_redis_ini () {
+export function loadRedisIni () {
   // store redis cfg at redisCfg, to avoid conflicting with plugins that
   // inherit this plugin and have *their* config at plugin.cfg
-  this.redisCfg = normalize_redis_ini(
-    this.config.get('redis.ini', () => this.load_redis_ini()),
+  this.redisCfg = normalizeRedisIni(
+    this.config.get('redis.ini', () => this.loadRedisIni()),
   )
 }
 
-export function merge_redis_ini () {
+export function mergeRedisIni () {
   if (!this.cfg) this.cfg = {} // no <plugin>.ini loaded?
   if (!this.cfg.redis) this.cfg.redis = {} // no [redis] in <plugin>.ini file
-  if (!this.redisCfg) this.load_redis_ini()
+  if (!this.redisCfg) this.loadRedisIni()
 
-  this.cfg.redis = normalize_endpoint({
+  this.cfg.redis = normalizeEndpoint({
     ...this.redisCfg.server,
     ...this.cfg.redis,
   })
@@ -88,12 +88,12 @@ export function merge_redis_ini () {
   }
 }
 
-export async function init_redis_shared (next, server) {
+export async function initRedisShared (next, server) {
   this.redisServer = server
   // server-wide redis, shared by plugins that don't specify a db ID.
   if (!server.notes.redis) {
     try {
-      server.notes.redis = await this.get_redis_client(this.redisCfg.server)
+      server.notes.redis = await this.getRedisClient(this.redisCfg.server)
     } catch (e) {
       this.logerror(`Redis error: ${e.message}`)
     }
@@ -109,7 +109,7 @@ export async function init_redis_shared (next, server) {
   next()
 }
 
-export async function init_redis_plugin (next, server) {
+export async function initRedisPlugin (next, server) {
   // this function is called by plugins at init_*, to establish their
   // shared or unique redis db handle.
 
@@ -134,7 +134,7 @@ export async function init_redis_plugin (next, server) {
   }
 
   try {
-    this.db = await this.get_redis_client(this.cfg.redis)
+    this.db = await this.getRedisClient(this.cfg.redis)
   } catch (e) {
     this.logerror(`Redis error: ${e.message}`)
   }
@@ -155,13 +155,13 @@ export function shutdown () {
   }
 }
 
-export async function redis_ping () {
-  this.redis_pings = false
+export async function redisPing () {
+  this.redisPings = false
   if (!this.db) throw new Error('redis not initialized')
 
   const r = await this.db.ping()
   if (r !== 'PONG') throw new Error('not PONG')
-  this.redis_pings = true
+  this.redisPings = true
 
   return true
 }
@@ -169,13 +169,13 @@ export async function redis_ping () {
 function getUriStr(client, opts) {
   let msg = `redis://${opts?.socket?.host}:${opts?.socket?.port}`
   if (opts?.database) msg += `/${opts?.database}`
-  if (client?.server_info?.redis_version) {
-    msg += `\tv${client?.server_info?.redis_version}`
+  if (client?.serverInfo?.redisVersion) {
+    msg += `\tv${client?.serverInfo?.redisVersion}`
   }
   return msg
 }
 
-export async function get_redis_client (opts) {
+export async function getRedisClient (opts) {
   const client = redis.createClient(opts)
 
   let urlStr
@@ -193,7 +193,7 @@ export async function get_redis_client (opts) {
 
     if (opts?.database) client.dbid = opts?.database
 
-    client.server_info = await client.info()
+    client.serverInfo = await client.info()
     urlStr = getUriStr(client, opts)
     this.loginfo(`connected to ${urlStr}`)
 
@@ -204,16 +204,16 @@ export async function get_redis_client (opts) {
   }
 }
 
-export function get_redis_pub_channel (conn) {
+export function getRedisPubChannel (conn) {
   return `result-${conn.transaction ? conn.transaction.uuid : conn.uuid}`
 }
 
-export function get_redis_sub_channel (conn) {
+export function getRedisSubChannel (conn) {
   return `result-${conn.uuid}*`
 }
 
 // formerly used by pi-watch
-export async function redis_subscribe_pattern (pattern, onMessage) {
+export async function redisSubscribePattern (pattern, onMessage) {
   if (this.redis) return // already subscribed?
 
   this.redis = redis.createClient(this.redisCfg.pubsub)
@@ -227,7 +227,7 @@ export async function redis_subscribe_pattern (pattern, onMessage) {
 }
 
 // the next two functions are use by pi-karma
-export async function redis_subscribe (connection, onMessage) {
+export async function redisSubscribe (connection, onMessage) {
   if (connection.notes.redis) {
     connection.logdebug(this, `redis already subscribed`)
     return // another plugin has already called this.
@@ -245,18 +245,18 @@ export async function redis_subscribe (connection, onMessage) {
 
   clearTimeout(timer)
 
-  const pattern = this.get_redis_sub_channel(connection)
+  const pattern = this.getRedisSubChannel(connection)
   connection.notes.redis.pSubscribe(pattern, onMessage)
   connection.logdebug(this, `pSubscribed to ${pattern}`)
 }
 
-export async function redis_unsubscribe (connection) {
+export async function redisUnsubscribe (connection) {
   if (!connection.notes.redis) {
     connection.logerror(this, `redis_unsubscribe called when no redis`)
     return
   }
 
-  const pattern = this.get_redis_sub_channel(connection)
+  const pattern = this.getRedisSubChannel(connection)
   try {
     await connection.notes.redis.pUnsubscribe(pattern)
     connection.logdebug(this, `unsubscribed from ${pattern}`)
@@ -267,5 +267,5 @@ export async function redis_unsubscribe (connection) {
   connection.notes.redis = null
 }
 
-const plugin = { get_redis_client, get_redis_pub_channel, get_redis_sub_channel, init_redis_plugin, init_redis_shared, load_redis_ini, merge_redis_ini, normalize_endpoint, normalize_redis_ini, redis_ping, redis_subscribe, redis_subscribe_pattern, redis_unsubscribe, register, shutdown }
+const plugin = { getRedisClient, getRedisPubChannel, getRedisSubChannel, initRedisPlugin, initRedisShared, loadRedisIni, mergeRedisIni, normalizeEndpoint, normalizeRedisIni, redisPing, redisSubscribe, redisSubscribePattern, redisUnsubscribe, register, shutdown }
 export default plugin

@@ -12,37 +12,37 @@ import display from './plugins'
 
 
 // Background classes a "bad" verdict can carry, least → most severe.
-const SEVERITY_RANK = {
-  bg_lred: 1,
-  bg_red: 2,
-  bg_dred: 3,
+const severityRank = {
+  bgLred: 1,
+  bgRed: 2,
+  bgDred: 3,
 }
 
 // Default sticky cells when [sticky]cells is absent from watch.ini.
-const STICKY_CELLS = new Set(['uribl', 'helo.checks'])
+const stickyCells = new Set(['uribl', 'helo.checks'])
 
-const base_uuid = (uuid) => uuid.replace(/\.\d+$/, '')
+const baseUuid = (uuid) => uuid.replace(/\.\d+$/, '')
 
 // Floor each sticky cell to the worst severity seen on this connection, so a
 // later/weaker transaction result can't visually downgrade an earlier verdict.
 // State lives on the plugin instance (base uuid → cell → class) and is cleared
 // on disconnect.
-function stick_severity(plugin, uuid, cells) {
-  const store = (plugin.sticky_severity ??= new Map())
-  const base = base_uuid(uuid)
-  for (const name of plugin.sticky_cells ?? STICKY_CELLS) {
+function stickSeverity(plugin, uuid, cells) {
+  const store = (plugin.stickySeverity ??= new Map())
+  const base = baseUuid(uuid)
+  for (const name of plugin.stickyCells ?? stickyCells) {
     const cell = cells[name]
     if (!cell?.classy) continue
 
     let worst = store.get(base)
     const prev = worst?.get(name)
-    const rank = SEVERITY_RANK[cell.classy]
+    const rank = severityRank[cell.classy]
 
     if (!rank) {
       if (prev) cell.classy = prev // unranked class: inherit prior worst
       continue
     }
-    if (!prev || rank >= SEVERITY_RANK[prev]) {
+    if (!prev || rank >= severityRank[prev]) {
       if (!worst) store.set(base, (worst = new Map()))
       worst.set(name, cell.classy)
     } else {
@@ -54,48 +54,48 @@ function stick_severity(plugin, uuid, cells) {
 function register() {
   this.wss = { broadcast() {} }
   this.watchers = 0
-  this.redis_module ??= redis
+  this.redisModule ??= redis
   this.inherits('@tarakamail/plugin-redis')
 
-  this.load_watch_ini()
+  this.loadWatchIni()
 
-  this.register_hook('init_master', 'redis_subscribe_all_results')
-  this.register_hook('init_child', 'redis_subscribe_all_results')
+  this.registerHook('init_master', 'redis_subscribe_all_results')
+  this.registerHook('init_child', 'redis_subscribe_all_results')
 
-  this.register_hook('deny', 'w_deny')
-  this.register_hook('queue_ok', 'queue_ok')
+  this.registerHook('deny', 'w_deny')
+  this.registerHook('queue_ok', 'queue_ok')
 }
 
-function load_watch_ini() {
+function loadWatchIni() {
   this.cfg = this.config.get(
     'watch.ini',
     {
       booleans: ['-main.sampling'],
     },
     () => {
-      this.load_watch_ini()
+      this.loadWatchIni()
     },
   )
 
   if (this.cfg.ignore === undefined) this.cfg.ignore = {}
 
   const cells = this.cfg.sticky?.cells
-  this.sticky_cells = cells
+  this.stickyCells = cells
     ? new Set(
         String(cells)
           .split(',')
           .map((name) => name.trim())
           .filter(Boolean),
       )
-    : STICKY_CELLS
+    : stickyCells
 }
 
-function hook_init_http(next, server) {
+function hookInitHttp(next, server) {
   server.http.app.use('/watch/wss_conf', (req, res) => {
     // pass config information to the WS client
     const client = { sampling: this.cfg.main.sampling }
     if (this.cfg.wss && this.cfg.wss.url) {
-      client.wss_url = this.cfg.wss.url
+      client.wssUrl = this.cfg.wss.url
     }
     res.end(JSON.stringify(client))
   })
@@ -110,7 +110,7 @@ function hook_init_http(next, server) {
   next()
 }
 
-function hook_init_wss(next, server) {
+function hookInitWss(next, server) {
   const plugin = this
   plugin.watchers ??= 0
   plugin.loginfo('watch init_wss')
@@ -151,33 +151,33 @@ function hook_init_wss(next, server) {
   next()
 }
 
-function w_deny(next, connection, params) {
-  const pi_code = params[0]
-  const pi_name = params[2]
-  const pi_hook = params[5]
+function wDeny(next, connection, params) {
+  const piCode = params[0]
+  const piName = params[2]
+  const piHook = params[5]
 
   if (!connection.uuid) return next() // outbound
 
-  connection.logdebug(this, `watch deny saw: ${pi_name} deny from ${pi_hook}`)
+  connection.logdebug(this, `watch deny saw: ${piName} deny from ${piHook}`)
 
   // a deny colors the offending plugin's cell; it does not end the
   // connection, so leave local_port lit until the disconnect result arrives
   const req = {
     uuid: connection.transaction?.uuid ?? connection.uuid,
-    remote_host: display.get_remote_host(connection),
+    remoteHost: display.getRemoteHost(connection),
   }
 
-  const bg_class = pi_code === DENYSOFT ? 'bg_dyellow' : 'bg_dred'
-  const report_as = display.get_plugin_name(pi_name)
-  if (req[report_as]) req[report_as].classy = bg_class
-  if (!req[report_as]) req[report_as] = { classy: bg_class }
-  stick_severity(this, req.uuid, req)
+  const bgClass = piCode === DENYSOFT ? 'bg_dyellow' : 'bg_dred'
+  const reportAs = display.getPluginName(piName)
+  if (req[reportAs]) req[reportAs].classy = bgClass
+  if (!req[reportAs]) req[reportAs] = { classy: bgClass }
+  stickSeverity(this, req.uuid, req)
 
   this.wss.broadcast(req)
   next()
 }
 
-function queue_ok(next, connection, msg) {
+function queueOk(next, connection, msg) {
   // required b/c outbound doesn't emit results - 2017-03
   this.wss.broadcast({
     uuid: connection.transaction.uuid,
@@ -193,21 +193,21 @@ function queue_ok(next, connection, msg) {
 // broadcasts), so they're handled here rather than via the plugin registry. A
 // handler returns true when it consumed the result; false falls through to the
 // registry's default rendering.
-const phase_handlers = {
+const phaseHandlers = {
   local(uuid, r) {
     if (!r.port) return false
-    this.wss.broadcast({ uuid, local_port: { newval: r.port } })
+    this.wss.broadcast({ uuid, localPort: { newval: r.port } })
     if (r.port === 465) this.wss.broadcast({ uuid, tls: { classy: 'bg_green' } })
     return true
   },
   remote(uuid, r) {
     if (!r.ip) return false
-    this.wss.broadcast(display.format_remote_host(uuid, r))
+    this.wss.broadcast(display.formatRemoteHost(uuid, r))
     return true
   },
   helo(uuid, r) {
     if (!r.host) return false
-    this.wss.broadcast(display.format_helo(uuid, r))
+    this.wss.broadcast(display.formatHelo(uuid, r))
     return true
   },
   reset(uuid, r) {
@@ -217,11 +217,11 @@ const phase_handlers = {
   },
   disconnect(uuid, r) {
     if (!r.duration) return false
-    this.sticky_severity?.delete(base_uuid(uuid))
+    this.stickySeverity?.delete(baseUuid(uuid))
     this.wss.broadcast({
       uuid,
       queue: { newval: r.duration.toFixed(1) },
-      local_port: { classy: 'bg_white', title: 'disconnected' },
+      localPort: { classy: 'bg_white', title: 'disconnected' },
     })
     return true
   },
@@ -243,12 +243,12 @@ function shutdown() {
   }
 }
 
-async function redis_subscribe_all_results(next) {
+async function redisSubscribeAllResults(next) {
   const plugin = this
 
   if (this.pubsub?.isOpen) return next()
 
-  this.pubsub = (this.redis_module ?? redis).createClient({
+  this.pubsub = (this.redisModule ?? redis).createClient({
     ...this.redisCfg.pubsub,
     socket: {
       ...this.redisCfg.pubsub?.socket,
@@ -287,19 +287,19 @@ async function redis_subscribe_all_results(next) {
 
       const uuid = match[1]
 
-      const phase = phase_handlers[m.plugin]
+      const phase = phaseHandlers[m.plugin]
       if (phase && phase.call(this, uuid, m.result)) return
 
       // cross-plugin cells (e.g. karma asn_score -> asn) light up even when the
       // result is dropped for its own cell
-      const cells = display.extra_cells(m.plugin, m.result)
-      if (!display.should_drop(m.plugin, m.result)) {
-        cells[display.get_plugin_name(m.plugin)] = display.format_result(
+      const cells = display.extraCells(m.plugin, m.result)
+      if (!display.shouldDrop(m.plugin, m.result)) {
+        cells[display.getPluginName(m.plugin)] = display.formatResult(
           m.plugin,
           m.result,
         )
       }
-      stick_severity(this, uuid, cells)
+      stickSeverity(this, uuid, cells)
 
       if (Object.keys(cells).length) this.wss.broadcast({ uuid, ...cells })
     })
@@ -312,22 +312,22 @@ async function redis_subscribe_all_results(next) {
 }
 
 // re-exported from the display registry for tests and backward compatibility
-let get_plugin_name = display.get_plugin_name
-let format_any = display.format_result
-let format_result = display.format_result
-let format_recipient = display.format_recipient
-let format_default = display.format_default
-let format_fcrdns = display.format_fcrdns
-let format_asn = display.format_asn
-let format_p0f = display.format_p0f
-let format_bounce = display.format_bounce
-let format_helo = display.format_helo
-let format_remote_host = display.format_remote_host
-let format_results = display.format_results
-let get_class = display.get_class
-let get_title = display.get_title
+let getPluginName = display.getPluginName
+let formatAny = display.formatResult
+let formatResult = display.formatResult
+let formatRecipient = display.formatRecipient
+let formatDefault = display.formatDefault
+let formatFcrdns = display.formatFcrdns
+let formatAsn = display.formatAsn
+let formatP0f = display.formatP0f
+let formatBounce = display.formatBounce
+let formatHelo = display.formatHelo
+let formatRemoteHost = display.formatRemoteHost
+let formatResults = display.formatResults
+let getClass = display.getClass
+let getTitle = display.getTitle
 
-export { format_any, format_asn, format_bounce, format_default, format_fcrdns, format_helo, format_p0f, format_recipient, format_remote_host, format_result, format_results, get_class, get_plugin_name, get_title, hook_init_http, hook_init_wss, load_watch_ini, queue_ok, redis_subscribe_all_results, register, shutdown, w_deny }
+export { formatAny, formatAsn, formatBounce, formatDefault, formatFcrdns, formatHelo, formatP0f, formatRecipient, formatRemoteHost, formatResult, formatResults, getClass, getPluginName, getTitle, hookInitHttp, hookInitWss, loadWatchIni, queueOk, redisSubscribeAllResults, register, shutdown, wDeny }
 
-const plugin = { format_any, format_asn, format_bounce, format_default, format_fcrdns, format_helo, format_p0f, format_recipient, format_remote_host, format_result, format_results, get_class, get_plugin_name, get_title, hook_init_http, hook_init_wss, load_watch_ini, queue_ok, redis_subscribe_all_results, register, shutdown, w_deny }
+const plugin = { formatAny, formatAsn, formatBounce, formatDefault, formatFcrdns, formatHelo, formatP0f, formatRecipient, formatRemoteHost, formatResult, formatResults, getClass, getPluginName, getTitle, hookInitHttp, hookInitWss, loadWatchIni, queueOk, redisSubscribeAllResults, register, shutdown, wDeny }
 export default plugin

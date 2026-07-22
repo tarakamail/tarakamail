@@ -7,23 +7,23 @@ import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCO
 let outbound
 
 export function register () {
-    this.load_lmtp_ini()
-    outbound = this.haraka_require('outbound')
+    this.loadLmtpIni()
+    outbound = this.harakaRequire('outbound')
 }
 
-export function load_lmtp_ini () {
+export function loadLmtpIni () {
     this.cfg = this.config.get('lmtp.ini', () => {
-        this.load_lmtp_ini()
+        this.loadLmtpIni()
     })
 }
 
-export function hook_get_mx (next, hmail, domain) {
-    if (!hmail.todo.notes.using_lmtp) return next()
+export function hookGetMx (next, hmail, domain) {
+    if (!hmail.todo.notes.usingLmtp) return next()
 
     const section = this.cfg[domain] || this.cfg.main
 
     const mx = {
-        using_lmtp: true,
+        usingLmtp: true,
         priority: 0,
         exchange: section.host ?? '127.0.0.1',
         port: section.port ?? 24,
@@ -34,17 +34,17 @@ export function hook_get_mx (next, hmail, domain) {
     next(OK, mx)
 }
 
-export const hook_queue = (next, connection) => {
+export const hookQueue = (next, connection) => {
     const txn = connection?.transaction
     if (!txn) return next()
 
-    const q_wants = txn.notes.get('queue.wants')
+    const qWants = txn.notes.get('queue.wants')
 
-    if (q_wants && q_wants !== 'lmtp') return next()
+    if (qWants && qWants !== 'lmtp') return next()
 
-    txn.notes.using_lmtp = true
-    outbound.send_trans_email(txn, next)
+    txn.notes.usingLmtp = true
+    outbound.sendTransEmail(txn, next)
 }
 
-const plugin = { hook_get_mx, hook_queue, load_lmtp_ini, register }
+const plugin = { hookGetMx, hookQueue, loadLmtpIni, register }
 export default plugin

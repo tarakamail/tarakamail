@@ -3,19 +3,19 @@
 
 // documentation via: haraka -h plugins/record_envelope_addresses
 
-export const hook_rcpt = (next, connection, params) => {
+export const hookRcpt = (next, connection, params) => {
     if (connection?.transaction) {
-        connection.transaction.add_header('X-Envelope-To', params[0].address)
+        connection.transaction.addHeader('X-Envelope-To', params[0].address)
     }
     next()
 }
 
-export const hook_mail = (next, connection, params) => {
+export const hookMail = (next, connection, params) => {
     if (connection?.transaction) {
-        connection.transaction.add_header('X-Envelope-From', params[0].address)
+        connection.transaction.addHeader('X-Envelope-From', params[0].address)
     }
     next()
 }
 
-const plugin = { hook_mail, hook_rcpt }
+const plugin = { hookMail, hookRcpt }
 export default plugin

@@ -12,10 +12,10 @@ let host = '127.0.0.1';
 let port = '8080';
 
 function register() {
-    this.load_dmarc_perl_ini();
+    this.loadDmarcPerlIni();
 }
 
-function load_dmarc_perl_ini() {
+function loadDmarcPerlIni() {
 
     this.cfg = this.config.get('dmarc-perl.ini', {
         booleans: [
@@ -23,17 +23,17 @@ function load_dmarc_perl_ini() {
         ],
     },
     () => {
-        this.load_dmarc_perl_ini();
+        this.loadDmarcPerlIni();
     });
 
     if (this.cfg.main.host) { host = this.cfg.main.host; }
     if (this.cfg.main.port) { port = this.cfg.main.port; }
 }
 
-function get_dkim_plugin_results (txn, body) {
-    if (!txn.notes.dkim_results) return;
+function getDkimPluginResults (txn, body) {
+    if (!txn.notes.dkimResults) return;
 
-    for (const d of txn.notes.dkim_results) {
+    for (const d of txn.notes.dkimResults) {
         if (!d.domain || !d.selector || !d.result) continue;
         body.dkim.push({
             domain:   d.domain,
@@ -43,39 +43,39 @@ function get_dkim_plugin_results (txn, body) {
     }
 }
 
-function get_spamassassin_dkim (txn, body) {
+function getSpamassassinDkim (txn, body) {
 
     if (!txn.notes.spamassassin) return;
 
-    const sa_tests = txn.notes.spamassassin.tests;
-    if (!sa_tests) return;
+    const saTests = txn.notes.spamassassin.tests;
+    if (!saTests) return;
 
-    if (!/DKIM_SIGNED/.test(sa_tests)) return;
+    if (!/dkimSigned/.test(saTests)) return;
 
-    if (/DKIM_VALID_AU/.test(sa_tests)) {
+    if (/dkimValidAu/.test(saTests)) {
         body.dkim.push({
-            domain: (addrparser.parse(body.header_from_raw))[0].host(),
+            domain: (addrparser.parse(body.headerFromRaw))[0].host(),
             selector: 'spamassassin',
             result: 'pass',
         });
     }
 }
 
-function get_rspamd_dkim (txn, body) {
+function getRspamdDkim (txn, body) {
 
     // check rspamd symbols
     const rspamd = txn.results.get('rspamd');
     if (rspamd && rspamd.symbols) {
-        if (rspamd.symbols.R_DKIM_ALLOW !== undefined) {
+        if (rspamd.symbols.rDkimAllow !== undefined) {
             body.dkim.push({
-                domain: (addrparser.parse(body.header_from_raw))[0].host(),
+                domain: (addrparser.parse(body.headerFromRaw))[0].host(),
                 selector: 'rspamd',
                 result: 'pass',
             })
         }
-        if (rspamd.symbols.R_DKIM_REJECT !== undefined) {
+        if (rspamd.symbols.rDkimReject !== undefined) {
             body.dkim.push({
-                domain: (addrparser.parse(body.header_from_raw))[0].host(),
+                domain: (addrparser.parse(body.headerFromRaw))[0].host(),
                 selector: 'rspamd',
                 result: 'fail',
             })
@@ -83,65 +83,65 @@ function get_rspamd_dkim (txn, body) {
     }
 }
 
-function get_spf_results (connection, body) {
+function getSpfResults (connection, body) {
 
     const txn = connection.transaction;
 
     // SPF mfrom
     if (txn) {
-        const mf_spf = txn.results.get('spf');
-        if (mf_spf) body.spf.push({ scope: 'mfrom', result: mf_spf.result, domain: mf_spf.domain });
+        const mfSpf = txn.results.get('spf');
+        if (mfSpf) body.spf.push({ scope: 'mfrom', result: mfSpf.result, domain: mfSpf.domain });
     }
 
     // SPF helo
-    const h_spf = connection.results.get('spf');
-    if (h_spf) body.spf.push({ scope: 'helo', result: h_spf.result, domain: h_spf.domain });
+    const hSpf = connection.results.get('spf');
+    if (hSpf) body.spf.push({ scope: 'helo', result: hSpf.result, domain: hSpf.domain });
 }
 
-function get_rspamd_spf (txn, body) {
+function getRspamdSpf (txn, body) {
 
     if (body.spf.length) return;  // already got results
 
     // no results, check rspamd symbols
     const rspamd = txn.results.get('rspamd');
     if (rspamd && rspamd.symbols) {
-        if (rspamd.symbols.R_SPF_ALLOW !== undefined) {
+        if (rspamd.symbols.rSpfAllow !== undefined) {
             body.spf.push({
-                result: 'Pass', domain: txn.mail_from.host
+                result: 'Pass', domain: txn.mailFrom.host
             })
         }
-        if (rspamd.symbols.R_SPF_FAIL !== undefined) {
-            body.spf.push({ result: 'Fail', domain: txn.mail_from.host })
+        if (rspamd.symbols.rSpfFail !== undefined) {
+            body.spf.push({ result: 'Fail', domain: txn.mailFrom.host })
         }
     }
 }
 
-function get_spamassassin_spf (txn, body) {
+function getSpamassassinSpf (txn, body) {
 
     // no results yet
     if (body.spf.length) return;
     if (!txn.notes.spamassassin) return;
 
-    const sa_tests = txn.notes.spamassassin.tests;
-    if (!sa_tests) return;
+    const saTests = txn.notes.spamassassin.tests;
+    if (!saTests) return;
 
-    if (/SPF_PASS/.test(sa_tests)) {
-        body.spf.push({ result: 'Pass', domain: txn.mail_from.host })
+    if (/spfPass/.test(saTests)) {
+        body.spf.push({ result: 'Pass', domain: txn.mailFrom.host })
     }
-    if (/SPF_FAIL/.test(sa_tests)) {
-        body.spf.push({ result: 'Fail', domain: txn.mail_from.host })
+    if (/spfFail/.test(saTests)) {
+        body.spf.push({ result: 'Fail', domain: txn.mailFrom.host })
     }
 }
 
-function assemble_HTTP_POST(connection) {
+function assembleHttpPost(connection) {
 
     return new Promise((resolve, reject) => {
         const txn = connection.transaction;
         const body = {
-            source_ip:       connection.remote.ip,
-            envelope_to:     txn.rcpt_to[0].host,
-            envelope_from:   txn.mail_from.host,
-            header_from_raw: txn.header.get_decoded('From'),
+            sourceIp:       connection.remote.ip,
+            envelopeTo:     txn.rcptTo[0].host,
+            envelopeFrom:   txn.mailFrom.host,
+            headerFromRaw: txn.header.getDecoded('From'),
             dkim:            [],
             spf : [
                 /* { domain => 'example.com', scope => 'mfrom', result => 'pass' } */
@@ -149,20 +149,20 @@ function assemble_HTTP_POST(connection) {
         };
 
         // populate DKIM results from...
-        get_dkim_plugin_results(txn, body);
-        get_rspamd_dkim(txn, body);
-        get_spamassassin_dkim(txn, body);
+        getDkimPluginResults(txn, body);
+        getRspamdDkim(txn, body);
+        getSpamassassinDkim(txn, body);
 
         // populate SPF results from...
-        get_spf_results(connection, body);  // SPF plugin
-        get_rspamd_spf(txn, body);          // rspamd
-        get_spamassassin_spf(txn, body);    // Spamassassin
+        getSpfResults(connection, body);  // SPF plugin
+        getRspamdSpf(txn, body);          // rspamd
+        getSpamassassinSpf(txn, body);    // Spamassassin
 
         resolve(JSON.stringify(body));
     })
 }
 
-function get_http_opts (md_string) {
+function getHttpOpts (mdString) {
     return new Promise(resolve => {
         resolve({
             host,
@@ -171,7 +171,7 @@ function get_http_opts (md_string) {
             path: '/dmarc/json/validate',
             headers: {
                 'Content-Type': 'application/json; charset=utf-8',
-                'Content-Length': Buffer.byteLength(md_string),
+                'Content-Length': Buffer.byteLength(mdString),
             }
         })
     })
@@ -181,7 +181,7 @@ function getJSON(postData) {
 
     return new Promise((resolve, reject) => {
 
-        get_http_opts(postData).then(httpOpts => {
+        getHttpOpts(postData).then(httpOpts => {
 
             const req = http.request(httpOpts, (res) => {
 
@@ -216,18 +216,18 @@ function getJSON(postData) {
     })
 }
 
-function hook_data_post(next, connection) {
+function hookDataPost(next, connection) {
     const plugin = this;
 
-    plugin.assemble_HTTP_POST(connection)
+    plugin.assembleHttpPost(connection)
         .then(plugin.getJSON)
         .then(dmarc => {
 
             if (!connection.transaction) return next();
 
-            let auth_pub = '';
+            let authPub = '';
             if (dmarc.published) {
-                auth_pub = `(p=${dmarc.published.p} d=${dmarc.published.domain})`;
+                authPub = `(p=${dmarc.published.p} d=${dmarc.published.domain})`;
             }
 
             connection.transaction.results.add(plugin, {
@@ -242,13 +242,13 @@ function hook_data_post(next, connection) {
             }
 
             if (dmarc.result === 'pass') {
-                connection.transaction.results.add(plugin, { pass: auth_pub, emit: true });
-                connection.auth_results(`dmarc=pass ${auth_pub}`);
+                connection.transaction.results.add(plugin, { pass: authPub, emit: true });
+                connection.authResults(`dmarc=pass ${authPub}`);
             }
             else {
                 if (dmarc.published) {      // DMARC alignment failed
-                    connection.transaction.results.add(plugin, { fail: auth_pub, emit: true });
-                    connection.auth_results(`dmarc=fail ${auth_pub}`);
+                    connection.transaction.results.add(plugin, { fail: authPub, emit: true });
+                    connection.authResults(`dmarc=fail ${authPub}`);
                 }
                 if (dmarc.reason) {
                     for (const reason of dmarc.reason) {
@@ -268,7 +268,7 @@ function hook_data_post(next, connection) {
         })
 }
 
-export { assemble_HTTP_POST, getJSON, hook_data_post, load_dmarc_perl_ini, register }
+export { assembleHttpPost, getJSON, hookDataPost, loadDmarcPerlIni, register }
 
-const plugin = { assemble_HTTP_POST, getJSON, hook_data_post, load_dmarc_perl_ini, register }
+const plugin = { assembleHttpPost, getJSON, hookDataPost, loadDmarcPerlIni, register }
 export default plugin

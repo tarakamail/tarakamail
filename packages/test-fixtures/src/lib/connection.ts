@@ -30,8 +30,8 @@ class Connection {
       host: null,
       info: null,
       closed: false,
-      is_private: false,
-      is_local: false,
+      isPrivate: false,
+      isLocal: false,
     }
     this.hello = {
       host: null,
@@ -49,57 +49,57 @@ class Connection {
       type: null,
       timer: null,
     }
-    this.set('tls', 'enabled', !!server.has_tls)
+    this.set('tls', 'enabled', !!server.hasTls)
 
-    this.current_data = null
-    this.current_line = null
+    this.currentData = null
+    this.currentLine = null
     this.state = states.PAUSE
     this.encoding = 'utf8'
-    this.prev_state = null
-    this.loop_code = null
-    this.loop_msg = null
+    this.prevState = null
+    this.loopCode = null
+    this.loopMsg = null
     this.uuid = utils.uuid()
     this.notes = new Notes()
     this.notes.tls = {}
     this.transaction = null
-    this.tran_count = 0
+    this.tranCount = 0
     this.capabilities = null
-    this.ehlo_hello_message = 'Haraka Test is at your service.'
-    this.connection_close_message = 'closing test connection.'
-    this.banner_includes_uuid = true
-    this.deny_includes_uuid = true
-    this.early_talker = false
+    this.ehloHelloMessage = 'Haraka Test is at your service.'
+    this.connectionCloseMessage = 'closing test connection.'
+    this.bannerIncludesUuid = true
+    this.denyIncludesUuid = true
+    this.earlyTalker = false
     this.pipelining = false
     this._relaying = false
     this.esmtp = false
-    this.last_response = null
-    this.hooks_to_run = []
-    this.start_time = Date.now()
-    this.last_reject = ''
-    this.max_bytes = 0
-    this.max_mime_parts = 1000
+    this.lastResponse = null
+    this.hooksToRun = []
+    this.startTime = Date.now()
+    this.lastReject = ''
+    this.maxBytes = 0
+    this.maxMimeParts = 1000
     this.totalbytes = 0
-    this.rcpt_count = {
+    this.rcptCount = {
       accept: 0,
       tempfail: 0,
       reject: 0,
     }
-    this.msg_count = {
+    this.msgCount = {
       accept: 0,
       tempfail: 0,
       reject: 0,
     }
-    this.max_line_length = 512
-    this.max_data_line_length = 992
+    this.maxLineLength = 512
+    this.maxDataLineLength = 992
     this.results = new ResultStore(this)
     this.errors = 0
-    this.last_rcpt_msg = null
+    this.lastRcptMsg = null
     this.hook = null
-    if (this.cfg.headers.show_version) {
+    if (this.cfg.headers.showVersion) {
       this.local.info += `/${utils.getVersion(moduleDir)}`
     }
 
-    logger.add_log_methods(this, 'mock-connection')
+    logger.addLogMethods(this, 'mock-connection')
     Connection.setupClient(this)
   }
 
@@ -112,12 +112,12 @@ class Connection {
       return
     }
 
-    const local_addr = (typeof self.server.address === 'function' && self.server.address()) || {
+    const localAddr = (typeof self.server.address === 'function' && self.server.address()) || {
       address: '127.0.0.1',
       port: 25,
     }
-    self.set('local', 'ip', ipaddr.process(self.client.localAddress || local_addr.address).toString())
-    self.set('local', 'port', self.client.localPort || local_addr.port)
+    self.set('local', 'ip', ipaddr.process(self.client.localAddress || localAddr.address).toString())
+    self.set('local', 'port', self.client.localPort || localAddr.port)
     self.results.add({ name: 'local' }, self.local)
 
     self.set('remote', 'ip', ipaddr.process(ip).toString())
@@ -127,32 +127,32 @@ class Connection {
     self.lognotice('connect', {
       ip: self.remote.ip,
       port: self.remote.port,
-      local_ip: self.local.ip,
-      local_port: self.local.port,
+      localIp: self.local.ip,
+      localPort: self.local.port,
     })
 
     if (!self.client.on) return
 
-    const log_data = { ip: self.remote.ip }
-    if (self.remote.host) log_data.host = self.remote.host
+    const logData = { ip: self.remote.ip }
+    if (self.remote.host) logData.host = self.remote.host
 
     self.client.on('end', () => {
       if (self.state >= states.DISCONNECTING) return
       self.remote.closed = true
-      self.loginfo('client half closed connection', log_data)
+      self.loginfo('client half closed connection', logData)
       self.fail()
     })
 
     self.client.on('close', () => {
       if (self.state >= states.DISCONNECTING) return
       self.remote.closed = true
-      self.loginfo('client dropped connection', log_data)
+      self.loginfo('client dropped connection', logData)
       self.fail()
     })
 
     self.client.on('error', (err) => {
       if (self.state >= states.DISCONNECTING) return
-      self.loginfo(`client connection error: ${err}`, log_data)
+      self.loginfo(`client connection error: ${err}`, logData)
       self.fail()
     })
 
@@ -165,12 +165,12 @@ class Connection {
       }
       if (self.state >= states.DISCONNECTING) return
       self.respond(421, 'timeout', () => {
-        self.fail('client connection timed out', log_data)
+        self.fail('client connection timed out', logData)
       })
     })
 
     self.client.on('data', (data) => {
-      self.process_data(data)
+      self.processData(data)
     })
 
     // plugins.run_hooks('connect_init', self)
@@ -185,20 +185,20 @@ class Connection {
     }
   }
 
-  set(prop_str, val) {
+  set(propStr, val) {
     if (arguments.length === 3) {
-      prop_str = `${arguments[0]}.${arguments[1]}`
+      propStr = `${arguments[0]}.${arguments[1]}`
       val = arguments[2]
     }
 
-    const path_parts = prop_str.split('.')
+    const pathParts = propStr.split('.')
     let loc = this
-    for (let i = 0; i < path_parts.length; i++) {
-      const part = path_parts[i]
+    for (let i = 0; i < pathParts.length; i++) {
+      const part = pathParts[i]
       if (part === '__proto__' || part === 'constructor') continue
 
       // while another part remains
-      if (i < path_parts.length - 1) {
+      if (i < pathParts.length - 1) {
         if (loc[part] === undefined) loc[part] = {} // initialize
         loc = loc[part] // descend
         continue
@@ -209,8 +209,8 @@ class Connection {
     }
   }
 
-  get(prop_str) {
-    return prop_str.split('.').reduce((prev, curr) => {
+  get(propStr) {
+    return propStr.split('.').reduce((prev, curr) => {
       return prev ? prev[curr] : undefined
     }, this)
   }
@@ -228,7 +228,7 @@ class Connection {
     return this._relaying
   }
 
-  auth_results() {}
+  authResults() {}
 
   respond(code, msg, func) {
     // Haraka's real respond() does not require a callback; several
@@ -236,13 +236,13 @@ class Connection {
     if (typeof func === 'function') return func()
   }
 
-  init_transaction(done) {
+  initTransaction(done) {
     this.transaction = new transaction.createTransaction(null, this.cfg)
     this.transaction.results = new ResultStore(this)
     if (done) done()
   }
 
-  reset_transaction(done) {
+  resetTransaction(done) {
     if (this.transaction && this.transaction.resetting === false) {
       this.transaction.resetting = true
     } else {
@@ -255,58 +255,58 @@ class Connection {
   pause() {
     if (this.state >= states.DISCONNECTING) return
     if (this.client && this.client.pause) this.client.pause()
-    if (this.state !== states.PAUSE_DATA) this.prev_state = this.state
-    this.state = states.PAUSE_DATA
+    if (this.state !== states.pauseData) this.prevState = this.state
+    this.state = states.pauseData
   }
 
   resume() {
     if (this.state >= states.DISCONNECTING) return
     if (this.client && this.client.resume) this.client.resume()
-    if (this.prev_state && this.state === states.PAUSE_DATA) {
-      this.state = this.prev_state
+    if (this.prevState && this.state === states.pauseData) {
+      this.state = this.prevState
     }
-    this.prev_state = null
-    setImmediate(() => this._process_data())
+    this.prevState = null
+    setImmediate(() => this._processData())
   }
 
-  process_data(data) {
-    if (!this.current_data || !this.current_data.length) {
-      this.current_data = data
+  processData(data) {
+    if (!this.currentData || !this.currentData.length) {
+      this.currentData = data
     } else {
       // Data left over in buffer
-      const buf = Buffer.concat([this.current_data, data], this.current_data.length + data.length)
-      this.current_data = buf
+      const buf = Buffer.concat([this.currentData, data], this.currentData.length + data.length)
+      this.currentData = buf
     }
-    this._process_data()
+    this._processData()
   }
 
-  _process_data() {
+  _processData() {
     // Prevent processing if disconnecting or paused
     if (this.state >= states.DISCONNECTING) return
-    if (this.state === states.PAUSE_DATA) return
+    if (this.state === states.pauseData) return
 
     // Simple line processor: split on \n and emit 'line' events
-    if (!this.current_data) return
+    if (!this.currentData) return
 
-    const lines = this.current_data.toString().split('\n')
+    const lines = this.currentData.toString().split('\n')
     if (lines[lines.length - 1] !== '') {
       // Last element is incomplete line, keep in buffer
-      this.current_data = Buffer.from(lines.pop() || '')
+      this.currentData = Buffer.from(lines.pop() || '')
     } else {
       // All complete lines, clear buffer
-      this.current_data = null
+      this.currentData = null
     }
 
     for (const line of lines) {
       if (line !== '') {
-        this.process_line(`${line}\n`)
+        this.processLine(`${line}\n`)
       }
     }
   }
 
-  process_line(line) {
+  processLine(line) {
     if (this.state >= states.DISCONNECTING) return
-    this.current_line = line
+    this.currentLine = line
     // Stub: plugins/tests can override this or listen to 'line' events
   }
 
@@ -322,8 +322,8 @@ class Connection {
     this.loginfo('disconnect')
   }
 
-  get_capabilities() {
-    const capabilities = ['PIPELINING', '8BITMIME', `SIZE ${this.cfg?.main?.max_bytes || 0}`]
+  getCapabilities() {
+    const capabilities = ['PIPELINING', '8BITMIME', `SIZE ${this.cfg?.main?.maxBytes || 0}`]
     if (this.cfg?.main?.smtputf8) {
       capabilities.push('SMTPUTF8')
     }
@@ -331,15 +331,15 @@ class Connection {
   }
 
   // Hook Responder Methods
-  mail_respond(retval, msg) {
+  mailRespond(retval, msg) {
     if (!this.transaction) {
       this.logerror('mail_respond found no transaction!')
       return
     }
-    const sender = this.transaction.mail_from
+    const sender = this.transaction.mailFrom
     const dmsg = `sender ${sender.format()}`
 
-    const store_results = (action) => {
+    const storeResults = (action) => {
       let addr = sender.format()
       if (addr.length > 2) {
         addr = addr.slice(1, -1) // trim off < >
@@ -358,37 +358,37 @@ class Connection {
     switch (retval) {
       case 'deny':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          store_results('reject')
-          this.reset_transaction()
+          storeResults('reject')
+          this.resetTransaction()
         })
         break
       case 'denydisconnect':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          store_results('reject')
+          storeResults('reject')
           this.disconnect()
         })
         break
       case 'denysoft':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          store_results('tempfail')
-          this.reset_transaction()
+          storeResults('tempfail')
+          this.resetTransaction()
         })
         break
       case 'denysoftdisconnect':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          store_results('tempfail')
+          storeResults('tempfail')
           this.disconnect()
         })
         break
       default:
-        store_results('accept')
+        storeResults('accept')
         this.respond(250, msg || `${dmsg} OK`)
     }
   }
 
-  rcpt_incr(rcpt, action, msg) {
-    this.transaction.rcpt_count[action]++
-    this.rcpt_count[action]++
+  rcptIncr(rcpt, action, msg) {
+    this.transaction.rcptCount[action]++
+    this.rcptCount[action]++
 
     const addr = rcpt.format()
     const recipient = {
@@ -405,98 +405,98 @@ class Connection {
     }
   }
 
-  rcpt_ok_respond(retval, msg) {
+  rcptOkRespond(retval, msg) {
     if (!this.transaction) {
       this.logerror('rcpt_ok_respond found no transaction')
       return
     }
-    if (!msg) msg = this.last_rcpt_msg
-    const rcpt = this.transaction.rcpt_to[this.transaction.rcpt_to.length - 1]
+    if (!msg) msg = this.lastRcptMsg
+    const rcpt = this.transaction.rcptTo[this.transaction.rcptTo.length - 1]
     const dmsg = `recipient ${rcpt.format()}`
 
     switch (retval) {
       case 'deny':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'reject', msg, retval)
-          this.transaction.rcpt_to.pop()
+          this.rcptIncr(rcpt, 'reject', msg, retval)
+          this.transaction.rcptTo.pop()
         })
         break
       case 'denydisconnect':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'reject', msg, retval)
+          this.rcptIncr(rcpt, 'reject', msg, retval)
           this.disconnect()
         })
         break
       case 'denysoft':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'tempfail', msg, retval)
-          this.transaction.rcpt_to.pop()
+          this.rcptIncr(rcpt, 'tempfail', msg, retval)
+          this.transaction.rcptTo.pop()
         })
         break
       case 'denysoftdisconnect':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'tempfail', msg, retval)
+          this.rcptIncr(rcpt, 'tempfail', msg, retval)
           this.disconnect()
         })
         break
       default:
         this.respond(250, msg || `${dmsg} OK`, () => {
-          this.rcpt_incr(rcpt, 'accept', msg, retval)
+          this.rcptIncr(rcpt, 'accept', msg, retval)
         })
     }
   }
 
-  rcpt_respond(retval, msg) {
+  rcptRespond(retval, msg) {
     if (!this.transaction) {
       this.logerror('rcpt_respond found no transaction')
       return
     }
-    const rcpt = this.transaction.rcpt_to[this.transaction.rcpt_to.length - 1]
+    const rcpt = this.transaction.rcptTo[this.transaction.rcptTo.length - 1]
     const dmsg = `recipient ${rcpt.format()}`
-    const rej_msg = `I cannot deliver mail for ${rcpt.format()}`
+    const rejMsg = `I cannot deliver mail for ${rcpt.format()}`
 
     switch (retval) {
       case 'deny':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'reject', msg, retval)
-          this.transaction.rcpt_to.pop()
+          this.rcptIncr(rcpt, 'reject', msg, retval)
+          this.transaction.rcptTo.pop()
         })
         break
       case 'denydisconnect':
         this.respond(550, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'reject', msg, retval)
+          this.rcptIncr(rcpt, 'reject', msg, retval)
           this.disconnect()
         })
         break
       case 'denysoft':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'tempfail', msg, retval)
-          this.transaction.rcpt_to.pop()
+          this.rcptIncr(rcpt, 'tempfail', msg, retval)
+          this.transaction.rcptTo.pop()
         })
         break
       case 'denysoftdisconnect':
         this.respond(450, msg || `${dmsg} denied`, () => {
-          this.rcpt_incr(rcpt, 'tempfail', msg, retval)
+          this.rcptIncr(rcpt, 'tempfail', msg, retval)
           this.disconnect()
         })
         break
       case 'ok':
-        this.last_rcpt_msg = msg
+        this.lastRcptMsg = msg
         break
       default:
-        this.respond(550, rej_msg, () => {
-          this.rcpt_incr(rcpt, 'reject', rej_msg, retval)
-          this.transaction.rcpt_to.pop()
+        this.respond(550, rejMsg, () => {
+          this.rcptIncr(rcpt, 'reject', rejMsg, retval)
+          this.transaction.rcptTo.pop()
         })
     }
   }
 
-  data_respond(retval, msg) {
+  dataRespond(retval, msg) {
     let cont = 0
     switch (retval) {
       case 'deny':
         this.respond(554, msg || 'Message denied', () => {
-          this.reset_transaction()
+          this.resetTransaction()
         })
         break
       case 'denydisconnect':
@@ -506,7 +506,7 @@ class Connection {
         break
       case 'denysoft':
         this.respond(451, msg || 'Message denied', () => {
-          this.reset_transaction()
+          this.resetTransaction()
         })
         break
       case 'denysoftdisconnect':
@@ -523,7 +523,7 @@ class Connection {
     this.respond(354, 'go ahead, make my day', () => {
       this.state = states.DATA
       if (this.transaction) {
-        this.transaction.data_bytes = 0
+        this.transaction.dataBytes = 0
       }
     })
   }

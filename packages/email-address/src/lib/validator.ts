@@ -51,7 +51,7 @@ function parseAddress(input, opts) {
   if (!a.user || !a.host) {
     throw new Error('plain email address requires a local-part and a domain')
   }
-  if (opts?.requireTLD && !a.original_host.includes('.')) {
+  if (opts?.requireTLD && !a.originalHost.includes('.')) {
     throw new Error('domain must include a TLD (e.g. user@example.com)')
   }
   return a

@@ -13,13 +13,13 @@ describe('message-stream', () => {
 
   it('gets message data', async () => {
     const ms = new MessageStream({ main: {} }, 'msg', [])
-    ms.add_line('Header: test\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('I am body text\r\n')
-    ms.add_line_end()
+    ms.addLine('Header: test\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('I am body text\r\n')
+    ms.addLineEnd()
 
     const data = await new Promise((resolve) => {
-      ms.get_data((data) => resolve(data))
+      ms.getData((data) => resolve(data))
     })
     assert.ok(/^[A-Za-z]+: /.test(data.toString()))
   })
@@ -29,10 +29,10 @@ describe('message-stream', () => {
     assert.equal(probe.end, undefined, 'precondition: clean prototype')
 
     const ms = new MessageStream({ main: {} }, 'msg-proto', [])
-    ms.add_line('Header: x\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('--__proto__--\r\n')
-    ms.add_line_end()
+    ms.addLine('Header: x\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('--__proto__--\r\n')
+    ms.addLineEnd()
 
     assert.equal({}.end, undefined, 'Object.prototype.end was mutated')
   })
@@ -49,13 +49,13 @@ function getOutputFromStream(inputLines, pipeOpts) {
 
     ms.pipe(output, pipeOpts)
 
-    inputLines.forEach((line) => ms.add_line(line))
-    ms.add_line_end()
+    inputLines.forEach((line) => ms.addLine(line))
+    ms.addLineEnd()
   })
 }
 
 describe('dot_stuffed = false', function () {
-  const pipeOpts = { dot_stuffed: false }
+  const pipeOpts = { dotStuffed: false }
 
   it('does not stuff "..\\r\\n', async () => {
     const result = await getOutputFromStream(['..\r\n'], pipeOpts)
@@ -78,7 +78,7 @@ describe('dot_stuffed = false', function () {
 })
 
 describe('dot_stuffed = true', function () {
-  const pipeOpts = { dot_stuffed: true }
+  const pipeOpts = { dotStuffed: true }
 
   it('unstuffs "..\\r\\n" to ".\\r\\n"', async () => {
     const result = await getOutputFromStream(['..\r\n'], pipeOpts)
@@ -106,7 +106,7 @@ describe('dot_stuffed = true', function () {
 describe('dot_stuffing = true (legacy, Haraka < 3.1)', function () {
   // Haraka < 3.1 passed { dot_stuffing: true } when writing the queue file.
   // dot_stuffing: true is the inverse of dot_stuffed: false — dots must be preserved.
-  const pipeOpts = { dot_stuffing: true }
+  const pipeOpts = { dotStuffing: true }
 
   it('does not unstuff "..\\r\\n"', async () => {
     const result = await getOutputFromStream(['..\r\n'], pipeOpts)
@@ -128,7 +128,7 @@ describe('dot_stuffing = true (legacy, Haraka < 3.1)', function () {
 })
 
 describe('dot_stuffing = false (legacy)', function () {
-  const pipeOpts = { dot_stuffing: false }
+  const pipeOpts = { dotStuffing: false }
 
   it('unstuffs "..\\r\\n" to ".\\r\\n"', async () => {
     const result = await getOutputFromStream(['..\r\n'], pipeOpts)
@@ -160,8 +160,8 @@ describe('pipe end option', () => {
     })
 
     ms.pipe(dest)
-    ms.add_line('hello\r\n')
-    ms.add_line_end()
+    ms.addLine('hello\r\n')
+    ms.addLineEnd()
 
     await new Promise((resolve) => dest.on('finish', resolve))
     assert.equal(endCalled, true)
@@ -179,8 +179,8 @@ describe('pipe end option', () => {
     dest.on('data', (chunk) => chunks.push(chunk.toString()))
 
     ms.pipe(dest, { end: false })
-    ms.add_line('hello\r\n')
-    ms.add_line_end()
+    ms.addLine('hello\r\n')
+    ms.addLineEnd()
 
     // Wait for data to flow through — use transformer's 'end' signal via a short wait
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -203,11 +203,11 @@ describe('pipe end option', () => {
     const chunks = []
     dest.on('data', (chunk) => chunks.push(chunk.toString()))
 
-    ms.pipe(dest, { dot_stuffed: false, ending_dot: true, end: false })
-    ms.add_line('Subject: test\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('body\r\n')
-    ms.add_line_end()
+    ms.pipe(dest, { dotStuffed: false, endingDot: true, end: false })
+    ms.addLine('Subject: test\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('body\r\n')
+    ms.addLineEnd()
 
     await new Promise((resolve) => setTimeout(resolve, 20))
     const output = chunks.join('')
@@ -229,10 +229,10 @@ describe('sequential pipe', () => {
     // #inPipe guard must already be cleared or it throws "Cannot pipe while
     // currently piping".
     const ms = new MessageStream({ main: {} }, 'msg', [])
-    ms.add_line('Subject: test\r\n')
-    ms.add_line('\r\n')
-    ms.add_line('body\r\n')
-    ms.add_line_end()
+    ms.addLine('Subject: test\r\n')
+    ms.addLine('\r\n')
+    ms.addLine('body\r\n')
+    ms.addLineEnd()
 
     const chunks1 = []
     const chunks2 = []

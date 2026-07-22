@@ -1,6 +1,6 @@
 import { describe, it } from "vitest"
 import { EventEmitter } from "node:events"
-import { LineSocket, add_line_processor } from "../src/lib/line_socket"
+import { LineSocket, addLineProcessor } from "../src/lib/line_socket"
 import * as assert from "node:assert/strict"
 
 describe('add_line_processor', () => {
@@ -8,7 +8,7 @@ describe('add_line_processor', () => {
     const sock = new EventEmitter()
     const lines = []
     sock.on('line', (l) => lines.push(l))
-    add_line_processor(sock)
+    addLineProcessor(sock)
 
     sock.emit('data', 'first\nsecond\n')
     assert.deepEqual(lines, ['first\n', 'second\n'])
@@ -18,7 +18,7 @@ describe('add_line_processor', () => {
     const sock = new EventEmitter()
     const lines = []
     sock.on('line', (l) => lines.push(l))
-    add_line_processor(sock)
+    addLineProcessor(sock)
 
     sock.emit('data', 'partial')
     assert.deepEqual(lines, [])
@@ -30,7 +30,7 @@ describe('add_line_processor', () => {
     const sock = new EventEmitter()
     const lines = []
     sock.on('line', (l) => lines.push(l))
-    add_line_processor(sock)
+    addLineProcessor(sock)
 
     sock.emit('data', 'no trailing newline')
     sock.emit('end')
@@ -42,7 +42,7 @@ describe('add_line_processor', () => {
     const errors = []
     sock.on('error', (e) => errors.push(e))
     sock.on('line', () => {})
-    add_line_processor(sock, { max_line_length: 8 })
+    addLineProcessor(sock, { maxLineLength: 8 })
 
     sock.emit('data', 'this is way too long without a newline')
     assert.equal(errors.length, 1)

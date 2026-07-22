@@ -23,9 +23,9 @@ function parseMessage(lines) {
 
   const body = new Body(header)
   for (i++; i < lines.length; i++) {
-    body.parse_more(lines[i])
+    body.parseMore(lines[i])
   }
-  body.parse_end()
+  body.parseEnd()
   return body
 }
 
@@ -125,8 +125,8 @@ describe('parsing', () => {
         })
       })
 
-      for (let i = 5; i < lines.length; i++) body.parse_more(lines[i])
-      body.parse_end()
+      for (let i = 5; i < lines.length; i++) body.parseMore(lines[i])
+      body.parseEnd()
     }))
 
   it('parses nested multiparts', () =>
@@ -183,8 +183,8 @@ describe('parsing', () => {
         })
       })
 
-      for (let i = 2; i < lines.length; i++) body.parse_more(lines[i])
-      body.parse_end()
+      for (let i = 2; i < lines.length; i++) body.parseMore(lines[i])
+      body.parseEnd()
 
       try {
         assert.equal(body.children.length, 2)
@@ -326,8 +326,8 @@ describe('parsing', () => {
           }, 10)
         })
 
-        for (let i = 4; i < lines.length; i++) body.parse_more(lines[i])
-        body.parse_end()
+        for (let i = 4; i < lines.length; i++) body.parseMore(lines[i])
+        body.parseEnd()
       }))
   })
 
@@ -354,9 +354,9 @@ describe('parsing', () => {
       body.header.parse(headerLines)
 
       for (i++; i < lines.length; i++) {
-        body.parse_more(`${lines[i]}\n`)
+        body.parseMore(`${lines[i]}\n`)
       }
-      body.parse_end()
+      body.parseEnd()
 
       assert.ok(attachmentSeen)
       assert.equal(body.children.length, 2)
@@ -384,9 +384,9 @@ describe('parsing', () => {
       body.header.parse(headerLines)
 
       for (i++; i < lines.length; i++) {
-        body.parse_more(`${lines[i]}\n`)
+        body.parseMore(`${lines[i]}\n`)
       }
-      body.parse_end()
+      body.parseEnd()
 
       assert.ok(attachmentSeen)
       assert.equal(body.children.length, 2)

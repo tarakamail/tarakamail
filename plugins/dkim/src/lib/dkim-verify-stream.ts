@@ -33,26 +33,26 @@ class Buf {
 class DKIMVerifyStream extends Stream {
   constructor(opts, cb) {
     super()
-    this.run_cb = false
+    this.runCb = false
     this.cb = (err, result, results) => {
-      if (!this.run_cb) {
-        this.run_cb = true
+      if (!this.runCb) {
+        this.runCb = true
         return cb(err, result, results)
       }
     }
-    this._in_body = false
-    this._no_signatures_found = false
+    this._inBody = false
+    this._noSignaturesFound = false
     this.buffer = new Buf()
     this.headers = []
-    this.header_idx = {}
-    this.dkim_objects = []
+    this.headerIdx = {}
+    this.dkimObjects = []
     this.results = []
     this.result = 'none'
     this.pending = 0
     this.writable = true
     this.opts = opts
-    this.header_size = 0
-    this.max_header_size = Number(opts.maxHeaderSize) || 1024 * 1024 // Default 1MB
+    this.headerSize = 0
+    this.maxHeaderSize = Number(opts.maxHeaderSize) || 1024 * 1024 // Default 1MB
   }
 
   debug(str) {
@@ -72,8 +72,8 @@ class DKIMVerifyStream extends Stream {
       }
       if (err) {
         results.error = err.message
-        if (this.opts.sigerror_log_level)
-          results.emit_log_level = this.opts.sigerror_log_level
+        if (this.opts.sigerrorLogLevel)
+          results.emitLogLevel = this.opts.sigerrorLogLevel
       }
       this.results.push(results)
 
@@ -102,23 +102,23 @@ class DKIMVerifyStream extends Stream {
     for (const header of this.headers) {
       const match = /^([^: ]+):\s*((:?.|[\r\n])*)/.exec(header)
       if (!match) continue
-      const header_name = match[1]
-      if (!header_name) continue
-      const hn = header_name.toLowerCase()
-      if (!this.header_idx[hn]) this.header_idx[hn] = []
-      this.header_idx[hn].push(header)
+      const headerName = match[1]
+      if (!headerName) continue
+      const hn = headerName.toLowerCase()
+      if (!this.headerIdx[hn]) this.headerIdx[hn] = []
+      this.headerIdx[hn].push(header)
     }
   }
 
   #createDkimObjects() {
-    const dkim_headers = this.header_idx['dkim-signature']
-    this.debug(`Found ${dkim_headers.length} DKIM signatures`)
-    this.pending = dkim_headers.length
-    for (const dkimHeader of dkim_headers) {
-      this.dkim_objects.push(
+    const dkimHeaders = this.headerIdx['dkim-signature']
+    this.debug(`Found ${dkimHeaders.length} DKIM signatures`)
+    this.pending = dkimHeaders.length
+    for (const dkimHeader of dkimHeaders) {
+      this.dkimObjects.push(
         new DKIMObject(
           dkimHeader,
-          this.header_idx,
+          this.headerIdx,
           (err, result) => this.#onSignatureResult(err, result),
           this.opts,
         ),
@@ -135,10 +135,10 @@ class DKIMVerifyStream extends Stream {
     }
   }
 
-  handle_buf(buf) {
+  handleBuf(buf) {
     // Abort any further processing if the headers
     // did not contain any DKIM-Signature fields.
-    if (this._in_body && this._no_signatures_found) {
+    if (this._inBody && this._noSignaturesFound) {
       return true
     }
     let once = false
@@ -174,12 +174,12 @@ class DKIMVerifyStream extends Stream {
         line.length === 2 &&
         line[0] === 0x0d &&
         line[1] === 0x0a &&
-        !this._in_body
+        !this._inBody
       ) {
-        this._in_body = true
+        this._inBody = true
         this.#indexHeaders()
-        if (!this.header_idx['dkim-signature']) {
-          this._no_signatures_found = true
+        if (!this.headerIdx['dkim-signature']) {
+          this._noSignaturesFound = true
           return process.nextTick(() => {
             this.cb(null, this.result, this.results)
           })
@@ -193,16 +193,16 @@ class DKIMVerifyStream extends Stream {
         continue // while()
       }
 
-      if (!this._in_body) {
+      if (!this._inBody) {
         // Parse headers
-        this.header_size += line.length
-        if (this.header_size > this.max_header_size) {
+        this.headerSize += line.length
+        if (this.headerSize > this.maxHeaderSize) {
           return this.cb(new Error('maximum header size exceeded'))
         }
         this.#accumulateHeaderLine(line)
       } else {
-        for (const dkimObject of this.dkim_objects) {
-          dkimObject.add_body_line(line)
+        for (const dkimObject of this.dkimObjects) {
+          dkimObject.addBodyLine(line)
         }
       }
       if (once) {
@@ -215,15 +215,15 @@ class DKIMVerifyStream extends Stream {
   }
 
   write(buf) {
-    return this.handle_buf(buf)
+    return this.handleBuf(buf)
   }
 
   end(buf) {
-    this.handle_buf(buf ?? null)
-    for (const dkimObject of this.dkim_objects) {
+    this.handleBuf(buf ?? null)
+    for (const dkimObject of this.dkimObjects) {
       dkimObject.end()
     }
-    if (this.pending === 0 && !this._no_signatures_found) {
+    if (this.pending === 0 && !this._noSignaturesFound) {
       process.nextTick(() => {
         this.cb(null, this.result, this.results)
       })

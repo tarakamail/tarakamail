@@ -15,8 +15,8 @@ let unbindAsync = (client) => promisify(client.unbind.bind(client))()
 // one that fires a terminal event.
 let searchAll = (client, base, opts) =>
   new Promise((resolve, reject) => {
-    client.search(base, opts, (search_error, res) => {
-      if (search_error) return reject(search_error)
+    client.search(base, opts, (searchError, res) => {
+      if (searchError) return reject(searchError)
       const entries = []
       let settled = false
       const settle = (fn, value) => {

@@ -53,18 +53,18 @@ function parseLines(data) {
     if (regex.comment.test(line)) continue
     if (regex.blank.test(line)) continue
 
-    const line_data = regex.line.exec(line)
-    if (!line_data) continue
+    const lineData = regex.line.exec(line)
+    if (!lineData) continue
 
-    result.push(line_data[1].trim())
+    result.push(lineData[1].trim())
   }
   return result
 }
 
 function coerceScalar(value, options) {
-  if (options && in_array(value, options.booleans)) return regex.is_truth.test(value)
-  if (regex.is_integer.test(value)) return parseInt(value, 10)
-  if (regex.is_float.test(value)) return parseFloat(value)
+  if (options && inArray(value, options.booleans)) return regex.isTruth.test(value)
+  if (regex.isInteger.test(value)) return parseInt(value, 10)
+  if (regex.isFloat.test(value)) return parseFloat(value)
   return value
 }
 
@@ -78,7 +78,7 @@ api.empty = (options, type) => {
   }
 }
 
-function in_array(item, array) {
+function inArray(item, array) {
   if (!Array.isArray(array)) return false
   return array.includes(item)
 }

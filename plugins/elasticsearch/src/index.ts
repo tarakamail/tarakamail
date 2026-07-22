@@ -7,19 +7,19 @@ import utils from '@tarakamail/utils'
 
 
 function register() {
-  this.load_es_ini()
+  this.loadEsIni()
 
-  this.es_connect((err) => {
+  this.esConnect((err) => {
     if (err) return
-    this.register_hook('reset_transaction', 'log_transaction')
-    this.register_hook('disconnect', 'log_connection')
-    this.register_hook('delivered', 'log_delivery')
-    this.register_hook('deferred', 'log_delay')
-    this.register_hook('bounce', 'log_bounce')
+    this.registerHook('reset_transaction', 'log_transaction')
+    this.registerHook('disconnect', 'log_connection')
+    this.registerHook('delivered', 'log_delivery')
+    this.registerHook('deferred', 'log_delay')
+    this.registerHook('bounce', 'log_bounce')
   })
 }
 
-function load_es_ini() {
+function loadEsIni() {
   this.cfg = this.config.get(
     'elasticsearch.ini',
     {
@@ -32,16 +32,16 @@ function load_es_ini() {
       ],
     },
     () => {
-      this.load_es_ini()
+      this.loadEsIni()
     },
   )
 
-  this.get_es_hosts()
+  this.getEsHosts()
 
-  if (this.cfg.ignore_hosts) {
+  if (this.cfg.ignoreHosts) {
     // convert bare entries (w/undef values) to true
-    for (const h in this.cfg.ignore_hosts) {
-      if (!this.cfg.ignore_hosts[h]) this.cfg.ignore_hosts[h] = true
+    for (const h in this.cfg.ignoreHosts) {
+      if (!this.cfg.ignoreHosts[h]) this.cfg.ignoreHosts[h] = true
     }
   }
 
@@ -49,11 +49,11 @@ function load_es_ini() {
     ? Object.keys(this.cfg.headers)
     : ['From', 'To', 'Subject']
 
-  this.cfg.conn_props = this.cfg.connection_properties || {
+  this.cfg.connProps = this.cfg.connectionProperties || {
     relaying: undefined,
     totalbytes: undefined,
     pipelining: undefined,
-    early_talker: undefined,
+    earlyTalker: undefined,
   }
 
   this.cfg.index ??= {}
@@ -66,7 +66,7 @@ function load_es_ini() {
     this.clientArgs.cloud = { id: this.cfg.cloud.id }
   } else {
     this.loginfo('Using nodes')
-    this.clientArgs.nodes = this.cfg.es_hosts
+    this.clientArgs.nodes = this.cfg.esHosts
   }
   if (this.cfg.auth && Object.keys(this.cfg.auth).length > 0)
     this.clientArgs.auth = this.cfg.auth
@@ -74,25 +74,25 @@ function load_es_ini() {
     this.clientArgs.tls = this.cfg.tls
 
   // Handling legacy setting for log.connections
-  if (this.cfg.main?.log_connections === 'false')
+  if (this.cfg.main?.logConnections === 'false')
     this.cfg.log.connections = false
 }
 
-function get_es_hosts() {
-  this.cfg.es_hosts = [] // default: http://localhost:9200
+function getEsHosts() {
+  this.cfg.esHosts = [] // default: http://localhost:9200
 
   if (!this.cfg.hosts) return // no [hosts] config
 
   for (const host in this.cfg.hosts) {
     if (this.cfg.hosts[host]) {
-      this.cfg.es_hosts.push(this.cfg.hosts[host])
+      this.cfg.esHosts.push(this.cfg.hosts[host])
     } else {
-      this.cfg.es_hosts.push(`http://${host}:9200`)
+      this.cfg.esHosts.push(`http://${host}:9200`)
     }
   }
 }
 
-function es_connect(done) {
+function esConnect(done) {
   this.es = new Client(this.clientArgs)
 
   this.es
@@ -111,27 +111,27 @@ function es_connect(done) {
 
 // Fire-and-forget index of a document. Failures are logged via errLogger,
 // which is the connection in connection hooks or the plugin in outbound hooks
-function es_index(index, id, document, errLogger) {
+function esIndex(index, id, document, errLogger) {
   return this.es.create({ index, id, document }).catch((error) => {
     errLogger.logerror(this, error.message)
   })
 }
 
-function log_transaction(next, connection) {
-  if (this.cfg.ignore_hosts) {
-    if (this.cfg.ignore_hosts[connection.remote.host]) return next()
+function logTransaction(next, connection) {
+  if (this.cfg.ignoreHosts) {
+    if (this.cfg.ignoreHosts[connection.remote.host]) return next()
   }
 
-  const res = this.get_plugin_results(connection)
-  if (this.cfg.top_level_names && this.cfg.top_level_names.message) {
-    res[this.cfg.top_level_names.message] = res.message
+  const res = this.getPluginResults(connection)
+  if (this.cfg.topLevelNames && this.cfg.topLevelNames.message) {
+    res[this.cfg.topLevelNames.message] = res.message
     delete res.message
   }
   // Timestamp
   res[this.cfg.index.timestamp] = new Date().toISOString()
 
-  this.populate_conn_properties(connection, res)
-  this.es_index(
+  this.populateConnProperties(connection, res)
+  this.esIndex(
     this.getIndexName('transaction'),
     connection.transaction.uuid,
     res,
@@ -142,33 +142,33 @@ function log_transaction(next, connection) {
   // wait until after I get a response back from ES, Haraka throws
   // "Error: We are already running hooks!". So, record that we've sent
   // to ES (so connection isn't saved) and hope for the best.
-  connection.notes.elasticsearch = connection.tran_count
+  connection.notes.elasticsearch = connection.tranCount
   next()
 }
 
-function log_connection(next, connection) {
+function logConnection(next, connection) {
   if (!this.cfg.log.connections) return next()
 
-  if (this.cfg.ignore_hosts) {
-    if (this.cfg.ignore_hosts[connection.remote.host]) return next()
+  if (this.cfg.ignoreHosts) {
+    if (this.cfg.ignoreHosts[connection.remote.host]) return next()
   }
 
   if (
     connection.notes.elasticsearch &&
-    connection.notes.elasticsearch === connection.tran_count
+    connection.notes.elasticsearch === connection.tranCount
   ) {
     connection.logdebug(this, 'skipping already logged txn')
     return next()
   }
 
-  const res = this.get_plugin_results(connection)
+  const res = this.getPluginResults(connection)
   // Timestamp
   res[this.cfg.index.timestamp] = new Date().toISOString()
 
-  this.populate_conn_properties(connection, res)
+  this.populateConnProperties(connection, res)
 
   // connection.lognotice(this, JSON.stringify(res));
-  this.es_index(
+  this.esIndex(
     this.getIndexName('connection'),
     connection.uuid,
     res,
@@ -179,9 +179,9 @@ function log_connection(next, connection) {
 }
 
 // Hook for logging delivered messages
-function log_delivery(next, hmail, params) {
+function logDelivery(next, hmail, params) {
   if (!this.cfg.log.delivery) return next() // main.log_delivery = false
-  const doc = this.populate_from_hmail(hmail)
+  const doc = this.populateFromHmail(hmail)
   // params: [host, ip, response, delay, port, mode, ok_recips, secured]
   const [host, ip, response, delay, port, , , secured] = params
   if (!doc.remote) doc.remote = {}
@@ -197,16 +197,16 @@ function log_delivery(next, hmail, params) {
   // Timestamp
   doc[this.cfg.index.timestamp] = new Date().toISOString()
 
-  this.es_index(this.getIndexName('transaction'), utils.uuid(), doc, this)
+  this.esIndex(this.getIndexName('transaction'), utils.uuid(), doc, this)
 
   next()
 }
 
 // Hook for logging a delayed message
-function log_delay(next, hmail, errorObj) {
+function logDelay(next, hmail, errorObj) {
   if (!this.cfg.log.delay) return next()
 
-  const doc = this.populate_from_hmail(hmail)
+  const doc = this.populateFromHmail(hmail)
   if (!doc.outbound) doc.outbound = {}
   doc.outbound.result = 'Delayed'
   doc.outbound.response = errorObj.err
@@ -214,30 +214,30 @@ function log_delay(next, hmail, errorObj) {
 
   // Timestamp
   doc[this.cfg.index.timestamp] = new Date().toISOString()
-  this.es_index(this.getIndexName('transaction'), utils.uuid(), doc, this)
+  this.esIndex(this.getIndexName('transaction'), utils.uuid(), doc, this)
 
   next()
 }
 
 // Hook for logging a bounced message
-function log_bounce(next, hmail, errorObj) {
+function logBounce(next, hmail, errorObj) {
   if (!this.cfg.log.bounce) return next()
 
-  const doc = this.populate_from_hmail(hmail)
+  const doc = this.populateFromHmail(hmail)
   if (!doc.outbound) doc.outbound = {}
   doc.outbound.result = 'Bounced'
   doc.outbound.response =
-    errorObj.mx + ' says: Could not deliver to ' + errorObj.bounced_rcpt
+    errorObj.mx + ' says: Could not deliver to ' + errorObj.bouncedRcpt
 
   // Timestamp
   doc[this.cfg.index.timestamp] = new Date().toISOString()
-  this.es_index(this.getIndexName('transaction'), utils.uuid(), doc, this)
+  this.esIndex(this.getIndexName('transaction'), utils.uuid(), doc, this)
 
   next()
 }
 
 // Extracts transaction and message info from the hmail.todo object
-function populate_from_hmail(hmail) {
+function populateFromHmail(hmail) {
   // Parse the hmail.todo object
   const res = {}
   res.message = {}
@@ -246,16 +246,16 @@ function populate_from_hmail(hmail) {
   }
   // Handles multiple recipients
   const toArr = []
-  for (const rcpt of hmail.todo.rcpt_to) {
-    if (hmail.todo.rcpt_to[rcpt]) {
-      toArr.push(hmail.todo.rcpt_to[rcpt].address)
+  for (const rcpt of hmail.todo.rcptTo) {
+    if (hmail.todo.rcptTo[rcpt]) {
+      toArr.push(hmail.todo.rcptTo[rcpt].address)
     } else {
       toArr.push(rcpt.address)
     }
   }
   res.message.header = {
     To: toArr.join(', '),
-    From: hmail.todo.mail_from.address,
+    From: hmail.todo.mailFrom.address,
   }
   res.outbound = {
     domain: hmail.todo.domain,
@@ -299,109 +299,109 @@ function getIndexName(section) {
   }
 }
 
-function populate_conn_properties(conn, res) {
-  let conn_res = res
+function populateConnProperties(conn, res) {
+  let connRes = res
 
-  if (this.cfg.top_level_names?.connection) {
-    if (!res[this.cfg.top_level_names.connection]) {
-      res[this.cfg.top_level_names.connection] = {}
+  if (this.cfg.topLevelNames?.connection) {
+    if (!res[this.cfg.topLevelNames.connection]) {
+      res[this.cfg.topLevelNames.connection] = {}
     }
-    conn_res = res[this.cfg.top_level_names.connection]
+    connRes = res[this.cfg.topLevelNames.connection]
   }
   if (conn.transaction?.uuid) {
-    conn_res.transaction = {
+    connRes.transaction = {
       uuid: conn.transaction.uuid,
     }
   }
 
-  conn_res.local = {
+  connRes.local = {
     ip: conn.local.ip,
     port: conn.local.port,
     host: this.cfg.hostname || os.hostname(),
   }
-  conn_res.remote = {
+  connRes.remote = {
     ip: conn.remote.ip,
     host: conn.remote.host,
     port: conn.remote.port,
   }
-  conn_res.hello = {
+  connRes.hello = {
     host: conn.hello.host,
     verb: conn.hello.verb,
   }
-  conn_res.tls = {
+  connRes.tls = {
     enabled: conn.tls.enabled,
   }
 
-  if (!conn_res.auth) {
-    conn_res.auth = {}
-    if (this.cfg.top_level_names && this.cfg.top_level_names.plugin) {
-      const pia = this.cfg.top_level_names.plugin
+  if (!connRes.auth) {
+    connRes.auth = {}
+    if (this.cfg.topLevelNames && this.cfg.topLevelNames.plugin) {
+      const pia = this.cfg.topLevelNames.plugin
       if (res[pia] && res[pia].auth) {
-        conn_res.auth = res[pia].auth
+        connRes.auth = res[pia].auth
         delete res[pia].auth
       }
     } else {
       if (res.auth) {
-        conn_res.auth = res.auth
+        connRes.auth = res.auth
         delete res.auth
       }
     }
   }
 
-  conn_res.count = {
+  connRes.count = {
     errors: conn.errors,
-    msg: conn.msg_count,
-    rcpt: conn.rcpt_count,
-    trans: conn.tran_count,
+    msg: conn.msgCount,
+    rcpt: conn.rcptCount,
+    trans: conn.tranCount,
   }
 
-  for (const f in this.cfg.conn_props) {
+  for (const f in this.cfg.connProps) {
     if (conn[f] === undefined) continue
     if (conn[f] === 0) continue
-    if (this.cfg.conn_props[f]) {
+    if (this.cfg.connProps[f]) {
       // alias specified
-      conn_res[this.cfg.conn_props[f]] = conn[f]
+      connRes[this.cfg.connProps[f]] = conn[f]
     } else {
-      conn_res[f] = conn[f]
+      connRes[f] = conn[f]
     }
   }
 
-  conn_res.duration = (Date.now() - conn.start_time) / 1000
+  connRes.duration = (Date.now() - conn.startTime) / 1000
 }
 
-function get_plugin_results(connection) {
+function getPluginResults(connection) {
   let name
 
   // make a copy of the result store, so subsequent changes don't alter the original (by reference)
-  const pir = JSON.parse(JSON.stringify(connection.results.get_all()))
+  const pir = JSON.parse(JSON.stringify(connection.results.getAll()))
   for (name in pir) {
-    this.trim_plugin_name(pir, name)
+    this.trimPluginName(pir, name)
   }
   for (name in pir) {
-    this.prune_noisy(pir, name)
-    this.prune_empty(pir[name])
-    this.prune_zero(pir, name)
-    this.prune_redundant_cxn(pir, name)
+    this.pruneNoisy(pir, name)
+    this.pruneEmpty(pir[name])
+    this.pruneZero(pir, name)
+    this.pruneRedundantCxn(pir, name)
   }
 
-  if (!connection.transaction) return this.nest_plugin_results(pir)
+  if (!connection.transaction) return this.nestPluginResults(pir)
 
   let txr
   try {
-    txr = JSON.parse(JSON.stringify(connection.transaction.results.get_all()))
+    txr = JSON.parse(JSON.stringify(connection.transaction.results.getAll()))
   } catch (e) {
     connection.transaction.results.add(this, { err: e.message })
-    return this.nest_plugin_results(pir)
+    return this.nestPluginResults(pir)
   }
 
   for (name in txr) {
-    this.trim_plugin_name(txr, name)
+    this.trimPluginName(txr, name)
   }
   for (name in txr) {
-    this.prune_noisy(txr, name)
-    this.prune_empty(txr[name])
-    this.prune_zero(txr, name)
-    this.prune_redundant_txn(txr, name)
+    this.pruneNoisy(txr, name)
+    this.pruneEmpty(txr[name])
+    this.pruneZero(txr, name)
+    this.pruneRedundantTxn(txr, name)
   }
 
   // merge transaction results into connection results
@@ -414,13 +414,13 @@ function get_plugin_results(connection) {
     delete txr[name]
   }
 
-  this.populate_message(pir, connection)
-  return this.nest_plugin_results(pir)
+  this.populateMessage(pir, connection)
+  return this.nestPluginResults(pir)
 }
 
-function populate_message(pir, connection) {
+function populateMessage(pir, connection) {
   pir.message = {
-    bytes: connection.transaction.data_bytes,
+    bytes: connection.transaction.dataBytes,
     envelope: {
       sender: '',
       recipient: [],
@@ -432,18 +432,18 @@ function populate_message(pir, connection) {
     queue: {},
   }
 
-  if (pir.mail_from && pir.mail_from.address) {
-    pir.message.envelope.sender = pir.mail_from.address.toLowerCase()
-    delete pir.mail_from.address
+  if (pir.mailFrom && pir.mailFrom.address) {
+    pir.message.envelope.sender = pir.mailFrom.address.toLowerCase()
+    delete pir.mailFrom.address
   }
 
-  if (pir.rcpt_to && pir.rcpt_to.recipient) {
-    for (const key in pir.rcpt_to.recipient) {
-      pir.rcpt_to.recipient[key].address =
-        pir.rcpt_to.recipient[key].address.toLowerCase()
+  if (pir.rcptTo && pir.rcptTo.recipient) {
+    for (const key in pir.rcptTo.recipient) {
+      pir.rcptTo.recipient[key].address =
+        pir.rcptTo.recipient[key].address.toLowerCase()
     }
-    pir.message.envelope.recipient = pir.rcpt_to.recipient
-    delete pir.rcpt_to
+    pir.message.envelope.recipient = pir.rcptTo.recipient
+    delete pir.rcptTo
   }
 
   if (pir.attachment && pir.attachment.attach) {
@@ -456,27 +456,27 @@ function populate_message(pir, connection) {
   }
 
   for (const h of this.cfg.headers) {
-    let r = connection.transaction.header.get_decoded(h)
+    let r = connection.transaction.header.getDecoded(h)
     if (!r) continue
     if (h.toLowerCase() === 'date') r = new Date(r).toISOString()
     pir.message.header[h.toLowerCase()] = r
   }
 }
 
-function nest_plugin_results(res) {
-  if (!this.cfg.top_level_names) return res
-  if (!this.cfg.top_level_names.plugin) return res
+function nestPluginResults(res) {
+  if (!this.cfg.topLevelNames) return res
+  if (!this.cfg.topLevelNames.plugin) return res
 
-  const new_res = {}
+  const newRes = {}
   if (res.message) {
-    new_res.message = res.message
+    newRes.message = res.message
     delete res.message
   }
-  new_res[this.cfg.top_level_names.plugin] = res
-  return new_res
+  newRes[this.cfg.topLevelNames.plugin] = res
+  return newRes
 }
 
-function trim_plugin_name(res, name) {
+function trimPluginName(res, name) {
   let trimmed = name
 
   const parts = name.split('.')
@@ -487,8 +487,8 @@ function trim_plugin_name(res, name) {
         break
       // for names like: data.headers or connect.geoip, strip off the phase prefix
       case 'connect':
-      case 'mail_from':
-      case 'rcpt_to':
+      case 'mailFrom':
+      case 'rcptTo':
       case 'data':
         trimmed = parts.slice(1).join('.')
     }
@@ -501,7 +501,7 @@ function trim_plugin_name(res, name) {
   name = trimmed
 }
 
-function prune_empty(pi) {
+function pruneEmpty(pi) {
   // remove undefined keys and empty strings, arrays, or objects
   for (const e in pi) {
     const val = pi[e]
@@ -520,10 +520,10 @@ function prune_empty(pi) {
   }
 }
 
-function prune_noisy(res, pi) {
+function pruneNoisy(res, pi) {
   if (res[pi].human) delete res[pi].human
-  if (res[pi].human_html) delete res[pi].human_html
-  if (res[pi]._watch_saw) delete res[pi]._watch_saw
+  if (res[pi].humanHtml) delete res[pi].humanHtml
+  if (res[pi]._watchSaw) delete res[pi]._watchSaw
 
   switch (pi) {
     case 'access':
@@ -533,13 +533,13 @@ function prune_noisy(res, pi) {
       delete res.dnsbl.pass
       break
     case 'fcrdns':
-      res.fcrdns.ptr_name_to_ip = this.objToArray(res.fcrdns.ptr_name_to_ip)
+      res.fcrdns.ptrNameToIp = this.objToArray(res.fcrdns.ptrNameToIp)
       break
     case 'geoip':
       delete res.geoip.ll
       break
     case 'helo':
-      delete res._skip_hooks
+      delete res._skipHooks
       break
     case 'karma':
       for (const f of [
@@ -567,12 +567,12 @@ function prune_noisy(res, pi) {
       }
       break
     case 'max_unrecognized_commands':
-      res.unrecognized_commands = res.max_unrecognized_commands.count
-      delete res.max_unrecognized_commands
+      res.unrecognizedCommands = res.maxUnrecognizedCommands.count
+      delete res.maxUnrecognizedCommands
       break
     case 'rspamd':
       if (res.rspamd.symbols) delete res.rspamd.symbols
-      delete res.rspamd.is_skipped
+      delete res.rspamd.isSkipped
       break
     case 'spamassassin':
       delete res.spamassassin.line0
@@ -591,13 +591,13 @@ function prune_noisy(res, pi) {
   }
 }
 
-function prune_zero(res, name) {
+function pruneZero(res, name) {
   for (const e in res[name]) {
     if (res[name][e] === 0) delete res[name][e]
   }
 }
 
-function prune_redundant_cxn(res, name) {
+function pruneRedundantCxn(res, name) {
   switch (name) {
     case 'local':
     case 'remote':
@@ -605,7 +605,7 @@ function prune_redundant_cxn(res, name) {
       delete res[name]
       break
     case 'helo':
-      if (res.helo && res.helo.helo_host) delete res.helo.helo_host
+      if (res.helo && res.helo.heloHost) delete res.helo.heloHost
       break
     case 'p0f':
       if (res.p0f && res.p0f.query) delete res.p0f.query
@@ -613,7 +613,7 @@ function prune_redundant_cxn(res, name) {
   }
 }
 
-function prune_redundant_txn(res, name) {
+function pruneRedundantTxn(res, name) {
   switch (name) {
     case 'local':
     case 'remote':
@@ -630,7 +630,7 @@ function prune_redundant_txn(res, name) {
   }
 }
 
-export { es_connect, es_index, getIndexName, get_es_hosts, get_plugin_results, load_es_ini, log_bounce, log_connection, log_delay, log_delivery, log_transaction, nest_plugin_results, objToArray, populate_conn_properties, populate_from_hmail, populate_message, prune_empty, prune_noisy, prune_redundant_cxn, prune_redundant_txn, prune_zero, register, trim_plugin_name }
+export { esConnect, esIndex, getIndexName, getEsHosts, getPluginResults, loadEsIni, logBounce, logConnection, logDelay, logDelivery, logTransaction, nestPluginResults, objToArray, populateConnProperties, populateFromHmail, populateMessage, pruneEmpty, pruneNoisy, pruneRedundantCxn, pruneRedundantTxn, pruneZero, register, trimPluginName }
 
-const plugin = { es_connect, es_index, getIndexName, get_es_hosts, get_plugin_results, load_es_ini, log_bounce, log_connection, log_delay, log_delivery, log_transaction, nest_plugin_results, objToArray, populate_conn_properties, populate_from_hmail, populate_message, prune_empty, prune_noisy, prune_redundant_cxn, prune_redundant_txn, prune_zero, register, trim_plugin_name }
+const plugin = { esConnect, esIndex, getIndexName, getEsHosts, getPluginResults, loadEsIni, logBounce, logConnection, logDelay, logDelivery, logTransaction, nestPluginResults, objToArray, populateConnProperties, populateFromHmail, populateMessage, pruneEmpty, pruneNoisy, pruneRedundantCxn, pruneRedundantTxn, pruneZero, register, trimPluginName }
 export default plugin

@@ -18,29 +18,29 @@ function register() {
     }
 
     // only load this stuff if ldapjs loaded
-    this.load_host_list();
-    this.load_ldap_ini();
-    this.register_hook('rcpt', 'ldap_rcpt');
+    this.loadHostList();
+    this.loadLdapIni();
+    this.registerHook('rcpt', 'ldap_rcpt');
 }
 
-function load_ldap_ini() {
+function loadLdapIni() {
     this.cfg = this.config.get('rcpt_to.ldap.ini', 'ini', () => {
-        this.load_ldap_ini();
+        this.loadLdapIni();
     });
 }
 
-function ldap_rcpt(next, connection, params) {
+function ldapRcpt(next, connection, params) {
     const txn = connection.transaction;
     if (!txn) return next();
 
-    const rcpt = txn.rcpt_to[txn.rcpt_to.length - 1];
+    const rcpt = txn.rcptTo[txn.rcptTo.length - 1];
     if (!rcpt.host) {
         txn.results.add(this, {fail: '!domain'});
         return next();
     }
     const domain = rcpt.host.toLowerCase();
 
-    if (!this.in_host_list(domain) && !this.in_ldap_ini(domain)) {
+    if (!this.inHostList(domain) && !this.inLdapIni(domain)) {
         connection.logdebug(this, `domain '${  domain  }' is not local; skip ldap`);
         return next();
     }
@@ -75,10 +75,10 @@ function ldap_rcpt(next, connection, params) {
         connection.logerror(this, `error: ${  err}`);
     });
 
-    const opts = this.get_search_opts(cfg, rcpt);
+    const opts = this.getSearchOpts(cfg, rcpt);
     connection.logdebug(this, `Search filter is: ${  util.inspect(opts)}`);
 
-    const search_result = (err, res) => {
+    const searchResult = (err, res) => {
         if (err) {
             connection.logerror(this, `LDAP search error: ${  err}`);
             return next(DENYSOFT, 'Backend failure. Please, retry later');
@@ -102,22 +102,22 @@ function ldap_rcpt(next, connection, params) {
             next(DENY, "Sorry - no mailbox here by that name.");
         });
     };
-    client.search(cfg.basedn, opts, search_result);
+    client.search(cfg.basedn, opts, searchResult);
 };
 
-let get_search_opts = (cfg, rcpt) => {
+let getSearchOpts = (cfg, rcpt) => {
 
-    const plain_rcpt = rcpt.address().toLowerCase();
+    const plainRcpt = rcpt.address().toLowerCase();
     // JSON.stringify(rcpt.original).replace(/</, '').replace(/>/, '').replace(/"/g, '');
 
     return {
-        filter: `(&(objectClass=${  cfg.objectclass  })(|(mail=${  plain_rcpt   })(mailAlternateAddress=${  plain_rcpt  })))`,
+        filter: `(&(objectClass=${  cfg.objectclass  })(|(mail=${  plainRcpt   })(mailAlternateAddress=${  plainRcpt  })))`,
         scope: 'sub',
         attributes: ['dn', 'mail', 'mailAlternateAddress']
     };
 };
 
-function in_ldap_ini(domain) {
+function inLdapIni(domain) {
     if (!domain) return false;
     if (!this.cfg) return false;
     if (!this.cfg[domain]) return false;
@@ -125,7 +125,7 @@ function in_ldap_ini(domain) {
     return true;
 };
 
-export { get_search_opts, in_ldap_ini, ldap_rcpt, load_ldap_ini, register }
+export { getSearchOpts, inLdapIni, ldapRcpt, loadLdapIni, register }
 
-const plugin = { get_search_opts, in_ldap_ini, ldap_rcpt, load_ldap_ini, register }
+const plugin = { getSearchOpts, inLdapIni, ldapRcpt, loadLdapIni, register }
 export default plugin

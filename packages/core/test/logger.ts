@@ -10,12 +10,12 @@ const { describe, it, beforeEach } = testModule
 const assert = strictModule
 const util = utilModule
 
-const _set_up = () => {
+const _setUp = () => {
     state.logger = loggerModule
 }
 
 describe('logger', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     describe('init', () => {
         it('logger', () => {
@@ -28,16 +28,16 @@ describe('logger', () => {
 
         for (const fmt of formats) {
             it(`log in ${fmt} format`, () => {
-                state.logger.deferred_logs = []
+                state.logger.deferredLogs = []
                 state.logger.format = state.logger.formats[fmt]
                 assert.ok(state.logger.log('WARN', 'test warning'))
-                assert.equal(state.logger.deferred_logs.length, 1)
+                assert.equal(state.logger.deferredLogs.length, 1)
             })
 
             it(`log in ${fmt} format w/deferred`, () => {
                 state.logger.format = state.logger.formats[fmt]
-                state.logger.plugins = { plugin_list: true }
-                state.logger.deferred_logs.push({ level: 'INFO', data: 'log test info' })
+                state.logger.plugins = { pluginList: true }
+                state.logger.deferredLogs.push({ level: 'INFO', data: 'log test info' })
                 assert.ok(state.logger.log('INFO', 'another test info'))
             })
         }
@@ -63,7 +63,7 @@ describe('logger', () => {
         for (const [input, expectedKey] of cases) {
             it(`set_format(${JSON.stringify(input)}) → ${expectedKey}`, () => {
                 state.logger.format = ''
-                state.logger.set_format(input)
+                state.logger.setFormat(input)
                 assert.equal(state.logger.format, state.logger.formats[expectedKey])
             })
         }
@@ -80,7 +80,7 @@ describe('logger', () => {
         ]
         for (const [input, expectedKey] of cases) {
             it(`set_loglevel(${JSON.stringify(input)}) → ${expectedKey ?? input}`, () => {
-                state.logger.set_loglevel(input)
+                state.logger.setLoglevel(input)
                 const expected = expectedKey ? state.logger.levels[expectedKey] : input
                 assert.equal(state.logger.loglevel, expected)
             })
@@ -90,13 +90,13 @@ describe('logger', () => {
     describe('set_timestamps', () => {
         it('set timestamps to false', () => {
             state.logger.timestamps = undefined
-            state.logger.set_timestamps(false)
+            state.logger.setTimestamps(false)
             assert.equal(state.logger.timestamps, false)
         })
 
         it('set timestamps to true', () => {
             state.logger.timestamps = undefined
-            state.logger.set_timestamps(true)
+            state.logger.setTimestamps(true)
             assert.equal(state.logger.timestamps, true)
         })
     })
@@ -104,51 +104,51 @@ describe('logger', () => {
     describe('would_log', () => {
         it('should', () => {
             state.logger.loglevel = 4
-            assert.equal(false, state.logger.would_log(7))
-            assert.equal(false, state.logger.would_log(6))
-            assert.equal(false, state.logger.would_log(5))
+            assert.equal(false, state.logger.wouldLog(7))
+            assert.equal(false, state.logger.wouldLog(6))
+            assert.equal(false, state.logger.wouldLog(5))
         })
 
         it('should not', () => {
             state.logger.loglevel = 4
-            assert.equal(true, state.logger.would_log(4))
-            assert.equal(true, state.logger.would_log(3))
-            assert.equal(true, state.logger.would_log(2))
-            assert.equal(true, state.logger.would_log(1))
+            assert.equal(true, state.logger.wouldLog(4))
+            assert.equal(true, state.logger.wouldLog(3))
+            assert.equal(true, state.logger.wouldLog(2))
+            assert.equal(true, state.logger.wouldLog(1))
         })
     })
 
     describe('log_respond', () => {
         it('invalid retval', () => {
-            assert.equal(false, state.logger.log_respond(901))
+            assert.equal(false, state.logger.logRespond(901))
         })
 
         it('valid retval', () => {
             const data = { level: 'INFO', data: 'test data' }
-            assert.equal(true, state.logger.log_respond(900, 'test msg', data))
+            assert.equal(true, state.logger.logRespond(900, 'test msg', data))
         })
     })
 
     describe('dump_logs', () => {
         it('empty', () => {
-            assert.ok(state.logger.dump_logs(0))
+            assert.ok(state.logger.dumpLogs(0))
         })
 
         it('with deferred', () => {
-            state.logger.deferred_logs.push({
+            state.logger.deferredLogs.push({
                 level: 'info',
                 data: 'test info',
             })
-            state.logger.deferred_logs.push({
+            state.logger.deferredLogs.push({
                 level: 'INFO',
                 data: 'test info, color',
             })
-            state.logger.deferred_logs.push({
+            state.logger.deferredLogs.push({
                 level: 'WARN',
                 data: 'test warn, color',
             })
-            assert.ok(state.logger.dump_logs(0))
-            assert.ok(state.logger.deferred_logs.length === 0)
+            assert.ok(state.logger.dumpLogs(0))
+            assert.ok(state.logger.deferredLogs.length === 0)
         })
     })
 
@@ -168,12 +168,12 @@ describe('logger', () => {
 
     describe('log_if_level', () => {
         it('is a function', () => {
-            assert.equal(typeof state.logger.log_if_level, 'function')
+            assert.equal(typeof state.logger.logIfLevel, 'function')
         })
 
         it('returns a logging function', () => {
             state.logger.loglevel = 9
-            const f = state.logger.log_if_level('INFO', 'LOGINFO')
+            const f = state.logger.logIfLevel('INFO', 'LOGINFO')
             assert.equal(typeof f, 'function')
         })
 
@@ -186,34 +186,34 @@ describe('logger', () => {
         ]) {
             it(`logs ${label} value and appends to deferred_logs`, () => {
                 state.logger.loglevel = 9
-                state.logger.deferred_logs = []
-                const f = state.logger.log_if_level('INFO', 'LOGINFO')
+                state.logger.deferredLogs = []
+                const f = state.logger.logIfLevel('INFO', 'LOGINFO')
                 assert.ok(f(msg))
-                assert.equal(state.logger.deferred_logs.length, 1)
+                assert.equal(state.logger.deferredLogs.length, 1)
             })
         }
 
         it('records correct level in deferred log entry', () => {
             state.logger.loglevel = 9
-            state.logger.deferred_logs = []
-            const f = state.logger.log_if_level('INFO', 'LOGINFO')
+            state.logger.deferredLogs = []
+            const f = state.logger.logIfLevel('INFO', 'LOGINFO')
             f('test info message')
-            assert.equal(state.logger.deferred_logs[0].level, 'INFO')
+            assert.equal(state.logger.deferredLogs[0].level, 'INFO')
         })
     })
 
     describe('add_log_methods', () => {
         it('ignores non-objects', () => {
-            assert.equal(undefined, state.logger.add_log_methods(''))
+            assert.equal(undefined, state.logger.addLogMethods(''))
             assert.equal(
                 undefined,
-                state.logger.add_log_methods(function foo() {}),
+                state.logger.addLogMethods(function foo() {}),
             )
         })
 
         it('adds functions to an object', () => {
             const testObj = {}
-            state.logger.add_log_methods(testObj)
+            state.logger.addLogMethods(testObj)
             const levels = ['DATA', 'PROTOCOL', 'DEBUG', 'INFO', 'NOTICE', 'WARN', 'ERROR', 'CRIT', 'ALERT', 'EMERG']
             for (const level of levels) {
                 assert.ok('function' === typeof testObj[`log${level.toLowerCase()}`])

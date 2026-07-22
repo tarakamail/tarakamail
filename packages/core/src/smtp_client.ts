@@ -1,9 +1,9 @@
 const api = {}
 import eventsModule from 'node:events'
-import ipaddr_jsModule from 'ipaddr.js'
-import net_utilsModule from '@tarakamail/net-utils'
+import ipaddrJsmodule from 'ipaddr.js'
+import netUtilsmodule from '@tarakamail/net-utils'
 import utilsModule from '@tarakamail/utils'
-import tls_socketModule from './tls_socket'
+import tlsSocketmodule from './tls_socket'
 import loggerModule from './logger'
 
 // SMTP client object and class. This allows every part of the client
@@ -16,15 +16,15 @@ import loggerModule from './logger'
 
 const events = eventsModule
 
-const ipaddr = ipaddr_jsModule
-const net_utils = net_utilsModule
+const ipaddr = ipaddrJsmodule
+const netUtils = netUtilsmodule
 const utils = utilsModule
 
-const tls_socket = tls_socketModule
+const tlsSocket = tlsSocketmodule
 const logger = loggerModule
-const HostPool = net_utils.HostPool
+const HostPool = netUtils.HostPool
 
-const smtp_regexp = /^(\d{3})([ -])(.*)/
+const smtpRegexp = /^(\d{3})([ -])(.*)/
 const STATE = {
     IDLE: 1,
     ACTIVE: 2,
@@ -36,9 +36,9 @@ class SMTPClient extends events.EventEmitter {
     constructor(opts = {}) {
         super()
         this.uuid = utils.uuid()
-        this.connect_timeout = parseInt(opts.connect_timeout) || 30
-        this.socket = opts.socket || this.get_socket(opts)
-        this.socket.setTimeout(this.connect_timeout * 1000)
+        this.connectTimeout = parseInt(opts.connectTimeout) || 30
+        this.socket = opts.socket || this.getSocket(opts)
+        this.socket.setTimeout(this.connectTimeout * 1000)
         this.socket.setKeepAlive(true)
         this.state = STATE.IDLE
         this.command = 'greeting'
@@ -46,7 +46,7 @@ class SMTPClient extends events.EventEmitter {
         this.connected = false
         this.authenticating = false
         this.authenticated = false
-        this.auth_capabilities = []
+        this.authCapabilities = []
         this.host = opts.host
         this.port = opts.port
         this.smtputf8 = false
@@ -55,7 +55,7 @@ class SMTPClient extends events.EventEmitter {
 
         client.socket.on('line', (line) => {
             client.emit('server_protocol', line)
-            const matches = smtp_regexp.exec(line)
+            const matches = smtpRegexp.exec(line)
             if (!matches) {
                 client.emit('error', `${client.uuid}: Unrecognized response from upstream server: ${line}`)
                 client.destroy()
@@ -128,7 +128,7 @@ class SMTPClient extends events.EventEmitter {
                     client.emit('xclient', 'EHLO')
                     break
                 case 'starttls':
-                    client.upgrade(client.tls_options)
+                    client.upgrade(client.tlsOptions)
                     break
                 case 'greeting':
                     client.connected = true
@@ -157,13 +157,13 @@ class SMTPClient extends events.EventEmitter {
 
         client.socket.on('connect', () => {
             // Replace connection timeout with idle timeout
-            client.socket.setTimeout((opts.idle_timeout || 300) * 1000)
+            client.socket.setTimeout((opts.idleTimeout || 300) * 1000)
             if (!client.socket.remoteAddress) {
                 // "Value may be undefined if the socket is destroyed"
                 logger.debug('socket.remoteAddress undefined')
                 return
             }
-            client.remote_ip = ipaddr.process(client.socket.remoteAddress).toString()
+            client.remoteIp = ipaddr.process(client.socket.remoteAddress).toString()
         })
 
         function closed(msg) {
@@ -199,11 +199,11 @@ class SMTPClient extends events.EventEmitter {
         client.socket.on('end', closed('ended'))
     }
 
-    load_tls_options(opts = {}) {
-        this.tls_options = { servername: this.host, ...opts }
+    loadTlsOptions(opts = {}) {
+        this.tlsOptions = { servername: this.host, ...opts }
     }
 
-    send_command(command, data) {
+    sendCommand(command, data) {
         const line = command === 'dot' ? '.' : command + (data ? ` ${data}` : '')
         this.emit('client_protocol', line)
         this.command = command.toLowerCase()
@@ -211,12 +211,12 @@ class SMTPClient extends events.EventEmitter {
         this.socket.write(`${line}\r\n`)
     }
 
-    start_data(data) {
+    startData(data) {
         this.response = []
         this.command = 'dot'
         data.pipe(this.socket, {
-            dot_stuffed: false,
-            ending_dot: true,
+            dotStuffed: false,
+            endingDot: true,
             end: false,
         })
     }
@@ -245,7 +245,7 @@ class SMTPClient extends events.EventEmitter {
             this.removeAllListeners(l)
         }
 
-        if (this.connected) this.send_command('QUIT')
+        if (this.connected) this.sendCommand('QUIT')
         this.destroy()
     }
 
@@ -255,21 +255,21 @@ class SMTPClient extends events.EventEmitter {
         this.socket.destroy()
     }
 
-    upgrade(tls_options) {
-        this.socket.upgrade(tls_options, (verified, verifyError, cert, cipher) => {
+    upgrade(tlsOptions) {
+        this.socket.upgrade(tlsOptions, (verified, verifyError, cert, cipher) => {
             logger.info(
                 `secured:${
                     cipher ? ` cipher=${cipher.name} version=${cipher.version}` : ''
                 } verified=${verified}${verifyError ? ` error="${verifyError}"` : ''}${
                     cert?.subject ? ` cn="${cert.subject.CN}" organization="${cert.subject.O}"` : ''
                 }${cert?.issuer ? ` issuer="${cert.issuer.O}"` : ''}${
-                    cert?.valid_to ? ` expires="${cert.valid_to}"` : ''
+                    cert?.validTo ? ` expires="${cert.validTo}"` : ''
                 }${cert?.fingerprint ? ` fingerprint=${cert.fingerprint}` : ''}`,
             )
         })
     }
 
-    is_dead_sender(plugin, connection) {
+    isDeadSender(plugin, connection) {
         if (connection?.transaction) return false
 
         // This likely means the sender went away on us, cleanup.
@@ -278,65 +278,65 @@ class SMTPClient extends events.EventEmitter {
         return true
     }
 
-    get_socket(opts) {
-        const socket = tls_socket.connect({
+    getSocket(opts) {
+        const socket = tlsSocket.connect({
             host: opts.host,
             port: opts.port,
-            timeout: this.connect_timeout,
+            timeout: this.connectTimeout,
         })
-        net_utils.add_line_processor(socket)
+        netUtils.addLineProcessor(socket)
         return socket
     }
 }
 
-api.smtp_client = SMTPClient
+api.smtpClient = SMTPClient
 
 // Get a smtp_client for the given attributes.
 // used only in testing
-api.get_client = (server, callback, opts = {}) => {
-    const smtp_client = new SMTPClient(opts)
-    logger.debug(`[smtp_client] uuid=${smtp_client.uuid} host=${opts.host} port=${opts.port} created`)
-    callback(smtp_client)
+api.getClient = (server, callback, opts = {}) => {
+    const smtpClient = new SMTPClient(opts)
+    logger.debug(`[smtp_client] uuid=${smtpClient.uuid} host=${opts.host} port=${opts.port} created`)
+    callback(smtpClient)
 }
 
-api.onCapabilitiesOutbound = (smtp_client, secured, connection, config, on_secured) => {
-    for (const line in smtp_client.response) {
-        if (/^XCLIENT/.test(smtp_client.response[line])) {
-            if (!smtp_client.xclient) {
-                smtp_client.send_command('XCLIENT', `ADDR=${connection.remote.ip}`)
+api.onCapabilitiesOutbound = (smtpClient, secured, connection, config, onSecured) => {
+    for (const line in smtpClient.response) {
+        if (/^XCLIENT/.test(smtpClient.response[line])) {
+            if (!smtpClient.xclient) {
+                smtpClient.sendCommand('XCLIENT', `ADDR=${connection.remote.ip}`)
                 return
             }
         }
 
-        if (/^SMTPUTF8/.test(smtp_client.response[line])) {
-            smtp_client.smtputf8 = true
+        if (/^SMTPUTF8/.test(smtpClient.response[line])) {
+            smtpClient.smtputf8 = true
         }
 
-        if (/^STARTTLS/.test(smtp_client.response[line]) && !secured) {
+        if (/^STARTTLS/.test(smtpClient.response[line]) && !secured) {
             let hostBanned = false
             let serverBanned = false
 
             // Check if there are any banned TLS hosts
-            if (smtp_client.tls_options.no_tls_hosts) {
+            if (smtpClient.tlsOptions.noTlsHosts) {
                 // If there are check if these hosts are in the blacklist
-                hostBanned = net_utils.ip_in_list(smtp_client.tls_options.no_tls_hosts, config.host)
-                serverBanned = net_utils.ip_in_list(smtp_client.tls_options.no_tls_hosts, smtp_client.remote_ip)
+                hostBanned = netUtils.ipInList(smtpClient.tlsOptions.noTlsHosts, config.host)
+                serverBanned = netUtils.ipInList(smtpClient.tlsOptions.noTlsHosts, smtpClient.remoteIp)
             }
 
-            if (!hostBanned && !serverBanned && config.enable_tls) {
-                smtp_client.socket.on('secure', on_secured)
-                smtp_client.secured = false // have to wait in forward plugin before we can do auth, even if capabilities are there on first EHLO
-                smtp_client.send_command('STARTTLS')
+            if (!hostBanned && !serverBanned && config.enableTls) {
+                smtpClient.socket.on('secure', onSecured)
+                smtpClient.secured = false // have to wait in forward plugin before we can do auth, even if capabilities are there on first EHLO
+                smtpClient.sendCommand('STARTTLS')
                 return
             }
         }
 
-        let auth_matches = smtp_client.response[line].match(/^AUTH (.*)$/)
-        if (auth_matches) {
-            smtp_client.auth_capabilities = []
-            auth_matches = auth_matches[1].split(' ')
-            for (const authMatch of auth_matches) {
-                smtp_client.auth_capabilities.push(authMatch.toLowerCase())
+        let authMatches = smtpClient.response[line].match(/^AUTH (.*)$/)
+        if (authMatches) {
+            smtpClient.authCapabilities = []
+            authMatches = authMatches[1].split(' ')
+            for (const authMatch of authMatches) {
+                smtpClient.authCapabilities.push(authMatch.toLowerCase())
             }
         }
     }
@@ -345,29 +345,29 @@ api.onCapabilitiesOutbound = (smtp_client, secured, connection, config, on_secur
 // Get a smtp_client for the given attributes and set up the common
 // config and listeners for plugins. This is what smtp_proxy and
 // smtp_forward have in common.
-api.get_client_plugin = (plugin, connection, c, callback) => {
+api.getClientPlugin = (plugin, connection, c, callback) => {
     // c = config
     // Merge in authentication settings from smtp_forward/proxy.ini if present
     // FIXME: config.auth could be changed when API isn't frozen
-    if (c.auth_type || c.auth_user || c.auth_pass) {
+    if (c.authType || c.authUser || c.authPass) {
         c.auth = {
-            type: c.auth_type,
-            user: c.auth_user,
-            pass: c.auth_pass,
+            type: c.authType,
+            user: c.authUser,
+            pass: c.authPass,
         }
     }
 
-    const hostport = get_hostport(connection, c)
-    const smtp_client = new SMTPClient(hostport)
-    logger.info(`[smtp_client] uuid=${smtp_client.uuid} host=${hostport.host} port=${hostport.port} created`)
+    const hostport = getHostport(connection, c)
+    const smtpClient = new SMTPClient(hostport)
+    logger.info(`[smtp_client] uuid=${smtpClient.uuid} host=${hostport.host} port=${hostport.port} created`)
 
-    connection.logdebug(plugin, `Got smtp_client: ${smtp_client.uuid}`)
+    connection.logdebug(plugin, `Got smtp_client: ${smtpClient.uuid}`)
 
     let secured = false
 
-    smtp_client.load_tls_options(plugin.tls_options)
+    smtpClient.loadTlsOptions(plugin.tlsOptions)
 
-    smtp_client.call_next = function (retval, msg) {
+    smtpClient.callNext = function (retval, msg) {
         if (this.next) {
             const { next } = this
             delete this.next
@@ -375,129 +375,129 @@ api.get_client_plugin = (plugin, connection, c, callback) => {
         }
     }
 
-    smtp_client.on('client_protocol', (line) => {
+    smtpClient.on('client_protocol', (line) => {
         // Don't leak SASL credentials (e.g. AUTH PLAIN <base64>) into
         // protocol logs.
         const safe = String(line).replace(/^(AUTH\s+\S+\s+).+$/i, '$1[redacted]')
         connection.logprotocol(plugin, `C: ${safe}`)
     })
 
-    smtp_client.on('server_protocol', (line) => {
+    smtpClient.on('server_protocol', (line) => {
         connection.logprotocol(plugin, `S: ${line}`)
     })
 
     function helo(command) {
-        if (smtp_client.xclient) {
-            smtp_client.send_command(command, connection.hello.host)
+        if (smtpClient.xclient) {
+            smtpClient.sendCommand(command, connection.hello.host)
         } else {
-            smtp_client.send_command(command, connection.local.host)
+            smtpClient.sendCommand(command, connection.local.host)
         }
     }
-    smtp_client.on('greeting', helo)
-    smtp_client.on('xclient', helo)
+    smtpClient.on('greeting', helo)
+    smtpClient.on('xclient', helo)
 
-    function on_secured() {
+    function onSecured() {
         if (secured) return
         secured = true
-        smtp_client.secured = true
-        smtp_client.emit('greeting', 'EHLO')
+        smtpClient.secured = true
+        smtpClient.emit('greeting', 'EHLO')
     }
 
-    smtp_client.on('capabilities', () => {
-        api.onCapabilitiesOutbound(smtp_client, secured, connection, c, on_secured)
+    smtpClient.on('capabilities', () => {
+        api.onCapabilitiesOutbound(smtpClient, secured, connection, c, onSecured)
     })
 
-    smtp_client.on('helo', () => {
-        if (!c.auth || smtp_client.authenticated) {
-            if (smtp_client.is_dead_sender(plugin, connection)) return
+    smtpClient.on('helo', () => {
+        if (!c.auth || smtpClient.authenticated) {
+            if (smtpClient.isDeadSender(plugin, connection)) return
 
-            smtp_client.send_command('MAIL', `FROM:${connection.transaction.mail_from.format(!smtp_client.smtputf8)}`)
+            smtpClient.sendCommand('MAIL', `FROM:${connection.transaction.mailFrom.format(!smtpClient.smtputf8)}`)
             return
         }
 
         if (c.auth.type === null || typeof c.auth.type === 'undefined') return // Ignore blank
-        const auth_type = c.auth.type.toLowerCase()
+        const authType = c.auth.type.toLowerCase()
         // This listener runs from the socket line handler; an uncaught
         // throw here crashes the forwarding worker. Route failures
         // through the existing smtp_client 'error' flow (logwarn +
         // call_next) so a misconfigured/hostile upstream degrades to a
         // normal SMTP error path instead.
-        if (!smtp_client.auth_capabilities.includes(auth_type)) {
-            return smtp_client.emit(
+        if (!smtpClient.authCapabilities.includes(authType)) {
+            return smtpClient.emit(
                 'error',
-                `Auth type "${auth_type}" not supported by server (supports: ${smtp_client.auth_capabilities.join(',')})`,
+                `Auth type "${authType}" not supported by server (supports: ${smtpClient.authCapabilities.join(',')})`,
             )
         }
-        switch (auth_type) {
+        switch (authType) {
             case 'plain':
                 if (!c.auth.user || !c.auth.pass) {
-                    return smtp_client.emit('error', 'Must include auth.user and auth.pass for PLAIN auth.')
+                    return smtpClient.emit('error', 'Must include auth.user and auth.pass for PLAIN auth.')
                 }
-                logger.debug(`[smtp_client] uuid=${smtp_client.uuid} authenticating as "${c.auth.user}"`)
-                smtp_client.send_command(
+                logger.debug(`[smtp_client] uuid=${smtpClient.uuid} authenticating as "${c.auth.user}"`)
+                smtpClient.sendCommand(
                     'AUTH',
                     `PLAIN ${utils.base64(`${c.auth.user}\0${c.auth.user}\0${c.auth.pass}`)}`,
                 )
                 break
             case 'cram-md5':
-                return smtp_client.emit('error', `AUTH ${auth_type} not implemented`)
+                return smtpClient.emit('error', `AUTH ${authType} not implemented`)
             default:
-                return smtp_client.emit('error', `Unknown AUTH type: ${auth_type}`)
+                return smtpClient.emit('error', `Unknown AUTH type: ${authType}`)
         }
     })
 
-    smtp_client.on('auth', () => {
+    smtpClient.on('auth', () => {
         // if authentication has been handled by plugin(s)
-        if (smtp_client.authenticating) return
+        if (smtpClient.authenticating) return
 
-        if (smtp_client.is_dead_sender(plugin, connection)) return
+        if (smtpClient.isDeadSender(plugin, connection)) return
 
-        smtp_client.authenticated = true
-        smtp_client.send_command('MAIL', `FROM:${connection.transaction.mail_from.format(!smtp_client.smtputf8)}`)
+        smtpClient.authenticated = true
+        smtpClient.sendCommand('MAIL', `FROM:${connection.transaction.mailFrom.format(!smtpClient.smtputf8)}`)
     })
 
     // these errors only get thrown when the connection is still active
-    smtp_client.on('error', (msg) => {
+    smtpClient.on('error', (msg) => {
         connection.logwarn(plugin, msg)
-        smtp_client.call_next()
+        smtpClient.callNext()
     })
 
     // these are the errors thrown when the connection is dead
-    smtp_client.on('connection-error', (error) => {
+    smtpClient.on('connection-error', (error) => {
         // error contains e.g. "Error: connect ECONNREFUSE"
-        logger.error(`backend failure: ${smtp_client.host}:${smtp_client.port} - ${error}`)
-        const { host_pool } = connection.server.notes
+        logger.error(`backend failure: ${smtpClient.host}:${smtpClient.port} - ${error}`)
+        const { hostPool } = connection.server.notes
         // only exists for if forwarding_host_pool is set in the config
-        if (host_pool) {
-            host_pool.failed(smtp_client.host, smtp_client.port)
+        if (hostPool) {
+            hostPool.failed(smtpClient.host, smtpClient.port)
         }
-        smtp_client.call_next()
+        smtpClient.callNext()
     })
 
-    if (smtp_client.connected) {
-        if (smtp_client.xclient) {
-            smtp_client.send_command('XCLIENT', `ADDR=${connection.remote.ip}`)
+    if (smtpClient.connected) {
+        if (smtpClient.xclient) {
+            smtpClient.sendCommand('XCLIENT', `ADDR=${connection.remote.ip}`)
         } else {
-            smtp_client.emit('helo')
+            smtpClient.emit('helo')
         }
     }
 
-    callback(null, smtp_client)
+    callback(null, smtpClient)
 }
 
-function get_hostport(connection, cfg) {
+function getHostport(connection, cfg) {
     const server = connection.server
-    if (cfg.forwarding_host_pool) {
-        if (!server.notes.host_pool) {
-            connection.logwarn(`creating host_pool from ${cfg.forwarding_host_pool}`)
-            server.notes.host_pool = new HostPool(
-                cfg.forwarding_host_pool, // 1.2.3.4:420, 5.6.7.8:420
-                cfg.dead_forwarding_host_retry_secs,
+    if (cfg.forwardingHostPool) {
+        if (!server.notes.hostPool) {
+            connection.logwarn(`creating host_pool from ${cfg.forwardingHostPool}`)
+            server.notes.hostPool = new HostPool(
+                cfg.forwardingHostPool, // 1.2.3.4:420, 5.6.7.8:420
+                cfg.deadForwardingHostRetrySecs,
                 { logger },
             )
         }
 
-        const host = server.notes.host_pool.get_host()
+        const host = server.notes.hostPool.getHost()
         if (host) return host // { host: 1.2.3.4, port: 567 }
 
         logger.error('[smtp_client] no backend hosts in pool!')
@@ -511,11 +511,11 @@ function get_hostport(connection, cfg) {
 }
 
 export default api
-const exported_smtp_client = api.smtp_client
-export { exported_smtp_client as smtp_client }
-const exported_get_client = api.get_client
-export { exported_get_client as get_client }
-const exported_onCapabilitiesOutbound = api.onCapabilitiesOutbound
-export { exported_onCapabilitiesOutbound as onCapabilitiesOutbound }
-const exported_get_client_plugin = api.get_client_plugin
-export { exported_get_client_plugin as get_client_plugin }
+const exportedSmtpClient = api.smtpClient
+export { exportedSmtpClient as smtpClient }
+const exportedGetClient = api.getClient
+export { exportedGetClient as getClient }
+const exportedOncapabilitiesoutbound = api.onCapabilitiesOutbound
+export { exportedOncapabilitiesoutbound as onCapabilitiesOutbound }
+const exportedGetClientPlugin = api.getClientPlugin
+export { exportedGetClientPlugin as getClientPlugin }

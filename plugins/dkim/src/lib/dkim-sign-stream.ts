@@ -11,53 +11,53 @@ class DKIMSignStream extends Stream {
     this.selector = props.selector
 
     // fix issue #2668 renaming reserved kw/property of 'domain' to 'domain_name'
-    this.domain_name = props.domain
-    this.private_key = props.private_key
-    this.headers_to_sign = props.headers
+    this.domainName = props.domain
+    this.privateKey = props.privateKey
+    this.headersToSign = props.headers
     this.header = header
-    this.end_callback = done
+    this.endCallback = done
     this.writable = true
-    this.found_eoh = false
+    this.foundEoh = false
     this.buffer = { ar: [], len: 0 }
     this.hash = crypto.createHash('SHA256')
-    this.line_buffer = { ar: [], len: 0 }
+    this.lineBuffer = { ar: [], len: 0 }
     this.signer = crypto.createSign('RSA-SHA256')
-    this.body_found = false
-    this.body_canon = props.body_canon || 'simple'
+    this.bodyFound = false
+    this.bodyCanon = props.bodyCanon || 'simple'
   }
 
-  static canonicalize_body_relaxed(bufin) {
+  static canonicalizeBodyRelaxed(bufin) {
     const tmp = []
     const len = bufin.length
-    let last_chunk_idx = 0
-    let idx_wsp = 0
-    let in_wsp = false
+    let lastChunkIdx = 0
+    let idxWsp = 0
+    let inWsp = false
 
     for (let idx = 0; idx < len; idx++) {
       const char = bufin[idx]
       if (char === 9 || char === 32) {
         // inside WSP
-        if (!in_wsp) {
+        if (!inWsp) {
           // WSP started
-          in_wsp = true
-          idx_wsp = idx
+          inWsp = true
+          idxWsp = idx
         }
       } else if (char === 13 || char === 10) {
         // CR?LF
-        if (in_wsp) {
+        if (inWsp) {
           // just after WSP
-          tmp.push(bufin.slice(last_chunk_idx, idx_wsp))
+          tmp.push(bufin.slice(lastChunkIdx, idxWsp))
         } else {
           // just after regular char
-          tmp.push(bufin.slice(last_chunk_idx, idx))
+          tmp.push(bufin.slice(lastChunkIdx, idx))
         }
         break
-      } else if (in_wsp) {
+      } else if (inWsp) {
         // regular char after WSP
-        in_wsp = false
-        tmp.push(bufin.slice(last_chunk_idx, idx_wsp))
+        inWsp = false
+        tmp.push(bufin.slice(lastChunkIdx, idxWsp))
         tmp.push(Buffer.from(' '))
-        last_chunk_idx = idx
+        lastChunkIdx = idx
       }
     }
 
@@ -87,23 +87,23 @@ class DKIMSignStream extends Stream {
         buf = buf.slice(offset + 1)
       }
 
-      if (this.body_canon === 'relaxed') {
-        line = DKIMSignStream.canonicalize_body_relaxed(line)
+      if (this.bodyCanon === 'relaxed') {
+        line = DKIMSignStream.canonicalizeBodyRelaxed(line)
       }
 
       // Look for CRLF
       if (line.length === 2 && line[0] === 0x0d && line[1] === 0x0a) {
         // Look for end of headers marker
-        if (!this.found_eoh) {
-          this.found_eoh = true
+        if (!this.foundEoh) {
+          this.foundEoh = true
         } else {
           // Store any empty lines so that we can discard
           // any trailing CRLFs at the end of the message
-          this.line_buffer.ar.push(line)
-          this.line_buffer.len += line.length
+          this.lineBuffer.ar.push(line)
+          this.lineBuffer.len += line.length
         }
       } else {
-        if (!this.found_eoh) continue // Skip headers
+        if (!this.foundEoh) continue // Skip headers
         this.#hashBodyLine(line)
       }
     }
@@ -115,14 +115,14 @@ class DKIMSignStream extends Stream {
   }
 
   #hashBodyLine(line) {
-    if (this.line_buffer.ar.length) {
+    if (this.lineBuffer.ar.length) {
       // We need to process the buffered CRLFs
-      const lb = Buffer.concat(this.line_buffer.ar, this.line_buffer.len)
-      this.line_buffer = { ar: [], len: 0 }
+      const lb = Buffer.concat(this.lineBuffer.ar, this.lineBuffer.len)
+      this.lineBuffer = { ar: [], len: 0 }
       this.hash.update(lb)
     }
     this.hash.update(line)
-    this.body_found = true
+    this.bodyFound = true
   }
 
   // Flush any leftover partial body data, apply the empty-body rule, and
@@ -134,14 +134,14 @@ class DKIMSignStream extends Stream {
       if (le[le.length - 1] !== 0x0a) {
         le = Buffer.concat([le, Buffer.from('\r\n')])
       }
-      if (this.body_canon === 'relaxed') {
-        le = DKIMSignStream.canonicalize_body_relaxed(le)
+      if (this.bodyCanon === 'relaxed') {
+        le = DKIMSignStream.canonicalizeBodyRelaxed(le)
       }
       this.hash.update(le)
       this.buffer = { ar: [], len: 0 }
     }
 
-    if (!this.body_found) {
+    if (!this.bodyFound) {
       this.hash.update(Buffer.from('\r\n'))
     }
 
@@ -158,8 +158,8 @@ class DKIMSignStream extends Stream {
   // order, so we iterate in reverse.
   #signHeaders() {
     const headers = []
-    for (const element of this.headers_to_sign) {
-      const instances = this.header.get_all(element)
+    for (const element of this.headersToSign) {
+      const instances = this.header.getAll(element)
       for (let i = instances.length - 1; i >= 0; i--) {
         let head = instances[i]
         if (!head) continue
@@ -174,15 +174,15 @@ class DKIMSignStream extends Stream {
   }
 
   #assembleHeader(bodyhash, headers) {
-    let dkim_header = `v=1; a=rsa-sha256; c=relaxed/${this.body_canon}; d=${this.domain_name}; s=${this.selector}; h=${headers.join(':')}; bh=${bodyhash}; b=`
-    this.signer.update(`dkim-signature:${dkim_header}`)
-    const signature = this.signer.sign(this.private_key, 'base64')
-    dkim_header = `v=1; a=rsa-sha256; c=relaxed/${this.body_canon};\r\n\td=${this.domain_name}; s=${this.selector};\r\n\th=${headers.join(':')};\r\n\tbh=${bodyhash};\r\n\tb=`
-    dkim_header += signature.slice(0, 74)
+    let dkimHeader = `v=1; a=rsa-sha256; c=relaxed/${this.bodyCanon}; d=${this.domainName}; s=${this.selector}; h=${headers.join(':')}; bh=${bodyhash}; b=`
+    this.signer.update(`dkim-signature:${dkimHeader}`)
+    const signature = this.signer.sign(this.privateKey, 'base64')
+    dkimHeader = `v=1; a=rsa-sha256; c=relaxed/${this.bodyCanon};\r\n\td=${this.domainName}; s=${this.selector};\r\n\th=${headers.join(':')};\r\n\tbh=${bodyhash};\r\n\tb=`
+    dkimHeader += signature.slice(0, 74)
     for (let i = 74; i < signature.length; i += 76) {
-      dkim_header += `\r\n\t${signature.slice(i, i + 76)}`
+      dkimHeader += `\r\n\t${signature.slice(i, i + 76)}`
     }
-    return dkim_header
+    return dkimHeader
   }
 
   end(buf) {
@@ -190,17 +190,17 @@ class DKIMSignStream extends Stream {
 
     const bodyhash = this.#finalizeBodyHash()
     const headers = this.#signHeaders()
-    const dkim_header = this.#assembleHeader(bodyhash, headers)
+    const dkimHeader = this.#assembleHeader(bodyhash, headers)
 
-    if (this.end_callback) this.end_callback(null, dkim_header)
-    this.end_callback = null
+    if (this.endCallback) this.endCallback(null, dkimHeader)
+    this.endCallback = null
   }
 
   destroy() {
     this.writable = false
     // Stream destroyed before the callback ran
-    if (this.end_callback) {
-      this.end_callback(new Error('Stream destroyed'))
+    if (this.endCallback) {
+      this.endCallback(new Error('Stream destroyed'))
     }
   }
 }

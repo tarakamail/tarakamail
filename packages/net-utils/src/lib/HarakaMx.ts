@@ -18,13 +18,13 @@ class HarakaMx {
 
     if (this.priority === undefined) this.priority = 0
 
-    if (domain && this.from_dns === undefined) {
-      this.from_dns = domain.toLowerCase()
+    if (domain && this.fromDns === undefined) {
+      this.fromDns = domain.toLowerCase()
     }
 
     if (options.resolveBindHelo !== false) {
-      if (this.bind_helo === undefined) {
-        this.bind_helo = (options.config ?? config).get('me') || (options.hostname ?? os.hostname())
+      if (this.bindHelo === undefined) {
+        this.bindHelo = (options.config ?? config).get('me') || (options.hostname ?? os.hostname())
       }
     }
   }
@@ -36,12 +36,12 @@ class HarakaMx {
       'priority',
       'port',
       'bind',
-      'bind_helo',
-      'using_lmtp',
-      'auth_user',
-      'auth_pass',
-      'auth_type',
-      'from_dns',
+      'bindHelo',
+      'usingLmtp',
+      'authUser',
+      'authPass',
+      'authType',
+      'fromDns',
     ]) {
       if (obj[prop] !== undefined) this[prop] = obj[prop]
     }
@@ -88,14 +88,14 @@ class HarakaMx {
       case 'smtp:':
         break
       case 'lmtp:':
-        this.using_lmtp = true
+        this.usingLmtp = true
         break
     }
 
     if (dest.hostname) this.exchange = dest.hostname.toLowerCase()
     if (dest.port) this.port = parseInt(dest.port)
-    if (dest.username) this.auth_user = dest.username
-    if (dest.password) this.auth_pass = dest.password
+    if (dest.username) this.authUser = dest.username
+    if (dest.password) this.authPass = dest.password
   }
 
   toUrl() {
@@ -103,15 +103,15 @@ class HarakaMx {
     if (this.path) {
       return new url.URL(`file://${host || 'localhost'}${this.path}`).href
     }
-    const proto = this.using_lmtp ? 'lmtp://' : 'smtp://'
-    const auth = this.auth_user ? `${this.auth_user}:****@` : ''
+    const proto = this.usingLmtp ? 'lmtp://' : 'smtp://'
+    const auth = this.authUser ? `${this.authUser}:****@` : ''
     const port = this.port ? `:${this.port}` : ''
     return new url.URL(`${proto}${auth}${host}${port}`).href
   }
 
   toString() {
-    const from_dns = this.from_dns ? ` (via DNS)` : ''
-    return `MX ${this.priority} ${this.toUrl()}${from_dns}`
+    const fromDns = this.fromDns ? ` (via DNS)` : ''
+    return `MX ${this.priority} ${this.toUrl()}${fromDns}`
   }
 }
 

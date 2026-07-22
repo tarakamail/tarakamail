@@ -68,7 +68,7 @@ const DOMAIN = 'example.org'
 const SELECTOR = 'crosstest'
 
 // Headers Haraka will sign — same set opendkim covers by default
-const SIGN_HEADERS = ['from', 'to', 'subject', 'date']
+const signHeaders = ['from', 'to', 'subject', 'date']
 
 // ─── Key generation ───────────────────────────────────────────────────────────
 
@@ -172,8 +172,8 @@ function harakaSign(headerLines, body, privKeyPem) {
       {
         selector: SELECTOR,
         domain: DOMAIN,
-        private_key: privKeyPem,
-        headers: SIGN_HEADERS,
+        privateKey: privKeyPem,
+        headers: signHeaders,
       },
       hdr,
       (err, value) => {

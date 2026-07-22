@@ -23,7 +23,7 @@ const denyHooks = [
   {
     hook: 'max_recipients',
     over(p, c) {
-      c.rcpt_count = { accept: 3, tempfail: 5, reject: 4 }
+      c.rcptCount = { accept: 3, tempfail: 5, reject: 4 }
       p.cfg.recipients = { max: 10 }
     },
     rc: DENYSOFT,
@@ -32,8 +32,8 @@ const denyHooks = [
   {
     hook: 'max_unrecognized_commands',
     over(p, c) {
-      p.cfg.unrecognized_commands = { max: 5 }
-      c.results.push(p, { unrec_cmds: ['1', '2', '3', '4', 5, 6] })
+      p.cfg.unrecognizedCommands = { max: 5 }
+      c.results.push(p, { unrecCmds: ['1', '2', '3', '4', 5, 6] })
     },
     rc: DENYSOFTDISCONNECT,
     msg: 'Too many unrecognized commands',
@@ -74,7 +74,7 @@ describe('check_concurrency', () => {
       'at the max',
       (p, cn) => {
         p.cfg.concurrency = { max: 4 }
-        cn.results.add(p, { concurrent_count: 4 })
+        cn.results.add(p, { concurrentCount: 4 })
       },
       undefined,
       undefined,
@@ -83,7 +83,7 @@ describe('check_concurrency', () => {
       'over the max',
       (p, cn) => {
         p.cfg.concurrency = { max: 4 }
-        cn.results.add(p, { concurrent_count: 5 })
+        cn.results.add(p, { concurrentCount: 5 })
       },
       DENYSOFTDISCONNECT,
       'Too many concurrent connections',
@@ -99,7 +99,7 @@ describe('check_concurrency', () => {
 
   it('records concurrent.unset when the count is not a number', async () => {
     plugin.cfg.concurrency = { max: 5 }
-    c.results.add(plugin, { concurrent_count: 'nope' })
+    c.results.add(plugin, { concurrentCount: 'nope' })
     const { rc } = await hook(plugin, 'check_concurrency', c)
     assert.equal(rc, undefined)
     assert.equal(c.results.get(plugin).err.join(' '), 'concurrent.unset')
@@ -108,11 +108,11 @@ describe('check_concurrency', () => {
   it('treats a 0 (unlimited) history limit as unlimited, not an error', async () => {
     plugin.cfg = {
       concurrency: { max: 5 },
-      concurrency_history: { enabled: true, plugin: 'karma', good: 0 },
+      concurrencyHistory: { enabled: true, plugin: 'karma', good: 0 },
       main: {},
     }
     c.results.add({ name: 'karma' }, { history: 1 }) // good reputation
-    c.results.add(plugin, { concurrent_count: 5 })
+    c.results.add(plugin, { concurrentCount: 5 })
     const { rc } = await hook(plugin, 'check_concurrency', c)
     assert.equal(rc, undefined)
     assert.equal(c.results.get(plugin).err.length, 0)
@@ -121,25 +121,25 @@ describe('check_concurrency', () => {
 
 describe('get_limit', () => {
   it('uses max_relaying for relaying recipients', () => {
-    const plugin = bare({ recipients: { max: 5, max_relaying: 100 } })
+    const plugin = bare({ recipients: { max: 5, maxRelaying: 100 } })
     const c = conn()
     c.relaying = true
-    assert.equal(plugin.get_limit('recipients', c), 100)
+    assert.equal(plugin.getLimit('recipients', c), 100)
   })
 
   it('respects an explicit 0 (unlimited) max over the default', () => {
     const plugin = bare({ concurrency: { max: 0, default: 5 } })
-    assert.equal(plugin.get_limit('concurrency', conn()), 0)
+    assert.equal(plugin.getLimit('concurrency', conn()), 0)
   })
 
   it('returns a 0 (unlimited) history limit instead of the configured max', () => {
     const plugin = bare({
       concurrency: { max: 5 },
-      concurrency_history: { enabled: true, plugin: 'karma', good: 0 },
+      concurrencyHistory: { enabled: true, plugin: 'karma', good: 0 },
     })
     const c = conn()
     c.results.add({ name: 'karma' }, { history: 1 }) // good reputation
-    assert.equal(plugin.get_limit('concurrency', c), 0)
+    assert.equal(plugin.getLimit('concurrency', c), 0)
   })
 })
 
@@ -147,7 +147,7 @@ describe('get_concurrency_key', () => {
   it('keys on the remote ip', () => {
     const plugin = bare()
     assert.equal(
-      plugin.get_concurrency_key(conn({ ip: '10.0.0.1' })),
+      plugin.getConcurrencyKey(conn({ ip: '10.0.0.1' })),
       'concurrency|10.0.0.1',
     )
   })
@@ -155,7 +155,7 @@ describe('get_concurrency_key', () => {
 
 describe('penalize', () => {
   it('tarpits beforeAll returning the code', async () => {
-    const plugin = bare({ main: { tarpit_delay: 0.001 } })
+    const plugin = bare({ main: { tarpitDelay: 0.001 } })
     const started = Date.now()
     const { rc, msg } = await new Promise((resolve) => {
       plugin.penalize(conn(), false, 'slow down', (code, m) =>
@@ -190,7 +190,7 @@ describe('connection concurrency (redis)', () => {
 
   it('incr increments and records the count', async () => {
     await hook(plugin, 'conn_concur_incr', c)
-    assert.equal(c.results.get(plugin).concurrent_count, 1)
+    assert.equal(c.results.get(plugin).concurrentCount, 1)
   })
 
   it('incr repairs a negative counter back to 1', async () => {
@@ -205,7 +205,7 @@ describe('connection concurrency (redis)', () => {
   it('incr records an error on a real WRONGTYPE', async () => {
     await plugin.db.set('concurrency|1.2.3.4', 'not-an-int')
     await hook(plugin, 'conn_concur_incr', c)
-    assert.match(c.results.get(plugin).err.join(' '), /conn_concur_incr/)
+    assert.match(c.results.get(plugin).err.join(' '), /connConcurIncr/)
   })
 
   it('incr records an error when redis returns NaN (fault injection)', async () => {
@@ -233,7 +233,7 @@ describe('connection concurrency (redis)', () => {
   it('decr records an error on a real WRONGTYPE', async () => {
     await plugin.db.set('concurrency|1.2.3.4', 'not-an-int')
     await hook(plugin, 'conn_concur_decr', c)
-    assert.match(c.results.get(plugin).err.join(' '), /conn_concur_decr/)
+    assert.match(c.results.get(plugin).err.join(' '), /connConcurDecr/)
   })
 
   it('decr sets a ttl so a key recreated afterAll expiry cannot leak', async () => {
@@ -263,7 +263,7 @@ describe('connection concurrency (redis)', () => {
     await plugin.db.hSet('outbound-rate:undefined', 'TOTAL', '-1') // leaked bucket
     await plugin.db.set('other-plugin|key', 1) // unrelated: must be untouched
 
-    await new Promise((resolve) => plugin.prune_stale_keys(resolve))
+    await new Promise((resolve) => plugin.pruneStaleKeys(resolve))
 
     assert.ok((await plugin.db.ttl('concurrency|9.9.9.9')) > 0)
     assert.ok((await plugin.db.ttl('concurrency|8.8.8.8')) > 0)
@@ -273,6 +273,6 @@ describe('connection concurrency (redis)', () => {
 
   it('prune is a no-op without a db', async () => {
     const noDb = bare({ concurrency: {} })
-    await new Promise((resolve) => noDb.prune_stale_keys(resolve))
+    await new Promise((resolve) => noDb.pruneStaleKeys(resolve))
   })
 })

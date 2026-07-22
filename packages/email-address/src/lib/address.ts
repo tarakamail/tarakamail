@@ -6,7 +6,7 @@
 // path. Header-only fields default to empty so envelope consumers see
 // a consistent shape regardless of how the instance was built.
 
-import { NON_ASCII_RE, FORMAT_PHRASE_SAFE_RE } from './cursor'
+import { nonAsciiRe, formatPhraseSafeRe } from './cursor'
 
 // Control characters (U+0000–U+001F and DEL U+007F) must not appear in any
 // serialized address field — they are an SMTP / header-injection vector.
@@ -21,12 +21,12 @@ const hasCtrl = (s) => {
 // Explicit allowlist for plain-object rehydration so that inherited
 // enumerable properties (including __proto__) are never copied onto the
 // instance.  Only fields this library writes are included.
-const REHYDRATE_KEYS = [
+const rehydrateKeys = [
   'user',
   'host',
   'original',
-  'original_host',
-  'is_utf8',
+  'originalHost',
+  'isUtf8',
   'phrase',
   'comment',
   'group',
@@ -35,7 +35,7 @@ const REHYDRATE_KEYS = [
 
 // Subset of REHYDRATE_KEYS whose values flow into format() output and
 // therefore must never contain control characters.
-const CTRL_CHECK_KEYS = ['user', 'host', 'original_host', 'phrase', 'comment']
+const ctrlCheckKeys = ['user', 'host', 'originalHost', 'phrase', 'comment']
 import { toASCIIDomain } from './literals'
 import { parseEnvelopeAddress } from './envelope'
 
@@ -72,10 +72,10 @@ class Address {
     const source = (user && user[RAW]) || user
     if (typeof source === 'object' && source !== null && typeof source.original === 'string') {
       // Construct from a JSON-rehydrated object — copy only known own fields.
-      for (const k of REHYDRATE_KEYS) {
+      for (const k of rehydrateKeys) {
         if (Object.hasOwn(source, k)) this[k] = source[k]
       }
-      for (const k of CTRL_CHECK_KEYS) {
+      for (const k of ctrlCheckKeys) {
         if (typeof this[k] === 'string' && hasCtrl(this[k])) {
           throw new Error(`Address field "${k}" must not contain control characters`)
         }
@@ -102,10 +102,10 @@ class Address {
       }
       this.original = `${user}@${host}`
       this.user = user
-      this.original_host = host
+      this.originalHost = host
 
-      if (NON_ASCII_RE.test(host) || NON_ASCII_RE.test(user)) {
-        this.is_utf8 = true
+      if (nonAsciiRe.test(host) || nonAsciiRe.test(user)) {
+        this.isUtf8 = true
       }
       this.host = toASCIIDomain(host).toLowerCase()
     }
@@ -116,8 +116,8 @@ class Address {
   // through `parseHeader` yields the same string.
   get address() {
     if (!this.user) return ''
-    if (!this.original_host && !this.host) return this.user
-    return `${this.user}@${this.original_host || this.host}`
+    if (!this.originalHost && !this.host) return this.user
+    return `${this.user}@${this.originalHost || this.host}`
   }
 
   parse(addr) {
@@ -153,7 +153,7 @@ class Address {
     const result = parseEnvelopeAddress(addr, this.opts)
 
     let domainpart = result.domain
-    this.original_host = domainpart
+    this.originalHost = domainpart
 
     // RFC-5321 §4.5.3.1.1: 64 octet local-part. Under `postel: true` the
     // cap is raised to the §4.5.3.1.6 SMTP text-line maximum so bloated
@@ -161,7 +161,7 @@ class Address {
     // so the envelope parser matches the header parser, which never
     // enforced this limit.
     const maxLocalPart = this.opts?.postel ? 998 : 64
-    if (Buffer.byteLength(result.local_part, 'utf8') > maxLocalPart) {
+    if (Buffer.byteLength(result.localPart, 'utf8') > maxLocalPart) {
       throw new Error(`RFC-5321 local-part exceeds ${maxLocalPart} octets`)
     }
     // RFC-5321 §4.5.3.1.2: 255 octet domain (defense-in-depth; the
@@ -170,25 +170,25 @@ class Address {
       throw new Error('RFC-5321 domain exceeds 255 octets')
     }
 
-    if (NON_ASCII_RE.test(result.local_part) || NON_ASCII_RE.test(domainpart)) {
-      this.is_utf8 = true
+    if (nonAsciiRe.test(result.localPart) || nonAsciiRe.test(domainpart)) {
+      this.isUtf8 = true
     }
-    if (NON_ASCII_RE.test(domainpart)) {
+    if (nonAsciiRe.test(domainpart)) {
       domainpart = toASCIIDomain(domainpart)
     }
 
     this.host = domainpart.toLowerCase()
-    this.user = result.local_part
+    this.user = result.localPart
   }
 
   isNull() {
     return !this.user
   }
 
-  format(use_punycode) {
+  format(usePunycode) {
     if (this.isNull()) return '<>'
 
-    const host = use_punycode ? this.host : this.original_host || this.host
+    const host = usePunycode ? this.host : this.originalHost || this.host
     const email = host ? `${this.user}@${host}` : this.user || ''
 
     if (this._kind !== 'header') {
@@ -222,16 +222,16 @@ class Address {
   // since only populated fields are emitted, this toJSON preserves the
   // addr-rfc2821 wire shape.
   toJSON() {
-    const { phrase, comment, group, original, original_host, host, user, is_utf8, _kind } = this
+    const { phrase, comment, group, original, originalHost, host, user, isUtf8, _kind } = this
     return {
       ...(phrase && { phrase }),
       ...(comment && { comment }),
       ...(group && { group }),
       original,
-      original_host,
+      originalHost,
       host,
       user,
-      ...(is_utf8 && { is_utf8 }),
+      ...(isUtf8 && { isUtf8 }),
       ...(_kind && { _kind }),
     }
   }
@@ -242,7 +242,7 @@ function formatPhrase(phrase) {
     throw new Error('Address field "phrase" must not contain control characters')
   }
   const trimmed = phrase.trim()
-  if (FORMAT_PHRASE_SAFE_RE.test(trimmed)) return phrase
+  if (formatPhraseSafeRe.test(trimmed)) return phrase
   return `"${phrase.replace(/[\\"]/g, '\\$&')}"`
 }
 

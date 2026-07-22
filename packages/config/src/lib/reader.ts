@@ -18,33 +18,33 @@ const defaultConfigDirCandidates = [path.join(packageRoot, 'config'), packageRoo
 
 export class Reader {
   constructor(options = {}) {
-    this.watch_files = options.watch ?? true
-    this.cache_enabled = options.cache ?? true
-    this.allow_js_fallback = options.allowJsFallback ?? false
-    this.js_context = options.jsContext
-    this.explicit_config_dir = options.configDir ? path.resolve(options.configDir) : undefined
-    this.config_dir_candidates = options.configDir
+    this.watchFiles = options.watch ?? true
+    this.cacheEnabled = options.cache ?? true
+    this.allowJsFallback = options.allowJsFallback ?? false
+    this.jsContext = options.jsContext
+    this.explicitConfigDir = options.configDir ? path.resolve(options.configDir) : undefined
+    this.configDirCandidates = options.configDir
       ? [path.resolve(options.configDir)]
       : [...defaultConfigDirCandidates]
     this.watch = options.watchRegistry ?? createWatchRegistry({ scheduler: options.scheduler })
-    this._config_cache = {}
-    this._read_args = {}
+    this._configCache = {}
+    this._readArgs = {}
     this._overrides = {}
-    this._load_errors = {}
+    this._loadErrors = {}
 
-    this.get_path_to_config_dir()
+    this.getPathToConfigDir()
   }
 
-  get_path_to_config_dir() {
-    if (this.explicit_config_dir) {
-      this.config_path = this.explicit_config_dir
+  getPathToConfigDir() {
+    if (this.explicitConfigDir) {
+      this.configPath = this.explicitConfigDir
       return
     }
-    for (const candidate of this.config_dir_candidates) {
+    for (const candidate of this.configDirCandidates) {
       try {
         const stat = fs.statSync(candidate)
         if (stat?.isDirectory()) {
-          this.config_path = candidate
+          this.configPath = candidate
           return
         }
       } catch (ignore) {
@@ -75,7 +75,7 @@ export class Reader {
     }
   }
 
-  get_cache_key(name, options) {
+  getCacheKey(name, options) {
     // Ignore options etc. if this is an overridden value
     if (this._overrides[name]) return name
 
@@ -84,38 +84,38 @@ export class Reader {
       return name + JSON.stringify(options)
     }
 
-    if (this._read_args[name] && this._read_args[name].options) {
-      return name + JSON.stringify(this._read_args[name].options)
+    if (this._readArgs[name] && this._readArgs[name].options) {
+      return name + JSON.stringify(this._readArgs[name].options)
     }
 
     return name
   }
 
-  read_config(name, type, cb, options) {
+  readConfig(name, type, cb, options) {
     // Store arguments used so we can:
     // 1. re-use them by filename later
     // 2. to know which files we've read, so we can ignore
     //    other files written to the same directory.
 
-    this._read_args[name] = {
+    this._readArgs[name] = {
       type,
       cb,
       options,
     }
 
     // Check cache first
-    if (this.cache_enabled) {
-      const cache_key = this.get_cache_key(name, options)
+    if (this.cacheEnabled) {
+      const cacheKey = this.getCacheKey(name, options)
       // console.log(`\tcache_key: ${cache_key}`);
-      if (this._config_cache[cache_key] !== undefined) {
+      if (this._configCache[cacheKey] !== undefined) {
         // console.log(`\t${name} is cached`);
-        return this._config_cache[cache_key]
+        return this._configCache[cacheKey]
       }
     }
 
     // load config file
-    const result = this.load_config(name, type, options)
-    if (!this.watch_files) return result
+    const result = this.loadConfig(name, type, options)
+    if (!this.watchFiles) return result
 
     switch (process.platform) {
       // these platforms allow us to notice when files are created.
@@ -132,12 +132,12 @@ export class Reader {
     return result
   }
 
-  stop_watching(target) {
+  stopWatching(target) {
     this.watch.close(this, target)
   }
 
-  async read_dir(name, opts = {}) {
-    this._read_args[name] = { opts }
+  async readDir(name, opts = {}) {
+    this._readArgs[name] = { opts }
 
     const contents = []
     const dirs = []
@@ -154,7 +154,7 @@ export class Reader {
           const type = opts.type ?? this.getType(entry)
           contents.push({
             path: entryPath,
-            data: this.load_config(entryPath, type, opts),
+            data: this.loadConfig(entryPath, type, opts),
           })
         }
       }
@@ -164,7 +164,7 @@ export class Reader {
     return contents
   }
 
-  get_filetype_reader(type) {
+  getFiletypeReader(type) {
     switch (type) {
       case 'binary':
         return binaryReader
@@ -194,24 +194,24 @@ export class Reader {
   // Returns { name, type }; `missing` is true when nothing exists.
   // Used by both load_config() and last_load_error() so their cache keys
   // can never drift apart.
-  _resolve_missing(name, type) {
+  _resolveMissing(name, type) {
     if (fs.existsSync(name)) return { name, type, missing: false }
 
     if (/\.h?json$/.test(name)) {
-      const yaml_name = name.replace(/\.h?json$/, '.yaml')
-      if (fs.existsSync(yaml_name)) return { name: yaml_name, type: 'yaml', missing: false }
+      const yamlName = name.replace(/\.h?json$/, '.yaml')
+      if (fs.existsSync(yamlName)) return { name: yamlName, type: 'yaml', missing: false }
       return { name, type, missing: true }
     }
 
-    if (!/\.js$/.test(name) && this.allow_js_fallback) {
-      const js_name = `${name}.js`
-      if (fs.existsSync(js_name)) return { name: js_name, type: 'js', missing: false }
+    if (!/\.js$/.test(name) && this.allowJsFallback) {
+      const jsName = `${name}.js`
+      if (fs.existsSync(jsName)) return { name: jsName, type: 'js', missing: false }
     }
 
     return { name, type, missing: true }
   }
 
-  load_config(name, type, options) {
+  loadConfig(name, type, options) {
     let result
 
     if (!type) type = this.getType(name)
@@ -219,10 +219,10 @@ export class Reader {
     // Key the cache/errors by the *requested* name+options, not the
     // post-fallback file. read_config(), last_load_error(), and the file
     // watcher all use the requested name, so they must agree on the slot.
-    const cache_key = this.get_cache_key(name, options)
+    const cacheKey = this.getCacheKey(name, options)
 
-    const resolved = this._resolve_missing(name, type)
-    const cfrType = this.get_filetype_reader(resolved.type)
+    const resolved = this._resolveMissing(name, type)
+    const cfrType = this.getFiletypeReader(resolved.type)
     if (resolved.missing) return cfrType.empty(options, resolved.type)
     name = resolved.name
     type = resolved.type
@@ -236,25 +236,25 @@ export class Reader {
         case 'json':
         case 'yaml':
           result = cfrType.load(name, type)
-          this.process_file_overrides(name, options, result, cache_key)
+          this.processFileOverrides(name, options, result, cacheKey)
           break
         case 'js':
-          result = cfrType.load(name, this.js_context)
+          result = cfrType.load(name, this.jsContext)
           break
         // case 'binary':
         default:
           result = cfrType.load(name, type, options)
       }
-      this._config_cache[cache_key] = result
-      delete this._load_errors[cache_key]
+      this._configCache[cacheKey] = result
+      delete this._loadErrors[cacheKey]
     } catch (err) {
       // Record the failure so reload paths can tell a successful reload
       // apart from a fall-back to the previously cached value, instead of
       // silently pretending the new config was applied.
       console.error(err.message)
-      this._load_errors[cache_key] = err
-      if (this._config_cache[cache_key]) {
-        return this._config_cache[cache_key]
+      this._loadErrors[cacheKey] = err
+      if (this._configCache[cacheKey]) {
+        return this._configCache[cacheKey]
       }
       return cfrType.empty(options, type)
     }
@@ -263,21 +263,21 @@ export class Reader {
 
   // The error from the most recent failed load of this config, or
   // undefined if the last load succeeded.
-  last_load_error(name, type, options) {
+  lastLoadError(name, type, options) {
     // Same slot as load_config: keyed by the requested name+options.
-    return this._load_errors[this.get_cache_key(name, options)]
+    return this._loadErrors[this.getCacheKey(name, options)]
   }
 
-  process_file_overrides(name, options, result, cache_key) {
+  processFileOverrides(name, options, result, cacheKey) {
     // We might be re-loading this file:
     //     * build a list of cached overrides
     //     * remove them and add them back
-    const cp = this.config_path
-    if (!cache_key) cache_key = this.get_cache_key(name, options)
+    const cp = this.configPath
+    if (!cacheKey) cacheKey = this.getCacheKey(name, options)
 
-    if (this._config_cache[cache_key]) {
-      for (const ck in this._config_cache[cache_key]) {
-        if (ck.substr(0, 1) === '!') delete this._config_cache[path.join(cp, ck.substr(1))]
+    if (this._configCache[cacheKey]) {
+      for (const ck in this._configCache[cacheKey]) {
+        if (ck.substr(0, 1) === '!') delete this._configCache[path.join(cp, ck.substr(1))]
       }
     }
 
@@ -288,9 +288,9 @@ export class Reader {
       const fn = key.substr(1)
       // Overwrite the config cache for this filename
       console.log(`Overriding file ${fn} with config from ${name}`)
-      const cache_key = path.join(cp, fn)
-      this._overrides[cache_key] = true
-      this._config_cache[cache_key] = result[key]
+      const cacheKey = path.join(cp, fn)
+      this._overrides[cacheKey] = true
+      this._configCache[cacheKey] = result[key]
     }
   }
 

@@ -11,14 +11,14 @@ const state = {}
 'use strict'
 
 
-const _set_up = () => {
+const _setUp = () => {
     state.backup = {}
 
     state.plugin = makePlugin('auth/auth_vpopmaild', { register: false })
     state.plugin.inherits('auth/auth_base')
 
     // reset the config/root_path
-    state.plugin.config.root_path = path.resolve(__dirname, 'config')
+    state.plugin.config.rootPath = path.resolve(__dirname, 'config')
     state.plugin.cfg = state.plugin.config.get('auth_vpopmaild.ini')
 
     state.connection = makeConnection()
@@ -26,11 +26,11 @@ const _set_up = () => {
 }
 
 describe('hook_capabilities', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('no TLS', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        state.plugin.hook_capabilities((rc, msg) => {
+        state.plugin.hookCapabilities((rc, msg) => {
             assert.equal(undefined, rc)
             assert.equal(undefined, msg)
             assert.equal(null, state.connection.capabilities)
@@ -43,7 +43,7 @@ describe('hook_capabilities', () => {
   const done = (error) => (error ? reject(error) : resolve())
         state.connection.tls.enabled = true
         state.connection.capabilities = []
-        state.plugin.hook_capabilities((rc, msg) => {
+        state.plugin.hookCapabilities((rc, msg) => {
             assert.equal(undefined, rc)
             assert.equal(undefined, msg)
             assert.ok(state.connection.capabilities.length)
@@ -56,7 +56,7 @@ describe('hook_capabilities', () => {
   const done = (error) => (error ? reject(error) : resolve())
         state.connection.tls.enabled = true
         state.connection.capabilities = []
-        state.plugin.hook_capabilities((rc, msg) => {
+        state.plugin.hookCapabilities((rc, msg) => {
             assert.equal(undefined, rc)
             assert.equal(undefined, msg)
             assert.ok(state.connection.capabilities.length)
@@ -67,22 +67,22 @@ describe('hook_capabilities', () => {
 })
 
 describe('get_vpopmaild_socket', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('any', () => {
-        const socket = state.plugin.get_vpopmaild_socket('foo@localhost.com')
+        const socket = state.plugin.getVpopmaildSocket('foo@localhost.com')
         assert.ok(socket)
         socket.destroy()
     })
 })
 
 describe('get_plain_passwd', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('matt@example.com', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
         if (state.plugin.cfg['example.com'].sysadmin) {
-            state.plugin.get_plain_passwd('matt@example.com', (pass) => {
+            state.plugin.getPlainPasswd('matt@example.com', (pass) => {
                 assert.ok(pass)
                 done()
             })

@@ -4,15 +4,26 @@ import * as path from "node:path"
 import { fileURLToPath } from 'node:url'
 
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
-const packageConfig = config.module_config(path.resolve(moduleDir, '..'))
+const packageConfig = config.moduleConfig(path.resolve(moduleDir, '..'))
 
 // see docs in docs/Results.md
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-const append_lists = ['msg', 'pass', 'fail', 'skip', 'err']
-const overwrite_lists = ['hide', 'order']
-const log_opts = ['emit', 'human', 'human_html']
-const all_opts = [...append_lists, ...overwrite_lists, ...log_opts]
+const unsafeKeys = new Set(['__proto__', 'constructor', 'prototype'])
+const appendLists = ['msg', 'pass', 'fail', 'skip', 'err']
+const overwriteLists = ['hide', 'order']
+const logOpts = ['emit', 'human', 'humanHtml']
+const allOpts = [...appendLists, ...overwriteLists, ...logOpts]
 let cfg
+
+const camelCase = (value) => {
+  if (typeof value !== 'string') return value
+  const leadingUnderscores = value.match(/^_+/)?.[0] ?? ''
+  return (
+    leadingUnderscores +
+    value
+      .slice(leadingUnderscores.length)
+      .replace(/_+([A-Za-z0-9])/g, (_match, character) => character.toUpperCase())
+  )
+}
 
 class ResultStore {
   constructor(conn) {
@@ -24,14 +35,14 @@ class ResultStore {
   }
 
   has(plugin, list, search) {
-    const name = this.resolve_plugin_name(plugin)
+    const name = this.resolvePluginName(plugin)
     const result = this.store[name]
     if (!result) return false
 
-    const stored = result[list]
+    const stored = result[camelCase(list)]
 
-    if (typeof stored === 'string') return this._has_string(stored, search)
-    if (Array.isArray(stored)) return this._has_array(stored, search)
+    if (typeof stored === 'string') return this._hasString(stored, search)
+    if (Array.isArray(stored)) return this._hasArray(stored, search)
     if (typeof stored === 'boolean' || typeof stored === 'number') {
       return stored === search
     }
@@ -39,16 +50,18 @@ class ResultStore {
     return false
   }
 
-  _has_string(msg, search) {
-    if (typeof search === 'string') return search === msg
+  _hasString(msg, search) {
+    if (typeof search === 'string') return camelCase(search) === msg
     if (search instanceof RegExp) return search.test(msg)
     return false
   }
 
-  _has_array(msg, search) {
+  _hasArray(msg, search) {
     for (const item of msg) {
       switch (typeof search) {
         case 'string':
+          if (camelCase(search) === item) return true
+          break
         case 'number':
         case 'boolean':
           if (search === item) return true
@@ -61,8 +74,8 @@ class ResultStore {
     return false
   }
 
-  redis_publish(name, obj) {
-    if (!cfg.main.redis_publish) return
+  redisPublish(name, obj) {
+    if (!cfg.main.redisPublish) return
     if (!this.conn.server?.notes?.redis) return
 
     const channel = `result-${this.conn.transaction?.uuid ?? this.conn.uuid}`
@@ -75,27 +88,27 @@ class ResultStore {
   }
 
   add(plugin, obj) {
-    const name = this.resolve_plugin_name(plugin)
-    const result = this._get_or_create(name)
+    const name = this.resolvePluginName(plugin)
+    const result = this._getOrCreate(name)
 
-    this.redis_publish(name, obj)
-    this._merge_appends(result, obj)
-    this._merge_overwrites(result, obj)
-    this._merge_arbitrary(result, obj)
+    this.redisPublish(name, obj)
+    this._mergeAppends(result, obj)
+    this._mergeOverwrites(result, obj)
+    this._mergeArbitrary(result, obj)
 
     return this._log(plugin, result, obj)
   }
 
-  _get_or_create(name) {
+  _getOrCreate(name) {
     let result = this.store[name]
     if (!result) {
-      result = default_result()
+      result = defaultResult()
       this.store[name] = result
     }
     return result
   }
 
-  _unpack_err(val) {
+  _unpackErr(val) {
     if (Array.isArray(val)) {
       return val.map((e) => (types.isNativeError(e) ? e.message : e))
     }
@@ -103,106 +116,111 @@ class ResultStore {
     return val
   }
 
-  _merge_appends(result, obj) {
-    for (const key of append_lists) {
+  _mergeAppends(result, obj) {
+    for (const key of appendLists) {
       if (!Object.hasOwn(obj, key)) continue
       let val = obj[key]
       if (val === undefined) continue
-      if (key === 'err') val = this._unpack_err(val)
-      result[key] = this._append_to_array(result[key], val)
+      if (key === 'err') val = this._unpackErr(val)
+      val = Array.isArray(val) ? val.map(camelCase) : camelCase(val)
+      result[key] = this._appendToArray(result[key], val)
     }
   }
 
-  _merge_overwrites(result, obj) {
-    for (const key of overwrite_lists) {
+  _mergeOverwrites(result, obj) {
+    for (const key of overwriteLists) {
       if (!Object.hasOwn(obj, key)) continue
       if (obj[key] === undefined) continue
       result[key] = obj[key]
     }
   }
 
-  _merge_arbitrary(result, obj) {
-    for (const [key, val] of Object.entries(obj)) {
-      if (all_opts.includes(key)) continue
-      if (UNSAFE_KEYS.has(key)) continue
+  _mergeArbitrary(result, obj) {
+    for (const [rawKey, rawVal] of Object.entries(obj)) {
+      const key = rawKey.startsWith('_') ? rawKey : camelCase(rawKey)
+      const val = camelCase(rawVal)
+      if (allOpts.includes(key)) continue
+      if (unsafeKeys.has(key)) continue
       if (val === undefined) continue
       result[key] = val
     }
   }
 
-  _append_to_array(array, item) {
+  _appendToArray(array, item) {
     if (Array.isArray(item)) return array.concat(item)
     array.push(item)
     return array
   }
 
   incr(plugin, obj) {
-    const name = this.resolve_plugin_name(plugin)
-    const result = this._get_or_create(name)
+    const name = this.resolvePluginName(plugin)
+    const result = this._getOrCreate(name)
 
     const pub = {}
 
     for (const [key, raw] of Object.entries(obj)) {
-      if (UNSAFE_KEYS.has(key)) continue
+      if (unsafeKeys.has(key)) continue
       const val = parseFloat(raw) || 0
       if (isNaN(result[key])) result[key] = 0
       result[key] = parseFloat(result[key]) + val
       pub[key] = result[key]
     }
 
-    this.redis_publish(name, pub)
+    this.redisPublish(name, pub)
   }
 
   push(plugin, obj) {
-    const name = this.resolve_plugin_name(plugin)
-    const result = this._get_or_create(name)
+    const name = this.resolvePluginName(plugin)
+    const result = this._getOrCreate(name)
 
-    this.redis_publish(name, obj)
+    this.redisPublish(name, obj)
 
-    for (const [key, val] of Object.entries(obj)) {
-      if (UNSAFE_KEYS.has(key)) continue
+    for (const [rawKey, rawVal] of Object.entries(obj)) {
+      const key = camelCase(rawKey)
+      const val = Array.isArray(rawVal) ? rawVal.map(camelCase) : camelCase(rawVal)
+      if (unsafeKeys.has(key)) continue
       if (!result[key]) result[key] = []
-      result[key] = this._append_to_array(result[key], val)
+      result[key] = this._appendToArray(result[key], val)
     }
 
     return this._log(plugin, result, obj)
   }
 
   collate(plugin) {
-    const name = this.resolve_plugin_name(plugin)
+    const name = this.resolvePluginName(plugin)
     const result = this.store[name]
     if (!result) return
-    return this.private_collate(result, name).join(', ')
+    return this.privateCollate(result, name).join(', ')
   }
 
-  get(plugin_or_name) {
-    return this.store[this.resolve_plugin_name(plugin_or_name)]
+  get(pluginOrName) {
+    return this.store[this.resolvePluginName(pluginOrName)]
   }
 
-  resolve_plugin_name(thing) {
-    if (typeof thing === 'string') return thing
-    if (typeof thing === 'object' && thing?.name) return thing.name
+  resolvePluginName(thing) {
+    if (typeof thing === 'string') return camelCase(thing)
+    if (typeof thing === 'object' && thing?.name) return camelCase(thing.name)
     return
   }
 
-  get_all() {
+  getAll() {
     return this.store
   }
 
-  private_collate(result, name) {
+  privateCollate(result, name) {
     const r = []
 
-    const order = this._get_order(cfg[name])
-    const hide = this._get_hide(cfg[name])
+    const order = this._getOrder(cfg[name])
+    const hide = this._getHide(cfg[name])
 
     // anything not predefined in the result was purposeful, show it first
     for (const key in result) {
-      if (!this._pre_defined(key, result[key], hide)) continue
+      if (!this._preDefined(key, result[key], hide)) continue
       r.push(`${key}: ${result[key]}`)
     }
 
     // and then supporting information
-    let array = append_lists // default
+    let array = appendLists // default
     if (order.length) array = order // config file
     if (result.order?.length) array = result.order // caller
 
@@ -216,34 +234,34 @@ class ResultStore {
     return r
   }
 
-  _pre_defined(key, res, hide) {
+  _preDefined(key, res, hide) {
     if (key[0] === '_') return false
-    if (all_opts.includes(key)) return false
+    if (allOpts.includes(key)) return false
     if (hide.length && hide.includes(key)) return false
     if (Array.isArray(res)) return res.length > 0
     if (typeof res === 'object') return false
     return true
   }
 
-  _get_order(c) {
+  _getOrder(c) {
     if (!c?.order) return []
     return c.order.trim().split(/[,; ]+/)
   }
 
-  _get_hide(c) {
+  _getHide(c) {
     if (!c?.hide) return []
     return c.hide.trim().split(/[,; ]+/)
   }
 
   _log(plugin, result, obj) {
-    const name = this.resolve_plugin_name(plugin)
+    const name = this.resolvePluginName(plugin)
 
     // collate results
     result.human = obj.human
     if (!result.human) {
-      const r = this.private_collate(result, name)
+      const r = this.privateCollate(result, name)
       result.human = r.join(', ')
-      result.human_html = r.join(', \t ')
+      result.humanHtml = r.join(', \t ')
     }
 
     // logging results
@@ -261,7 +279,7 @@ class ResultStore {
   }
 }
 
-function default_result() {
+function defaultResult() {
   return { pass: [], fail: [], msg: [], err: [], skip: [] }
 }
 

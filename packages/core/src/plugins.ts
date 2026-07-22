@@ -22,17 +22,20 @@ const fs = fsModule
 const path = pathModule
 const vm = vmModule
 const packageRoot = path.resolve(__dirname, '..')
+const camelCaseMethod = (name) => name.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
+const snakeCaseHook = (name) =>
+    `${name[0].toLowerCase()}${name.slice(1)}`.replace(/[A-Z]/g, (character) => `_${character.toLowerCase()}`)
 
 // npm modules
-api.config = configModule.module_config(packageRoot)
+api.config = configModule.moduleConfig(packageRoot)
 const constants = constantsModule
 
 // local modules
 const logger = loggerModule
 
-api.registered_hooks = {}
-api.registered_plugins = {}
-api.plugin_list = []
+api.registeredHooks = {}
+api.registeredPlugins = {}
+api.pluginList = []
 api.installRoot = packageRoot
 api.overridesDir = undefined
 api.pluginSearchRoots = []
@@ -48,17 +51,17 @@ class Plugin {
         this.environment = manager.environment
         this.name = name
         this.base = {}
-        this.timeout = get_timeout(name, manager)
-        this._get_plugin_path()
-        this.config = this._get_config()
+        this.timeout = getTimeout(name, manager)
+        this._getPluginPath()
+        this.config = this._getConfig()
         this.hooks = {}
     }
 
-    haraka_require(name) {
+    harakaRequire(name) {
         return require(`./${name}`)
     }
 
-    _get_plugin_path() {
+    _getPluginPath() {
         /* From https://github.com/haraka/Haraka/pull/1278#issuecomment-168856528
         In Development mode, or install via a plain "git clone":
 
@@ -82,14 +85,14 @@ class Plugin {
 
         if (this.manager._builtinPluginLoaders.has(name)) {
             this.isBuiltin = true
-            this.plugin_path = `builtin:${name}`
+            this.pluginPath = `builtin:${name}`
             return
         }
 
         let paths = []
         for (const searchRoot of this.manager.pluginSearchRoots ?? []) {
             // Installed mode - started via bin/haraka
-            paths = [...paths, ...plugin_search_paths(searchRoot, name)]
+            paths = [...paths, ...pluginSearchPaths(searchRoot, name)]
 
             // permit local "folder" plugins (/$name/package.json) (see #1649)
             paths.push(
@@ -99,12 +102,12 @@ class Plugin {
         }
 
         // development mode
-        paths = [...paths, ...plugin_search_paths(this.manager.installRoot, name)]
+        paths = [...paths, ...pluginSearchPaths(this.manager.installRoot, name)]
         for (const pp of paths) {
-            if (this.plugin_path) continue
+            if (this.pluginPath) continue
             try {
                 fs.statSync(pp)
-                this.plugin_path = pp
+                this.pluginPath = pp
                 if (path.basename(pp) === 'package.json') {
                     this.hasPackageJson = true
                 }
@@ -112,64 +115,65 @@ class Plugin {
         }
     }
 
-    _get_config() {
+    _getConfig() {
         if (this.isBuiltin) {
-            return this.manager.config.module_config(packageRoot, this.manager.overridesDir)
+            return this.manager.config.moduleConfig(packageRoot, this.manager.overridesDir)
         }
         if (this.hasPackageJson) {
             // It's a package/folder plugin - look in plugin folder for defaults,
             // haraka/config folder for overrides
-            return this.manager.config.module_config(path.dirname(this.plugin_path), this.manager.overridesDir)
+            return this.manager.config.moduleConfig(path.dirname(this.pluginPath), this.manager.overridesDir)
         }
 
         if (this.manager.overridesDir) {
             // Plain .js file, installed mode - look in core folder for defaults,
             // install dir for overrides
-            return this.manager.config.module_config(packageRoot, this.manager.overridesDir)
+            return this.manager.config.moduleConfig(packageRoot, this.manager.overridesDir)
         }
 
         // Plain .js file, git mode - just look in this folder
-        return this.manager.config.module_config(packageRoot)
+        return this.manager.config.moduleConfig(packageRoot)
     }
 
-    register_hook(hook_name, method_name, priority) {
+    registerHook(hookName, methodName, priority) {
+        methodName = camelCaseMethod(methodName)
         priority = parseInt(priority)
         if (!priority) priority = 0
         if (priority > 100) priority = 100
         if (priority < -100) priority = -100
 
-        if (!Array.isArray(this.manager.registered_hooks[hook_name])) {
-            this.manager.registered_hooks[hook_name] = []
+        if (!Array.isArray(this.manager.registeredHooks[hookName])) {
+            this.manager.registeredHooks[hookName] = []
         }
-        this.manager.registered_hooks[hook_name].push({
+        this.manager.registeredHooks[hookName].push({
             plugin: this.name,
-            method: method_name,
+            method: methodName,
             priority,
             timeout: this.timeout,
             order: this.manager._order++,
         })
-        this.hooks[hook_name] = this.hooks[hook_name] || []
-        this.hooks[hook_name].push(method_name)
+        this.hooks[hookName] = this.hooks[hookName] || []
+        this.hooks[hookName].push(methodName)
 
-        this.manager.logdebug(`registered hook ${hook_name} to ${this.name}.${method_name} priority ${priority}`)
+        this.manager.logdebug(`registered hook ${hookName} to ${this.name}.${methodName} priority ${priority}`)
     }
 
     register() {} // noop
 
-    inherits(parent_name) {
-        const parent_plugin = this.manager._load_and_compile_plugin(parent_name)
-        for (const method in parent_plugin) {
+    inherits(parentName) {
+        const parentPlugin = this.manager._loadAndCompilePlugin(parentName)
+        for (const method in parentPlugin) {
             if (!this[method]) {
-                this[method] = parent_plugin[method]
+                this[method] = parentPlugin[method]
             }
         }
-        if (parent_plugin.register) {
-            parent_plugin.register.call(this)
+        if (parentPlugin.register) {
+            parentPlugin.register.call(this)
         }
-        this.base[parent_name] = parent_plugin
+        this.base[camelCaseMethod(parentName)] = parentPlugin
     }
 
-    _make_custom_require() {
+    _makeCustomRequire() {
         return (module) => {
             if (this.hasPackageJson) {
                 return require(module)
@@ -189,13 +193,13 @@ class Plugin {
                 }
             }
 
-            return require(path.join(path.dirname(this.plugin_path), module))
+            return require(path.join(path.dirname(this.pluginPath), module))
         }
     }
 
-    _get_code(pi_path) {
+    _getCode(piPath) {
         if (this.hasPackageJson) {
-            let packageDir = path.dirname(pi_path)
+            let packageDir = path.dirname(piPath)
             if (/^win(32|64)/.test(process.platform)) {
                 // escape the c:\path\back\slashes else they disappear
                 packageDir = packageDir.replace(/\\/g, '\\\\')
@@ -204,9 +208,9 @@ class Plugin {
         }
 
         try {
-            return `"use strict";${fs.readFileSync(pi_path)}`
+            return `"use strict";${fs.readFileSync(piPath)}`
         } catch (err) {
-            if (this.manager.config.get('smtp.ini').main.ignore_bad_plugins) {
+            if (this.manager.config.get('smtp.ini').main.ignoreBadPlugins) {
                 this.manager.logcrit(`Loading ${this.name} failed: ${err}`)
                 return
             }
@@ -215,12 +219,12 @@ class Plugin {
     }
 
     _compile() {
-        const pp = this.plugin_path
-        const code = this._get_code(pp)
+        const pp = this.pluginPath
+        const code = this._getCode(pp)
         if (!code) return
 
         const sandbox = {
-            require: this._make_custom_require(),
+            require: this._makeCustomRequire(),
             __filename: pp,
             __dirname: path.dirname(pp),
             exports: this,
@@ -243,7 +247,7 @@ class Plugin {
             vm.runInNewContext(code, sandbox, pp)
         } catch (err) {
             this.manager.logcrit(`compiling '${this.name}' failed`)
-            if (this.manager.config.get('smtp.ini').main.ignore_bad_plugins) {
+            if (this.manager.config.get('smtp.ini').main.ignoreBadPlugins) {
                 this.manager.logcrit(`Loading '${this.name}' failed: ${err.message} - skipping`)
                 return
             }
@@ -252,15 +256,15 @@ class Plugin {
     }
 }
 
-api.shutdown_plugins = function () {
-    for (const i in this.registered_plugins) {
-        if (this.registered_plugins[i].shutdown) {
-            this.registered_plugins[i].shutdown()
+api.shutdownPlugins = function () {
+    for (const i in this.registeredPlugins) {
+        if (this.registeredPlugins[i].shutdown) {
+            this.registeredPlugins[i].shutdown()
         }
     }
 }
 
-function plugin_search_paths(prefix, name) {
+function pluginSearchPaths(prefix, name) {
     return [
         // Haraka/plugins/*.js
         path.resolve(prefix, 'plugins', `${name}.js`),
@@ -276,7 +280,7 @@ function plugin_search_paths(prefix, name) {
     ]
 }
 
-function get_timeout(name, manager = api) {
+function getTimeout(name, manager = api) {
     let timeout = parseFloat(manager.config.get(`${name}.timeout`))
     if (isNaN(timeout)) {
         manager.logdebug(`no timeout in ${name}.timeout`)
@@ -291,22 +295,22 @@ function get_timeout(name, manager = api) {
     return timeout
 }
 
-logger.add_log_methods(Plugin)
+logger.addLogMethods(Plugin)
 
 const plugins = api
 
-logger.add_log_methods(plugins, 'plugins')
-logger.set_plugins(plugins)
+logger.addLogMethods(plugins, 'plugins')
+logger.setPlugins(plugins)
 
 plugins.Plugin = Plugin
 
-plugins.set_builtin_plugins = function (registry = {}) {
+plugins.setBuiltinPlugins = function (registry = {}) {
     this._builtinPluginLoaders.clear()
     this._builtinPluginModules.clear()
     for (const [name, loader] of Object.entries(registry)) this._builtinPluginLoaders.set(name, loader)
 }
 
-plugins.preload_builtin_plugins = async function () {
+plugins.preloadBuiltinPlugins = async function () {
     await Promise.all(
         [...this._builtinPluginLoaders].map(async ([name, loader]) => {
             const loaded = await loader()
@@ -315,34 +319,34 @@ plugins.preload_builtin_plugins = async function () {
     )
 }
 
-plugins.load_plugins = async function (override) {
+plugins.loadPlugins = async function (override) {
     this.logdebug('Loading')
-    await this.preload_builtin_plugins()
-    let plugin_list
+    await this.preloadBuiltinPlugins()
+    let pluginList
     if (override) {
         if (!Array.isArray(override)) override = [override]
-        plugin_list = override
+        pluginList = override
     } else {
-        plugin_list = this.config.get('plugins', 'list')
+        pluginList = this.config.get('plugins', 'list')
     }
 
-    for (let plugin of plugin_list) {
+    for (let plugin of pluginList) {
         if (plugin.startsWith('haraka-plugin-')) plugin = plugin.substring(14)
         if (this.deprecated[plugin]) {
             this.lognotice(
                 `${plugin} has been replaced by '${this.deprecated[plugin]}'. Please update config/plugins`,
             )
-            await this.load_plugin(this.deprecated[plugin])
+            await this.loadPlugin(this.deprecated[plugin])
         } else {
-            await this.load_plugin(plugin)
+            await this.loadPlugin(plugin)
         }
     }
 
-    this.plugin_list = Object.keys(this.registered_plugins)
+    this.pluginList = Object.keys(this.registeredPlugins)
 
     // Sort registered_hooks by priority
-    for (const hook of Object.keys(this.registered_hooks)) {
-        this.registered_hooks[hook].sort((a, b) => {
+    for (const hook of Object.keys(this.registeredHooks)) {
+        this.registeredHooks[hook].sort((a, b) => {
             if (a.priority < b.priority) return -1
             if (a.priority > b.priority) return 1
             if (a.priority == b.priority) {
@@ -353,7 +357,7 @@ plugins.load_plugins = async function (override) {
         })
     }
 
-    logger.dump_logs() // now logging plugins are loaded.
+    logger.dumpLogs() // now logging plugins are loaded.
 }
 
 plugins.deprecated = {
@@ -368,8 +372,8 @@ plugins.deprecated = {
     'data.noreceived': 'headers',
     'data.rfc5322_header_checks': 'headers',
     'data.headers': 'headers',
-    dkim_sign: 'dkim',
-    dkim_verify: 'dkim',
+    dkimSign: 'dkim',
+    dkimVerify: 'dkim',
     'data.uribl': 'uribl',
     dnsbl: 'dns-list',
     dnswl: 'dns-list',
@@ -377,20 +381,20 @@ plugins.deprecated = {
     'mail_from.access': 'access',
     'mail_from.blocklist': 'access',
     'mail_from.nobounces': 'bounce',
-    max_unrecognized_commands: 'limit',
-    rate_limit: 'limit',
+    maxUnrecognizedCommands: 'limit',
+    rateLimit: 'limit',
     'rcpt_to.access': 'access',
     'rcpt_to.blocklist': 'access',
     'rcpt_to.ldap': 'rcpt-ldap',
     'rcpt_to.max_count': 'limit',
     'rcpt_to.qmail_deliverable': 'qmail-deliverable',
     'rdns.regexp': 'access',
-    relay_acl: 'relay',
-    relay_all: 'relay',
-    relay_force_routing: 'relay',
+    relayAcl: 'relay',
+    relayAll: 'relay',
+    relayForceRouting: 'relay',
 }
 
-plugins.load_plugin = async function (name) {
+plugins.loadPlugin = async function (name) {
     this.loginfo(`loading ${name}`)
 
     if (this._builtinPluginLoaders.has(name) && !this._builtinPluginModules.has(name)) {
@@ -398,19 +402,19 @@ plugins.load_plugin = async function (name) {
         this._builtinPluginModules.set(name, loaded.default ?? loaded)
     }
 
-    const plugin = this._load_and_compile_plugin(name)
+    const plugin = this._loadAndCompilePlugin(name)
     if (plugin) {
-        this._register_plugin(plugin)
+        this._registerPlugin(plugin)
     }
 
-    this.registered_plugins[name] = plugin
+    this.registeredPlugins[name] = plugin
 }
 
 // Set in server.js; initialized to empty object
 // to prevent it from blowing up any unit tests.
 plugins.server = { notes: {} }
 
-plugins._load_and_compile_plugin = function (name) {
+plugins._loadAndCompilePlugin = function (name) {
     const plugin = new Plugin(name, this)
     if (plugin.isBuiltin) {
         const loaded = this._builtinPluginModules.get(plugin.name)
@@ -418,9 +422,9 @@ plugins._load_and_compile_plugin = function (name) {
         Object.assign(plugin, loaded)
         return plugin
     }
-    if (!plugin.plugin_path) {
+    if (!plugin.pluginPath) {
         const err = `Loading plugin ${plugin.name} failed: No plugin with this name found`
-        if (this.config.get('smtp.ini').main.ignore_bad_plugins) {
+        if (this.config.get('smtp.ini').main.ignoreBadPlugins) {
             this.logcrit(err)
             return
         }
@@ -430,119 +434,119 @@ plugins._load_and_compile_plugin = function (name) {
     return plugin
 }
 
-plugins._register_plugin = function (plugin) {
+plugins._registerPlugin = function (plugin) {
     plugin.register()
 
-    // register any hook_blah methods.
+    // Register camel-cased hook methods while retaining snake_case SMTP hook IDs.
     for (const method in plugin) {
-        const result = method.match(/^hook_(\w+)\b/)
+        const result = method.match(/^hook([A-Z]\w*)\b/)
         if (result) {
-            plugin.register_hook(result[1], method)
+            plugin.registerHook(snakeCaseHook(result[1]), method)
         }
     }
 }
 
-plugins.run_hooks = function (hook, object, params) {
-    if (client_disconnected(object) && !is_required_hook(hook)) {
+plugins.runHooks = function (hook, object, params) {
+    if (clientDisconnected(object) && !isRequiredHook(hook)) {
         object.logdebug(`aborting ${hook} hook`)
         return
     }
 
     if (hook !== 'log') object.logdebug(`running ${hook} hooks`)
 
-    if (is_required_hook(hook) && object.current_hook) {
-        object.current_hook[2]() // call cancel function
+    if (isRequiredHook(hook) && object.currentHook) {
+        object.currentHook[2]() // call cancel function
     }
 
-    if (!is_required_hook(hook) && hook !== 'deny' && object.hooks_to_run && object.hooks_to_run.length) {
+    if (!isRequiredHook(hook) && hook !== 'deny' && object.hooksToRun && object.hooksToRun.length) {
         throw new Error('We are already running hooks! Fatal error!')
     }
 
     if (hook === 'deny') {
         // Save the hooks_to_run list so that we can run any remaining
         // plugins on the previous hook once this hook is complete.
-        object.saved_hooks_to_run = object.hooks_to_run
+        object.savedHooksToRun = object.hooksToRun
     }
-    object.hooks_to_run = []
+    object.hooksToRun = []
 
-    if (this.registered_hooks[hook]) {
-        for (const item of this.registered_hooks[hook]) {
-            const plugin = this.registered_plugins[item.plugin]
-            object.hooks_to_run.push([plugin, item.method])
+    if (this.registeredHooks[hook]) {
+        for (const item of this.registeredHooks[hook]) {
+            const plugin = this.registeredPlugins[item.plugin]
+            object.hooksToRun.push([plugin, item.method])
         }
     }
 
-    this.run_next_hook(hook, object, params)
+    this.runNextHook(hook, object, params)
 }
 
-plugins.run_next_hook = function (hook, object, params) {
+plugins.runNextHook = function (hook, object, params) {
     const manager = this
-    if (client_disconnected(object) && !is_required_hook(hook)) {
+    if (clientDisconnected(object) && !isRequiredHook(hook)) {
         object.logdebug(`aborting ${hook} hook`)
         return
     }
-    let called_once = false
-    let timeout_id
-    let timed_out = false
+    let calledOnce = false
+    let timeoutId
+    let timedOut = false
     let cancelled = false
     let item
 
     function cancel() {
-        if (timeout_id) manager.scheduler.clearTimeout(timeout_id)
+        if (timeoutId) manager.scheduler.clearTimeout(timeoutId)
         cancelled = true
     }
     function callback(retval, msg) {
-        if (timeout_id) manager.scheduler.clearTimeout(timeout_id)
-        object.current_hook = null
+        if (timeoutId) manager.scheduler.clearTimeout(timeoutId)
+        object.currentHook = null
         if (cancelled) return // This hook has been cancelled
 
         // Bail if client has disconnected
-        if (client_disconnected(object) && !is_required_hook(hook)) {
+        if (clientDisconnected(object) && !isRequiredHook(hook)) {
             object.logdebug(`ignoring ${item[0].name} plugin callback`)
             return
         }
-        if (called_once && hook !== 'log') {
-            if (!timed_out) {
+        if (calledOnce && hook !== 'log') {
+            if (!timedOut) {
                 object.logerror(`${item[0].name} plugin ran callback ` + `multiple times - ignoring subsequent calls`)
                 // Write a stack trace to the log to aid debugging
                 object.logerror(new Error().stack)
             }
             return
         }
-        called_once = true
+        calledOnce = true
         if (!retval) retval = constants.cont
 
-        log_run_item(item, hook, retval, object, params, msg)
+        logRunItem(item, hook, retval, object, params, msg)
 
-        if (object.hooks_to_run.length !== 0) {
+        if (object.hooksToRun.length !== 0) {
             if (retval === constants.cont) {
-                return manager.run_next_hook(hook, object, params)
+                return manager.runNextHook(hook, object, params)
             }
             if (hook === 'connect_init' || hook === 'disconnect') {
                 // these hooks ignore retval and always run for every plugin
-                return manager.run_next_hook(hook, object, params)
+                return manager.runNextHook(hook, object, params)
             }
         }
 
-        const respond_method = `${hook}_respond`
-        if (item && is_deny_retval(retval) && hook.substring(0, 5) !== 'init_') {
-            object.deny_respond = get_denyfn(manager, object, hook, params, retval, msg, respond_method)
-            manager.run_hooks('deny', object, [retval, msg, item[0].name, item[1], params, hook])
+        const respondMethod = `${camelCaseMethod(hook)}Respond`
+        if (item && isDenyRetval(retval) && hook.substring(0, 5) !== 'init_') {
+            object.denyRespond = getDenyfn(manager, object, hook, params, retval, msg, respondMethod)
+            manager.runHooks('deny', object, [retval, msg, item[0].name, item[1], params, hook])
         } else {
-            object.hooks_to_run = []
-            object[respond_method](retval, msg, params)
+            object.hooksToRun = []
+            object[respondMethod](retval, msg, params)
         }
     }
 
-    if (!object.hooks_to_run.length) return callback()
+    if (!object.hooksToRun.length) return callback()
 
     // shift the next one off the stack and run it.
-    item = object.hooks_to_run.shift()
+    item = object.hooksToRun.shift()
     item.push(cancel)
 
     if (hook !== 'log' && item[0].timeout) {
-        timeout_id = manager.scheduler.setTimeout(() => {
-            timed_out = true
+        timeoutId = manager.scheduler.setTimeout(() => {
+            timedOut = true
             object.logcrit(`Plugin ${item[0].name} timed out on hook ${hook} - make sure it calls the callback`)
             callback(constants.denysoft, 'plugin timeout')
         }, item[0].timeout * 1000)
@@ -552,13 +556,13 @@ plugins.run_next_hook = function (hook, object, params) {
         object.logdebug(`running ${hook} hook in ${item[0].name} plugin`)
     }
 
-    if (object.transaction?.notes.skip_plugins.includes(item[0].name)) {
+    if (object.transaction?.notes.skipPlugins.includes(item[0].name)) {
         object.logdebug(`skipping ${item[0].name}_${hook} by request in notes`)
         return callback()
     }
 
     try {
-        object.current_hook = item
+        object.currentHook = item
         object.hook = hook
         item[0][item[1]].call(item[0], callback, object, params)
     } catch (err) {
@@ -569,7 +573,7 @@ plugins.run_next_hook = function (hook, object, params) {
     }
 }
 
-function client_disconnected(object) {
+function clientDisconnected(object) {
     if (object.constructor.name === 'Connection' && object.state >= constants.connection.state.DISCONNECTING) {
         object.logdebug('client has disconnected')
         return true
@@ -577,7 +581,7 @@ function client_disconnected(object) {
     return false
 }
 
-function is_required_hook(hook) {
+function isRequiredHook(hook) {
     // Hooks that must always run
     switch (hook) {
         case 'reset_transaction':
@@ -589,14 +593,14 @@ function is_required_hook(hook) {
     }
 }
 
-function log_run_item(item, hook, retval, object, params, msg) {
+function logRunItem(item, hook, retval, object, params, msg) {
     if (!item) return
     if (hook === 'log') return
 
     let log = 'logdebug'
-    const is_not_cont = retval !== constants.cont && logger.would_log(logger.LOGINFO)
-    if (is_not_cont) log = 'loginfo'
-    if (is_not_cont || logger.would_log(logger.LOGDEBUG)) {
+    const isNotCont = retval !== constants.cont && logger.wouldLog(logger.LOGINFO)
+    if (isNotCont) log = 'loginfo'
+    if (isNotCont || logger.wouldLog(logger.LOGDEBUG)) {
         object[log]({
             hook,
             plugin: item[0].name,
@@ -622,7 +626,7 @@ function sanitize(msg) {
     logger.logerror(`what is ${msg} (typeof ${typeof msg})?`)
 }
 
-function is_deny_retval(val) {
+function isDenyRetval(val) {
     switch (val) {
         case constants.deny:
         case constants.denysoft:
@@ -633,25 +637,25 @@ function is_deny_retval(val) {
     return false
 }
 
-function get_denyfn(manager, object, hook, params, retval, msg, respond_method) {
-    return (deny_retval, deny_msg) => {
-        switch (deny_retval) {
+function getDenyfn(manager, object, hook, params, retval, msg, respondMethod) {
+    return (denyRetval, denyMsg) => {
+        switch (denyRetval) {
             case constants.ok:
                 // Override rejection
-                object.loginfo(`deny(soft?) overridden by deny hook${deny_msg ? ': deny_msg' : ''}`)
+                object.loginfo(`deny(soft?) overridden by deny hook${denyMsg ? ': deny_msg' : ''}`)
                 // Restore hooks_to_run with saved copy so that
                 // any other plugins on this hook can also run.
-                if (object.saved_hooks_to_run.length > 0) {
-                    object.hooks_to_run = object.saved_hooks_to_run
-                    manager.run_next_hook(hook, object, params)
+                if (object.savedHooksToRun.length > 0) {
+                    object.hooksToRun = object.savedHooksToRun
+                    manager.runNextHook(hook, object, params)
                 } else {
-                    object[respond_method](constants.cont, deny_msg, params)
+                    object[respondMethod](constants.cont, denyMsg, params)
                 }
                 break
             default:
-                object.saved_hooks_to_run = []
-                object.hooks_to_run = []
-                object[respond_method](retval, msg, params)
+                object.savedHooksToRun = []
+                object.hooksToRun = []
+                object[respondMethod](retval, msg, params)
         }
     }
 }
@@ -666,7 +670,7 @@ function addLifecycle(manager, platform) {
     manager._messageListener = (msg) => {
         if (msg?.event !== 'plugins.shutdown') return
         manager.loginfo('Shutting down')
-        manager.shutdown_plugins()
+        manager.shutdownPlugins()
     }
     manager.start = () => {
         if (manager._started) return manager
@@ -677,7 +681,7 @@ function addLifecycle(manager, platform) {
     manager.close = () => {
         if (!manager._started) return
         manager.platform.off?.('message', manager._messageListener)
-        manager.shutdown_plugins()
+        manager.shutdownPlugins()
         manager._started = false
     }
     return manager
@@ -696,9 +700,9 @@ export function createPluginManager(options = {}) {
         overridesDir: options.overridesDir,
         pluginSearchRoots: [...(options.pluginSearchRoots ?? [])],
         server: options.server ?? { notes: {} },
-        registered_hooks: {},
-        registered_plugins: {},
-        plugin_list: [],
+        registeredHooks: {},
+        registeredPlugins: {},
+        pluginList: [],
         _order: 0,
         _builtinPluginLoaders: new Map(),
         _builtinPluginModules: new Map(),
@@ -708,7 +712,7 @@ export function createPluginManager(options = {}) {
     for (const root of manager.pluginSearchRoots) {
         if (!path.isAbsolute(root)) throw new TypeError('pluginSearchRoots must contain absolute paths')
     }
-    logger.add_log_methods(manager, 'plugins')
+    logger.addLogMethods(manager, 'plugins')
     return addLifecycle(manager, options.platform ?? process)
 }
 
@@ -719,13 +723,13 @@ api.scheduler = {
 addLifecycle(api, process)
 
 export default api
-const exported_config = api.config
-export { exported_config as config }
-const exported_plugin_list = api.plugin_list
-export { exported_plugin_list as plugin_list }
-const exported_registered_hooks = api.registered_hooks
-export { exported_registered_hooks as registered_hooks }
-const exported_registered_plugins = api.registered_plugins
-export { exported_registered_plugins as registered_plugins }
-const exported_shutdown_plugins = api.shutdown_plugins
-export { exported_shutdown_plugins as shutdown_plugins }
+const exportedConfig = api.config
+export { exportedConfig as config }
+const exportedPluginList = api.pluginList
+export { exportedPluginList as pluginList }
+const exportedRegisteredHooks = api.registeredHooks
+export { exportedRegisteredHooks as registeredHooks }
+const exportedRegisteredPlugins = api.registeredPlugins
+export { exportedRegisteredPlugins as registeredPlugins }
+const exportedShutdownPlugins = api.shutdownPlugins
+export { exportedShutdownPlugins as shutdownPlugins }

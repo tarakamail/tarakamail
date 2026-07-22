@@ -30,7 +30,7 @@ describe('auth-imap', function () {
 describe('load_imap_ini', function () {
     it('loads config/auth_imap.ini', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_imap_ini();
+        testState.plugin.loadImapIni();
         assert.ok(testState.plugin.cfg);
         done();
 

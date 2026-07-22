@@ -1,10 +1,10 @@
 const api = {}
 import promisesModule from 'node:fs/promises'
 import pathModule from 'node:path'
-import email_addressModule from '@tarakamail/email-address'
+import emailAddressmodule from '@tarakamail/email-address'
 import configModule from '@tarakamail/config'
 import constantsModule from '@tarakamail/constants'
-import net_utilsModule from '@tarakamail/net-utils'
+import netUtilsmodule from '@tarakamail/net-utils'
 import utilsModule from '@tarakamail/utils'
 import resultsModule from '@tarakamail/results'
 import loggerModule from '../logger'
@@ -21,10 +21,10 @@ import qfileModule from './qfile'
 const fs = promisesModule
 const path = pathModule
 
-const { Address } = email_addressModule
+const { Address } = emailAddressmodule
 const config = configModule
 const constants = constantsModule
-const net_utils = net_utilsModule
+const netUtils = netUtilsmodule
 const utils = utilsModule
 const ResultStore = resultsModule
 
@@ -36,32 +36,32 @@ const FsyncWriteStream = utils.FsyncWriteStream
 const obc = configModule2
 const queuelib = queueModule
 const HMailItem = hmailModule
-HMailItem.set_outbound(api)
+HMailItem.setOutbound(api)
 const TODOItem = todoModule
 const _qfile = (api.qfile = qfileModule)
 
-const { queue_dir, temp_fail_queue, delivery_queue } = queuelib
+const { queueDir, tempFailQueue, deliveryQueue } = queuelib
 
-const smtp_ini = config.get('smtp.ini', {
+const smtpIni = config.get('smtp.ini', {
     booleans: ['+headers.add_received'],
 })
 
-api.temp_fail_queue = temp_fail_queue
-api.delivery_queue = delivery_queue
+api.tempFailQueue = tempFailQueue
+api.deliveryQueue = deliveryQueue
 
 api.name = 'outbound'
-api.net_utils = net_utils
+api.netUtils = netUtils
 api.config = config
 
 const qlfns = [
-    'get_stats',
-    'list_queue',
-    'stat_queue',
-    'scan_queue_pids',
-    'flush_queue',
-    'load_pid_queue',
-    'ensure_queue_dir',
-    'init_queue',
+    'getStats',
+    'listQueue',
+    'statQueue',
+    'scanQueuePids',
+    'flushQueue',
+    'loadPidQueue',
+    'ensureQueueDir',
+    'initQueue',
     'stats',
 ]
 for (const n of qlfns) {
@@ -73,16 +73,16 @@ async function handleProcessMessage(runtime, msg) {
 
     try {
         if (msg.event === 'outbound.load_pid_queue') {
-            await runtime.load_pid_queue(msg.data)
+            await runtime.loadPidQueue(msg.data)
             return
         }
         if (msg.event === 'outbound.flush_queue') {
-            await runtime.flush_queue(msg.domain, runtime.platform.pid)
+            await runtime.flushQueue(msg.domain, runtime.platform.pid)
             return
         }
         if (msg.event === 'outbound.shutdown') {
             logger.info(api, 'Shutting down temp fail queue')
-            runtime.temp_fail_queue.shutdown()
+            runtime.tempFailQueue.shutdown()
             return
         }
         // ignores the message
@@ -92,14 +92,14 @@ async function handleProcessMessage(runtime, msg) {
     }
 }
 
-api.send_email = function (from, to, contents, next, options = {}) {
-    const dot_stuffed = options.dot_stuffed ?? false
+api.sendEmail = function (from, to, contents, next, options = {}) {
+    const dotStuffed = options.dotStuffed ?? false
     const notes = options.notes ?? null
     const origin = options.origin ?? api
 
     logger.info('Sending email via params', origin)
 
-    const transaction = trans.createTransaction(null, smtp_ini)
+    const transaction = trans.createTransaction(null, smtpIni)
 
     logger.info(`Created transaction: ${transaction.uuid}`, origin)
 
@@ -108,14 +108,14 @@ api.send_email = function (from, to, contents, next, options = {}) {
 
     // set MAIL FROM address, and parse if it's not an Address object
     if (from instanceof Address) {
-        transaction.mail_from = from
+        transaction.mailFrom = from
     } else {
         try {
             from = new Address(from)
         } catch (err) {
             return next(constants.deny, `Malformed from: ${err}`)
         }
-        transaction.mail_from = from
+        transaction.mailFrom = from
     }
 
     // Make sure to is an array
@@ -136,18 +136,18 @@ api.send_email = function (from, to, contents, next, options = {}) {
         }
     }
 
-    transaction.rcpt_to = to
+    transaction.rcptTo = to
 
     // Set data_lines to lines in contents
     if (typeof contents == 'string') {
         let match
-        while ((match = utils.line_regexp.exec(contents))) {
+        while ((match = utils.lineRegexp.exec(contents))) {
             let line = match[1]
             line = line.replace(/\r?\n?$/, '\r\n') // make sure it ends in \r\n
-            if (dot_stuffed === false && line.length >= 3 && line.substring(0, 1) === '.') {
+            if (dotStuffed === false && line.length >= 3 && line.substring(0, 1) === '.') {
                 line = `.${line}`
             }
-            transaction.add_data(Buffer.from(line))
+            transaction.addData(Buffer.from(line))
             contents = contents.substring(match[1].length)
             if (contents.length === 0) {
                 break
@@ -155,63 +155,63 @@ api.send_email = function (from, to, contents, next, options = {}) {
         }
     } else {
         // Assume a stream
-        return stream_line_reader(contents, transaction, (err) => {
+        return streamLineReader(contents, transaction, (err) => {
             if (err) {
                 return next(constants.denysoft, `Error from stream line reader: ${err}`)
             }
-            api.send_trans_email(transaction, next)
+            api.sendTransEmail(transaction, next)
         })
     }
 
-    transaction.message_stream.add_line_end()
+    transaction.messageStream.addLineEnd()
 
     // Allow for the removal of Message-Id and/or Date headers which
     // is useful when resending mail from a quarantine.
-    if (options.remove_msgid) {
-        transaction.remove_header('Message-Id')
+    if (options.removeMsgid) {
+        transaction.removeHeader('Message-Id')
     }
-    if (options.remove_date) {
-        transaction.remove_header('Date')
+    if (options.removeDate) {
+        transaction.removeHeader('Date')
     }
 
-    this.send_trans_email(transaction, next)
+    this.sendTransEmail(transaction, next)
 }
 
-function stream_line_reader(stream, transaction, cb) {
-    let current_data = ''
-    function process_data(data) {
-        current_data += data.toString()
+function streamLineReader(stream, transaction, cb) {
+    let currentData = ''
+    function processData(data) {
+        currentData += data.toString()
         let results
-        while ((results = utils.line_regexp.exec(current_data))) {
-            const this_line = results[1]
-            current_data = current_data.slice(this_line.length)
-            if (!(current_data.length || this_line.length)) {
+        while ((results = utils.lineRegexp.exec(currentData))) {
+            const thisLine = results[1]
+            currentData = currentData.slice(thisLine.length)
+            if (!(currentData.length || thisLine.length)) {
                 return
             }
-            transaction.add_data(Buffer.from(this_line))
+            transaction.addData(Buffer.from(thisLine))
         }
     }
 
-    function process_end() {
-        if (current_data.length) {
-            transaction.add_data(Buffer.from(current_data))
+    function processEnd() {
+        if (currentData.length) {
+            transaction.addData(Buffer.from(currentData))
         }
-        current_data = ''
-        transaction.message_stream.add_line_end()
+        currentData = ''
+        transaction.messageStream.addLineEnd()
         cb()
     }
 
-    stream.on('data', process_data)
-    stream.once('end', process_end)
+    stream.on('data', processData)
+    stream.once('end', processEnd)
     stream.once('error', cb)
 }
 
-function get_deliveries(transaction) {
+function getDeliveries(transaction) {
     const deliveries = []
 
-    if (obc.cfg.always_split) {
+    if (obc.cfg.alwaysSplit) {
         logger.debug(api, 'always split')
-        for (const rcpt of transaction.rcpt_to) {
+        for (const rcpt of transaction.rcptTo) {
             deliveries.push({ domain: rcpt.host, rcpts: [rcpt] })
         }
         return deliveries
@@ -219,7 +219,7 @@ function get_deliveries(transaction) {
 
     // First get each domain
     const recips = {}
-    for (const rcpt of transaction.rcpt_to) {
+    for (const rcpt of transaction.rcptTo) {
         const domain = rcpt.host
         if (!recips[domain]) {
             recips[domain] = []
@@ -232,40 +232,40 @@ function get_deliveries(transaction) {
     return deliveries
 }
 
-api.send_trans_email = function (transaction, next) {
+api.sendTransEmail = function (transaction, next) {
     // add potentially missing headers
-    if (!transaction.header.get_all('Message-Id').length) {
+    if (!transaction.header.getAll('Message-Id').length) {
         logger.info(api, 'Adding missing Message-Id header')
-        transaction.add_header('Message-Id', `<${transaction.uuid}@${net_utils.get_primary_host_name()}>`)
+        transaction.addHeader('Message-Id', `<${transaction.uuid}@${netUtils.getPrimaryHostName()}>`)
     }
     if (transaction.header.get('Message-Id') === '<>') {
         logger.info(api, 'Replacing empty Message-Id header')
-        transaction.remove_header('Message-Id')
-        transaction.add_header('Message-Id', `<${transaction.uuid}@${net_utils.get_primary_host_name()}>`)
+        transaction.removeHeader('Message-Id')
+        transaction.addHeader('Message-Id', `<${transaction.uuid}@${netUtils.getPrimaryHostName()}>`)
     }
-    if (!transaction.header.get_all('Date').length) {
+    if (!transaction.header.getAll('Date').length) {
         logger.info(api, 'Adding missing Date header')
-        transaction.add_header('Date', utils.date_to_str(new Date()))
+        transaction.addHeader('Date', utils.dateToStr(new Date()))
     }
 
-    if (obc.cfg.received_header !== 'disabled') {
-        transaction.add_leading_header('Received', `(${obc.cfg.received_header}); ${utils.date_to_str(new Date())}`)
+    if (obc.cfg.receivedHeader !== 'disabled') {
+        transaction.addLeadingHeader('Received', `(${obc.cfg.receivedHeader}); ${utils.dateToStr(new Date())}`)
     }
 
     const connection = { transaction }
 
-    logger.add_log_methods(connection)
+    logger.addLogMethods(connection)
     if (!transaction.results) {
         logger.debug(api, 'adding results store')
         transaction.results = new ResultStore(connection)
     }
 
-    connection.pre_send_trans_email_respond = async () => {
-        const deliveries = get_deliveries(transaction)
+    connection.preSendTransEmailRespond = async () => {
+        const deliveries = getDeliveries(transaction)
         const hmails = []
-        const ok_paths = []
+        const okPaths = []
 
-        let todo_index = 1
+        let todoIndex = 1
 
         // See haraka/Haraka#3551
         await new Promise((resolve) => setImmediate(resolve))
@@ -273,13 +273,13 @@ api.send_trans_email = function (transaction, next) {
         try {
             for (const deliv of deliveries) {
                 const todo = new TODOItem(deliv.domain, deliv.rcpts, transaction)
-                todo.uuid = `${todo.uuid}.${todo_index}`
-                todo_index++
-                await this.process_delivery(ok_paths, todo, hmails)
+                todo.uuid = `${todo.uuid}.${todoIndex}`
+                todoIndex++
+                await this.processDelivery(okPaths, todo, hmails)
             }
         } catch (err) {
-            for (let i = 0, l = ok_paths.length; i < l; i++) {
-                await fs.unlink(ok_paths[i]).catch(() => {})
+            for (let i = 0, l = okPaths.length; i < l; i++) {
+                await fs.unlink(okPaths[i]).catch(() => {})
             }
             transaction.results.add({ name: 'outbound' }, { err })
             if (next) next(constants.denysoft, err)
@@ -287,35 +287,35 @@ api.send_trans_email = function (transaction, next) {
         }
 
         for (const hmail of hmails) {
-            this.delivery_queue.push(hmail)
+            this.deliveryQueue.push(hmail)
         }
 
         transaction.results.add({ name: 'outbound' }, { pass: 'queued' })
         if (next) next(constants.ok, `Message Queued (${transaction.uuid})`)
     }
 
-    plugins.run_hooks('pre_send_trans_email', connection)
+    plugins.runHooks('pre_send_trans_email', connection)
 }
 
-api.process_delivery = function (ok_paths, todo, hmails) {
+api.processDelivery = function (okPaths, todo, hmails) {
     return new Promise((resolve, reject) => {
         logger.info(api, `Transaction delivery for domain: ${todo.domain}`)
         const fname = _qfile.name()
-        const tmp_path = path.join(this.queue_dir, `${_qfile.platformDOT}${fname}`)
-        const ws = new FsyncWriteStream(tmp_path, {
-            flags: constants.WRITE_EXCL,
+        const tmpPath = path.join(this.queueDir, `${_qfile.platformDOT}${fname}`)
+        const ws = new FsyncWriteStream(tmpPath, {
+            flags: constants.writeExcl,
         })
 
         ws.on('close', async () => {
-            const dest_path = path.join(this.queue_dir, fname)
+            const destPath = path.join(this.queueDir, fname)
             try {
-                await fs.rename(tmp_path, dest_path)
-                hmails.push(new HMailItem(fname, dest_path, todo.notes, this.queue, this))
-                ok_paths.push(dest_path)
+                await fs.rename(tmpPath, destPath)
+                hmails.push(new HMailItem(fname, destPath, todo.notes, this.queue, this))
+                okPaths.push(destPath)
                 resolve()
             } catch (err) {
                 logger.error(api, `Unable to rename tmp file: ${err}`)
-                await fs.unlink(tmp_path).catch(() => {})
+                await fs.unlink(tmpPath).catch(() => {})
                 reject('Queue error')
             }
         })
@@ -323,37 +323,37 @@ api.process_delivery = function (ok_paths, todo, hmails) {
         ws.on('error', async (err) => {
             logger.error(api, `Unable to write queue file (${fname}): ${err}`)
             ws.destroy()
-            await fs.unlink(tmp_path).catch(() => {})
+            await fs.unlink(tmpPath).catch(() => {})
             reject('Queueing failed')
         })
 
-        this.build_todo(todo, ws, () => {
-            todo.message_stream.pipe(ws, {
-                dot_stuffed: false,
+        this.buildTodo(todo, ws, () => {
+            todo.messageStream.pipe(ws, {
+                dotStuffed: false,
             })
         })
     })
 }
 
-api.build_todo = (todo, ws, write_more) => {
-    const todo_str = `\n${JSON.stringify(todo, exclude_from_json, '\t')}\n`
-    const todo_len = Buffer.byteLength(todo_str)
+api.buildTodo = (todo, ws, writeMore) => {
+    const todoStr = `\n${JSON.stringify(todo, excludeFromJson, '\t')}\n`
+    const todoLen = Buffer.byteLength(todoStr)
 
-    const buf = Buffer.alloc(4 + todo_len)
-    buf.writeUInt32BE(todo_len, 0)
-    buf.write(todo_str, 4)
+    const buf = Buffer.alloc(4 + todoLen)
+    buf.writeUInt32BE(todoLen, 0)
+    buf.write(todoStr, 4)
 
-    const continue_writing = ws.write(buf)
-    if (continue_writing) {
-        process.nextTick(write_more)
+    const continueWriting = ws.write(buf)
+    if (continueWriting) {
+        process.nextTick(writeMore)
         return
     }
 
-    ws.once('drain', write_more)
+    ws.once('drain', writeMore)
 }
 
 // Replacer function to exclude items from the queue file header
-function exclude_from_json(key, value) {
+function excludeFromJson(key, value) {
     switch (key) {
         case 'message_stream':
             return undefined
@@ -372,10 +372,10 @@ export function createOutboundRuntime(options) {
     const platform = options?.platform ?? process
     const runtime = Object.assign(Object.create(api), {
         queue,
-        queue_dir: queue.queue_dir,
-        temp_fail_queue: queue.temp_fail_queue,
+        queueDir: queue.queueDir,
+        tempFailQueue: queue.tempFailQueue,
         platform,
-        delivery_queue: queue.delivery_queue,
+        deliveryQueue: queue.deliveryQueue,
         _started: false,
     })
     queue.outbound = runtime
@@ -390,34 +390,34 @@ export function createOutboundRuntime(options) {
     runtime.close = () => {
         if (!runtime._started) return
         platform.off?.('message', runtime._messageListener)
-        runtime.temp_fail_queue.shutdown()
+        runtime.tempFailQueue.shutdown()
         runtime._started = false
     }
     return runtime
 }
 
 export default api
-const exported_temp_fail_queue = api.temp_fail_queue
-export { exported_temp_fail_queue as temp_fail_queue }
-const exported_delivery_queue = api.delivery_queue
-export { exported_delivery_queue as delivery_queue }
-const exported_name = api.name
-export { exported_name as name }
-const exported_net_utils = api.net_utils
-export { exported_net_utils as net_utils }
-const exported_config = api.config
-export { exported_config as config }
-const exported_qfile = api.qfile
-export { exported_qfile as qfile }
-const exported_send_email = api.send_email
-export { exported_send_email as send_email }
-const exported_send_trans_email = api.send_trans_email
-export { exported_send_trans_email as send_trans_email }
-const exported_process_delivery = api.process_delivery
-export { exported_process_delivery as process_delivery }
-const exported_build_todo = api.build_todo
-export { exported_build_todo as build_todo }
-const exported_TODOItem = api.TODOItem
-export { exported_TODOItem as TODOItem }
-const exported_HMailItem = api.HMailItem
-export { exported_HMailItem as HMailItem }
+const exportedTempFailQueue = api.tempFailQueue
+export { exportedTempFailQueue as tempFailQueue }
+const exportedDeliveryQueue = api.deliveryQueue
+export { exportedDeliveryQueue as deliveryQueue }
+const exportedName = api.name
+export { exportedName as name }
+const exportedNetUtils = api.netUtils
+export { exportedNetUtils as netUtils }
+const exportedConfig = api.config
+export { exportedConfig as config }
+const exportedQfile = api.qfile
+export { exportedQfile as qfile }
+const exportedSendEmail = api.sendEmail
+export { exportedSendEmail as sendEmail }
+const exportedSendTransEmail = api.sendTransEmail
+export { exportedSendTransEmail as sendTransEmail }
+const exportedProcessDelivery = api.processDelivery
+export { exportedProcessDelivery as processDelivery }
+const exportedBuildTodo = api.buildTodo
+export { exportedBuildTodo as buildTodo }
+const exportedTodoitem = api.TODOItem
+export { exportedTodoitem as TODOItem }
+const exportedHmailitem = api.HMailItem
+export { exportedHmailitem as HMailItem }

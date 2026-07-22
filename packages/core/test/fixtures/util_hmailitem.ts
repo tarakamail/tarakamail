@@ -1,13 +1,13 @@
 const fixture = {}
 import assertModule from 'node:assert'
-import email_addressModule from '@tarakamail/email-address'
-import test_fixturesModule from '@tarakamail/test-fixtures'
+import emailAddressmodule from '@tarakamail/email-address'
+import testFixturesmodule from '@tarakamail/test-fixtures'
 
 
 const assert = assertModule
 
-const { Address } = email_addressModule
-const fixtures = test_fixturesModule
+const { Address } = emailAddressmodule
+const fixtures = testFixturesmodule
 
 /**
  * Creates a HMailItem instance, which is passed to callback. Reports error on test param if creation fails.
@@ -16,9 +16,9 @@ const fixtures = test_fixturesModule
  * @param options
  * @param callback
  */
-fixture.newMockHMailItem = (outbound_context, done, options, callback) => {
+fixture.newMockHMailItem = (outboundContext, done, options, callback) => {
     const opts = options || {}
-    fixture.createHMailItem(outbound_context, opts, (err, hmail) => {
+    fixture.createHMailItem(outboundContext, opts, (err, hmail) => {
         if (err) {
             assert.ok(false, `Could not create HMailItem: ${err}`)
             done()
@@ -43,20 +43,20 @@ fixture.newMockHMailItem = (outbound_context, done, options, callback) => {
  * @param options
  * @param callback(err, hmail)
  */
-fixture.createHMailItem = (outbound_context, options, callback) => {
-    const mail_from = options.mail_from || 'sender@domain'
-    const delivery_domain = options.delivery_domain || 'domain'
-    const mail_recipients = options.mail_recipients || [new Address('recipient@domain')]
+fixture.createHMailItem = (outboundContext, options, callback) => {
+    const mailFrom = options.mailFrom || 'sender@domain'
+    const deliveryDomain = options.deliveryDomain || 'domain'
+    const mailRecipients = options.mailRecipients || [new Address('recipient@domain')]
 
     const conn = fixtures.makeConnection({ withTxn: true })
-    conn.transaction.mail_from = new Address(mail_from)
+    conn.transaction.mailFrom = new Address(mailFrom)
 
-    const todo = new outbound_context.TODOItem(delivery_domain, mail_recipients, conn.transaction)
+    const todo = new outboundContext.TODOItem(deliveryDomain, mailRecipients, conn.transaction)
     todo.uuid = `${todo.uuid}.1`
 
     let contents = [
-        `From: ${mail_from}`,
-        `To: ${mail_recipients.join(', ')}`,
+        `From: ${mailFrom}`,
+        `To: ${mailRecipients.join(', ')}`,
         'MIME-Version: 1.0',
         'Content-type: text/plain; charset=us-ascii',
         'Subject: Some subject here',
@@ -69,25 +69,25 @@ fixture.createHMailItem = (outbound_context, options, callback) => {
     while ((match = re.exec(contents))) {
         let line = match[1]
         line = line.replace(/\r?\n?$/, '\r\n') // make sure it ends in \r\n
-        conn.transaction.add_data(Buffer.from(line))
+        conn.transaction.addData(Buffer.from(line))
         contents = contents.substring(match[1].length)
         if (contents.length === 0) {
             break
         }
     }
-    conn.transaction.message_stream.add_line_end()
+    conn.transaction.messageStream.addLineEnd()
 
     const hmails = []
-    const ok_paths = []
-    outbound_context.exports
-        .process_delivery(ok_paths, todo, hmails)
+    const okPaths = []
+    outboundContext.exports
+        .processDelivery(okPaths, todo, hmails)
         .then(() => {
             if (hmails.length == 0) {
                 callback('No hmail producted')
                 return
             }
             for (const hmail of hmails) {
-                hmail.hostlist = [delivery_domain]
+                hmail.hostlist = [deliveryDomain]
                 callback(null, hmail)
             }
         })
@@ -104,10 +104,10 @@ fixture.createHMailItem = (outbound_context, options, callback) => {
  */
 fixture.playTestSmtpConversation = (hmail, socket, done, playbook, callback) => {
     const testmx = {
-        bind_helo: 'haraka.test',
+        bindHelo: 'haraka.test',
         exchange: 'remote.testhost',
     }
-    hmail.try_deliver_host_on_socket(testmx, 'testhost', 'testport', socket)
+    hmail.tryDeliverHostOnSocket(testmx, 'testhost', 'testport', socket)
 
     socket.write = (line) => {
         //console.log('MockSocket.write(' + line.replace(/\n/, '\\n').replace(/\r/, '\\r') + ')');
@@ -130,7 +130,7 @@ fixture.playTestSmtpConversation = (hmail, socket, done, playbook, callback) => 
                     expected.description || `Expected that line equals: ${expected.test}`,
                 )
             }
-            if (expected.end_test === true) {
+            if (expected.endTest === true) {
                 setTimeout(() => {
                     callback()
                 }, 0)

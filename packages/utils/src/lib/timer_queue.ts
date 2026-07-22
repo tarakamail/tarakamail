@@ -4,9 +4,9 @@
 // O(1) fire at the head.
 
 class TQTimer {
-  constructor(id, fire_time, cb) {
+  constructor(id, fireTime, cb) {
     this.id = id
-    this.fire_time = fire_time
+    this.fireTime = fireTime
     this.cb = cb
   }
 
@@ -21,24 +21,24 @@ class TimerQueue {
     this.name = '@tarakamail/utils/timer_queue'
     this.logger = opts.logger
     this.queue = []
-    this.interval_timer = setInterval(() => this.fire(), interval)
-    this.interval_timer.unref() // allow process to exit
+    this.intervalTimer = setInterval(() => this.fire(), interval)
+    this.intervalTimer.unref() // allow process to exit
   }
 
   add(id, ms, cb) {
-    const fire_time = Date.now() + ms
-    const timer = new TQTimer(id, fire_time, cb)
+    const fireTime = Date.now() + ms
+    const timer = new TQTimer(id, fireTime, cb)
 
     if (
       this.queue.length === 0 ||
-      fire_time >= this.queue[this.queue.length - 1].fire_time
+      fireTime >= this.queue[this.queue.length - 1].fireTime
     ) {
       this.queue.push(timer)
       return timer
     }
 
     for (let i = 0; i < this.queue.length; i++) {
-      if (this.queue[i].fire_time > fire_time) {
+      if (this.queue[i].fireTime > fireTime) {
         this.queue.splice(i, 0, timer)
         return timer
       }
@@ -60,9 +60,9 @@ class TimerQueue {
   fire() {
     if (this.queue.length === 0) return
     const now = Date.now()
-    while (this.queue.length && this.queue[0].fire_time <= now) {
-      const to_run = this.queue.shift()
-      if (to_run.cb) to_run.cb()
+    while (this.queue.length && this.queue[0].fireTime <= now) {
+      const toRun = this.queue.shift()
+      if (toRun.cb) toRun.cb()
     }
   }
 
@@ -76,13 +76,13 @@ class TimerQueue {
       `Draining ${this.queue.length} items from the queue`,
     )
     while (this.queue.length) {
-      const to_run = this.queue.shift()
-      if (to_run.cb) to_run.cb()
+      const toRun = this.queue.shift()
+      if (toRun.cb) toRun.cb()
     }
   }
 
   shutdown() {
-    clearInterval(this.interval_timer)
+    clearInterval(this.intervalTimer)
   }
 }
 

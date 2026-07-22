@@ -10,13 +10,13 @@
 
 // Color ramp, hammy (dark green) to spammy (dark red). Score-based plugins use
 // it so intensity tracks the score instead of collapsing into a few buckets.
-function ramp_class(value, bands) {
+function rampClass(value, bands) {
   for (const [below, cls] of bands) {
     if (value < below) return cls
   }
 }
 
-const spamassassin_ramp = [
+const spamassassinRamp = [
   [-5, 'bg_dgreen'],
   [0, 'bg_green'],
   [2, 'bg_lgreen'],
@@ -26,7 +26,7 @@ const spamassassin_ramp = [
   [Infinity, 'bg_dred'],
 ]
 
-const rspamd_ramp = [
+const rspamdRamp = [
   [-5, 'bg_dgreen'],
   [0, 'bg_green'],
   [3, 'bg_lgreen'],
@@ -41,11 +41,11 @@ function shorten(value) {
   return `..${value.slice(-22)}`
 }
 
-function get_plugin_name(pi_name) {
+function getPluginName(piName) {
   // coalesce auth/* and queue/* plugins to 'auth' and 'queue'
-  if (/^(queue|auth)\//.test(pi_name)) return pi_name.split('/').shift()
+  if (/^(queue|auth)\//.test(piName)) return piName.split('/').shift()
 
-  switch (pi_name) {
+  switch (piName) {
     case 'connect.fcrdns':
       return 'fcrdns'
     case 'connect.asn':
@@ -68,31 +68,31 @@ function get_plugin_name(pi_name) {
       return 'queue'
   }
 
-  return pi_name
+  return piName
 }
 
-function format_recipient(r = {}) {
+function formatRecipient(r = {}) {
   const address = typeof r.address === 'string' ? r.address : ''
   const action = typeof r.action === 'string' ? r.action.toLowerCase() : ''
-  const action_class = {
+  const actionClass = {
     reject: 'bg_red',
     accept: 'bg_green',
   }
 
   return {
     newval: shorten(address),
-    classy: action_class[action] || 'black',
+    classy: actionClass[action] || 'black',
     title: address,
   }
 }
 
-function format_default(r) {
+function formatDefault(r) {
   if (r.pass) return { classy: 'bg_green', title: r.pass }
   if (r.fail) return { classy: 'bg_red', title: r.fail }
   if (r.err) return { classy: 'bg_yellow', title: r.err }
 }
 
-function format_fcrdns(r) {
+function formatFcrdns(r) {
   if (r.pass) return { classy: 'bg_green' }
   if (r.fail) return { title: r.fail, classy: 'bg_lred' }
   if (r.fcrdns) {
@@ -104,32 +104,32 @@ function format_fcrdns(r) {
   return {}
 }
 
-function format_asn(r) {
+function formatAsn(r) {
   if (r.pass) return { classy: 'bg_green' }
   if (r.fail) return { title: r.fail, classy: 'bg_lred' }
   if (r.asn) return { newval: r.asn, title: r.net }
   return {}
 }
 
-function format_p0f(r) {
-  if (!r || !r.os_name) return {}
+function formatP0f(r) {
+  if (!r || !r.osName) return {}
   const f = {
-    title: `${r.os_name} ${r.os_flavor}, ${r.distance} hops`,
-    newval: r.os_name,
+    title: `${r.osName} ${r.osFlavor}, ${r.distance} hops`,
+    newval: r.osName,
   }
-  if (/freebsd|mac|ios/i.test(r.os_name)) f.classy = 'bg_green'
-  if (/windows/i.test(r.os_name)) f.classy = 'bg_red'
+  if (/freebsd|mac|ios/i.test(r.osName)) f.classy = 'bg_green'
+  if (/windows/i.test(r.osName)) f.classy = 'bg_red'
   return f
 }
 
-function format_bounce(r) {
+function formatBounce(r) {
   if (!r) return {}
   if (r.isa === 'no') return { classy: 'bg_lgreen', title: 'not a bounce' }
   if (r.fail && r.fail.length) return { classy: 'bg_red', title: r.human }
   return { classy: 'bg_green' }
 }
 
-function format_helo(uuid, r) {
+function formatHelo(uuid, r) {
   const host = r.host || ''
   return {
     uuid,
@@ -141,7 +141,7 @@ function format_helo(uuid, r) {
   }
 }
 
-function pass_fail_class(r, none) {
+function passFailClass(r, none) {
   if (r.pass.length && r.fail.length === 0) return 'bg_green'
   if (r.pass.length) return 'bg_lgreen'
   if (r.fail.length) return 'bg_red'
@@ -149,13 +149,13 @@ function pass_fail_class(r, none) {
   return none
 }
 
-function host_list_class(r) {
+function hostListClass(r) {
   if (r.pass.length && r.fail.length === 0) return 'bg_green'
   if (r.pass.length) return 'bg_lgreen'
   return ''
 }
 
-function karma_class(r) {
+function karmaClass(r) {
   if (r.score === undefined) {
     const history = parseFloat(r.history) || 0
     if (history > 2) return 'bg_green'
@@ -170,7 +170,7 @@ function karma_class(r) {
   return 'bg_yellow'
 }
 
-function dmarc_class(r) {
+function dmarcClass(r) {
   if (!r.result) return 'got'
   const comment = r.reason && r.reason.length ? r.reason[0].comment : ''
   if (r.result === 'pass') return 'bg_green'
@@ -178,7 +178,7 @@ function dmarc_class(r) {
   return 'bg_red'
 }
 
-function spf_class(r) {
+function spfClass(r) {
   if (r.result === 'Pass') return 'bg_green'
   if (r.result === 'Neutral') return 'bg_lgreen'
   if (/fail/i.test(r.result)) return 'bg_red'
@@ -186,32 +186,32 @@ function spf_class(r) {
   return ''
 }
 
-function get_class(pi_name, r) {
+function getClass(piName, r) {
   if (!r.pass) r.pass = []
   if (!r.fail) r.fail = []
   if (!r.err) r.err = []
 
-  switch (pi_name) {
+  switch (piName) {
     case 'dmarc':
     case 'dmarc-perl':
     case 'data.dmarc':
-      return dmarc_class(r)
+      return dmarcClass(r)
     case 'karma':
-      return karma_class(r)
+      return karmaClass(r)
     case 'relay':
-      return pass_fail_class(r, '')
+      return passFailClass(r, '')
     case 'rcpt_to.in_host_list':
-      return host_list_class(r)
+      return hostListClass(r)
     case 'spf':
-      return spf_class(r)
+      return spfClass(r)
     default:
-      return pass_fail_class(r, 'bg_lgrey')
+      return passFailClass(r, 'bg_lgrey')
   }
 }
 
-function get_title(pi_name, r) {
+function getTitle(piName, r) {
   // title: the value shown in the HTML tooltip
-  switch (pi_name) {
+  switch (piName) {
     case 'dmarc':
     case 'dmarc-perl':
     case 'data.dmarc': {
@@ -223,43 +223,43 @@ function get_title(pi_name, r) {
     case 'queue':
       return r.human
     default:
-      return r.human_html
+      return r.humanHtml
   }
 }
 
-function format_results(pi_name, r) {
+function formatResults(piName, r) {
   const s = {
-    title: get_title(pi_name, r),
-    classy: get_class(pi_name, r),
+    title: getTitle(piName, r),
+    classy: getClass(piName, r),
   }
 
-  if (pi_name === 'spf') {
+  if (piName === 'spf') {
     s.scope = r.scope
   }
   return s
 }
 
-function format_remote_host(uuid, r) {
+function formatRemoteHost(uuid, r) {
   const host = r.host || ''
   const ip = r.ip || ''
-  const hostShort = normalize_host(host)
+  const hostShort = normalizeHost(host)
 
   return {
     uuid,
-    remote_host: {
+    remoteHost: {
       newval: hostShort ? `${hostShort} / ${ip}` : ip,
       title: hostShort ? `${hostShort} / ${ip}` : ip,
     },
   }
 }
 
-function normalize_host(host) {
+function normalizeHost(host) {
   if (host === 'DNSERROR' || host === 'Unknown') return ''
   if (host.length > 22) return `...${host.substring(host.length - 20)}`
   return host
 }
 
-function get_remote_host(connection) {
+function getRemoteHost(connection) {
   let host = ''
   let ip = ''
   if (connection.remote) {
@@ -267,7 +267,7 @@ function get_remote_host(connection) {
     if (connection.remote.ip) ip = connection.remote.ip
   }
 
-  const hostShort = normalize_host(host)
+  const hostShort = normalizeHost(host)
 
   return {
     newval: hostShort ? `${hostShort} / ${ip}` : ip,
@@ -275,12 +275,12 @@ function get_remote_host(connection) {
   }
 }
 
-function pass_fail(r) {
-  if (r.pass || r.fail) return format_default(r)
+function passFail(r) {
+  if (r.pass || r.fail) return formatDefault(r)
   if (r.skip) return {}
 }
 
-function format_access(r) {
+function formatAccess(r) {
   // an ACL hit drives the color: whitelist allows (green), blacklist blocks
   // (red). a bare fail with no ACL hit (e.g. invalid HELO domain) is a soft
   // warning, not a block. blacklist denials also get dark red from w_deny.
@@ -291,7 +291,7 @@ function format_access(r) {
   if (r.skip) return {}
 }
 
-function format_tls(r) {
+function formatTls(r) {
   if (!r.enabled) return
   return {
     classy: r.verified ? 'bg_green' : 'bg_lgreen',
@@ -299,11 +299,11 @@ function format_tls(r) {
   }
 }
 
-function format_list(r) {
+function formatList(r) {
   if (r.fail) return { title: r.fail, classy: 'bg_lred' }
 }
 
-function format_geoip(r) {
+function formatGeoip(r) {
   const f = {}
   if (r.human) {
     f.title = r.human
@@ -315,7 +315,7 @@ function format_geoip(r) {
   return f
 }
 
-function format_karma(r) {
+function formatKarma(r) {
   if (r.score !== undefined) {
     if (r.score < -8) return { classy: 'bg_red', title: r.score }
     if (r.score < -3) return { classy: 'bg_lred', title: r.score }
@@ -331,18 +331,18 @@ function format_karma(r) {
 
 // karma reports the remote's ASN reputation as asn_score; light the asn cell
 // green/red by its sign (the karma cell itself ignores this message)
-function karma_asn_cell(r) {
-  const score = parseFloat(r.asn_score)
+function karmaAsnCell(r) {
+  const score = parseFloat(r.asnScore)
   if (!score) return null
   return { asn: { classy: score > 0 ? 'bg_lgreen' : 'bg_lred' } }
 }
 
-function format_mail_from(r) {
+function formatMailFrom(r) {
   if (!r.address) return
   return { newval: shorten(r.address), classy: 'black', title: r.address }
 }
 
-function format_spf(r) {
+function formatSpf(r) {
   if (r.scope) {
     const res = { title: r.result, scope: r.scope }
     switch (r.result) {
@@ -364,29 +364,29 @@ function format_spf(r) {
   if (r.skip) return { classy: 'bg_yellow' }
 }
 
-function format_recipient_result(r) {
-  if (r.recipient) return format_recipient(r.recipient)
+function formatRecipientResult(r) {
+  if (r.recipient) return formatRecipient(r.recipient)
 }
 
-function format_headers(r) {
+function formatHeaders(r) {
   if (r.fail) {
     if (/^direct/.test(r.fail)) return { classy: 'bg_lred' }
-    if (/^from_match/.test(r.fail)) return { classy: 'bg_yellow' }
+    if (/^fromMatch/.test(r.fail)) return { classy: 'bg_yellow' }
   }
 }
 
-function format_dkim(r) {
-  if (r.pass || r.fail) return format_default(r)
+function formatDkim(r) {
+  if (r.pass || r.fail) return formatDefault(r)
   if (r.err) return { classy: 'bg_yellow', title: r.err }
 }
 
-function format_rspamd(r) {
+function formatRspamd(r) {
   if (r.score !== undefined) {
     let classy
-    if (r.is_skipped === true) classy = ''
+    if (r.isSkipped === true) classy = ''
     else if (r.action === 'greylist') classy = 'bg_grey'
     else if (r.action === 'reject') classy = 'bg_dred'
-    else classy = ramp_class(parseFloat(r.score), rspamd_ramp)
+    else classy = rampClass(parseFloat(r.score), rspamdRamp)
     return { classy, title: JSON.stringify(r) }
   }
   if (r.err) return { classy: 'bg_yellow', title: r.err }
@@ -394,11 +394,11 @@ function format_rspamd(r) {
   return {}
 }
 
-function format_spamassassin(r) {
+function formatSpamassassin(r) {
   const score = r.score ?? r.hits
   if (score !== undefined) {
     return {
-      classy: ramp_class(parseFloat(score), spamassassin_ramp),
+      classy: rampClass(parseFloat(score), spamassassinRamp),
       title: JSON.stringify(r),
     }
   }
@@ -407,42 +407,42 @@ function format_spamassassin(r) {
   return {}
 }
 
-function format_dmarc(r) {
+function formatDmarc(r) {
   if (r.pass) return { classy: 'bg_green', title: r.pass }
   if (r.fail) return { classy: 'bg_red', title: r.fail }
   if (r.dmarc === 'none') return { classy: 'bg_grey', title: r.dmarc }
   if (r.dmarc === 'other') return {}
 }
 
-function format_queue(r) {
+function formatQueue(r) {
   if (r.pass) return { classy: 'bg_green', title: r.pass }
   if (r.fail) return { classy: r.soft ? 'bg_yellow' : 'bg_red', title: r.fail }
   if (r.msg === '') return {}
 }
 
-const noise_text = ['pass', 'skip', 'ips', 'multi', 'helo_host']
+const noiseText = ['pass', 'skip', 'ips', 'multi', 'helo_host']
 
 const registry = {
-  access: { drop: ['msg'], format: format_access },
-  tls: { drop: ['msg'], format: format_tls },
-  dnsbl: { drop: ['emit', 'pass'], format: format_list },
-  'dns-list': { drop: ['emit', 'pass'], format: format_list },
-  uribl: { drop: ['pass', 'skip'], format: format_list },
-  early_talker: { drop: noise_text, format: pass_fail },
+  access: { drop: ['msg'], format: formatAccess },
+  tls: { drop: ['msg'], format: formatTls },
+  dnsbl: { drop: ['emit', 'pass'], format: formatList },
+  'dns-list': { drop: ['emit', 'pass'], format: formatList },
+  uribl: { drop: ['pass', 'skip'], format: formatList },
+  earlyTalker: { drop: noiseText, format: passFail },
   'helo.checks': {
     drop: ['skip', 'ips', 'multi', 'helo_host'],
-    format: pass_fail,
+    format: passFail,
   },
   karma: {
     drop: ['awards', 'msg', 'todo', 'asn_score'],
-    format: format_karma,
-    extra: karma_asn_cell,
+    format: formatKarma,
+    extra: karmaAsnCell,
   },
-  'mail_from.is_resolvable': { drop: ['msg'], format: pass_fail },
-  'known-senders': { drop: ['rcpt_ods', 'sender'], format: pass_fail },
-  'rcpt_to.in_host_list': { drop: ['msg', 'skip'], format: pass_fail },
-  'rcpt_to.qmail_deliverable': { drop: ['msg', 'skip'], format: pass_fail },
-  'qmail-deliverable': { drop: ['msg', 'skip'], format: pass_fail },
+  'mail_from.is_resolvable': { drop: ['msg'], format: passFail },
+  'known-senders': { drop: ['rcpt_ods', 'sender'], format: passFail },
+  'rcpt_to.in_host_list': { drop: ['msg', 'skip'], format: passFail },
+  'rcpt_to.qmail_deliverable': { drop: ['msg', 'skip'], format: passFail },
+  'qmail-deliverable': { drop: ['msg', 'skip'], format: passFail },
   limit: {
     drop: [
       'concurrent_count',
@@ -452,36 +452,36 @@ const registry = {
       'rate_conn',
       'msg',
     ],
-    format: pass_fail,
+    format: passFail,
   },
-  relay: { drop: ['skip'], format: pass_fail },
+  relay: { drop: ['skip'], format: passFail },
   headers: {
     drop: ['pass', 'msg', 'skip'],
     quiet: (r) => r.fail === 'UA',
-    format: format_headers,
+    format: formatHeaders,
   },
 
-  auth: { format: pass_fail },
-  avg: { format: pass_fail },
-  clamd: { format: pass_fail },
-  bounce: { format: format_bounce },
-  fcrdns: { format: format_fcrdns },
-  asn: { format: format_asn },
-  geoip: { format: format_geoip },
-  p0f: { format: format_p0f },
-  mail_from: { format: format_mail_from },
-  spf: { format: format_spf },
-  recipient: { format: format_recipient_result },
-  rcpt_to: { format: format_recipient_result },
-  dkim: { format: format_dkim },
-  rspamd: { format: format_rspamd },
-  spamassassin: { format: format_spamassassin },
-  dmarc: { format: format_dmarc },
-  queue: { format: format_queue },
+  auth: { format: passFail },
+  avg: { format: passFail },
+  clamd: { format: passFail },
+  bounce: { format: formatBounce },
+  fcrdns: { format: formatFcrdns },
+  asn: { format: formatAsn },
+  geoip: { format: formatGeoip },
+  p0f: { format: formatP0f },
+  mailFrom: { format: formatMailFrom },
+  spf: { format: formatSpf },
+  recipient: { format: formatRecipientResult },
+  rcptTo: { format: formatRecipientResult },
+  dkim: { format: formatDkim },
+  rspamd: { format: formatRspamd },
+  spamassassin: { format: formatSpamassassin },
+  dmarc: { format: formatDmarc },
+  queue: { format: formatQueue },
 }
 
-function should_drop(pi_name, r) {
-  const entry = registry[get_plugin_name(pi_name)]
+function shouldDrop(piName, r) {
+  const entry = registry[getPluginName(piName)]
   if (!entry) return false
   if (entry.quiet && entry.quiet(r)) return true
   if (entry.drop) {
@@ -492,26 +492,26 @@ function should_drop(pi_name, r) {
   return false
 }
 
-function format_result(pi_name, r) {
-  const name = get_plugin_name(pi_name)
+function formatResult(piName, r) {
+  const name = getPluginName(piName)
   const entry = registry[name]
   const cell = entry?.format ? entry.format(r) : undefined
   return (
     cell ?? {
-      title: get_title(name, r),
-      classy: get_class(name, r),
+      title: getTitle(name, r),
+      classy: getClass(name, r),
     }
   )
 }
 
 // cross-plugin cells a result drives in addition to its own (e.g. karma's
 // asn_score lighting the asn cell). Computed independently of should_drop.
-function extra_cells(pi_name, r) {
-  const entry = registry[get_plugin_name(pi_name)]
+function extraCells(piName, r) {
+  const entry = registry[getPluginName(piName)]
   return entry?.extra ? entry.extra(r) || {} : {}
 }
 
-export { extra_cells, format_asn, format_bounce, format_default, format_fcrdns, format_helo, format_p0f, format_recipient, format_remote_host, format_result, format_results, get_class, get_plugin_name, get_remote_host, get_title, registry, should_drop }
+export { extraCells, formatAsn, formatBounce, formatDefault, formatFcrdns, formatHelo, formatP0f, formatRecipient, formatRemoteHost, formatResult, formatResults, getClass, getPluginName, getRemoteHost, getTitle, registry, shouldDrop }
 
-const defaultExport = { extra_cells, format_asn, format_bounce, format_default, format_fcrdns, format_helo, format_p0f, format_recipient, format_remote_host, format_result, format_results, get_class, get_plugin_name, get_remote_host, get_title, registry, should_drop }
+const defaultExport = { extraCells, formatAsn, formatBounce, formatDefault, formatFcrdns, formatHelo, formatP0f, formatRecipient, formatRemoteHost, formatResult, formatResults, getClass, getPluginName, getRemoteHost, getTitle, registry, shouldDrop }
 export default defaultExport

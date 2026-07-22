@@ -17,19 +17,19 @@ const regex = {
 
 const logger = {
   log: (message) => {
-    if (!api.suppress_logs) console.log(message)
+    if (!api.suppressLogs) console.log(message)
   },
 }
 
-api.suppress_logs = false
-api.set_log_suppressed = (value) => {
-  api.suppress_logs = Boolean(value)
+api.suppressLogs = false
+api.setLogSuppressed = (value) => {
+  api.suppressLogs = Boolean(value)
 }
 
-api.public_suffix_list = new Map()
-api.top_level_tlds = new Set()
-api.two_level_tlds = new Set()
-api.three_level_tlds = new Set()
+api.publicSuffixList = new Map()
+api.topLevelTlds = new Set()
+api.twoLevelTlds = new Set()
+api.threeLevelTlds = new Set()
 
 const normalizeHost = (host) => {
   host = host.toLowerCase()
@@ -42,26 +42,26 @@ const normalizeHost = (host) => {
   return host
 }
 
-api.is_public_suffix = (host) => {
+api.isPublicSuffix = (host) => {
   if (!host) return false
   host = normalizeHost(host)
 
-  if (api.public_suffix_list.has(host)) return true
+  if (api.publicSuffixList.has(host)) return true
 
-  const up_one_level = host.split('.').slice(1).join('.') // co.uk -> uk
-  if (!up_one_level) return false // no dot?
+  const upOneLevel = host.split('.').slice(1).join('.') // co.uk -> uk
+  if (!upOneLevel) return false // no dot?
 
-  const wildHost = `*.${up_one_level}`
-  if (api.public_suffix_list.has(wildHost)) {
+  const wildHost = `*.${upOneLevel}`
+  if (api.publicSuffixList.has(wildHost)) {
     // check exception list
-    if (api.public_suffix_list.has(`!${host}`)) return false
+    if (api.publicSuffixList.has(`!${host}`)) return false
     return true // matched a wildcard, ex: *.uk
   }
 
   return false
 }
 
-api.get_organizational_domain = (host) => {
+api.getOrganizationalDomain = (host) => {
   // the domain that was registered with a domain name registrar. See
   // https://datatracker.ietf.org/doc/draft-kucherawy-dmarc-base/?include_text=1
   //   section 3.2
@@ -78,9 +78,9 @@ api.get_organizational_domain = (host) => {
   for (let i = 1; i <= labels.length; i++) {
     if (!labels[i - 1]) return null // dot w/o label
     const tld = labels.slice(0, i).reverse().join('.')
-    if (api.is_public_suffix(tld)) {
+    if (api.isPublicSuffix(tld)) {
       greatest = i + 1
-    } else if (api.public_suffix_list.has(`!${tld}`)) {
+    } else if (api.publicSuffixList.has(`!${tld}`)) {
       greatest = i
     }
   }
@@ -95,7 +95,7 @@ api.get_organizational_domain = (host) => {
   return labels.slice(0, greatest).reverse().join('.')
 }
 
-api.split_hostname = (host, level) => {
+api.splitHostname = (host, level) => {
   if (typeof host !== 'string') return []
 
   if (!level || level < 1 || level > 3) {
@@ -108,15 +108,15 @@ api.split_hostname = (host, level) => {
   const split = ascii.split('.').reverse()
   let domain = ''
   // TLD
-  if (level >= 1 && split[0] && api.top_level_tlds.has(split[0])) {
+  if (level >= 1 && split[0] && api.topLevelTlds.has(split[0])) {
     domain = split.shift() + domain
   }
   // 2nd TLD
-  if (level >= 2 && split[0] && api.two_level_tlds.has(`${split[0]}.${domain}`)) {
+  if (level >= 2 && split[0] && api.twoLevelTlds.has(`${split[0]}.${domain}`)) {
     domain = `${split.shift()}.${domain}`
   }
   // 3rd TLD
-  if (level >= 3 && split[0] && api.three_level_tlds.has(`${split[0]}.${domain}`)) {
+  if (level >= 3 && split[0] && api.threeLevelTlds.has(`${split[0]}.${domain}`)) {
     domain = `${split.shift()}.${domain}`
   }
   // Domain
@@ -138,9 +138,9 @@ api.asParts = (host) => {
   for (let i = 1; i <= labels.length; i++) {
     if (!labels[i - 1]) return r // dot w/o label
     const tld = labels.slice(0, i).reverse().join('.')
-    if (api.is_public_suffix(tld)) {
+    if (api.isPublicSuffix(tld)) {
       greatest = i + 1
-    } else if (api.public_suffix_list.has(`!${tld}`)) {
+    } else if (api.publicSuffixList.has(`!${tld}`)) {
       greatest = i
     }
   }
@@ -161,14 +161,14 @@ api.asParts = (host) => {
 // Refuse a reload if the new container differs in size by more than 10% from
 // the old one. Guards against partial/truncated files. Skipped on first load
 // (current size 0).
-const RELOAD_SIZE_TOLERANCE = 0.1
+const reloadSizeTolerance = 0.1
 
-const within_tolerance = (next_size, current_size, label) => {
-  if (current_size === 0) return true
-  const drift = Math.abs(next_size - current_size) / current_size
-  if (drift > RELOAD_SIZE_TOLERANCE) {
+const withinTolerance = (nextSize, currentSize, label) => {
+  if (currentSize === 0) return true
+  const drift = Math.abs(nextSize - currentSize) / currentSize
+  if (drift > reloadSizeTolerance) {
     logger.log(
-      `${label} reload size drift ${(drift * 100).toFixed(1)}% exceeds ${RELOAD_SIZE_TOLERANCE * 100}% (${current_size} -> ${next_size}); keeping existing`,
+      `${label} reload size drift ${(drift * 100).toFixed(1)}% exceeds ${reloadSizeTolerance * 100}% (${currentSize} -> ${nextSize}); keeping existing`,
     )
     return false
   }
@@ -177,9 +177,9 @@ const within_tolerance = (next_size, current_size, label) => {
 
 // Build a fresh PSL map from disk. Caller swaps it into api atomically;
 // if the load fails or yields nothing usable, the existing map is untouched.
-const build_psl_map = async () => {
+const buildPslMap = async () => {
   // Parsing rules: http://publicsuffix.org/list/
-  const entries = await load_list_from_file('public-suffix-list')
+  const entries = await loadListFromFile('public-suffix-list')
   const next = new Map()
   for (const entry of entries) {
     const suffix = entry.split(/\s/).shift()
@@ -194,10 +194,10 @@ const build_psl_map = async () => {
 
 // Best-effort: any failure logs a warning and leaves the existing map intact.
 // Initial-load failure is caught by the post-condition check in `api.ready`.
-api.load_public_suffix_list = async () => {
+api.loadPublicSuffixList = async () => {
   let next
   try {
-    next = await build_psl_map()
+    next = await buildPslMap()
   } catch (err) {
     logger.log(`public-suffix-list reload failed: ${err.message}; keeping existing`)
     return
@@ -206,18 +206,18 @@ api.load_public_suffix_list = async () => {
     logger.log('public-suffix-list reload produced an empty map; keeping existing')
     return
   }
-  if (!within_tolerance(next.size, api.public_suffix_list.size, 'public-suffix-list')) return
+  if (!withinTolerance(next.size, api.publicSuffixList.size, 'public-suffix-list')) return
 
-  api.public_suffix_list = next
+  api.publicSuffixList = next
   logger.log(`loaded Public Suffixes: ${next.size} `)
 }
 
-const build_tld_sets = async () => {
+const buildTldSets = async () => {
   const [top, two, three, extra] = await Promise.all([
-    load_list_from_file('top-level-tlds'),
-    load_list_from_file('two-level-tlds'),
-    load_list_from_file('three-level-tlds'),
-    load_list_from_file('extra-tlds'),
+    loadListFromFile('top-level-tlds'),
+    loadListFromFile('two-level-tlds'),
+    loadListFromFile('three-level-tlds'),
+    loadListFromFile('extra-tlds'),
   ])
 
   const sets = { top: new Set(top), two: new Set(two), three: new Set(three) }
@@ -229,10 +229,10 @@ const build_tld_sets = async () => {
   return sets
 }
 
-api.load_tld_files = async () => {
+api.loadTldFiles = async () => {
   let next
   try {
-    next = await build_tld_sets()
+    next = await buildTldSets()
   } catch (err) {
     logger.log(`tld files reload failed: ${err.message}; keeping existing`)
     return
@@ -243,8 +243,9 @@ api.load_tld_files = async () => {
       logger.log(`${t} tld reload produced an empty set; keeping existing`)
       continue
     }
-    if (within_tolerance(next[t].size, api[`${t}_level_tlds`].size, `${t}-level-tlds`)) {
-      api[`${t}_level_tlds`] = next[t]
+    const property = `${t}LevelTlds`
+    if (withinTolerance(next[t].size, api[property].size, `${t}-level-tlds`)) {
+      api[property] = next[t]
     } else {
       logger.log(`skipping ${t}-level-tlds reload due to size drift`)
     }
@@ -253,7 +254,7 @@ api.load_tld_files = async () => {
   logger.log(`loaded TLD files: 1=${next.top.size} 2=${next.two.size} 3=${next.three.size}`)
 }
 
-const load_list_from_file = async (name) => {
+const loadListFromFile = async (name) => {
   let filePath = path.resolve(packageRoot, 'etc', name)
   try {
     await fsp.access(filePath)
@@ -278,13 +279,13 @@ const load_list_from_file = async (name) => {
 // Reloads are best-effort and log on failure, so this is the only place that
 // can signal a hard initial-load failure.
 api.ready = (async () => {
-  await api.load_tld_files()
-  await api.load_public_suffix_list()
+  await api.loadTldFiles()
+  await api.loadPublicSuffixList()
   if (
-    api.public_suffix_list.size === 0 ||
-    api.top_level_tlds.size === 0 ||
-    api.two_level_tlds.size === 0 ||
-    api.three_level_tlds.size === 0
+    api.publicSuffixList.size === 0 ||
+    api.topLevelTlds.size === 0 ||
+    api.twoLevelTlds.size === 0 ||
+    api.threeLevelTlds.size === 0
   ) {
     throw new Error('@tarakamail/tld initial load failed: one or more lists are empty')
   }
@@ -297,7 +298,7 @@ setInterval(
   async () => {
     try {
       const updated = await update.updatePSLfile()
-      if (updated) await api.load_public_suffix_list()
+      if (updated) await api.loadPublicSuffixList()
     } catch (err) {
       logger.log(`PSL update check failed: ${err.message}`)
     }
@@ -307,13 +308,13 @@ setInterval(
 
 export default api
 export const asParts = api.asParts
-export const get_organizational_domain = api.get_organizational_domain
-export const is_public_suffix = api.is_public_suffix
-export const load_public_suffix_list = api.load_public_suffix_list
-export const load_tld_files = api.load_tld_files
-export const public_suffix_list = api.public_suffix_list
+export const getOrganizationalDomain = api.getOrganizationalDomain
+export const isPublicSuffix = api.isPublicSuffix
+export const loadPublicSuffixList = api.loadPublicSuffixList
+export const loadTldFiles = api.loadTldFiles
+export const publicSuffixList = api.publicSuffixList
 export const ready = api.ready
-export const split_hostname = api.split_hostname
-export const three_level_tlds = api.three_level_tlds
-export const top_level_tlds = api.top_level_tlds
-export const two_level_tlds = api.two_level_tlds
+export const splitHostname = api.splitHostname
+export const threeLevelTlds = api.threeLevelTlds
+export const topLevelTlds = api.topLevelTlds
+export const twoLevelTlds = api.twoLevelTlds

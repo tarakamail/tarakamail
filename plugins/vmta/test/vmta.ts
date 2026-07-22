@@ -7,7 +7,7 @@ const testState = {}
 // npm modules
 
 //Default config
-var default_config = {
+var defaultConfig = {
     main: {},
     mta1: { ip: "1.1.1.1", host: "host1" },
     mta2: { ip: "2.2.2.2", host: "host2" }
@@ -16,7 +16,7 @@ var default_config = {
 beforeEach(() => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     testState.plugin = new fixtures.plugin('index');
-    testState.plugin.cfg = default_config;
+    testState.plugin.cfg = defaultConfig;
 
     testState.connection = new fixtures.connection.createConnection();
     testState.connection.transaction = fixtures.transaction.createTransaction();
@@ -42,7 +42,7 @@ describe('VMTA plugin', function () {
 describe('VMTA config file', function () {
     it('loads "vmta.ini" from "config/vmta.ini"', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        testState.plugin.load_vmta_ini();
+        testState.plugin.loadVmtaIni();
 
         assert.ok(testState.plugin.cfg);
 

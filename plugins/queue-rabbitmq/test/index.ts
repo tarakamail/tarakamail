@@ -123,14 +123,14 @@ let plugin
 
 // a connection whose transaction yields `body` to the queue hook
 const txnConnection = (body = 'an email') => ({
-  transaction: { message_stream: { get_data: (cb) => cb(body) } },
+  transaction: { messageStream: { getData: (cb) => cb(body) } },
 })
 
 // build a plugin pinned to a given main.module ('amqp' | 'amqplib')
 const makePlugin = (module = 'amqp') => {
   const plugin = makeHarakaPlugin('rabbitmq', { register: false })
-  const orig = plugin.load_rabbitmq_ini
-  plugin.load_rabbitmq_ini = function () {
+  const orig = plugin.loadRabbitmqIni
+  plugin.loadRabbitmqIni = function () {
     orig.call(this)
     this.cfg.main.module = module
   }
@@ -145,13 +145,13 @@ beforeEach(() => {
 
 describe('load_rabbitmq_ini', () => {
   it('loads config/rabbitmq.ini', () => {
-    plugin.load_rabbitmq_ini()
+    plugin.loadRabbitmqIni()
     assert.ok(plugin.cfg.rabbitmq)
     assert.equal(plugin.cfg.main.module, 'amqp')
   })
 
   it('coerces the documented booleans', () => {
-    plugin.load_rabbitmq_ini()
+    plugin.loadRabbitmqIni()
     assert.equal(plugin.cfg.rabbitmq.confirm, true)
     assert.equal(plugin.cfg.rabbitmq.durable, true)
     assert.equal(plugin.cfg.rabbitmq.autoDelete, false)
@@ -201,7 +201,7 @@ describe('register (amqp module)', () => {
 describe('amqp_queue', () => {
   it('calls next() with no transaction', () => {
     let args = 'unset'
-    plugin.amqp_queue((...a) => (args = a), {})
+    plugin.amqpQueue((...a) => (args = a), {})
     assert.deepEqual(args, [])
   })
 
@@ -210,7 +210,7 @@ describe('amqp_queue', () => {
     plugin.register()
     amqpMock.connections[0].emit('ready')
     let action
-    plugin.amqp_queue((a) => (action = a), txnConnection('msg-body'))
+    plugin.amqpQueue((a) => (action = a), txnConnection('msg-body'))
     assert.equal(action, constants.OK)
     assert.equal(amqpMock.connections[0].published.buf, 'msg-body')
   })
@@ -221,7 +221,7 @@ describe('amqp_queue', () => {
     amqpMock.connections[0].emit('ready')
     amqpMock.publishError = new Error('nack')
     let action = 'unset'
-    plugin.amqp_queue((a) => (action = a), txnConnection())
+    plugin.amqpQueue((a) => (action = a), txnConnection())
     assert.equal(action, undefined)
     assert.equal(amqpMock.connections.length, 2) // re-connected
   })
@@ -274,7 +274,7 @@ describe('register (amqplib module)', () => {
 describe('rabbitmq_queue', () => {
   it('calls next() with no transaction', () => {
     let args = 'unset'
-    plugin.rabbitmq_queue((...a) => (args = a), {})
+    plugin.rabbitmqQueue((...a) => (args = a), {})
     assert.deepEqual(args, [])
   })
 
@@ -282,7 +282,7 @@ describe('rabbitmq_queue', () => {
     const plugin = makePlugin('amqplib')
     plugin.register()
     let action
-    plugin.rabbitmq_queue((a) => (action = a), txnConnection('body'))
+    plugin.rabbitmqQueue((a) => (action = a), txnConnection('body'))
     assert.equal(action, constants.OK)
     assert.equal(amqplibMock.lastSend.b, 'body')
   })
@@ -292,7 +292,7 @@ describe('rabbitmq_queue', () => {
     plugin.register()
     amqplibMock.sendResult = false
     let action = 'unset'
-    plugin.rabbitmq_queue((a) => (action = a), txnConnection())
+    plugin.rabbitmqQueue((a) => (action = a), txnConnection())
     assert.equal(action, undefined)
   })
 })

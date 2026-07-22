@@ -21,8 +21,8 @@ class HostPool {
    * @param {number} [retry_secs=10] — how long to wait before re-probing a dead host
    * @param {{ logger?: {warn?:Function, info?:Function}, shuffle?: boolean }} [opts]
    */
-  constructor(hostports_str, retry_secs, opts = {}) {
-    const hosts = (hostports_str || '')
+  constructor(hostportsStr, retrySecs, opts = {}) {
+    const hosts = (hostportsStr || '')
       .trim()
       .split(/[\s,]+/)
       .map((hostport) => {
@@ -34,11 +34,11 @@ class HostPool {
           return { host: hostport, port: 25 }
         }
       })
-    this.hostports_str = hostports_str
+    this.hostportsStr = hostportsStr
     this.hosts = opts.shuffle === false ? hosts : shuffle(hosts)
-    this.dead_hosts = {} // hostport => true
-    this.last_i = 0
-    this.retry_secs = retry_secs || 10
+    this.deadHosts = {} // hostport => true
+    this.lastI = 0
+    this.retrySecs = retrySecs || 10
     this.logger = opts.logger
   }
 
@@ -48,56 +48,56 @@ class HostPool {
    */
   failed(host, port) {
     const key = `${host}:${port}`
-    const retry_msecs = this.retry_secs * 1000
-    this.dead_hosts[key] = true
+    const retryMsecs = this.retrySecs * 1000
+    this.deadHosts[key] = true
 
-    const cb_if_still_dead = () => {
+    const cbIfStillDead = () => {
       this.logger?.warn?.(
-        `${host} ${key} is still dead, will retry in ${this.retry_secs} secs`,
+        `${host} ${key} is still dead, will retry in ${this.retrySecs} secs`,
       )
-      this.dead_hosts[key] = true
+      this.deadHosts[key] = true
       setTimeout(() => {
-        this.probe_dead_host(host, port, cb_if_still_dead, cb_if_alive)
-      }, retry_msecs)
+        this.probeDeadHost(host, port, cbIfStillDead, cbIfAlive)
+      }, retryMsecs)
     }
 
-    const cb_if_alive = () => {
+    const cbIfAlive = () => {
       this.logger?.info?.(`${host} ${key} is back! adding back into pool`)
-      delete this.dead_hosts[key]
+      delete this.deadHosts[key]
     }
 
     setTimeout(() => {
-      this.probe_dead_host(host, port, cb_if_still_dead, cb_if_alive)
-    }, retry_msecs)
+      this.probeDeadHost(host, port, cbIfStillDead, cbIfAlive)
+    }, retryMsecs)
   }
 
-  probe_dead_host(host, port, cb_if_still_dead, cb_if_alive) {
+  probeDeadHost(host, port, cbIfStillDead, cbIfAlive) {
     this.logger?.info?.(`probing dead host ${host}:${port}`)
 
-    const connect_timeout_ms = 200
+    const connectTimeoutMs = 200
     let s
     try {
-      s = this.get_socket()
-      s.setTimeout(connect_timeout_ms, () => {
+      s = this.getSocket()
+      s.setTimeout(connectTimeoutMs, () => {
         s.destroy()
-        cb_if_still_dead()
+        cbIfStillDead()
       })
       s.on('error', () => {
         s.destroy()
-        cb_if_still_dead()
+        cbIfStillDead()
       })
       s.connect(port, host, () => {
-        cb_if_alive()
+        cbIfAlive()
         s.destroy()
       })
     } catch (e) {
-      this.logger?.warn?.(`ERROR in probe_dead_host, got error ${e}`)
+      this.logger?.warn?.(`ERROR in probeDeadHost, got error ${e}`)
       throw e
     }
   }
 
   // Overrideable for unit tests.
-  get_socket() {
+  getSocket() {
     return new net.Socket()
   }
 
@@ -106,20 +106,20 @@ class HostPool {
    * next one anyway — protects against widespread transient failures making
    * us refuse traffic to a still-functional backend.
    */
-  get_host() {
+  getHost() {
     let host
     let found
 
-    let first_i = this.last_i + 1
-    if (first_i >= this.hosts.length) first_i = 0
+    let firstI = this.lastI + 1
+    if (firstI >= this.hosts.length) firstI = 0
 
     for (let i = 0; i < this.hosts.length; ++i) {
-      let j = i + first_i
+      let j = i + firstI
       if (j >= this.hosts.length) j -= this.hosts.length
       host = this.hosts[j]
       const key = `${host.host}:${host.port}`
-      if (this.dead_hosts[key]) continue
-      this.last_i = j
+      if (this.deadHosts[key]) continue
+      this.lastI = j
       found = true
       break
     }
@@ -127,10 +127,10 @@ class HostPool {
     if (found) return host
 
     this.logger?.warn?.(
-      `no working hosts found, retrying a dead one, config is '${this.hostports_str}'`,
+      `no working hosts found, retrying a dead one, config is '${this.hostportsStr}'`,
     )
-    this.last_i = first_i
-    return this.hosts[first_i]
+    this.lastI = firstI
+    return this.hosts[firstI]
   }
 }
 

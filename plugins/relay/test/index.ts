@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 const testState = {}
 
-const _set_up = () => {
+const _setUp = () => {
   testState.plugin = makePlugin('relay', { register: false })
   testState.plugin.cfg = {}
   testState.connection = makeConnection()
@@ -14,7 +14,7 @@ const _set_up = () => {
 
 describe('relay', () => {
   describe('plugin', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('should have register function', () => {
       assert.ok(testState.plugin)
@@ -28,23 +28,23 @@ describe('relay', () => {
   })
 
   describe('load_config_files', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('relay.ini', () => {
-      testState.plugin.load_relay_ini()
+      testState.plugin.loadRelayIni()
       assert.ok(typeof testState.plugin.cfg === 'object')
       assert.ok(testState.plugin.cfg)
       assert.ok(testState.plugin.cfg.relay)
     })
 
     it('relay_dest_domains.ini', () => {
-      testState.plugin.load_dest_domains()
+      testState.plugin.loadDestDomains()
       assert.ok(typeof testState.plugin.dest === 'object')
     })
   })
 
   describe('load_acls', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('strips inline comments from entries', () => {
       testState.plugin.config.get = (name) => {
@@ -52,8 +52,8 @@ describe('relay', () => {
           return ['8.8.8.8/32 # my machine', '10.0.0.0/8']
         return []
       }
-      testState.plugin.load_acls()
-      assert.deepEqual(testState.plugin.acl_allow, ['8.8.8.8/32', '10.0.0.0/8'])
+      testState.plugin.loadAcls()
+      assert.deepEqual(testState.plugin.aclAllow, ['8.8.8.8/32', '10.0.0.0/8'])
     })
 
     it('removes entries that become empty afterAll comment stripping', () => {
@@ -62,8 +62,8 @@ describe('relay', () => {
           return ['# whole line comment', '127.0.0.1/32']
         return []
       }
-      testState.plugin.load_acls()
-      assert.deepEqual(testState.plugin.acl_allow, ['127.0.0.1/32'])
+      testState.plugin.loadAcls()
+      assert.deepEqual(testState.plugin.aclAllow, ['127.0.0.1/32'])
     })
 
     it('removes entries with invalid IP addresses', () => {
@@ -71,8 +71,8 @@ describe('relay', () => {
         if (name === 'relay_acl_allow') return ['not-an-ip/32', '127.0.0.1/32']
         return []
       }
-      testState.plugin.load_acls()
-      assert.deepEqual(testState.plugin.acl_allow, ['127.0.0.1/32'])
+      testState.plugin.loadAcls()
+      assert.deepEqual(testState.plugin.aclAllow, ['127.0.0.1/32'])
     })
 
     it('appends /32 for bare IPv4 entries missing a mask', () => {
@@ -80,8 +80,8 @@ describe('relay', () => {
         if (name === 'relay_acl_allow') return ['192.168.1.1']
         return []
       }
-      testState.plugin.load_acls()
-      assert.deepEqual(testState.plugin.acl_allow, ['192.168.1.1/32'])
+      testState.plugin.loadAcls()
+      assert.deepEqual(testState.plugin.aclAllow, ['192.168.1.1/32'])
     })
 
     it('security: comment-tainted entry does not open relay for all IPs', () => {
@@ -90,53 +90,53 @@ describe('relay', () => {
         if (name === 'relay_acl_allow') return ['8.8.8.8/32 # my machine']
         return []
       }
-      testState.plugin.load_acls()
+      testState.plugin.loadAcls()
       testState.connection.remote.ip = '13.37.42.42'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
     })
   })
 
   describe('is_acl_allowed', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('bare IP', () => {
-      testState.plugin.acl_allow = ['127.0.0.6']
+      testState.plugin.aclAllow = ['127.0.0.6']
       testState.connection.remote.ip = '127.0.0.6'
-      assert.equal(true, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(true, testState.plugin.isAclAllowed(testState.connection))
       testState.connection.remote.ip = '127.0.0.5'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
       testState.connection.remote.ip = '127.0.1.5'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
     })
 
     it('netmask', () => {
-      testState.plugin.acl_allow = ['127.0.0.6/24']
+      testState.plugin.aclAllow = ['127.0.0.6/24']
       testState.connection.remote.ip = '127.0.0.6'
-      assert.equal(true, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(true, testState.plugin.isAclAllowed(testState.connection))
       testState.connection.remote.ip = '127.0.0.5'
-      assert.equal(true, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(true, testState.plugin.isAclAllowed(testState.connection))
       testState.connection.remote.ip = '127.0.1.5'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
     })
 
     it('mixed (ipv4 & ipv6 (Issue #428))', () => {
       testState.connection.remote.ip = '2607:f060:b008:feed::2'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
 
-      testState.plugin.acl_allow = ['2607:f060:b008:feed::2/64']
+      testState.plugin.aclAllow = ['2607:f060:b008:feed::2/64']
       testState.connection.remote.ip = '2607:f060:b008:feed::2'
-      assert.equal(true, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(true, testState.plugin.isAclAllowed(testState.connection))
 
-      testState.plugin.acl_allow = ['127.0.0.6/24']
+      testState.plugin.aclAllow = ['127.0.0.6/24']
       testState.connection.remote.ip = '2607:f060:b008:feed::2'
-      assert.equal(false, testState.plugin.is_acl_allowed(testState.connection))
+      assert.equal(false, testState.plugin.isAclAllowed(testState.connection))
     })
   })
 
   describe('acl', () => {
     beforeEach(() => {
       testState.plugin = makePlugin('relay', { register: false })
-      testState.plugin.cfg = { relay: { dest_domains: true } }
+      testState.plugin.cfg = { relay: { destDomains: true } }
       testState.connection = makeConnection()
     })
 
@@ -144,7 +144,7 @@ describe('relay', () => {
       testState.plugin.cfg.relay.acl = false
       testState.plugin.acl(() => {}, testState.connection)
       await new Promise((resolve) => {
-        testState.plugin.pass_relaying((rc) => {
+        testState.plugin.passRelaying((rc) => {
           assert.equal(undefined, rc)
           resolve()
         }, testState.connection)
@@ -155,7 +155,7 @@ describe('relay', () => {
       testState.plugin.cfg.relay.acl = true
       testState.plugin.acl(() => {}, testState.connection)
       await new Promise((resolve) => {
-        testState.plugin.pass_relaying((rc) => {
+        testState.plugin.passRelaying((rc) => {
           assert.equal(undefined, rc)
           assert.equal(false, testState.connection.relaying)
           resolve()
@@ -166,10 +166,10 @@ describe('relay', () => {
     it('relay.acl=true, hit', async () => {
       testState.plugin.cfg.relay.acl = true
       testState.connection.remote.ip = '1.1.1.1'
-      testState.plugin.acl_allow = ['1.1.1.1/32']
+      testState.plugin.aclAllow = ['1.1.1.1/32']
       testState.plugin.acl(() => {}, testState.connection)
       await new Promise((resolve) => {
-        testState.plugin.pass_relaying((rc) => {
+        testState.plugin.passRelaying((rc) => {
           assert.equal(OK, rc)
           assert.equal(true, testState.connection.relaying)
           resolve()
@@ -180,10 +180,10 @@ describe('relay', () => {
     it('relay.acl=true, hit, missing mask', async () => {
       testState.plugin.cfg.relay.acl = true
       testState.connection.remote.ip = '1.1.1.1'
-      testState.plugin.acl_allow = ['1.1.1.1']
+      testState.plugin.aclAllow = ['1.1.1.1']
       testState.plugin.acl(() => {}, testState.connection)
       await new Promise((resolve) => {
-        testState.plugin.pass_relaying((rc) => {
+        testState.plugin.passRelaying((rc) => {
           assert.equal(OK, rc)
           assert.equal(true, testState.connection.relaying)
           resolve()
@@ -194,10 +194,10 @@ describe('relay', () => {
     it('relay.acl=true, hit, net', async () => {
       testState.plugin.cfg.relay.acl = true
       testState.connection.remote.ip = '1.1.1.1'
-      testState.plugin.acl_allow = ['1.1.1.1/24']
+      testState.plugin.aclAllow = ['1.1.1.1/24']
       testState.plugin.acl(() => {}, testState.connection)
       await new Promise((resolve) => {
-        testState.plugin.pass_relaying((rc) => {
+        testState.plugin.passRelaying((rc) => {
           assert.equal(OK, rc)
           assert.equal(true, testState.connection.relaying)
           resolve()
@@ -209,15 +209,15 @@ describe('relay', () => {
   describe('dest_domains', () => {
     beforeEach(() => {
       testState.plugin = makePlugin('relay', { register: false })
-      testState.plugin.cfg = { relay: { dest_domains: true } }
+      testState.plugin.cfg = { relay: { destDomains: true } }
 
       testState.connection = makeConnection({ withTxn: true })
     })
 
     it('relay.dest_domains=false', async () => {
-      testState.plugin.cfg.relay.dest_domains = false
+      testState.plugin.cfg.relay.destDomains = false
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(undefined, rc)
             resolve()
@@ -231,7 +231,7 @@ describe('relay', () => {
     it('relaying', async () => {
       testState.connection.relaying = true
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(undefined, rc)
             assert.equal(
@@ -248,7 +248,7 @@ describe('relay', () => {
 
     it('no config', async () => {
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(undefined, rc)
             assert.equal(
@@ -266,7 +266,7 @@ describe('relay', () => {
     it('action=undef', async () => {
       testState.plugin.dest = { domains: { foo: '{"action":"dunno"}' } }
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(DENY, rc)
             assert.equal(
@@ -284,7 +284,7 @@ describe('relay', () => {
     it('action=deny', async () => {
       testState.plugin.dest = { domains: { foo: '{"action":"deny"}' } }
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(DENY, rc)
             assert.equal(
@@ -302,7 +302,7 @@ describe('relay', () => {
     it('action=continue', async () => {
       testState.plugin.dest = { domains: { foo: '{"action":"continue"}' } }
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(CONT, rc)
             assert.equal(
@@ -320,7 +320,7 @@ describe('relay', () => {
     it('action=accept', async () => {
       testState.plugin.dest = { domains: { foo: '{"action":"continue"}' } }
       await new Promise((resolve) => {
-        testState.plugin.dest_domains(
+        testState.plugin.destDomains(
           (rc) => {
             assert.equal(CONT, rc)
             assert.equal(
@@ -339,16 +339,16 @@ describe('relay', () => {
   describe('force_routing', () => {
     beforeEach(() => {
       testState.plugin = makePlugin('relay', { register: false })
-      testState.plugin.cfg = { relay: { force_routing: true } }
+      testState.plugin.cfg = { relay: { forceRouting: true } }
       testState.plugin.dest = {}
 
       testState.connection = makeConnection({ withTxn: true })
     })
 
     it('relay.force_routing=false', async () => {
-      testState.plugin.cfg.relay.force_routing = false
+      testState.plugin.cfg.relay.forceRouting = false
       await new Promise((resolve) => {
-        testState.plugin.force_routing(
+        testState.plugin.forceRouting(
           (rc) => {
             assert.equal(undefined, rc)
             resolve()
@@ -361,7 +361,7 @@ describe('relay', () => {
 
     it('dest_domains empty', async () => {
       await new Promise((resolve) => {
-        testState.plugin.force_routing(
+        testState.plugin.forceRouting(
           (rc) => {
             assert.equal(undefined, rc)
             resolve()
@@ -375,7 +375,7 @@ describe('relay', () => {
     it('dest_domains, no route', async () => {
       testState.plugin.dest = { domains: { foo: '{"action":"blah blah"}' } }
       await new Promise((resolve) => {
-        testState.plugin.force_routing(
+        testState.plugin.forceRouting(
           (rc, nexthop) => {
             assert.equal(undefined, rc)
             assert.equal(undefined, nexthop)
@@ -392,7 +392,7 @@ describe('relay', () => {
         domains: { foo: '{"action":"blah blah","nexthop":"other-server"}' },
       }
       await new Promise((resolve) => {
-        testState.plugin.force_routing(
+        testState.plugin.forceRouting(
           (rc, nexthop) => {
             assert.equal(OK, rc)
             assert.equal('other-server', nexthop)
@@ -412,7 +412,7 @@ describe('relay', () => {
         },
       }
       await new Promise((resolve) => {
-        testState.plugin.force_routing(
+        testState.plugin.forceRouting(
           (rc, nexthop) => {
             assert.equal(OK, rc)
             assert.equal('any-server', nexthop)
@@ -426,14 +426,14 @@ describe('relay', () => {
   })
 
   describe('all', () => {
-    beforeEach(_set_up)
+    beforeEach(_setUp)
 
     it('register_hook() should register available function', () => {
       assert.ok(testState.plugin.all)
       assert.equal('function', typeof testState.plugin.all)
       testState.plugin.register()
       testState.plugin.cfg.relay.all = true
-      testState.plugin.register_hook('rcpt', 'all') // register() doesn't b/c config is disabled
+      testState.plugin.registerHook('rcpt', 'all') // register() doesn't b/c config is disabled
       assert.equal(testState.plugin.hooks.rcpt[0], 'all')
     })
 

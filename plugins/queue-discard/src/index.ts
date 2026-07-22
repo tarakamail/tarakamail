@@ -3,15 +3,15 @@
 import constants from '@tarakamail/constants'
 
 export function register () {
-    this.register_hook('queue', 'discard')
-    this.register_hook('queue_outbound', 'discard')
+    this.registerHook('queue', 'discard')
+    this.registerHook('queue_outbound', 'discard')
 }
 
 export function discard(next, connection) {
     const txn = connection.transaction
 
-    const q_wants = txn.notes.get('queue.wants')
-    if (q_wants && q_wants !== 'discard') return next()
+    const qWants = txn.notes.get('queue.wants')
+    if (qWants && qWants !== 'discard') return next()
 
     function discard() {
         connection.loginfo('discarding message')
@@ -21,7 +21,7 @@ export function discard(next, connection) {
 
     if (connection.notes.discard) return discard()
     if (txn.notes.discard) return discard()
-    if (q_wants === 'discard') return discard()
+    if (qWants === 'discard') return discard()
     if (this.allowDiscard) return discard()
 
     // Allow other queue plugins to deliver

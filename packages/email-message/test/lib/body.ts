@@ -3,45 +3,45 @@ import * as assert from "node:assert"
 import Body from "../../src/lib/body"
 const api = {}
 
-const _fill_body = (body, quote = '') => {
+const _fillBody = (body, quote = '') => {
   // Body.bodytext retains the original received text beforeAll filters are
   // applied so the filtered text isn't tested against URIBLs, etc. Since we
   // want to test filter output, we pull out the parsed body parts that are
   // passed to the transaction.
 
   body.state = 'headers'
-  body.parse_more(
+  body.parseMore(
     `Content-Type: multipart/alternative; boundary=${quote}abcdef${quote}\n`,
   )
-  body.parse_more('From: =?US-ASCII*EN?Q?Keith_Moore?= <moore@cs.utk.edu>\n')
-  body.parse_more('\n')
-  body.parse_more('--abcdef\n')
-  body.parse_more('Content-Type: text/plain; charset=UTF-8; format=flowed;\n')
-  body.parse_more(' URL*0="ftp://"\n')
-  body.parse_more(' URL*1="cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar"\n')
-  body.parse_more(" title*=us-ascii'en-us'This%20is%20%2A%2A%2Afun%2A%2A%2A\n")
-  body.parse_more('Content-Transfer-Encoding: quoted-printable\n')
-  body.parse_more('\n')
-  body.parse_more('Some text for your =\n')
-  body.parse_more('testing pleasure.   \n')
-  body.parse_more('Yup that was some text all right.\n')
-  body.parse_more('\n')
-  let text = body.parse_more('--abcdef\n')
-  body.parse_more('Content-Type: text/html; charset=UTF-8;\n')
-  body.parse_more(" title*0*=us-ascii'en'This%20is%20even%20more%20\n")
-  body.parse_more(' title*1*=%2A%2A%2Afun%2A%2A%2A%20\n')
-  body.parse_more(' title*2="isn\'t it!"\n')
-  body.parse_more('Content-Disposition: inline; \n')
-  body.parse_more(
+  body.parseMore('From: =?US-ASCII*EN?Q?Keith_Moore?= <moore@cs.utk.edu>\n')
+  body.parseMore('\n')
+  body.parseMore('--abcdef\n')
+  body.parseMore('Content-Type: text/plain; charset=UTF-8; format=flowed;\n')
+  body.parseMore(' URL*0="ftp://"\n')
+  body.parseMore(' URL*1="cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar"\n')
+  body.parseMore(" title*=us-ascii'en-us'This%20is%20%2A%2A%2Afun%2A%2A%2A\n")
+  body.parseMore('Content-Transfer-Encoding: quoted-printable\n')
+  body.parseMore('\n')
+  body.parseMore('Some text for your =\n')
+  body.parseMore('testing pleasure.   \n')
+  body.parseMore('Yup that was some text all right.\n')
+  body.parseMore('\n')
+  let text = body.parseMore('--abcdef\n')
+  body.parseMore('Content-Type: text/html; charset=UTF-8;\n')
+  body.parseMore(" title*0*=us-ascii'en'This%20is%20even%20more%20\n")
+  body.parseMore(' title*1*=%2A%2A%2Afun%2A%2A%2A%20\n')
+  body.parseMore(' title*2="isn\'t it!"\n')
+  body.parseMore('Content-Disposition: inline; \n')
+  body.parseMore(
     '  filename*0="marketron_lbasubmission_FTA Cricket Brentwood 3006445\n',
   )
-  body.parse_more(' Jackso"; filename*1="n TN_08282017.xlsx"\n')
-  body.parse_more('\n')
-  body.parse_more('<p>This is some HTML, yo.<br>\n')
-  body.parse_more("It's pretty rad.</p>\n")
-  body.parse_more('\n')
-  let html = body.parse_more('--abcdef--\n')
-  body.parse_end()
+  body.parseMore(' Jackso"; filename*1="n TN_08282017.xlsx"\n')
+  body.parseMore('\n')
+  body.parseMore('<p>This is some HTML, yo.<br>\n')
+  body.parseMore("It's pretty rad.</p>\n")
+  body.parseMore('\n')
+  let html = body.parseMore('--abcdef--\n')
+  body.parseEnd()
 
   text = text
     .toString()
@@ -55,18 +55,18 @@ const _fill_body = (body, quote = '') => {
   return [text, html]
 }
 
-const _fill_empty_body = (body) => {
+const _fillEmptyBody = (body) => {
   body.state = 'headers'
-  body.parse_more('Content-Type: multipart/alternative; boundary=abcdef\n')
-  body.parse_more('\n')
-  body.parse_more('--abcdef\n')
-  body.parse_more('Content-Type: text/plain; charset=UTF-8; format=flowed;\n')
-  body.parse_more('\n')
-  let text = body.parse_more('--abcdef\n')
-  body.parse_more('Content-Type: text/html; charset=UTF-8;\n')
-  body.parse_more('\n')
-  let html = body.parse_more('--abcdef--\n')
-  body.parse_end()
+  body.parseMore('Content-Type: multipart/alternative; boundary=abcdef\n')
+  body.parseMore('\n')
+  body.parseMore('--abcdef\n')
+  body.parseMore('Content-Type: text/plain; charset=UTF-8; format=flowed;\n')
+  body.parseMore('\n')
+  let text = body.parseMore('--abcdef\n')
+  body.parseMore('Content-Type: text/html; charset=UTF-8;\n')
+  body.parseMore('\n')
+  let html = body.parseMore('--abcdef--\n')
+  body.parseEnd()
 
   text = text
     .toString()
@@ -84,7 +84,7 @@ describe('body', () => {
   describe('basic', () => {
     it('children', () => {
       const body = new Body()
-      _fill_body(body)
+      _fillBody(body)
 
       assert.equal(body.children.length, 2)
     })
@@ -140,7 +140,7 @@ describe('body', () => {
 
       for (const data of tests) {
         const body = new Body()
-        body.add_filter(() => {})
+        body.addFilter(() => {})
 
         const lines = [
           'Content-type: multipart/alternative;\n',
@@ -156,9 +156,9 @@ describe('body', () => {
         ]
         body.state = 'headers' // HACK
         for (const line of lines) {
-          body.parse_more(line)
+          body.parseMore(line)
         }
-        body.parse_end()
+        body.parseEnd()
 
         assert.equal(
           data[3],
@@ -171,14 +171,14 @@ describe('body', () => {
     it('parse_start with invalid CTE', () => {
       const body = new Body()
       body.header.add('Content-Transfer-Encoding', 'invalid-cte')
-      body.parse_more('\n') // Transition to body
+      body.parseMore('\n') // Transition to body
       assert.equal(body.state, 'body')
     })
 
     it('parse_attachment large data', () => {
       const body = new Body()
       body.header.add('Content-Type', 'application/octet-stream')
-      body.parse_more('\n')
+      body.parseMore('\n')
 
       // buf_siz is 65536
       const large = Buffer.alloc(70000, 'a')
@@ -187,12 +187,12 @@ describe('body', () => {
           assert.equal(chunk.length, 70000)
         })
       })
-      body.parse_more(large)
+      body.parseMore(large)
     })
 
     it('decode_base64 with small chunks', () => {
       const body = new Body()
-      const data = body.decode_base64(Buffer.from('YQ==')) // 'a'
+      const data = body.decodeBase64(Buffer.from('YQ==')) // 'a'
       assert.equal(data.toString(), 'a')
     })
   })
@@ -200,39 +200,39 @@ describe('body', () => {
   describe('banners', () => {
     it('banner', () => {
       const body = new Body()
-      body.set_banner(['A text banner', 'An HTML banner'])
-      const parts = _fill_body(body)
+      body.setBanner(['A text banner', 'An HTML banner'])
+      const parts = _fillBody(body)
 
       assert.ok(/A text banner$/.test(parts[0]))
       assert.ok(/<P>An HTML banner<\/P>$/.test(parts[1]))
     })
 
     it('insert_banner', () => {
-      let content_type
+      let contentType
       let buf
-      let new_buf
+      let newBuf
       const enc = 'UTF-8'
 
       const body = new Body()
       const banners = ['textbanner', 'htmlbanner']
 
-      body.set_banner(banners)
-      const insert_banners_fn = body.filters[0]
+      body.setBanner(banners)
+      const insertBannersFn = body.filters[0]
 
-      content_type = 'text/html'
+      contentType = 'text/html'
       buf = Buffer.from('winter </html>')
-      new_buf = insert_banners_fn(content_type, enc, buf)
+      newBuf = insertBannersFn(contentType, enc, buf)
       assert.equal(
-        new_buf.toString(),
+        newBuf.toString(),
         'winter <P>htmlbanner</P></html>',
         'html banner looks ok',
       )
 
-      content_type = 'text/plain'
+      contentType = 'text/plain'
       buf = Buffer.from('winter')
-      new_buf = insert_banners_fn(content_type, enc, buf)
+      newBuf = insertBannersFn(contentType, enc, buf)
       assert.equal(
-        new_buf.toString(),
+        newBuf.toString(),
         'winter\ntextbanner\n',
         'text banner looks ok',
       )
@@ -241,11 +241,11 @@ describe('body', () => {
     it('insert_banner: html insertion', () => {
       const body = new Body()
       body.header.add('Content-Type', 'text/html')
-      body.set_banner(['TEXT', 'HTML'])
-      body.parse_more(Buffer.from('<html><body>old</body></html>'))
+      body.setBanner(['TEXT', 'HTML'])
+      body.parseMore(Buffer.from('<html><body>old</body></html>'))
       // The filter is applied in parse_end or when parse_body is called if filters present
       // Actually parse_body returns '' if filters are present.
-      body.parse_end()
+      body.parseEnd()
       assert.ok(body.bodytext.includes('<P>HTML</P>'))
     })
 
@@ -253,57 +253,57 @@ describe('body', () => {
       const body = new Body()
       // private helper used by insert_banner
       body.header.add('Content-Type', 'text/html')
-      body.set_banner(['TEXT', 'HTML'])
+      body.setBanner(['TEXT', 'HTML'])
 
       // Case: empty buf
-      body.parse_end()
+      body.parseEnd()
 
       // Case: buf without </body>
       const body2 = new Body()
       body2.header.add('Content-Type', 'text/html')
-      body2.set_banner(['TEXT', 'HTML'])
-      body2.parse_more(Buffer.from('<html>no body tag</html>'))
-      body2.parse_end()
+      body2.setBanner(['TEXT', 'HTML'])
+      body2.parseMore(Buffer.from('<html>no body tag</html>'))
+      body2.parseEnd()
       assert.ok(body2.bodytext.includes('<P>HTML</P>'))
     })
 
     it('insert_banner: invalid encoding', () => {
       const body = new Body()
       body.header.add('Content-Type', 'text/plain')
-      body.set_banner(['BANNER', 'BANNER'])
+      body.setBanner(['BANNER', 'BANNER'])
       // This will trigger the catch block in insert_banner because iconv-lite
       // doesn't support 'invalid-enc'
       const buf = Buffer.from('hello')
-      body.parse_more(buf)
+      body.parseMore(buf)
       // We can't easily check the log here without mocking logger,
       // but we trigger the code.
-      body.parse_end()
+      body.parseEnd()
     })
 
     it('insert_banner: empty buffer', () => {
-      let content_type
-      let new_buf
+      let contentType
+      let newBuf
       const enc = 'UTF-8'
 
       const body = new Body()
       const banners = ['textbanner', 'htmlbanner']
 
-      body.set_banner(banners)
-      const insert_banners_fn = body.filters[0]
+      body.setBanner(banners)
+      const insertBannersFn = body.filters[0]
 
-      content_type = 'text/html'
-      const empty_buf = Buffer.from('')
-      new_buf = insert_banners_fn(content_type, enc, empty_buf)
+      contentType = 'text/html'
+      const emptyBuf = Buffer.from('')
+      newBuf = insertBannersFn(contentType, enc, emptyBuf)
       assert.equal(
-        new_buf.toString(),
+        newBuf.toString(),
         '<P>htmlbanner</P>',
         'empty html part gets a banner',
       )
 
-      content_type = 'text/plain'
-      new_buf = insert_banners_fn(content_type, enc, empty_buf)
+      contentType = 'text/plain'
+      newBuf = insertBannersFn(contentType, enc, emptyBuf)
       assert.equal(
-        new_buf.toString(),
+        newBuf.toString(),
         '\ntextbanner\n',
         'empty text part gets a banner',
       )
@@ -313,8 +313,8 @@ describe('body', () => {
       const body = new Body()
       const banners = ['textbanner', 'htmlbanner']
 
-      body.set_banner(banners)
-      const results = _fill_empty_body(body)
+      body.setBanner(banners)
+      const results = _fillEmptyBody(body)
 
       assert.equal(results[0], banners[0])
       assert.equal(results[1], `<P>${banners[1]}</P>`)
@@ -324,8 +324,8 @@ describe('body', () => {
   describe('filters', () => {
     it('empty', () => {
       const body = new Body()
-      body.add_filter(() => {})
-      const parts = _fill_body(body)
+      body.addFilter(() => {})
+      const parts = _fillBody(body)
 
       assert.ok(/Some text/.test(parts[0]))
       assert.ok(/This is some HTML/.test(parts[1]))
@@ -334,24 +334,24 @@ describe('body', () => {
     it('empty filter', () => {
       const body = new Body()
       body.header.add('Content-Type', 'text/plain')
-      body.add_filter((ct, enc, buf) => {
+      body.addFilter((ct, enc, buf) => {
         return Buffer.concat([buf, Buffer.from('filtered')])
       })
       // No parse_more called, so #bodyTextEncodedPos is 0
-      const result = body.parse_end()
+      const result = body.parseEnd()
       assert.ok(result.toString().includes('filtered'))
     })
 
     it('search/replace', () => {
       const body = new Body()
-      body.add_filter((ct) => {
+      body.addFilter((ct) => {
         if (/^text\/plain/.test(ct)) {
           return Buffer.from('TEXT FILTERED')
         } else if (/text\/html/.test(ct)) {
           return Buffer.from('<p>HTML FILTERED</p>')
         }
       })
-      const parts = _fill_body(body)
+      const parts = _fillBody(body)
 
       assert.equal(parts[0], 'TEXT FILTERED')
       assert.equal(parts[1], '<p>HTML FILTERED</p>')
@@ -364,12 +364,12 @@ describe('body', () => {
       // `inline` keeps the part in the body path (not attachment), so the
       // non-empty filter loop in parse_end runs.
       body.header.add('Content-Disposition', 'inline')
-      body.add_filter((ct, enc, buf, cd) => {
+      body.addFilter((ct, enc, buf, cd) => {
         seen.push({ ct, cd })
         return buf
       })
-      body.parse_more('hello world\n')
-      body.parse_end()
+      body.parseMore('hello world\n')
+      body.parseEnd()
 
       assert.equal(seen.length, 1)
       assert.match(seen[0].ct, /text\/plain/)
@@ -378,7 +378,7 @@ describe('body', () => {
 
     it('regression: duplicate multi-part preamble when filters added', () => {
       const body = new Body()
-      body.add_filter(() => {})
+      body.addFilter(() => {})
 
       let lines = []
 
@@ -393,9 +393,9 @@ describe('body', () => {
         'Testing, 1, 2, 3.\n',
         '--abcd--\n',
       ].forEach((line) => {
-        lines.push(body.parse_more(line))
+        lines.push(body.parseMore(line))
       })
-      lines.push(body.parse_end())
+      lines.push(body.parseEnd())
 
       // Ignore blank lines.
       lines = lines.filter((l) => l.toString().trim())
@@ -415,18 +415,18 @@ describe('body', () => {
   describe('rfc2231', () => {
     it('multi-value', () => {
       const body = new Body()
-      _fill_body(body)
+      _fillBody(body)
 
       assert.ok(
         body.children[0].header
-          .get_decoded('content-type')
+          .getDecoded('content-type')
           .indexOf(
             'URL="ftp://cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar";',
           ) > 0,
       )
       assert.ok(
         body.children[1].header
-          .get_decoded('content-disposition')
+          .getDecoded('content-disposition')
           .indexOf(
             'filename="marketron_lbasubmission_FTA Cricket Brentwood 3006445 Jackson TN_08282017.xlsx"',
           ) > 0,
@@ -435,22 +435,22 @@ describe('body', () => {
 
     it('enc-and-lang', () => {
       const body = new Body()
-      _fill_body(body)
+      _fillBody(body)
 
       assert.ok(
         body.children[0].header
-          .get_decoded('content-type')
+          .getDecoded('content-type')
           .indexOf('title="This is ***fun***";') > 0,
       )
     })
 
     it('multi-value-enc-and-lang', () => {
       const body = new Body()
-      _fill_body(body)
+      _fillBody(body)
 
       assert.ok(
         body.children[1].header
-          .get_decoded('content-type')
+          .getDecoded('content-type')
           .indexOf('title="This is even more ***fun*** isn\'t it!";') > 0,
       )
     })
@@ -459,21 +459,21 @@ describe('body', () => {
   describe('boundaries', () => {
     it('with-quotes', () => {
       const body = new Body()
-      _fill_body(body, '"')
+      _fillBody(body, '"')
 
       assert.equal(body.children.length, 2)
     })
 
     it('without-quotes', () => {
       const body = new Body()
-      _fill_body(body, '')
+      _fillBody(body, '')
 
       assert.equal(body.children.length, 2)
     })
 
     it('with-bad-quotes', () => {
       const body = new Body()
-      _fill_body(body, "'")
+      _fillBody(body, "'")
 
       assert.equal(body.children.length, 0)
     })
@@ -485,20 +485,20 @@ describe('body', () => {
       // could re-nest one level deeper, defeating the guard.
       const body = new Body(undefined, { maxMimeDepth: 1 })
       body.state = 'headers'
-      body.parse_more('Content-Type: multipart/mixed; boundary=outer\n')
-      body.parse_more('\n')
+      body.parseMore('Content-Type: multipart/mixed; boundary=outer\n')
+      body.parseMore('\n')
       for (const tag of ['', 'b']) {
-        body.parse_more('--outer\n')
-        body.parse_more(`Content-Type: multipart/mixed; boundary=L1${tag}\n`)
-        body.parse_more('\n')
-        body.parse_more(`--L1${tag}\n`)
-        body.parse_more('Content-Type: text/plain\n')
-        body.parse_more('\n')
-        body.parse_more('leaf\n')
-        body.parse_more(`--L1${tag}--\n`)
+        body.parseMore('--outer\n')
+        body.parseMore(`Content-Type: multipart/mixed; boundary=L1${tag}\n`)
+        body.parseMore('\n')
+        body.parseMore(`--L1${tag}\n`)
+        body.parseMore('Content-Type: text/plain\n')
+        body.parseMore('\n')
+        body.parseMore('leaf\n')
+        body.parseMore(`--L1${tag}--\n`)
       }
-      body.parse_more('--outer--\n')
-      body.parse_end()
+      body.parseMore('--outer--\n')
+      body.parseEnd()
 
       assert.equal(body.children.length, 2, 'two siblings inside outer')
       assert.equal(body.children[0].children.length, 0, 'first sibling capped')
@@ -512,16 +512,16 @@ describe('body', () => {
     it('does not split on a boundary-lookalike prefix line', () => {
       const body = new Body()
       body.state = 'headers'
-      body.parse_more('Content-Type: multipart/alternative; boundary=abc\n')
-      body.parse_more('\n')
-      body.parse_more('--abc\n')
-      body.parse_more('Content-Type: text/plain\n')
-      body.parse_more('\n')
-      body.parse_more('first line\n')
-      body.parse_more('--abcXYZ\n') // boundary lookalike — must NOT split
-      body.parse_more('second line\n')
-      body.parse_more('--abc--\n')
-      body.parse_end()
+      body.parseMore('Content-Type: multipart/alternative; boundary=abc\n')
+      body.parseMore('\n')
+      body.parseMore('--abc\n')
+      body.parseMore('Content-Type: text/plain\n')
+      body.parseMore('\n')
+      body.parseMore('first line\n')
+      body.parseMore('--abcXYZ\n') // boundary lookalike — must NOT split
+      body.parseMore('second line\n')
+      body.parseMore('--abc--\n')
+      body.parseEnd()
 
       assert.equal(body.children.length, 1)
       assert.match(body.children[0].bodytext, /first line/)
@@ -543,7 +543,7 @@ describe('body', () => {
             }
           })
           body.header.parse(['Content-Type: application/zip; name="aaaa.zip"'])
-          body.parse_start('')
+          body.parseStart('')
         }))
 
       it('without-quotes', () =>
@@ -558,7 +558,7 @@ describe('body', () => {
             }
           })
           body.header.parse(['Content-Type: application/zip; name=aaaa.zip'])
-          body.parse_start('')
+          body.parseStart('')
         }))
 
       it('with-quotes-and-semicolons', () =>
@@ -575,7 +575,7 @@ describe('body', () => {
           body.header.parse([
             'Content-Type: application/zip; name="aaaa; bbb; cccc.zip"',
           ])
-          body.parse_start('')
+          body.parseStart('')
         }))
 
       it('with-one-quote-left', () =>
@@ -592,7 +592,7 @@ describe('body', () => {
           body.header.parse([
             'Content-Type: application/zip; name="aaaa; bbb; cccc.zip',
           ])
-          body.parse_start('')
+          body.parseStart('')
         }))
 
       it('with-one-quote-right', () =>
@@ -609,7 +609,7 @@ describe('body', () => {
           body.header.parse([
             'Content-Type: application/zip; name=aaaa; bbb; cccc.zip"',
           ])
-          body.parse_start('')
+          body.parseStart('')
         }))
     })
   })

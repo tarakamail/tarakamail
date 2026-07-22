@@ -4,14 +4,14 @@ import strictModule from 'node:assert/strict'
 import streamModule from 'node:stream'
 import pathModule from 'node:path'
 import { fileURLToPath } from 'node:url'
-import email_addressModule from '@tarakamail/email-address'
-import test_fixturesModule from '@tarakamail/test-fixtures'
-import net_utilsModule from '@tarakamail/net-utils'
-import email_messageModule from '@tarakamail/email-message'
-import smtp_clientModule from '../src/smtp_client'
-import tls_socketModule from '../src/tls_socket'
-import line_socketModule from './fixtures/line_socket'
-import string_decoderModule from 'node:string_decoder'
+import emailAddressmodule from '@tarakamail/email-address'
+import testFixturesmodule from '@tarakamail/test-fixtures'
+import netUtilsmodule from '@tarakamail/net-utils'
+import emailMessagemodule from '@tarakamail/email-message'
+import smtpClientmodule from '../src/smtp_client'
+import tlsSocketmodule from '../src/tls_socket'
+import lineSocketmodule from './fixtures/line_socket'
+import stringDecodermodule from 'node:string_decoder'
 
 const testState = {}
 
@@ -24,15 +24,15 @@ const { PassThrough } = streamModule
 const path = pathModule
 const testDir = fileURLToPath(new URL('.', import.meta.url))
 
-const { Address } = email_addressModule
-const fixtures = test_fixturesModule
-const net_utils = net_utilsModule
-const message = email_messageModule
+const { Address } = emailAddressmodule
+const fixtures = testFixturesmodule
+const netUtils = netUtilsmodule
+const message = emailMessagemodule
 
-const smtp_client_module = smtp_clientModule
-const { smtp_client: SMTPClient } = smtp_client_module
-const tls_socket = tls_socketModule
-const { Socket } = line_socketModule
+const smtpClientModule = smtpClientmodule
+const { smtpClient: SMTPClient } = smtpClientModule
+const tlsSocket = tlsSocketmodule
+const { Socket } = lineSocketmodule
 fixtures.setPluginModule('queue/smtp_forward', {})
 
 // State enum values mirror the module-internal STATE object
@@ -53,8 +53,8 @@ function makeClient(opts = {}) {
     return new SMTPClient({
         host: 'mx.example.com',
         port: 25,
-        connect_timeout: 10,
-        idle_timeout: 30,
+        connectTimeout: 10,
+        idleTimeout: 30,
         socket,
         ...opts,
     })
@@ -63,17 +63,17 @@ function makeClient(opts = {}) {
 // Stub tls_socket.connect so get_client / get_client_plugin don't open real sockets
 let _origTlsConnect
 function mockTlsConnect(socketFactory) {
-    _origTlsConnect = tls_socket.connect
-    tls_socket.connect =
+    _origTlsConnect = tlsSocket.connect
+    tlsSocket.connect =
         socketFactory ||
         (() => {
             const s = makeSocket()
-            net_utils.add_line_processor(s)
+            netUtils.addLineProcessor(s)
             return s
         })
 }
 function restoreTlsConnect() {
-    if (_origTlsConnect) tls_socket.connect = _origTlsConnect
+    if (_origTlsConnect) tlsSocket.connect = _origTlsConnect
 }
 
 function makeConnection(overrides = {}) {
@@ -89,7 +89,7 @@ function makePlugin() {
     const p = fixtures.makePlugin('queue/smtp_forward', {
         configDir: testDir,
     })
-    p.tls_options = {}
+    p.tlsOptions = {}
     return p
 }
 
@@ -103,7 +103,7 @@ describe('SMTPClient constructor', () => {
         assert.equal(client.connected, false)
         assert.equal(client.authenticating, false)
         assert.equal(client.authenticated, false)
-        assert.deepEqual(client.auth_capabilities, [])
+        assert.deepEqual(client.authCapabilities, [])
         assert.equal(client.host, 'mx.example.com')
         assert.equal(client.port, 25)
         assert.equal(client.smtputf8, false)
@@ -112,13 +112,13 @@ describe('SMTPClient constructor', () => {
     })
 
     it('parses connect_timeout from opts', () => {
-        const client = makeClient({ connect_timeout: '45' })
-        assert.equal(client.connect_timeout, 45)
+        const client = makeClient({ connectTimeout: '45' })
+        assert.equal(client.connectTimeout, 45)
     })
 
     it('defaults connect_timeout to 30', () => {
-        const client = makeClient({ connect_timeout: undefined })
-        assert.equal(client.connect_timeout, 30)
+        const client = makeClient({ connectTimeout: undefined })
+        assert.equal(client.connectTimeout, 30)
     })
 
     it('calls setTimeout and setKeepAlive on the socket', () => {
@@ -245,7 +245,7 @@ describe('SMTPClient line handler', () => {
 
     it('calls upgrade on starttls response', () => {
         client.command = 'starttls'
-        client.tls_options = { servername: 'mx.example.com' }
+        client.tlsOptions = { servername: 'mx.example.com' }
         let upgradeCalled = false
         client.socket.upgrade = () => {
             upgradeCalled = true
@@ -343,7 +343,7 @@ describe('SMTPClient socket connect event', () => {
         socket.remoteAddress = '::ffff:10.0.0.1'
         const client = makeClient({ socket })
         socket.emit('connect')
-        assert.equal(client.remote_ip, '10.0.0.1')
+        assert.equal(client.remoteIp, '10.0.0.1')
     })
 
     it('handles undefined remoteAddress without crash', () => {
@@ -351,7 +351,7 @@ describe('SMTPClient socket connect event', () => {
         socket.remoteAddress = undefined
         const client = makeClient({ socket })
         assert.doesNotThrow(() => socket.emit('connect'))
-        assert.equal(client.remote_ip, undefined)
+        assert.equal(client.remoteIp, undefined)
     })
 
     it('replaces timeout with idle_timeout on connect', () => {
@@ -360,7 +360,7 @@ describe('SMTPClient socket connect event', () => {
         socket.setTimeout = (ms) => {
             lastTimeout = ms
         }
-        makeClient({ socket, idle_timeout: 120 })
+        makeClient({ socket, idleTimeout: 120 })
         socket.emit('connect')
         assert.equal(lastTimeout, 120_000)
     })
@@ -457,16 +457,16 @@ describe('SMTPClient closed() handler', () => {
 describe('SMTPClient#load_tls_options', () => {
     it('sets tls_options with servername equal to host', () => {
         const client = makeClient()
-        client.load_tls_options()
-        assert.equal(client.tls_options.servername, 'mx.example.com')
+        client.loadTlsOptions()
+        assert.equal(client.tlsOptions.servername, 'mx.example.com')
     })
 
     it('merges additional opts into tls_options', () => {
         const client = makeClient()
-        client.load_tls_options({ key: Buffer.from('secret'), rejectUnauthorized: false })
-        assert.equal(client.tls_options.servername, 'mx.example.com')
-        assert.equal(client.tls_options.rejectUnauthorized, false)
-        assert.ok(Buffer.isBuffer(client.tls_options.key))
+        client.loadTlsOptions({ key: Buffer.from('secret'), rejectUnauthorized: false })
+        assert.equal(client.tlsOptions.servername, 'mx.example.com')
+        assert.equal(client.tlsOptions.rejectUnauthorized, false)
+        assert.ok(Buffer.isBuffer(client.tlsOptions.key))
     })
 })
 
@@ -478,7 +478,7 @@ describe('SMTPClient#send_command', () => {
         const socket = makeSocket()
         socket.write = (data) => written.push(data)
         const client = makeClient({ socket })
-        client.send_command('EHLO', 'example.com')
+        client.sendCommand('EHLO', 'example.com')
         assert.equal(written[0], 'EHLO example.com\r\n')
         assert.equal(client.command, 'ehlo')
         assert.deepEqual(client.response, [])
@@ -489,7 +489,7 @@ describe('SMTPClient#send_command', () => {
         const socket = makeSocket()
         socket.write = (data) => written.push(data)
         const client = makeClient({ socket })
-        client.send_command('dot')
+        client.sendCommand('dot')
         assert.equal(written[0], '.\r\n')
         assert.equal(client.command, 'dot')
     })
@@ -499,7 +499,7 @@ describe('SMTPClient#send_command', () => {
         const socket = makeSocket()
         socket.write = (data) => written.push(data)
         const client = makeClient({ socket })
-        client.send_command('QUIT')
+        client.sendCommand('QUIT')
         assert.equal(written[0], 'QUIT\r\n')
     })
 
@@ -507,7 +507,7 @@ describe('SMTPClient#send_command', () => {
         const lines = []
         const client = makeClient()
         client.on('client_protocol', (l) => lines.push(l))
-        client.send_command('MAIL', 'FROM:<me@example.com>')
+        client.sendCommand('MAIL', 'FROM:<me@example.com>')
         assert.equal(lines[0], 'MAIL FROM:<me@example.com>')
     })
 })
@@ -520,7 +520,7 @@ describe('SMTPClient#start_data', () => {
         client.response = ['leftover']
         const pt = new PassThrough()
         pt.pipe = () => {}
-        client.start_data(pt)
+        client.startData(pt)
         assert.equal(client.command, 'dot')
         assert.deepEqual(client.response, [])
     })
@@ -533,7 +533,7 @@ describe('SMTPClient#start_data', () => {
                 pipeTarget = dest
             },
         }
-        client.start_data(mockStream)
+        client.startData(mockStream)
         assert.equal(pipeTarget, client.socket)
     })
 })
@@ -625,7 +625,7 @@ describe('SMTPClient#upgrade', () => {
                 {
                     subject: { CN: 'example.com', O: 'Org' },
                     issuer: { O: 'CA' },
-                    valid_to: '2030-01-01',
+                    validTo: '2030-01-01',
                     fingerprint: 'AA:BB',
                 },
                 { name: 'AES', version: 'TLSv1.3' },
@@ -642,8 +642,8 @@ describe('SMTPClient#is_dead_sender', () => {
         const client = makeClient()
         const plugin = makePlugin()
         const conn = makeConnection()
-        conn.transaction = { mail_from: new Address('<a@b.com>') }
-        assert.equal(client.is_dead_sender(plugin, conn), false)
+        conn.transaction = { mailFrom: new Address('<a@b.com>') }
+        assert.equal(client.isDeadSender(plugin, conn), false)
     })
 
     it('returns true and releases when transaction is null', () => {
@@ -652,7 +652,7 @@ describe('SMTPClient#is_dead_sender', () => {
         const plugin = makePlugin()
         const conn = makeConnection()
         conn.transaction = null
-        const result = client.is_dead_sender(plugin, conn)
+        const result = client.isDeadSender(plugin, conn)
         assert.equal(result, true)
         assert.equal(client.state, STATE.DESTROYED)
     })
@@ -666,7 +666,7 @@ describe('smtp_client.get_client', () => {
 
     it('calls callback with a new SMTPClient', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        smtp_client_module.get_client(
+        smtpClientModule.getClient(
             { notes: {} },
             (client) => {
                 assert.ok(client instanceof SMTPClient)
@@ -689,68 +689,68 @@ describe('smtp_client.onCapabilitiesOutbound', () => {
         const socket = makeSocket()
         socket.write = (data) => written.push(data)
         client = makeClient({ socket })
-        client.tls_options = {}
+        client.tlsOptions = {}
     })
 
     it('sends XCLIENT when capability advertised and not yet done', () => {
         client.response = ['XCLIENT ADDR']
         client.xclient = false
         const conn = makeConnection()
-        smtp_client_module.onCapabilitiesOutbound(client, false, conn, {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, conn, {})
         assert.ok(written.some((l) => /XCLIENT ADDR=/.test(l)))
     })
 
     it('skips XCLIENT when already performed', () => {
         client.response = ['XCLIENT ADDR']
         client.xclient = true
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), {})
         assert.ok(!written.some((l) => l.startsWith('XCLIENT')))
     })
 
     it('sets smtputf8 flag when SMTPUTF8 advertised', () => {
         client.response = ['SMTPUTF8']
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), {})
         assert.ok(client.smtputf8)
     })
 
     it('sends STARTTLS when advertised, not secured, and enable_tls true', () => {
         client.response = ['STARTTLS']
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), { enable_tls: true }, () => {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), { enableTls: true }, () => {})
         assert.ok(written.some((l) => l === 'STARTTLS\r\n'))
     })
 
     it('skips STARTTLS when already secured', () => {
         client.response = ['STARTTLS']
-        smtp_client_module.onCapabilitiesOutbound(client, true, makeConnection(), { enable_tls: true })
+        smtpClientModule.onCapabilitiesOutbound(client, true, makeConnection(), { enableTls: true })
         assert.ok(!written.some((l) => l === 'STARTTLS\r\n'))
     })
 
     it('skips STARTTLS when enable_tls is false', () => {
         client.response = ['STARTTLS']
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), { enable_tls: false })
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), { enableTls: false })
         assert.ok(!written.some((l) => l === 'STARTTLS\r\n'))
     })
 
     it('parses AUTH capabilities', () => {
         client.response = ['AUTH PLAIN LOGIN CRAM-MD5']
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), {})
-        assert.deepEqual(client.auth_capabilities, ['plain', 'login', 'cram-md5'])
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), {})
+        assert.deepEqual(client.authCapabilities, ['plain', 'login', 'cram-md5'])
     })
 
     it('handles multiple capabilities in one response', () => {
         client.response = ['SMTPUTF8', 'AUTH PLAIN', 'STARTTLS']
-        smtp_client_module.onCapabilitiesOutbound(client, false, makeConnection(), {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, makeConnection(), {})
         assert.ok(client.smtputf8)
-        assert.deepEqual(client.auth_capabilities, ['plain'])
+        assert.deepEqual(client.authCapabilities, ['plain'])
     })
 
     it('skips STARTTLS when host is in no_tls_hosts ban list', () => {
         client.response = ['STARTTLS']
-        // no_tls_hosts is read from tls_options consistently
-        client.tls_options = { no_tls_hosts: ['10.0.0.0/8'] }
-        client.remote_ip = '10.0.0.1'
+        // noTlsHosts is read from tlsOptions consistently
+        client.tlsOptions = { noTlsHosts: ['10.0.0.0/8'] }
+        client.remoteIp = '10.0.0.1'
         const conn = makeConnection()
-        smtp_client_module.onCapabilitiesOutbound(client, false, conn, { enable_tls: true, host: '10.0.0.1' }, () => {})
+        smtpClientModule.onCapabilitiesOutbound(client, false, conn, { enableTls: true, host: '10.0.0.1' }, () => {})
         assert.ok(!written.some((l) => l === 'STARTTLS\r\n'))
     })
 })
@@ -764,14 +764,14 @@ describe('smtp_client.get_client_plugin', () => {
         mockTlsConnect()
         plugin = makePlugin()
         conn = makeConnection()
-        conn.transaction = { mail_from: new Address('<sender@example.com>') }
+        conn.transaction = { mailFrom: new Address('<sender@example.com>') }
     })
     afterEach(restoreTlsConnect)
 
     // Helper: wrap get_client_plugin callback in a Promise
     const getClientPlugin = (opts = { host: 'relay.example.com', port: 25 }) =>
         new Promise((resolve, reject) => {
-            smtp_client_module.get_client_plugin(plugin, conn, opts, (err, client) => {
+            smtpClientModule.getClientPlugin(plugin, conn, opts, (err, client) => {
                 if (err) reject(err)
                 else resolve(client)
             })
@@ -786,12 +786,12 @@ describe('smtp_client.get_client_plugin', () => {
         const c = {
             host: 'relay.example.com',
             port: 25,
-            auth_type: 'login',
-            auth_user: 'a',
-            auth_pass: 'b',
+            authType: 'login',
+            authUser: 'a',
+            authPass: 'b',
         }
         const client = await getClientPlugin(c)
-        client.auth_capabilities = [] // server advertised no AUTH
+        client.authCapabilities = [] // server advertised no AUTH
         let errMsg
         client.on('error', (m) => {
             errMsg = m
@@ -802,7 +802,7 @@ describe('smtp_client.get_client_plugin', () => {
     })
 
     it('merges auth_type / auth_user / auth_pass into c.auth', async () => {
-        const c = { host: 'relay.example.com', port: 25, auth_type: 'plain', auth_user: 'alice', auth_pass: 's3cr3t' }
+        const c = { host: 'relay.example.com', port: 25, authType: 'plain', authUser: 'alice', authPass: 's3cr3t' }
         await getClientPlugin(c)
         assert.deepEqual(c.auth, { type: 'plain', user: 'alice', pass: 's3cr3t' })
     })
@@ -815,7 +815,7 @@ describe('smtp_client.get_client_plugin', () => {
 
     it('loads tls_config on the returned client', async () => {
         const client = await getClientPlugin()
-        assert.ok(client.tls_options)
+        assert.ok(client.tlsOptions)
     })
 
     it('greeting handler sends EHLO with local.host (no xclient)', async () => {
@@ -866,7 +866,7 @@ describe('smtp_client.get_client_plugin', () => {
         const c = { host: 'relay.example.com', port: 25, auth: { type: 'plain', user: 'u', pass: 'p' } }
         const client = await getClientPlugin(c)
         client.authenticated = true
-        client.auth_capabilities = ['plain']
+        client.authCapabilities = ['plain']
         const written = []
         client.socket.write = (data) => written.push(data)
         client.emit('helo')
@@ -877,7 +877,7 @@ describe('smtp_client.get_client_plugin', () => {
         const c = { host: 'relay.example.com', port: 25, auth: { type: null, user: 'u', pass: 'p' } }
         const client = await getClientPlugin(c)
         client.authenticated = false
-        client.auth_capabilities = []
+        client.authCapabilities = []
         const written = []
         client.socket.write = (data) => written.push(data)
         assert.doesNotThrow(() => client.emit('helo'))
@@ -888,7 +888,7 @@ describe('smtp_client.get_client_plugin', () => {
         const c = { host: 'relay.example.com', port: 25, auth: { type: 'plain', user: 'alice', pass: 'secret' } }
         const client = await getClientPlugin(c)
         client.authenticated = false
-        client.auth_capabilities = ['plain']
+        client.authCapabilities = ['plain']
         const written = []
         client.socket.write = (data) => written.push(data)
         client.emit('helo')
@@ -907,7 +907,7 @@ describe('smtp_client.get_client_plugin', () => {
             const c = { host: 'relay.example.com', port: 25, auth: opts }
             const client = await getClientPlugin(c)
             client.authenticated = false
-            client.auth_capabilities = capabilities
+            client.authCapabilities = capabilities
             let errMsg
             client.on('error', (m) => {
                 errMsg = m
@@ -957,7 +957,7 @@ describe('smtp_client.get_client_plugin', () => {
 
     it('connection-error handler calls host_pool.failed when pool exists', async () => {
         let failedCalled = false
-        conn.server.notes.host_pool = {
+        conn.server.notes.hostPool = {
             failed: () => {
                 failedCalled = true
             },
@@ -969,24 +969,24 @@ describe('smtp_client.get_client_plugin', () => {
 
     it('throws when neither forwarding_host_pool nor host/port specified', () => {
         assert.throws(
-            () => smtp_client_module.get_client_plugin(plugin, conn, {}, () => {}),
+            () => smtpClientModule.getClientPlugin(plugin, conn, {}, () => {}),
             /forwarding_host_pool or host and port/,
         )
     })
 
     it('uses forwarding_host_pool when configured', async () => {
-        const c = { forwarding_host_pool: '10.0.0.1:25, 10.0.0.2:25' }
+        const c = { forwardingHostPool: '10.0.0.1:25, 10.0.0.2:25' }
         const client = await getClientPlugin(c)
         assert.ok(client instanceof SMTPClient)
-        assert.ok(conn.server.notes.host_pool)
+        assert.ok(conn.server.notes.hostPool)
     })
 
     it('reuses existing host_pool from server.notes', async () => {
-        const { HostPool } = net_utilsModule
+        const { HostPool } = netUtilsmodule
         const pool = new HostPool('10.0.0.3:25')
-        conn.server.notes.host_pool = pool
-        await getClientPlugin({ forwarding_host_pool: '10.0.0.3:25' })
-        assert.equal(conn.server.notes.host_pool, pool)
+        conn.server.notes.hostPool = pool
+        await getClientPlugin({ forwardingHostPool: '10.0.0.3:25' })
+        assert.equal(conn.server.notes.hostPool, pool)
     })
 
     it('server_protocol event logs protocol line', async () => {
@@ -995,14 +995,14 @@ describe('smtp_client.get_client_plugin', () => {
     })
 
     it('capabilities handler calls onCapabilitiesOutbound', async () => {
-        const client = await getClientPlugin({ host: 'relay.example.com', port: 25, enable_tls: true })
+        const client = await getClientPlugin({ host: 'relay.example.com', port: 25, enableTls: true })
         client.response = ['SIZE 10240000', 'AUTH PLAIN LOGIN']
         assert.doesNotThrow(() => client.emit('capabilities'))
-        assert.deepEqual(client.auth_capabilities, ['plain', 'login'])
+        assert.deepEqual(client.authCapabilities, ['plain', 'login'])
     })
 
     it('on_secured fires greeting and is idempotent', async () => {
-        const client = await getClientPlugin({ host: 'relay.example.com', port: 25, enable_tls: true })
+        const client = await getClientPlugin({ host: 'relay.example.com', port: 25, enableTls: true })
         client.response = ['STARTTLS']
         const written = []
         client.socket.write = (d) => written.push(d)
@@ -1022,10 +1022,10 @@ describe('smtp_client.get_client_plugin', () => {
   const done = (error) => (error ? reject(error) : resolve())
         // Make the mock socket emit a 220 greeting synchronously during SMTPClient construction
         // so smtp_client.connected is true beforeAll get_client_plugin's check runs
-        const origConnect = tls_socket.connect
-        tls_socket.connect = () => {
+        const origConnect = tlsSocket.connect
+        tlsSocket.connect = () => {
             const s = makeSocket()
-            net_utils.add_line_processor(s)
+            netUtils.addLineProcessor(s)
             const origOn = s.on.bind(s)
             let lineHandlerRegistered = false
             s.on = function (event, handler) {
@@ -1042,12 +1042,12 @@ describe('smtp_client.get_client_plugin', () => {
 
         const mockPlugin = makePlugin()
 
-        smtp_client_module.get_client_plugin(
+        smtpClientModule.getClientPlugin(
             mockPlugin,
             conn,
             { host: 'relay.example.com', port: 25 },
             (err, client) => {
-                tls_socket.connect = origConnect
+                tlsSocket.connect = origConnect
                 // If connected=true and xclient=true, XCLIENT was sent
                 // If connected=true and xclient=false, helo was emitted
                 // Either way connected path was exercised — just verify no crash
@@ -1064,29 +1064,29 @@ describe('smtp_client.get_client_plugin', () => {
 describe('smtp_client full session (basic)', () => {
     beforeEach(() => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        smtp_client_module.get_client(
+        smtpClientModule.getClient(
             { notes: {} },
             (client) => {
                 state.client = client
                 done()
             },
-            { socket: line_socketModule.connect() },
+            { socket: lineSocketmodule.connect() },
         )
 
 }))
 
     it('conducts a SMTP session', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        const message_stream = new message.stream({ main: { spool_after: 1024 } }, '123456789')
+        const messageStream = new message.stream({ main: { spoolAfter: 1024 } }, '123456789')
 
         const data = []
-        let reading_body = false
+        let readingBody = false
         data.push('220 hi')
 
         state.client.on('greeting', (command) => {
             assert.equal(state.client.response[0], 'hi')
             assert.equal('EHLO', command)
-            state.client.send_command(command, 'example.com')
+            state.client.sendCommand(command, 'example.com')
         })
 
         data.push('EHLO example.com')
@@ -1094,7 +1094,7 @@ describe('smtp_client full session (basic)', () => {
 
         state.client.on('helo', () => {
             assert.equal(state.client.response[0], 'hello')
-            state.client.send_command('MAIL', 'FROM: me@example.com')
+            state.client.sendCommand('MAIL', 'FROM: me@example.com')
         })
 
         data.push('MAIL FROM: me@example.com')
@@ -1102,7 +1102,7 @@ describe('smtp_client full session (basic)', () => {
 
         state.client.on('mail', () => {
             assert.equal(state.client.response[0], 'sender ok')
-            state.client.send_command('RCPT', 'TO: you@example.com')
+            state.client.sendCommand('RCPT', 'TO: you@example.com')
         })
 
         data.push('RCPT TO: you@example.com')
@@ -1110,7 +1110,7 @@ describe('smtp_client full session (basic)', () => {
 
         state.client.on('rcpt', () => {
             assert.equal(state.client.response[0], 'recipient ok')
-            state.client.send_command('DATA')
+            state.client.sendCommand('DATA')
         })
 
         data.push('DATA')
@@ -1118,11 +1118,11 @@ describe('smtp_client full session (basic)', () => {
 
         state.client.on('data', () => {
             assert.equal(state.client.response[0], 'go ahead')
-            state.client.start_data(message_stream)
-            message_stream.add_line('Header: test\r\n')
-            message_stream.add_line('\r\n')
-            message_stream.add_line('hi\r\n')
-            message_stream.add_line_end()
+            state.client.startData(messageStream)
+            messageStream.addLine('Header: test\r\n')
+            messageStream.addLine('\r\n')
+            messageStream.addLine('hi\r\n')
+            messageStream.addLineEnd()
         })
 
         data.push('Header: test')
@@ -1133,7 +1133,7 @@ describe('smtp_client full session (basic)', () => {
 
         state.client.on('dot', () => {
             assert.equal(state.client.response[0], 'message queued')
-            state.client.send_command('QUIT')
+            state.client.sendCommand('QUIT')
         })
 
         data.push('QUIT')
@@ -1151,9 +1151,9 @@ describe('smtp_client full session (basic)', () => {
             }
             const lineStr = Buffer.isBuffer(line) ? line.toString() : line
             assert.equal(`${data.shift()}\r\n`, lineStr)
-            if (reading_body && lineStr === '.\r\n') reading_body = false
-            if (reading_body) return true
-            if (lineStr === 'DATA\r\n') reading_body = true
+            if (readingBody && lineStr === '.\r\n') readingBody = false
+            if (readingBody) return true
+            if (lineStr === 'DATA\r\n') readingBody = true
             while (true) {
                 const line2 = data.shift()
                 this.emit('line', `${line2}\r\n`)
@@ -1172,29 +1172,29 @@ describe('smtp_client full session (basic)', () => {
 describe('smtp_client full session (auth)', () => {
     beforeEach(() => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        smtp_client_module.get_client(
+        smtpClientModule.getClient(
             { notes: {} },
             (client) => {
                 state.client = client
                 done()
             },
-            { socket: line_socketModule.connect() },
+            { socket: lineSocketmodule.connect() },
         )
 
 }))
 
     it('authenticates during SMTP conversation', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-        const message_stream = new message.stream({ main: { spool_after: 1024 } }, '123456789')
+        const messageStream = new message.stream({ main: { spoolAfter: 1024 } }, '123456789')
 
         const data = []
-        let reading_body = false
+        let readingBody = false
         data.push('220 hi')
 
         state.client.on('greeting', (command) => {
             assert.equal(state.client.response[0], 'hi')
             assert.equal('EHLO', command)
-            state.client.send_command(command, 'example.com')
+            state.client.sendCommand(command, 'example.com')
         })
 
         data.push('EHLO example.com')
@@ -1202,8 +1202,8 @@ describe('smtp_client full session (auth)', () => {
 
         state.client.on('helo', () => {
             assert.equal(state.client.response[0], 'hello')
-            state.client.send_command('AUTH', 'PLAIN AHRlc3QAdGVzdHBhc3M=')
-            state.client.send_command('MAIL', 'FROM: me@example.com')
+            state.client.sendCommand('AUTH', 'PLAIN AHRlc3QAdGVzdHBhc3M=')
+            state.client.sendCommand('MAIL', 'FROM: me@example.com')
         })
 
         data.push('AUTH PLAIN AHRlc3QAdGVzdHBhc3M=')
@@ -1214,7 +1214,7 @@ describe('smtp_client full session (auth)', () => {
 
         state.client.on('mail', () => {
             assert.equal(state.client.response[0], 'sender ok')
-            state.client.send_command('RCPT', 'TO: you@example.com')
+            state.client.sendCommand('RCPT', 'TO: you@example.com')
         })
 
         data.push('RCPT TO: you@example.com')
@@ -1222,7 +1222,7 @@ describe('smtp_client full session (auth)', () => {
 
         state.client.on('rcpt', () => {
             assert.equal(state.client.response[0], 'recipient ok')
-            state.client.send_command('DATA')
+            state.client.sendCommand('DATA')
         })
 
         data.push('DATA')
@@ -1230,11 +1230,11 @@ describe('smtp_client full session (auth)', () => {
 
         state.client.on('data', () => {
             assert.equal(state.client.response[0], 'go ahead')
-            state.client.start_data(message_stream)
-            message_stream.add_line('Header: test\r\n')
-            message_stream.add_line('\r\n')
-            message_stream.add_line('hi\r\n')
-            message_stream.add_line_end()
+            state.client.startData(messageStream)
+            messageStream.addLine('Header: test\r\n')
+            messageStream.addLine('\r\n')
+            messageStream.addLine('hi\r\n')
+            messageStream.addLineEnd()
         })
 
         data.push('Header: test')
@@ -1245,7 +1245,7 @@ describe('smtp_client full session (auth)', () => {
 
         state.client.on('dot', () => {
             assert.equal(state.client.response[0], 'message queued')
-            state.client.send_command('QUIT')
+            state.client.sendCommand('QUIT')
         })
 
         data.push('QUIT')
@@ -1263,9 +1263,9 @@ describe('smtp_client full session (auth)', () => {
             }
             const lineStr = Buffer.isBuffer(line) ? line.toString() : line
             assert.equal(`${data.shift()}\r\n`, lineStr)
-            if (reading_body && lineStr === '.\r\n') reading_body = false
-            if (!reading_body) {
-                if (lineStr === 'DATA\r\n') reading_body = true
+            if (readingBody && lineStr === '.\r\n') readingBody = false
+            if (!readingBody) {
+                if (lineStr === 'DATA\r\n') readingBody = true
                 while (true) {
                     const line2 = data.shift()
                     this.emit('line', `${line2}\r\n`)
@@ -1299,12 +1299,12 @@ describe('smtp_client', () => {
         }
 
         const client = new SMTPClient({ host: 'mx.example.com', port: 25, socket })
-        client.load_tls_options({ key: Buffer.from('OutboundTlsKeyLoaded') })
+        client.loadTlsOptions({ key: Buffer.from('OutboundTlsKeyLoaded') })
 
         client.command = 'starttls'
         cmds.line('250 Hello client.example.com\r\n')
 
-        const { StringDecoder } = string_decoderModule
+        const { StringDecoder } = stringDecodermodule
         const decoder = new StringDecoder('utf8')
         const cent = Buffer.from(upgradeArgs.key)
         assert.equal(decoder.write(cent), 'OutboundTlsKeyLoaded')
@@ -1324,11 +1324,11 @@ describe('smtp_client', () => {
         }
 
         const client = new SMTPClient({ host: 'mx.example.com', port: 25, socket })
-        client.tls_options = {}
+        client.tlsOptions = {}
         client.secured = false
         client.response = ['STARTTLS']
 
-        smtp_client_module.onCapabilitiesOutbound(client, false, undefined, { enable_tls: true })
+        smtpClientModule.onCapabilitiesOutbound(client, false, undefined, { enableTls: true })
 
         assert.equal(cmd, 'STARTTLS\r\n')
     })

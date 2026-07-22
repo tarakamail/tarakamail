@@ -20,10 +20,10 @@ beforeEach(() => {
   plugin = makePlugin('spf', { register: false })
 
   plugin.timeout = 8000
-  plugin.load_spf_ini()
+  plugin.loadSpfIni()
 
   // comment this line to see detailed SPF evaluation
-  plugin.SPF.prototype.log_debug = () => {}
+  plugin.SPF.prototype.logDebug = () => {}
 
   connection = makeConnection({ withTxn: true })
 })
@@ -36,7 +36,7 @@ describe('spf', () => {
 
 describe('load_spf_ini', () => {
   it('loads spf.ini from config/spf.ini', () => {
-    plugin.load_spf_ini()
+    plugin.loadSpfIni()
     assert.ok(plugin.cfg.main)
   })
 })
@@ -49,29 +49,29 @@ describe('_configure_spf', () => {
           name === 'fcrdns' ? { fcrdns: ['mta.sender.example'] } : null,
       },
     }
-    const out = plugin._configure_spf(new SPF(), conn)
-    assert.equal(out.p_name, 'mta.sender.example')
+    const out = plugin._configureSpf(new SPF(), conn)
+    assert.equal(out.pName, 'mta.sender.example')
   })
 
   it('leaves p_name undefined when fcrdns has no validated names', () => {
     const conn = {
       results: { get: () => ({ fcrdns: [] }) },
     }
-    const out = plugin._configure_spf(new SPF(), conn)
-    assert.equal(out.p_name, undefined)
+    const out = plugin._configureSpf(new SPF(), conn)
+    assert.equal(out.pName, undefined)
   })
 
   it('is safe when connection has no results store', () => {
-    const out = plugin._configure_spf(new SPF(), undefined)
-    assert.equal(out.p_name, undefined)
+    const out = plugin._configureSpf(new SPF(), undefined)
+    assert.equal(out.pName, undefined)
   })
 })
 
 describe('return_results', () => {
   it('result, none, reject=false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_none = false
-    plugin.return_results(
+    plugin.cfg.deny.mfromNone = false
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -79,7 +79,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_NONE,
+      spf.spfNone,
       'test@example.com',
     )
 
@@ -87,8 +87,8 @@ describe('return_results', () => {
 
   it('result, none, reject=true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_none = true
-    plugin.return_results(
+    plugin.cfg.deny.mfromNone = true
+    plugin.returnResults(
       function next() {
         assert.equal(DENY, arguments[0])
         done()
@@ -96,7 +96,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_NONE,
+      spf.spfNone,
       'test@example.com',
     )
 
@@ -104,7 +104,7 @@ describe('return_results', () => {
 
   it('result, neutral', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.return_results(
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -112,7 +112,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_NEUTRAL,
+      spf.spfNeutral,
       'test@example.com',
     )
 
@@ -120,7 +120,7 @@ describe('return_results', () => {
 
   it('result, pass', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.return_results(
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -128,7 +128,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_PASS,
+      spf.spfPass,
       'test@example.com',
     )
 
@@ -136,8 +136,8 @@ describe('return_results', () => {
 
   it('result, softfail, reject=false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_softfail = false
-    plugin.return_results(
+    plugin.cfg.deny.mfromSoftfail = false
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -145,7 +145,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_SOFTFAIL,
+      spf.spfSoftfail,
       'test@example.com',
     )
 
@@ -153,8 +153,8 @@ describe('return_results', () => {
 
   it('result, softfail, reject=true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_softfail = true
-    plugin.return_results(
+    plugin.cfg.deny.mfromSoftfail = true
+    plugin.returnResults(
       function next() {
         assert.equal(DENY, arguments[0])
         done()
@@ -162,7 +162,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_SOFTFAIL,
+      spf.spfSoftfail,
       'test@example.com',
     )
 
@@ -170,8 +170,8 @@ describe('return_results', () => {
 
   it('result, fail, reject=false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_fail = false
-    plugin.return_results(
+    plugin.cfg.deny.mfromFail = false
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -179,7 +179,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_FAIL,
+      spf.spfFail,
       'test@example.com',
     )
 
@@ -187,8 +187,8 @@ describe('return_results', () => {
 
   it('result, fail, reject=true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_fail = true
-    plugin.return_results(
+    plugin.cfg.deny.mfromFail = true
+    plugin.returnResults(
       function next() {
         assert.equal(DENY, arguments[0])
         done()
@@ -196,7 +196,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_FAIL,
+      spf.spfFail,
       'test@example.com',
     )
 
@@ -204,8 +204,8 @@ describe('return_results', () => {
 
   it('result, temperror, reject=false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.defer.mfrom_temperror = false
-    plugin.return_results(
+    plugin.cfg.defer.mfromTemperror = false
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -213,7 +213,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_TEMPERROR,
+      spf.spfTemperror,
       'test@example.com',
     )
 
@@ -221,8 +221,8 @@ describe('return_results', () => {
 
   it('result, temperror, reject=true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.defer.mfrom_temperror = true
-    plugin.return_results(
+    plugin.cfg.defer.mfromTemperror = true
+    plugin.returnResults(
       function next() {
         assert.equal(DENYSOFT, arguments[0])
         done()
@@ -230,7 +230,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_TEMPERROR,
+      spf.spfTemperror,
       'test@example.com',
     )
 
@@ -238,8 +238,8 @@ describe('return_results', () => {
 
   it('result, permerror, reject=false', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_permerror = false
-    plugin.return_results(
+    plugin.cfg.deny.mfromPermerror = false
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -247,7 +247,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_PERMERROR,
+      spf.spfPermerror,
       'test@example.com',
     )
 
@@ -255,8 +255,8 @@ describe('return_results', () => {
 
   it('result, permerror, reject=true', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_permerror = true
-    plugin.return_results(
+    plugin.cfg.deny.mfromPermerror = true
+    plugin.returnResults(
       function next() {
         assert.equal(DENY, arguments[0])
         done()
@@ -264,7 +264,7 @@ describe('return_results', () => {
       connection,
       spf,
       'mfrom',
-      spf.SPF_PERMERROR,
+      spf.spfPermerror,
       'test@example.com',
     )
 
@@ -272,7 +272,7 @@ describe('return_results', () => {
 
   it('result, unknown', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.return_results(
+    plugin.returnResults(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
@@ -296,16 +296,16 @@ describe('hook_helo', () => {
       assert.equal(undefined, rc)
       if (completed >= 2) done()
     }
-    connection.remote.is_private = true
-    plugin.helo_spf(next, connection)
-    plugin.helo_spf(next, connection, 'helo.sender.com')
+    connection.remote.isPrivate = true
+    plugin.heloSpf(next, connection)
+    plugin.heloSpf(next, connection, 'helo.sender.com')
 
 }))
 
   it('IPv4 literal', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.remote.ip = '190.168.1.1'
-    plugin.helo_spf(
+    plugin.heloSpf(
       function next(rc) {
         assert.equal(undefined, rc)
         done()
@@ -319,7 +319,7 @@ describe('hook_helo', () => {
   it('MX with no A record', { timeout: 5000 }, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.set('remote.ip', '192.0.2.0')
-    plugin.helo_spf(
+    plugin.heloSpf(
       function next(rc) {
         assert.equal(undefined, rc)
         done()
@@ -331,20 +331,20 @@ describe('hook_helo', () => {
 }))
 })
 
-const test_addr = new Address('<test@example.com>')
+const testAddr = new Address('<test@example.com>')
 
 describe('hook_mail', { timeout: 5000 }, () => {
   it('rfc1918', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.set('remote.is_private', true)
     connection.set('remote.ip', '192.168.1.1')
-    plugin.hook_mail(
+    plugin.hookMail(
       function next() {
         assert.equal(undefined, arguments[0])
         done()
       },
       connection,
-      [test_addr],
+      [testAddr],
     )
 
 }))
@@ -354,13 +354,13 @@ describe('hook_mail', { timeout: 5000 }, () => {
     connection.set('remote.is_private', true)
     connection.set('remote.ip', '192.168.1.1')
     connection.relaying = true
-    plugin.hook_mail(
+    plugin.hookMail(
       function next() {
         assert.ok([undefined, constants.CONT].includes(arguments[0]))
         done()
       },
       connection,
-      [test_addr],
+      [testAddr],
     )
 
 }))
@@ -369,7 +369,7 @@ describe('hook_mail', { timeout: 5000 }, () => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.remote.ip = '207.85.1.1'
     delete connection.transaction
-    plugin.hook_mail(function next() {
+    plugin.hookMail(function next() {
       assert.equal(undefined, arguments[0])
       assert.equal(undefined, arguments[1])
       done()
@@ -379,16 +379,16 @@ describe('hook_mail', { timeout: 5000 }, () => {
 
   it('txn, no helo', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.cfg.deny.mfrom_fail = false
+    plugin.cfg.deny.mfromFail = false
     connection.set('remote.ip', '207.85.1.1')
-    plugin.hook_mail(
+    plugin.hookMail(
       function next() {
         assert.equal(undefined, arguments[0])
         assert.equal(undefined, arguments[1])
         done()
       },
       connection,
-      [test_addr],
+      [testAddr],
     )
 
 }))
@@ -397,13 +397,13 @@ describe('hook_mail', { timeout: 5000 }, () => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.set('remote.ip', '207.85.1.1')
     connection.set('hello.host', 'mail.example.com')
-    plugin.hook_mail(
+    plugin.hookMail(
       function next(rc) {
         assert.equal(undefined, rc)
         done()
       },
       connection,
-      [test_addr],
+      [testAddr],
     )
 
 }))
@@ -413,13 +413,13 @@ describe('hook_mail', { timeout: 5000 }, () => {
     connection.set('remote.ip', '207.85.1.1')
     connection.set('relaying', true)
     connection.set('hello.host', 'mail.example.com')
-    plugin.hook_mail(
+    plugin.hookMail(
       function next(rc) {
         assert.equal(undefined, rc)
         done()
       },
       connection,
-      [test_addr],
+      [testAddr],
     )
 
 }))
@@ -427,13 +427,13 @@ describe('hook_mail', { timeout: 5000 }, () => {
   it('txn, relaying, is_private', { timeout: 12000 }, () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     plugin.cfg.relay.context = 'myself'
-    plugin.cfg.deny_relay.mfrom_fail = true
+    plugin.cfg.denyRelay.mfromFail = true
     connection.set('remote.ip', '127.0.1.1')
     connection.set('remote.is_private', true)
     connection.relaying = true
     connection.set('hello.host', 'www.tnpi.net')
-    plugin.nu.public_ip = '66.128.51.165'
-    plugin.hook_mail(
+    plugin.nu.publicIp = '66.128.51.165'
+    plugin.hookMail(
       function next(rc) {
         assert.equal(undefined, rc)
         done()

@@ -1,5 +1,5 @@
 import { Address } from "@tarakamail/email-address"
-import stub_connection from "./connection"
+import stubConnection from "./connection"
 import transaction from "./transaction"
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -14,9 +14,9 @@ const api = {}
  * @param options
  * @param callback
  */
-api.newMockHMailItem = function (outbound_context, test, options, callback) {
+api.newMockHMailItem = function (outboundContext, test, options, callback) {
   const opts = options || {}
-  api.createHMailItem(outbound_context, opts, function (err, hmail) {
+  api.createHMailItem(outboundContext, opts, function (err, hmail) {
     if (err) {
       test.ok(false, `Could not create HMailItem: ${err}`)
       test.done()
@@ -42,21 +42,21 @@ api.newMockHMailItem = function (outbound_context, test, options, callback) {
  * @param options
  * @param callback(err, hmail)
  */
-api.createHMailItem = function (outbound_context, options, callback) {
-  const mail_from = options.mail_from || 'sender@domain'
-  const delivery_domain = options.delivery_domain || 'domain'
-  const mail_recipients = options.mail_recipients || [new Address('recipient@domain')]
+api.createHMailItem = function (outboundContext, options, callback) {
+  const mailFrom = options.mailFrom || 'sender@domain'
+  const deliveryDomain = options.deliveryDomain || 'domain'
+  const mailRecipients = options.mailRecipients || [new Address('recipient@domain')]
 
-  const conn = stub_connection.createConnection()
+  const conn = stubConnection.createConnection()
   conn.transaction = transaction.createTransaction('someuuid')
-  conn.transaction.mail_from = new Address(mail_from)
+  conn.transaction.mailFrom = new Address(mailFrom)
 
-  const todo = new outbound_context.TODOItem(delivery_domain, mail_recipients, conn.transaction)
+  const todo = new outboundContext.TODOItem(deliveryDomain, mailRecipients, conn.transaction)
   todo.uuid = `${todo.uuid}.1`
 
   let contents = [
-    `From: ${mail_from}`,
-    `To: ${mail_recipients.join(', ')}`,
+    `From: ${mailFrom}`,
+    `To: ${mailRecipients.join(', ')}`,
     'MIME-Version: 1.0',
     'Content-type: text/plain; charset=us-ascii',
     'Subject: Some subject here',
@@ -70,17 +70,17 @@ api.createHMailItem = function (outbound_context, options, callback) {
   while ((match = re.exec(contents))) {
     let line = match[1]
     line = line.replace(/\r?\n?$/, '\r\n') // make sure it ends in \r\n
-    conn.transaction.add_data(Buffer.from(line))
+    conn.transaction.addData(Buffer.from(line))
     contents = contents.substr(match[1].length)
     if (contents.length === 0) {
       break
     }
   }
-  conn.transaction.message_stream.add_line_end()
+  conn.transaction.messageStream.addLineEnd()
 
   const hmails = []
-  const ok_paths = []
-  outbound_context.api.process_delivery(ok_paths, todo, hmails, function (err) {
+  const okPaths = []
+  outboundContext.api.processDelivery(okPaths, todo, hmails, function (err) {
     if (err) {
       callback(`process_delivery error: ${err}`)
       return
@@ -91,7 +91,7 @@ api.createHMailItem = function (outbound_context, options, callback) {
     }
     for (let j = 0; j < hmails.length; j++) {
       const hmail = hmails[j]
-      hmail.hostlist = [delivery_domain]
+      hmail.hostlist = [deliveryDomain]
       callback(null, hmail)
     }
   })
@@ -105,10 +105,10 @@ api.createHMailItem = function (outbound_context, options, callback) {
  */
 api.playTestSmtpConversation = function (hmail, socket, test, playbook, callback) {
   const testmx = {
-    bind_helo: 'haraka.test',
+    bindHelo: 'haraka.test',
     exchange: 'remote.testhost',
   }
-  hmail.try_deliver_host_on_socket(testmx, 'testhost', 'testport', socket)
+  hmail.tryDeliverHostOnSocket(testmx, 'testhost', 'testport', socket)
 
   socket.write = function (line) {
     //console.log('MockSocket.write(' + line.replace(/\n/, '\\n').replace(/\r/, '\\r') + ')');
@@ -124,7 +124,7 @@ api.playTestSmtpConversation = function (hmail, socket, test, playbook, callback
       } else {
         test.equals(`${expected.test}\r\n`, line, expected.description || `Expected that line equals: ${expected.test}`)
       }
-      if (expected.end_test === true) {
+      if (expected.endTest === true) {
         setTimeout(function () {
           callback()
         }, 0)

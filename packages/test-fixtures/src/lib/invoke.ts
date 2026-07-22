@@ -1,6 +1,7 @@
 import { cont as CONT, delay as DELAY, deny as DENY, denydisconnect as DENYDISCONNECT, denysoft as DENYSOFT, denysoftdisconnect as DENYSOFTDISCONNECT, disconnect as DISCONNECT, ok as OK } from '@tarakamail/constants'
 
 const api = {}
+const camelCaseMethod = (name) => name.replace(/_+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
 
 
 /**
@@ -25,7 +26,7 @@ const api = {}
  * `async` so it can `await` internally before invoking `next`.
  */
 api.invoke = function invoke(plugin, method, callArgs, opts = {}) {
-  const fn = plugin[method]
+  const fn = plugin[camelCaseMethod(method)] ?? plugin[method]
   if (typeof fn !== 'function') {
     return Promise.reject(new Error(`plugin '${plugin.name}' has no method '${method}'`))
   }
@@ -62,6 +63,6 @@ function normalize(value) {
 api.normalize = normalize
 
 export default api
-export const hook_mail = api.hook_mail
+export const hookMail = api.hookMail
 export const invoke = api.invoke
 export { normalize }

@@ -4,7 +4,7 @@ import assert from 'node:assert'
 import { describe, it, beforeAll, afterAll } from 'vitest'
 import { makePlugin } from '@tarakamail/test-fixtures'
 import { createRedisTestServer } from '@tarakamail/test-fixtures'
-import { normalize_redis_ini } from '../src/index'
+import { normalizeRedisIni } from '../src/index'
 
 const testState = {}
 const __filename = fileURLToPath(import.meta.url)
@@ -49,13 +49,13 @@ describe('config', () => {
   })
 
   it('config defaults', async () => {
-    plugin.load_redis_ini()
+    plugin.loadRedisIni()
     assert.equal(plugin.redisCfg.server.socket.host, '127.0.0.1')
     assert.equal(plugin.redisCfg.server.socket.port, 6379)
   })
 
   it('merges [opts] into server config', async () => {
-    plugin.load_redis_ini()
+    plugin.loadRedisIni()
     assert.deepEqual(plugin.redisCfg, {
       main: {},
       pubsub: {
@@ -79,9 +79,9 @@ describe('config', () => {
   })
 
   it('merges redis.ini [opts] into plugin config', async () => {
-    plugin.load_redis_ini()
+    plugin.loadRedisIni()
     plugin.cfg = {}
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
     assert.deepEqual(plugin.cfg.redis, {
       socket: {
         host: '127.0.0.1',
@@ -107,12 +107,12 @@ describe('connects', () => {
   })
 
   it('connects', async () => {
-    const redis = await plugin.get_redis_client({
+    const redis = await plugin.getRedisClient({
       socket: {
         host: plugin.redisCfg.server.socket.host,
         port: plugin.redisCfg.server.socket.port,
       },
-      retry_strategy: retry,
+      retryStrategy: retry,
     })
     assert.ok(redis)
     await redis.quit()
@@ -120,17 +120,17 @@ describe('connects', () => {
 
   it('populates plugin.cfg.redis when asked', async () => {
     assert.equal(plugin.cfg, undefined)
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
     assert.deepEqual(plugin.cfg.redis, {
       socket: { host: '127.0.0.1', port: redisServer.port },
     })
   })
 
   it('connects to a different redis db', async () => {
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
     plugin.cfg.redis.database = 2
-    plugin.cfg.redis.retry_strategy = retry
-    const client = await plugin.get_redis_client(plugin.cfg.redis)
+    plugin.cfg.redis.retryStrategy = retry
+    const client = await plugin.getRedisClient(plugin.cfg.redis)
     const res = await client.ping()
     assert.equal(res, 'PONG')
     assert.ok(client)
@@ -148,8 +148,8 @@ describe('init_redis_plugin', () => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
     useIsolatedRedis(plugin)
-    plugin.merge_redis_ini()
-    await new Promise((resolve) => plugin.init_redis_plugin(resolve, server))
+    plugin.mergeRedisIni()
+    await new Promise((resolve) => plugin.initRedisPlugin(resolve, server))
   })
 
   afterAll(() => {
@@ -157,11 +157,11 @@ describe('init_redis_plugin', () => {
   })
 
   it('connects to redis', async () => {
-    assert.ok(plugin.db?.server_info)
+    assert.ok(plugin.db?.serverInfo)
   })
 
   it('pings and gets PONG answer', async () => {
-    const r = await plugin.redis_ping()
+    const r = await plugin.redisPing()
     assert.equal(r, true)
   })
 })
@@ -173,11 +173,11 @@ describe('get_redis_client dbid', () => {
     plugin = makePlugin('index', { register: false })
     plugin.register()
     useIsolatedRedis(plugin)
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
   })
 
   it('assigns opts.database to client.dbid', async () => {
-    const client = await plugin.get_redis_client({
+    const client = await plugin.getRedisClient({
       ...plugin.cfg.redis,
       database: 3,
     })
@@ -189,7 +189,7 @@ describe('get_redis_client dbid', () => {
   })
 
   it('leaves dbid unset when opts.database is omitted', async () => {
-    const client = await plugin.get_redis_client(plugin.cfg.redis)
+    const client = await plugin.getRedisClient(plugin.cfg.redis)
     try {
       assert.equal(client.dbid, undefined)
     } finally {
@@ -206,7 +206,7 @@ describe('get_redis_client error propagation', () => {
     plugin.register()
 
     await assert.rejects(
-      plugin.get_redis_client({
+      plugin.getRedisClient({
         socket: {
           host: '127.0.0.1',
           port: 1,
@@ -233,7 +233,7 @@ describe('init_redis_plugin shared-client reuse', () => {
     // pin the shared client to DB 0 and have the plugin request the same DB
     // explicitly, so the comparison's second clause is what decides reuse.
     plugin.redisCfg.server.database = 0
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
     plugin.cfg.redis.database = 0
     server = { notes: {}, loginfo: () => {} }
   })
@@ -245,12 +245,12 @@ describe('init_redis_plugin shared-client reuse', () => {
 
   it('reuses server.notes.redis when pidb matches the shared DB', async () => {
     await new Promise((resolve) => {
-      plugin.init_redis_shared(resolve, server)
+      plugin.initRedisShared(resolve, server)
     })
     assert.ok(server.notes.redis, 'shared client established')
 
     await new Promise((resolve) => {
-      plugin.init_redis_plugin(resolve, server)
+      plugin.initRedisPlugin(resolve, server)
     })
     assert.equal(plugin.db, server.notes.redis)
   })
@@ -258,26 +258,26 @@ describe('init_redis_plugin shared-client reuse', () => {
 
 describe('normalize_redis_ini legacy compat', () => {
   it('rewrites server.ip → server.host', () => {
-    const cfg = normalize_redis_ini({ server: { ip: '10.0.0.5' } })
+    const cfg = normalizeRedisIni({ server: { ip: '10.0.0.5' } })
     assert.equal(cfg.server.socket.host, '10.0.0.5')
     assert.equal(cfg.server.ip, undefined)
   })
 
   it('rewrites top-level db → database', () => {
-    const cfg = normalize_redis_ini({ db: 3 })
+    const cfg = normalizeRedisIni({ db: 3 })
     assert.equal(cfg.database, 3)
     assert.equal(cfg.db, undefined)
   })
 
   it('keeps explicit database when both db and database are set', () => {
-    const cfg = normalize_redis_ini({ db: 3, database: 7 })
+    const cfg = normalizeRedisIni({ db: 3, database: 7 })
     assert.equal(cfg.database, 7)
     // legacy db is left in place when database is also set
     assert.equal(cfg.db, 3)
   })
 
   it('promotes top-level socket opts on server into server.socket', () => {
-    const cfg = normalize_redis_ini({
+    const cfg = normalizeRedisIni({
       server: {
         host: '10.0.0.5',
         port: 6380,
@@ -294,7 +294,7 @@ describe('normalize_redis_ini legacy compat', () => {
   })
 
   it('promotes top-level socket opts on pubsub into pubsub.socket', () => {
-    const cfg = normalize_redis_ini({
+    const cfg = normalizeRedisIni({
       pubsub: { host: '10.0.0.6', port: 6381 },
     })
     assert.equal(cfg.pubsub.socket.host, '10.0.0.6')
@@ -306,8 +306,8 @@ describe('normalize_redis_ini legacy compat', () => {
   // scope, so promoting a top-level host/port into one result's .socket also
   // poisoned the defaults for every subsequent call.
   it('does not share .socket references between successive calls', () => {
-    normalize_redis_ini({ pubsub: { host: '10.0.0.99', port: 6399 } })
-    const cfg = normalize_redis_ini({})
+    normalizeRedisIni({ pubsub: { host: '10.0.0.99', port: 6399 } })
+    const cfg = normalizeRedisIni({})
     assert.equal(cfg.server.socket.host, '127.0.0.1')
     assert.equal(cfg.server.socket.port, '6379')
     assert.equal(cfg.pubsub.socket.host, '127.0.0.1')
@@ -315,7 +315,7 @@ describe('normalize_redis_ini legacy compat', () => {
   })
 
   it('keeps server.socket and pubsub.socket independent within one call', () => {
-    const cfg = normalize_redis_ini({
+    const cfg = normalizeRedisIni({
       pubsub: { host: '10.0.0.6', port: 6381 },
     })
     assert.notStrictEqual(cfg.server.socket, cfg.pubsub.socket)
@@ -326,7 +326,7 @@ describe('normalize_redis_ini legacy compat', () => {
   it('does not mutate its input', () => {
     const raw = { server: { ip: '10.0.0.5' }, pubsub: { host: '10.0.0.6' } }
     const snapshot = JSON.parse(JSON.stringify(raw))
-    normalize_redis_ini(raw)
+    normalizeRedisIni(raw)
     assert.deepEqual(raw, snapshot)
   })
 })
@@ -335,16 +335,16 @@ describe('redis_ping error paths', () => {
   it('throws when testState.db is not set', async () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
-    await assert.rejects(plugin.redis_ping(), /redis not initialized/)
-    assert.equal(plugin.redis_pings, false)
+    await assert.rejects(plugin.redisPing(), /redis not initialized/)
+    assert.equal(plugin.redisPings, false)
   })
 
   it('throws when ping reply is not PONG', async () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
     plugin.db = { ping: async () => 'NOT PONG' }
-    await assert.rejects(plugin.redis_ping(), /not PONG/)
-    assert.equal(plugin.redis_pings, false)
+    await assert.rejects(plugin.redisPing(), /not PONG/)
+    assert.equal(plugin.redisPings, false)
   })
 })
 
@@ -358,9 +358,9 @@ describe('redis_unsubscribe uses pUnsubscribe', () => {
     const plugin = makePlugin('index', { register: false })
     plugin.register()
     useIsolatedRedis(plugin)
-    plugin.merge_redis_ini()
+    plugin.mergeRedisIni()
 
-    const publisher = await plugin.get_redis_client(plugin.cfg.redis)
+    const publisher = await plugin.getRedisClient(plugin.cfg.redis)
 
     const conn = {
       uuid: `test-uuid-${Date.now()}-${Math.random()}`,
@@ -371,7 +371,7 @@ describe('redis_unsubscribe uses pUnsubscribe', () => {
     const messages = []
     let realQuit
     try {
-      await plugin.redis_subscribe(conn, (msg) => messages.push(msg))
+      await plugin.redisSubscribe(conn, (msg) => messages.push(msg))
 
       // redis_subscribe doesn't await pSubscribe; give it a beat to register
       await new Promise((r) => setTimeout(r, 100))
@@ -385,7 +385,7 @@ describe('redis_unsubscribe uses pUnsubscribe', () => {
       realQuit = conn.notes.redis.quit.bind(conn.notes.redis)
       conn.notes.redis.quit = async () => {}
 
-      await plugin.redis_unsubscribe(conn)
+      await plugin.redisUnsubscribe(conn)
 
       await publisher.publish(`result-${conn.uuid}`, 'second')
       await new Promise((r) => setTimeout(r, 100))
@@ -420,7 +420,7 @@ describe('init_redis_shared connect failure', () => {
         () => reject(new Error('init_redis_shared did not call next()')),
         3000,
       )
-      plugin.init_redis_shared(() => {
+      plugin.initRedisShared(() => {
         clearTimeout(timer)
         resolve()
       }, server)
@@ -446,7 +446,7 @@ describe('init_redis_shared re-entrant ping path', () => {
 
   it('completes when server.notes.redis already exists', async () => {
     // first call establishes server.notes.redis
-    await new Promise((resolve) => plugin.init_redis_shared(resolve, server))
+    await new Promise((resolve) => plugin.initRedisShared(resolve, server))
     assert.ok(server.notes.redis)
 
     // second call exercises the ping path and must call next()
@@ -455,7 +455,7 @@ describe('init_redis_shared re-entrant ping path', () => {
         () => reject(new Error('init_redis_shared hung on ping path')),
         2000,
       )
-      plugin.init_redis_shared(() => {
+      plugin.initRedisShared(() => {
         clearTimeout(timer)
         resolve()
       }, server)

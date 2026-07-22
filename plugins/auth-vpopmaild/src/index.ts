@@ -7,59 +7,59 @@ import net from 'node:net'
 
 export function register () {
     this.inherits('auth/auth_base')
-    this.blankout_password = true
+    this.blankoutPassword = true
 
-    this.load_vpopmaild_ini()
+    this.loadVpopmaildIni()
 
-    if (this.cfg.main.constrain_sender) {
-        this.register_hook('mail', 'constrain_sender')
+    if (this.cfg.main.constrainSender) {
+        this.registerHook('mail', 'constrain_sender')
     }
 }
 
-export function load_vpopmaild_ini () {
+export function loadVpopmaildIni () {
     this.cfg = this.config.get(
         'auth_vpopmaild.ini',
         {
             booleans: ['+main.constrain_sender'],
         },
         () => {
-            this.load_vpopmaild_ini()
+            this.loadVpopmaildIni()
         },
     )
 }
 
-export function hook_capabilities (next, connection) {
+export function hookCapabilities (next, connection) {
     if (!connection.tls.enabled) return next()
 
     const methods = ['PLAIN', 'LOGIN']
     if (this.cfg.main.sysadmin) methods.push('CRAM-MD5')
 
     connection.capabilities.push(`AUTH ${methods.join(' ')}`)
-    connection.notes.allowed_auth_methods = methods
+    connection.notes.allowedAuthMethods = methods
 
     next()
 }
 
-export function check_plain_passwd (connection, user, passwd, cb) {
-    let chunk_count = 0
-    let auth_success = false
+export function checkPlainPasswd (connection, user, passwd, cb) {
+    let chunkCount = 0
+    let authSuccess = false
 
-    const socket = this.get_vpopmaild_socket(user)
+    const socket = this.getVpopmaildSocket(user)
     socket.setEncoding('utf8')
 
     socket.on('data', (chunk) => {
-        chunk_count++
-        if (chunk_count === 1) {
+        chunkCount++
+        if (chunkCount === 1) {
             if (/^\+OK/.test(chunk)) {
                 socket.write(`slogin ${user} ${passwd}\n\r`)
                 return
             }
             socket.end()
         }
-        if (chunk_count === 2) {
+        if (chunkCount === 2) {
             if (/^\+OK/.test(chunk)) {
                 // slogin reply
-                auth_success = true
+                authSuccess = true
                 socket.write('quit\n\r')
             }
             socket.end() // disconnect
@@ -67,13 +67,13 @@ export function check_plain_passwd (connection, user, passwd, cb) {
     })
 
     socket.on('end', () => {
-        connection.loginfo(this, `AUTH user="${user}" success=${auth_success}`)
-        cb(auth_success)
+        connection.loginfo(this, `AUTH user="${user}" success=${authSuccess}`)
+        cb(authSuccess)
     })
 }
 
-export function get_sock_opts (user) {
-    this.sock_opts = {
+export function getSockOpts (user) {
+    this.sockOpts = {
         port: 89,
         host: '127.0.0.1',
         sysadmin: undefined,
@@ -83,19 +83,19 @@ export function get_sock_opts (user) {
     let sect = this.cfg.main
     if (domain && this.cfg[domain]) sect = this.cfg[domain]
 
-    if (sect.port) this.sock_opts.port = sect.port
-    if (sect.host) this.sock_opts.host = sect.host
-    if (sect.sysadmin) this.sock_opts.sysadmin = sect.sysadmin
+    if (sect.port) this.sockOpts.port = sect.port
+    if (sect.host) this.sockOpts.host = sect.host
+    if (sect.sysadmin) this.sockOpts.sysadmin = sect.sysadmin
 
-    this.logdebug(`sock: ${this.sock_opts.host}:${this.sock_opts.port}`)
-    return this.sock_opts
+    this.logdebug(`sock: ${this.sockOpts.host}:${this.sockOpts.port}`)
+    return this.sockOpts
 }
 
-export function get_vpopmaild_socket (user) {
-    this.get_sock_opts(user)
+export function getVpopmaildSocket (user) {
+    this.getSockOpts(user)
 
     const socket = new net.Socket()
-    socket.connect(this.sock_opts.port, this.sock_opts.host)
+    socket.connect(this.sockOpts.port, this.sockOpts.host)
     socket.setTimeout(300 * 1000)
     socket.setEncoding('utf8')
 
@@ -113,21 +113,21 @@ export function get_vpopmaild_socket (user) {
     return socket
 }
 
-export function get_plain_passwd (user, connection, cb) {
-    const socket = this.get_vpopmaild_socket(user)
-    if (!this.sock_opts.sysadmin) {
+export function getPlainPasswd (user, connection, cb) {
+    const socket = this.getVpopmaildSocket(user)
+    if (!this.sockOpts.sysadmin) {
         this.logerror('missing sysadmin credentials')
         return cb(null)
     }
 
-    const sys = this.sock_opts.sysadmin.split(':')
-    let plain_pass = null
-    let chunk_count = 0
+    const sys = this.sockOpts.sysadmin.split(':')
+    let plainPass = null
+    let chunkCount = 0
 
     socket.on('data', (chunk) => {
-        chunk_count++
-        this.logdebug(`${chunk_count}\t${chunk}`)
-        if (chunk_count === 1) {
+        chunkCount++
+        this.logdebug(`${chunkCount}\t${chunk}`)
+        if (chunkCount === 1) {
             if (/^\+OK/.test(chunk)) {
                 socket.write(`slogin ${sys[0]} ${sys[1]}\n\r`)
                 return
@@ -136,7 +136,7 @@ export function get_plain_passwd (user, connection, cb) {
             socket.end() // disconnect
         }
         // slogin reply
-        if (chunk_count === 2) {
+        if (chunkCount === 2) {
             if (/^\+OK/.test(chunk)) {
                 this.logdebug('login success, getting user info')
                 socket.write(`user_info ${user}\n\r`)
@@ -145,24 +145,24 @@ export function get_plain_passwd (user, connection, cb) {
             this.logerror('syadmin login failed')
             socket.end() // disconnect
         }
-        if (chunk_count > 2) {
+        if (chunkCount > 2) {
             if (/^-ERR/.test(chunk)) {
                 this.lognotice(`get_plain failed: ${chunk}`)
                 socket.end() // disconnect
                 return
             }
-            if (!/clear_text_password/.test(chunk)) {
+            if (!/clearTextPassword/.test(chunk)) {
                 return // pass might be in the next chunk
             }
-            const pass = chunk.match(/clear_text_password\s(\S+)\s/)
-            plain_pass = pass[1]
+            const pass = chunk.match(/clearTextPassword\s(\S+)\s/)
+            plainPass = pass[1]
             socket.write('quit\n\r')
         }
     })
     socket.on('end', () => {
-        cb(plain_pass ? plain_pass.toString() : plain_pass)
+        cb(plainPass ? plainPass.toString() : plainPass)
     })
 }
 
-const plugin = { check_plain_passwd, get_plain_passwd, get_sock_opts, get_vpopmaild_socket, hook_capabilities, load_vpopmaild_ini, register }
+const plugin = { checkPlainPasswd, getPlainPasswd, getSockOpts, getVpopmaildSocket, hookCapabilities, loadVpopmaildIni, register }
 export default plugin

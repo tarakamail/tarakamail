@@ -8,7 +8,7 @@ import path from 'node:path'
 const moduleDir = fileURLToPath(new URL('.', import.meta.url))
 const fixturesDir = path.resolve(moduleDir, 'fixtures')
 
-function set_up() {
+function setUp() {
   let plugin
   try {
     plugin = makePlugin('../src/index', { register: false })
@@ -18,18 +18,18 @@ function set_up() {
   }
 
   const connection = makeConnection()
-  plugin.config.root_path = fixturesDir
+  plugin.config.rootPath = fixturesDir
   return { plugin, connection }
 }
 
 describe('load_es_ini', () => {
   let plugin
   beforeEach(() => {
-    ;({ plugin } = set_up())
+    ;({ plugin } = setUp())
   })
 
   it('can load elasticsearch.ini', () => {
-    plugin.load_es_ini()
+    plugin.loadEsIni()
     // console.log(plugin.cfg);
     assert.deepEqual(plugin.cfg.hosts, {
       '127.0.0.1': undefined,
@@ -43,24 +43,24 @@ describe('load_es_ini', () => {
 describe('get_es_hosts', () => {
   let plugin
   beforeEach(() => {
-    ;({ plugin } = set_up())
+    ;({ plugin } = setUp())
   })
 
   it('converts bare host to hosts format', () => {
     plugin.cfg = { hosts: { localhost: undefined } }
-    plugin.get_es_hosts()
-    assert.deepStrictEqual('http://localhost:9200', plugin.cfg.es_hosts[0])
+    plugin.getEsHosts()
+    assert.deepStrictEqual('http://localhost:9200', plugin.cfg.esHosts[0])
   })
 
   it('passes through a URL string', () => {
     plugin.cfg = { hosts: { '1.1.1.1': 'https://test:pass@1.1.1.1' } }
-    plugin.get_es_hosts()
-    assert.deepStrictEqual('https://test:pass@1.1.1.1', plugin.cfg.es_hosts[0])
+    plugin.getEsHosts()
+    assert.deepStrictEqual('https://test:pass@1.1.1.1', plugin.cfg.esHosts[0])
   })
 
   it('applies auth & tls config to client config', () => {
-    plugin.config.root_path = fixturesDir
-    plugin.load_es_ini()
+    plugin.config.rootPath = fixturesDir
+    plugin.loadEsIni()
     assert.deepEqual(plugin.clientArgs, {
       maxRetries: 5,
       auth: {

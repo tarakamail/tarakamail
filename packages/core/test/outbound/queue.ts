@@ -47,32 +47,32 @@ describe('outbound/queue', () => {
     })
 
     afterEach(() => {
-        queue.temp_fail_queue.shutdown()
+        queue.tempFailQueue.shutdown()
         fs.rmSync(tempRoot, { recursive: true, force: true })
     })
 
     describe('read_parts', () => {
         it('parses valid queue filenames', () => {
             const filename = '1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka'
-            const parts = queue.read_parts(filename)
+            const parts = queue.readParts(filename)
             assert.ok(parts)
             assert.equal(parts.arrival, 1507509981169)
-            assert.equal(parts.next_attempt, 1507509981169)
+            assert.equal(parts.nextAttempt, 1507509981169)
             assert.equal(parts.attempts, 0)
             assert.equal(parts.pid, 61403)
             assert.equal(parts.uid, 'e0Y0Ym')
         })
 
         it('rejects dot files', () => {
-            assert.strictEqual(queue.read_parts('__tmp__.filename'), false)
+            assert.strictEqual(queue.readParts('__tmp__.filename'), false)
         })
 
         it('rejects error files', () => {
-            assert.strictEqual(queue.read_parts('error.something'), false)
+            assert.strictEqual(queue.readParts('error.something'), false)
         })
 
         it('rejects invalid queue files', () => {
-            assert.strictEqual(queue.read_parts('invalid-file'), false)
+            assert.strictEqual(queue.readParts('invalid-file'), false)
         })
     })
 
@@ -87,7 +87,7 @@ describe('outbound/queue', () => {
         it('processes valid queue files', async () => {
             const seen = []
 
-            const files = await queue.load_queue_files(
+            const files = await queue.loadQueueFiles(
                 null,
                 ['1508455115683_1508455115683_0_90253_9Q4o4V_1_haraka'],
                 (file) => {
@@ -102,7 +102,7 @@ describe('outbound/queue', () => {
         it('skips invalid files', async () => {
             const seen = []
 
-            await queue.load_queue_files(
+            await queue.loadQueueFiles(
                 null,
                 ['1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka', 'invalid-file', 'zero-length'],
                 (file) => {
@@ -115,13 +115,13 @@ describe('outbound/queue', () => {
         it('filters files by pid', async () => {
             let renameAttempts = 0
 
-            const originalRename = queue.rename_to_actual_pid
-            queue.rename_to_actual_pid = () => {
+            const originalRename = queue.renameToActualPid
+            queue.renameToActualPid = () => {
                 renameAttempts++
                 throw new Error('test skip')
             }
 
-            await queue.load_queue_files(
+            await queue.loadQueueFiles(
                 61403,
                 [
                     '1507509981169_1507509981169_0_61403_e0Y0Ym_1_haraka',
@@ -129,7 +129,7 @@ describe('outbound/queue', () => {
                 ],
                 () => {},
             )
-            queue.rename_to_actual_pid = originalRename
+            queue.renameToActualPid = originalRename
             assert.equal(renameAttempts, 1)
         })
     })
@@ -138,18 +138,18 @@ describe('outbound/queue', () => {
         it('creates queue dir', async () => {
             const tmpDir = path.join(os.tmpdir(), `haraka-test-queue-${Date.now()}`)
 
-            const originalQueueDir = queue.queue_dir
-            queue.queue_dir = tmpDir
+            const originalQueueDir = queue.queueDir
+            queue.queueDir = tmpDir
 
             try {
-                await queue.ensure_queue_dir()
+                await queue.ensureQueueDir()
                 assert.ok(fs.existsSync(tmpDir))
                 const stat = await fs.promises.stat(tmpDir)
                 assert.ok(stat.isDirectory())
             } catch (err) {
                 assert.fail(`ensure_queue_dir threw an error: ${err.message}`)
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
                 if (fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true })
             }
         })
@@ -158,16 +158,16 @@ describe('outbound/queue', () => {
             const tmpDir = path.join(os.tmpdir(), `haraka-test-queue-exists-${Date.now()}`)
             fs.mkdirSync(tmpDir)
 
-            const originalQueueDir = queue.queue_dir
-            queue.queue_dir = tmpDir
+            const originalQueueDir = queue.queueDir
+            queue.queueDir = tmpDir
 
             try {
-                await queue.ensure_queue_dir()
+                await queue.ensureQueueDir()
                 assert.ok(fs.existsSync(tmpDir))
             } catch (err) {
                 assert.fail(`ensure_queue_dir threw an error: ${err.message}`)
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
                 fs.rmSync(tmpDir, { recursive: true })
             }
         })
@@ -183,7 +183,7 @@ describe('outbound/queue', () => {
 
         it('reads queue directory and processes files', async () => {
             const processedFiles = []
-            await queue._load_cur_queue(null, (file) => {
+            await queue._loadCurQueue(null, (file) => {
                 processedFiles.push(file)
             })
 
@@ -200,11 +200,11 @@ describe('outbound/queue', () => {
         })
 
         it('returns todo objects from real queue files', async () => {
-            const qlist = await queue.list_queue()
+            const qlist = await queue.listQueue()
             assert.ok(Array.isArray(qlist))
             assert.ok(qlist.length > 0)
-            assert.ok(qlist[0].mail_from)
-            assert.ok(Array.isArray(qlist[0].rcpt_to))
+            assert.ok(qlist[0].mailFrom)
+            assert.ok(Array.isArray(qlist[0].rcptTo))
         })
     })
 
@@ -217,10 +217,10 @@ describe('outbound/queue', () => {
         })
 
         it('returns queue stats', async () => {
-            const stats = await queue.stat_queue()
+            const stats = await queue.statQueue()
             assert.ok(stats)
-            assert.ok('queue_dir' in stats)
-            assert.ok(stats.queue_count >= 1)
+            assert.ok('queueDir' in stats)
+            assert.ok(stats.queueCount >= 1)
         })
     })
 
@@ -235,18 +235,18 @@ describe('outbound/queue', () => {
         it('delegates pid loading to init_queue', async () => {
             const parts = qfile.parts(fixtureFiles[0])
             const observed = []
-            const originalLoadQueue = queue.init_queue
+            const originalLoadQueue = queue.initQueue
 
-            queue.init_queue = (pid) => {
+            queue.initQueue = (pid) => {
                 observed.push(pid)
             }
 
             try {
                 assert.ok(fs.existsSync(path.join(testQueueDir, fixtureFiles[0])))
-                await queue.load_pid_queue(parts.pid)
+                await queue.loadPidQueue(parts.pid)
                 assert.deepEqual(observed, [parts.pid])
             } finally {
-                queue.init_queue = originalLoadQueue
+                queue.initQueue = originalLoadQueue
             }
         })
     })
@@ -260,85 +260,85 @@ describe('outbound/queue', () => {
             fs.writeFileSync(path.join(tmpDir, dotName), 'x')
             fs.writeFileSync(path.join(tmpDir, normalName), 'x')
 
-            const originalQueueDir = queue.queue_dir
-            queue.queue_dir = tmpDir
+            const originalQueueDir = queue.queueDir
+            queue.queueDir = tmpDir
             try {
-                await queue.delete_dot_files()
+                await queue.deleteDotFiles()
                 assert.equal(fs.existsSync(path.join(tmpDir, dotName)), false)
                 assert.equal(fs.existsSync(path.join(tmpDir, normalName)), true)
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
                 fs.rmSync(tmpDir, { recursive: true, force: true })
             }
         })
 
         it('_add_hmail pushes immediate items and schedules delayed ones', () => {
-            const originalPush = queue.delivery_queue.push
-            const originalAdd = queue.temp_fail_queue.add
+            const originalPush = queue.deliveryQueue.push
+            const originalAdd = queue.tempFailQueue.add
             const pushed = []
             const delayed = []
             let delayedCb
 
-            queue.delivery_queue.push = (item) => pushed.push(item)
-            queue.temp_fail_queue.add = (id, ms, cb) => {
+            queue.deliveryQueue.push = (item) => pushed.push(item)
+            queue.tempFailQueue.add = (id, ms, cb) => {
                 delayed.push([id, ms])
                 delayedCb = cb
             }
-            queue.cur_time = new Date()
+            queue.curTime = new Date()
 
-            const immediate = { filename: 'a', next_process: queue.cur_time - 1 }
-            const future = { filename: 'b', next_process: queue.cur_time.getTime() + 1000 }
+            const immediate = { filename: 'a', nextProcess: queue.curTime - 1 }
+            const future = { filename: 'b', nextProcess: queue.curTime.getTime() + 1000 }
 
             try {
-                queue._add_hmail(immediate)
-                queue._add_hmail(future)
+                queue._addHmail(immediate)
+                queue._addHmail(future)
                 assert.equal(pushed.length, 1)
                 assert.equal(delayed.length, 1)
                 assert.equal(delayed[0][0], 'b')
                 delayedCb()
                 assert.equal(pushed.length, 2)
             } finally {
-                queue.delivery_queue.push = originalPush
-                queue.temp_fail_queue.add = originalAdd
+                queue.deliveryQueue.push = originalPush
+                queue.tempFailQueue.add = originalAdd
             }
         })
 
         it('scan_queue_pids returns unique pids from queue files', async () => {
             populateTestQueue()
-            const originalQueueDir = queue.queue_dir
-            queue.queue_dir = testQueueDir
+            const originalQueueDir = queue.queueDir
+            queue.queueDir = testQueueDir
 
             try {
-                const pids = await queue.scan_queue_pids()
+                const pids = await queue.scanQueuePids()
                 assert.ok(Array.isArray(pids))
                 assert.equal(pids.length >= 1, true)
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
                 clearTestQueue()
             }
         })
 
         it('scan_queue_pids throws when queue dir cannot be read', async () => {
-            const originalQueueDir = queue.queue_dir
+            const originalQueueDir = queue.queueDir
             const badPath = path.join(os.tmpdir(), `queue-not-dir-${Date.now()}`)
             fs.writeFileSync(badPath, 'x')
-            queue.queue_dir = badPath
+            queue.queueDir = badPath
             try {
-                await assert.rejects(() => queue.scan_queue_pids())
+                await assert.rejects(() => queue.scanQueuePids())
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
                 fs.rmSync(badPath, { force: true })
             }
         })
 
         it('delete_dot_files handles readdir errors without throwing', async () => {
-            const originalQueueDir = queue.queue_dir
-            queue.queue_dir = path.join(os.tmpdir(), `missing-dot-${Date.now()}`)
+            const originalQueueDir = queue.queueDir
+            queue.queueDir = path.join(os.tmpdir(), `missing-dot-${Date.now()}`)
             try {
-                await queue.delete_dot_files()
+                await queue.deleteDotFiles()
                 assert.ok(true)
             } finally {
-                queue.queue_dir = originalQueueDir
+                queue.queueDir = originalQueueDir
             }
         })
     })

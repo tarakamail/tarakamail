@@ -15,12 +15,12 @@ describe('inheritance', () => {
 
   it('inherits redis', () => {
     plugin.inherits('@tarakamail/plugin-redis')
-    assert.equal(typeof plugin.load_redis_ini, 'function')
+    assert.equal(typeof plugin.loadRedisIni, 'function')
   })
 
   it('can call parent functions', () => {
     plugin.inherits('@tarakamail/plugin-redis')
-    plugin.load_redis_ini()
+    plugin.loadRedisIni()
     assert.ok(plugin.redisCfg) // loaded config
   })
 

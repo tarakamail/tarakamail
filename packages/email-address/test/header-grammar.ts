@@ -163,14 +163,14 @@ describe('parseHeader — groups', () => {
 describe('parseHeader — IDN and is_utf8', () => {
   it('punycodes the host into .host while preserving .original_host', () => {
     const [a] = parseHeader('"User" <u@δοκιμή.gr>')
-    assert.equal(a.original_host, 'δοκιμή.gr')
+    assert.equal(a.originalHost, 'δοκιμή.gr')
     assert.match(a.host, /^xn--/)
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
   })
 
   it('sets is_utf8 when only the local-part is non-ASCII', () => {
     const [a] = parseHeader('"User" <андрис@example.com>')
-    assert.equal(a.is_utf8, true)
+    assert.equal(a.isUtf8, true)
     assert.equal(a.host, 'example.com')
   })
 })

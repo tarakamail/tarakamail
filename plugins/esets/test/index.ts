@@ -4,7 +4,7 @@ import { beforeEach, describe, it } from 'vitest'
 import { callHook, makeConnection, makePlugin } from '@tarakamail/test-fixtures'
 import assert from 'node:assert/strict'
 
-import child_process from 'node:child_process'
+import childProcess from 'node:child_process'
 import fs from 'node:fs'
 
 const testState = {}
@@ -27,7 +27,7 @@ describe('esets', function () {
 
 describe('load_esets_ini', function () {
   it('loads esets.ini from config/esets.ini', function () {
-    testState.plugin.load_esets_ini()
+    testState.plugin.loadEsetsIni()
     assert.ok(testState.plugin.cfg)
   })
 })
@@ -46,52 +46,52 @@ describe('uses text fixtures', function () {
 
 describe('interpret_esets_exit', function () {
   it('exit 0 (clean) -> CONT', function () {
-    const r = testState.plugin.interpret_esets_exit(null, '', '')
+    const r = testState.plugin.interpretEsetsExit(null, '', '')
     assert.equal(r.rc, undefined)
-    assert.equal(r.exit_code, 0)
+    assert.equal(r.exitCode, 0)
   })
 
   it('exit 2 (virus found) -> DENY with virus name', function () {
     const stdout = 'name="test.eml" result="infected" virus="Eicar-Test"\n'
     const err = Object.assign(new Error('exit 2'), { code: 2 })
-    const r = testState.plugin.interpret_esets_exit(err, stdout, '')
+    const r = testState.plugin.interpretEsetsExit(err, stdout, '')
     assert.equal(r.rc, DENY)
     assert.match(r.msg, /Eicar-Test/)
   })
 
   it('exit 2 with no virus= line falls back to UNKNOWN', function () {
     const err = Object.assign(new Error('exit 2'), { code: 2 })
-    const r = testState.plugin.interpret_esets_exit(err, '', '')
+    const r = testState.plugin.interpretEsetsExit(err, '', '')
     assert.equal(r.rc, DENY)
     assert.match(r.msg, /UNKNOWN/)
   })
 
   it('exit 1 (scanner internal error) -> DENYSOFT', function () {
     const err = Object.assign(new Error('exit 1'), { code: 1 })
-    const r = testState.plugin.interpret_esets_exit(err, '', 'fatal\n')
+    const r = testState.plugin.interpretEsetsExit(err, '', 'fatal\n')
     assert.equal(r.rc, DENYSOFT)
   })
 
   it('exit 4 (out-of-range) -> DENYSOFT', function () {
     const err = Object.assign(new Error('exit 4'), { code: 4 })
-    const r = testState.plugin.interpret_esets_exit(err, '', 'wat\n')
+    const r = testState.plugin.interpretEsetsExit(err, '', 'wat\n')
     assert.equal(r.rc, DENYSOFT)
   })
 
   it('timeout / killed -> DENYSOFT (no numeric code)', function () {
     const err = Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })
-    const r = testState.plugin.interpret_esets_exit(err, '', '')
+    const r = testState.plugin.interpretEsetsExit(err, '', '')
     assert.equal(r.rc, DENYSOFT)
   })
 })
 
 describe('hook_data_post', function () {
   it('does not scan tmpfile afterAll a write error', async function () {
-    testState.plugin.load_esets_ini()
+    testState.plugin.loadEsetsIni()
 
     let execFileCalled = 0
-    const origExecFile = child_process.execFile
-    child_process.execFile = () => {
+    const origExecFile = childProcess.execFile
+    childProcess.execFile = () => {
       execFileCalled++
     }
 
@@ -100,7 +100,7 @@ describe('hook_data_post', function () {
     fs.createWriteStream = () => fakeWs
 
     const conn = makeConnection({ withTxn: true })
-    conn.transaction.message_stream = {
+    conn.transaction.messageStream = {
       pipe: () => {
         fakeWs.emit('error', new Error('ENOSPC'))
         fakeWs.emit('close')
@@ -110,7 +110,7 @@ describe('hook_data_post', function () {
     try {
       await callHook(testState.plugin, 'hook_data_post', conn)
     } finally {
-      child_process.execFile = origExecFile
+      childProcess.execFile = origExecFile
       fs.createWriteStream = origCreateWriteStream
     }
 

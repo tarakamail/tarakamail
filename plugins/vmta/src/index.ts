@@ -13,15 +13,15 @@ var host        = os.hostname().replace(/\\/, '\\057').replace(/:/, '\\072'); //
 function register() {
     var plugin = this;
 
-    plugin.load_vmta_ini();
+    plugin.loadVmtaIni();
 
-    plugin.register_hook('init_master', 'init_interfaces');
-    plugin.register_hook('init_child', 'init_interfaces');
-    plugin.register_hook('queue_outbound', 'outbound');
-    plugin.register_hook('pre_send_trans_email', 'before_send');
+    plugin.registerHook('init_master', 'init_interfaces');
+    plugin.registerHook('init_child', 'init_interfaces');
+    plugin.registerHook('queue_outbound', 'outbound');
+    plugin.registerHook('pre_send_trans_email', 'before_send');
 };
 
-function load_vmta_ini() {
+function loadVmtaIni() {
     var plugin = this;
 
     plugin.loginfo("VMTA configs are fully loaded from 'vmta.ini'.");
@@ -34,7 +34,7 @@ function load_vmta_ini() {
 };
 
 //Define localAddresses at start-up
-function init_interfaces(next)  {
+function initInterfaces(next)  {
     this.server.notes.interfaces = localAddresses();
     return next();
 };
@@ -43,7 +43,7 @@ function outbound(next, connection) {
     checkVmtaParams(next, this, connection, "outbound");
 };
 
-function before_send(next, connection) {
+function beforeSend(next, connection) {
     if ( !connection.transaction.notes.hasOwnProperty("vmta_checked") )
         checkVmtaParams(next, this, connection, "before_send");
     else
@@ -89,7 +89,7 @@ var checkVmtaParams = function (next, plugin, connection, type){
     plugin.loginfo("----------- VMTA plugin LOG START -----------");
 
     //Set the flag param 'vmta_checked' to avoid duplicate check in the both hooks
-    connection.transaction.notes.vmta_checked = true;
+    connection.transaction.notes.vmtaChecked = true;
 
     if ( transaction.header.headers.hasOwnProperty("x-vmta") )
     {
@@ -99,14 +99,14 @@ var checkVmtaParams = function (next, plugin, connection, type){
         //Check if The specified VMTA is defined in the config file
         if ( plugin.cfg.hasOwnProperty(vmta) )
         {
-            var vmta_entry = plugin.cfg[vmta];
+            var vmtaEntry = plugin.cfg[vmta];
 
             //Check if the VMTA entry from the config file has the property 'ip'
-            if ( vmta_entry.hasOwnProperty("ip") )
+            if ( vmtaEntry.hasOwnProperty("ip") )
             {
                 //Check if the specified ip belong to the server network interfaces
-                if ( server.notes.interfaces.indexOf(vmta_entry.ip) > -1 ) {
-                    connection.transaction.notes.outbound_ip = vmta_entry.ip;
+                if ( server.notes.interfaces.indexOf(vmtaEntry.ip) > -1 ) {
+                    connection.transaction.notes.outboundIp = vmtaEntry.ip;
                 } else {
                     return denyWithMsg(plugin, next, "Please correct any configuration file errors (The specified 'ip' doesn't belong to this server).");
                 }
@@ -116,34 +116,34 @@ var checkVmtaParams = function (next, plugin, connection, type){
 
 
             //Check if the VMTA entry from the config file has the property 'host'
-            if ( vmta_entry.hasOwnProperty("host") ) {
-                connection.transaction.notes.outbound_helo = vmta_entry.host;
+            if ( vmtaEntry.hasOwnProperty("host") ) {
+                connection.transaction.notes.outboundHelo = vmtaEntry.host;
             } else {
                 return denyWithMsg(plugin, next, "Please correct any configuration file errors (The 'host' property does not exist).");
             }
 
             //Remove parameter from the header
-            transaction.remove_header("x-vmta");
+            transaction.removeHeader("x-vmta");
 
             plugin.loginfo("'x-vmta' Found '"+vmta+"'");
         } else {
             return denyWithMsg(plugin, next, "The specified Virtual VMTA '"+vmta+"' does not exist.");
         }
     } else {
-        connection.transaction.notes.outbound_ip   = ip;
-        connection.transaction.notes.outbound_helo = host;
+        connection.transaction.notes.outboundIp   = ip;
+        connection.transaction.notes.outboundHelo = host;
 
         plugin.loginfo("No 'x-vmta' Found.");
     }
 
-    plugin.loginfo("Outbound IP : "+connection.transaction.notes.outbound_ip);
-    plugin.loginfo("Outbound HOST : "+connection.transaction.notes.outbound_helo);
+    plugin.loginfo("Outbound IP : "+connection.transaction.notes.outboundIp);
+    plugin.loginfo("Outbound HOST : "+connection.transaction.notes.outboundHelo);
 
     //Setting the header to notes before sent, we may need it in 'delivered/bounce/deferred' hooks
     connection.transaction.notes.header = connection.transaction.header;
 
     if ( type == 'outbound' ) {
-        outbound.send_email(connection.transaction, next);
+        outbound.sendEmail(connection.transaction, next);
 
         plugin.loginfo("----------- VMTA plugin LOG END -----------");
         plugin.loginfo("");
@@ -155,7 +155,7 @@ var checkVmtaParams = function (next, plugin, connection, type){
     }
 
 };
-export { before_send, init_interfaces, load_vmta_ini, outbound, register }
+export { beforeSend, initInterfaces, loadVmtaIni, outbound, register }
 
-const plugin = { before_send, init_interfaces, load_vmta_ini, outbound, register }
+const plugin = { beforeSend, initInterfaces, loadVmtaIni, outbound, register }
 export default plugin

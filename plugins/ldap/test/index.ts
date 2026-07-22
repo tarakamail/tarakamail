@@ -17,7 +17,7 @@ const testState = {}
 
 let user, plugin, server, cfg, connection
 
-function _set_up() {
+function _setUp() {
   user = {
     uid: 'user1',
     dn: 'uid=user1,ou=users,dc=example,dc=com',
@@ -50,42 +50,42 @@ function _set_up() {
 }
 
 describe('handle_authn', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('ok with test user and PLAIN', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authn = {}
-    connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
+    connection.notes.allowedAuthMethods = ['PLAIN', 'LOGIN']
     connection.notes.authenticating = true
-    connection.notes.auth_method = 'PLAIN'
-    plugin.auth_plain = function (result) {
+    connection.notes.authMethod = 'PLAIN'
+    plugin.authPlain = function (result) {
       assert.ok(true)
       done()
     }
     const params = [btoa(`discard\0${user.uid}\0${user.password}`)]
-    plugin.handle_authn(function () {}, connection, params)
+    plugin.handleAuthn(function () {}, connection, params)
 
 }))
 
   it('ok with test user and LOGIN', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authn = {}
-    connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
+    connection.notes.allowedAuthMethods = ['PLAIN', 'LOGIN']
     connection.notes.authenticating = true
-    connection.notes.auth_method = 'LOGIN'
-    plugin.auth_login = function () {
+    connection.notes.authMethod = 'LOGIN'
+    plugin.authLogin = function () {
       assert.ok(true)
       done()
     }
     const params = [btoa(`discard\0${user.uid}\0${user.password}`)]
-    plugin.handle_authn(function () {}, connection, params)
+    plugin.handleAuthn(function () {}, connection, params)
 
 }))
 
   it('ignore without connection.notes.authenticating', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authn = {}
-    plugin.handle_authn(
+    plugin.handleAuthn(
       function () {
         assert.ok(true)
         done()
@@ -99,10 +99,10 @@ describe('handle_authn', () => {
   it('ignore with unknown AUTH', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authn = {}
-    connection.notes.allowed_auth_methods = ['PLAIN', 'LOGIN']
+    connection.notes.allowedAuthMethods = ['PLAIN', 'LOGIN']
     connection.notes.authenticating = true
-    connection.notes.auth_method = 'OPENSESAME'
-    plugin.handle_authn(
+    connection.notes.authMethod = 'OPENSESAME'
+    plugin.handleAuthn(
       function () {
         assert.ok(true)
         done()
@@ -115,7 +115,7 @@ describe('handle_authn', () => {
 
   it('next if ldappool.config.authn is not set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.handle_authn(
+    plugin.handleAuthn(
       function () {
         assert.ok(true)
         done()
@@ -128,7 +128,7 @@ describe('handle_authn', () => {
 })
 
 describe('hook_capabilities', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('no tls no auth', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
@@ -136,36 +136,36 @@ describe('hook_capabilities', () => {
       assert.ok(connection.capabilities.length === 0)
       done()
     }
-    connection.using_tls = false
+    connection.usingTls = false
     connection.capabilities = []
-    plugin.hook_capabilities(cb, connection)
+    plugin.hookCapabilities(cb, connection)
 
 }))
 
   it('tls ante portas, ready for auth login', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     const cb = function (rc, msg) {
-      assert.ok(connection.notes.allowed_auth_methods.length === 2)
-      assert.ok(connection.notes.allowed_auth_methods[0] === 'PLAIN')
-      assert.ok(connection.notes.allowed_auth_methods[1] === 'LOGIN')
+      assert.ok(connection.notes.allowedAuthMethods.length === 2)
+      assert.ok(connection.notes.allowedAuthMethods[0] === 'PLAIN')
+      assert.ok(connection.notes.allowedAuthMethods[1] === 'LOGIN')
       assert.ok(connection.capabilities[0] === 'AUTH PLAIN LOGIN')
       done()
     }
-    connection.using_tls = true
+    connection.usingTls = true
     connection.capabilities = []
-    plugin.hook_capabilities(cb, connection)
+    plugin.hookCapabilities(cb, connection)
 
 }))
 })
 
 describe('check_plain_passwd', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('basic functionality: valid login ok', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._init_ldappool(() => {
+    plugin._initLdappool(() => {
       connection.server.notes.ldappool.config.authn = {}
-      plugin.check_plain_passwd(connection, user.uid, user.password, (result) => {
+      plugin.checkPlainPasswd(connection, user.uid, user.password, (result) => {
         assert.equal(true, result)
         done()
       })
@@ -175,9 +175,9 @@ describe('check_plain_passwd', () => {
 
   it('basic functionality: invalid login fails', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._init_ldappool(() => {
+    plugin._initLdappool(() => {
       connection.server.notes.ldappool.config.authn = {}
-      plugin.check_plain_passwd(connection, user.uid, 'invalid', (result2) => {
+      plugin.checkPlainPasswd(connection, user.uid, 'invalid', (result2) => {
         assert.equal(false, result2)
         done()
       })
@@ -187,11 +187,11 @@ describe('check_plain_passwd', () => {
 })
 
 describe('aliases', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('basic functionality: resolve forwarding user', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.transaction = { rcpt_to: ['forwarder@example.com'] }
+    connection.transaction = { rcptTo: ['forwarder@example.com'] }
     connection.server.notes.ldappool.config.aliases = {}
     connection.server.notes.ldappool.config.aliases.searchfilter =
       '(&(objectclass=*)(mailLocalAddress=%a))'
@@ -199,7 +199,7 @@ describe('aliases', () => {
     plugin.aliases(
       function (result) {
         assert.equal(undefined, result)
-        assert.equal('<user2@example.com>', connection.transaction.rcpt_to.toString())
+        assert.equal('<user2@example.com>', connection.transaction.rcptTo.toString())
         done()
       },
       connection,
@@ -223,14 +223,14 @@ describe('aliases', () => {
 })
 
 describe('check_rcpt', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('basic functionality: lookup recipient', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    connection.server.notes.ldappool.config.rcpt_to = {
+    connection.server.notes.ldappool.config.rcptTo = {
       searchfilter: '(&(objectclass=*)(mailLocalAddress=%a))',
     }
-    plugin.check_rcpt(
+    plugin.checkRcpt(
       function (err) {
         assert.equal(constants.ok, err)
         done()
@@ -243,7 +243,7 @@ describe('check_rcpt', () => {
 
   it('next if ldappool.config.rcpt_to is not set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.check_rcpt(
+    plugin.checkRcpt(
       function () {
         assert.ok(true)
         done()
@@ -256,15 +256,15 @@ describe('check_rcpt', () => {
 })
 
 describe('check_authz', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('basic functionality: matching address', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.server.notes.ldappool.config.authz = {
       searchfilter: '(&(objectclass=*)(uid=%u)(mailLocalAddress=%a))',
     }
-    connection.notes = { auth_user: 'user1' }
-    plugin.check_authz(
+    connection.notes = { authUser: 'user1' }
+    plugin.checkAuthz(
       function (err) {
         assert.ifError(err)
         done()
@@ -277,7 +277,7 @@ describe('check_authz', () => {
 
   it('next if ldappool.config.authz is not set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin.check_authz(
+    plugin.checkAuthz(
       function () {
         assert.ok(true)
         done()
@@ -290,18 +290,18 @@ describe('check_authz', () => {
 })
 
 describe('register', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('register sets master and child hooks to register pool', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     assert.deepEqual(plugin.hooks, {})
     plugin.register()
     assert.deepEqual(plugin.hooks, {
-      init_master: ['_init_ldappool'],
-      init_child: ['_init_ldappool'],
+      initMaster: ['_init_ldappool'],
+      initChild: ['_init_ldappool'],
       rcpt: ['aliases', 'check_rcpt'],
       mail: ['check_authz'],
-      unrecognized_command: ['handle_authn'],
+      unrecognizedCommand: ['handle_authn'],
     })
     done()
 
@@ -309,12 +309,12 @@ describe('register', () => {
 })
 
 describe('_load_ldap_ini', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('check if values get loaded and set', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._init_ldappool(() => {
-      plugin._load_ldap_ini()
+    plugin._initLdappool(() => {
+      plugin._loadLdapIni()
       assert.equal('uid=user1,ou=users,dc=example,dc=com', server.notes.ldappool.config.binddn)
       assert.equal('REPLACE_ME', server.notes.ldappool.config.bindpw)
       assert.equal('example.com', server.notes.ldappool.config.basedn)
@@ -326,9 +326,9 @@ describe('_load_ldap_ini', () => {
 
   it('set _tmp_pool_config if pool is not available', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    assert.equal(undefined, plugin._tmp_pool_config)
-    plugin._load_ldap_ini()
-    const conf = plugin._tmp_pool_config.main
+    assert.equal(undefined, plugin._tmpPoolConfig)
+    plugin._loadLdapIni()
+    const conf = plugin._tmpPoolConfig.main
     assert.equal('uid=user1,ou=users,dc=example,dc=com', conf.binddn)
     assert.equal('REPLACE_ME', conf.bindpw)
     assert.equal('example.com', conf.basedn)
@@ -339,11 +339,11 @@ describe('_load_ldap_ini', () => {
 })
 
 describe('_init_ldappool', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('check if testState.server.notes.ldappool is set correctly', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._init_ldappool(() => {
+    plugin._initLdappool(() => {
       assert.equal(true, server.notes.ldappool instanceof pool.LdapPool)
       assert.equal(true, plugin._pool instanceof pool.LdapPool)
       done()
@@ -353,8 +353,8 @@ describe('_init_ldappool', () => {
 
   it('test proper _tmp_pool_config handling', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._load_ldap_ini()
-    plugin._init_ldappool(() => {
+    plugin._loadLdapIni()
+    plugin._initLdappool(() => {
       const conf = plugin._pool.config
       assert.equal('uid=user1,ou=users,dc=example,dc=com', conf.binddn)
       assert.equal('REPLACE_ME', conf.bindpw)
@@ -366,11 +366,11 @@ describe('_init_ldappool', () => {
 })
 
 describe.skip('shutdown', () => {
-  beforeEach(_set_up)
+  beforeEach(_setUp)
 
   it('make sure ldappool gets closed', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    plugin._init_ldappool(() => {
+    plugin._initLdappool(() => {
       server.notes.ldappool.get((err, client) => {
         plugin.shutdown(() => {
           assert.equal(true, client.unbound)
