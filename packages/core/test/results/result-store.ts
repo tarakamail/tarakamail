@@ -208,6 +208,51 @@ describe('has', () => {
   })
 })
 
+describe('casing contract', () => {
+  it('stores and looks up plugin IDs verbatim', () => {
+    connection.results.add('auth/auth_base', { fail: 'PLAIN' })
+    assert.ok(connection.results.get('auth/auth_base'))
+    assert.deepEqual(connection.results.get('auth/auth_base').fail, ['PLAIN'])
+    assert.ok(connection.results.has('auth/auth_base', 'fail', 'PLAIN'))
+  })
+
+  it('preserves data-bearing values verbatim', () => {
+    // SpamAssassin rule names, snake_case labels, wire strings
+    connection.results.add('spamassassin', { tests: 'BAYES_99' })
+    connection.results.add('karma', { fail: 'bare_key' })
+    connection.results.push('rspamd', { flags: 'groups,milter,ext_urls' })
+    const sa = connection.results.get('spamassassin')
+    const karma = connection.results.get('karma')
+    const rspamd = connection.results.get('rspamd')
+    assert.equal(sa.tests, 'BAYES_99')
+    assert.deepEqual(karma.fail, ['bare_key'])
+    assert.deepEqual(rspamd.flags, ['groups,milter,ext_urls'])
+  })
+
+  it('camelCases arbitrary keys but not their values', () => {
+    connection.results.add('test_plugin', { asn_score: 'all_bad' })
+    const r = connection.results.get('test_plugin')
+    assert.equal(r.asnScore, 'all_bad')
+    assert.equal(r.asn_score, undefined)
+  })
+
+  it('push camelCases keys and keeps values verbatim', () => {
+    connection.results.push('test_plugin', { bad_keys: 'not_bad' })
+    const r = connection.results.get('test_plugin')
+    assert.deepEqual(r.badKeys, ['not_bad'])
+  })
+
+  it('incr camelCases counter keys', () => {
+    connection.results.incr('test_plugin', { hit_count: 2 })
+    assert.equal(connection.results.get('test_plugin').hitCount, 2)
+  })
+
+  it('has resolves snake_case list names to stored camelCase keys', () => {
+    connection.results.add('test_plugin', { random_key: 'v' })
+    assert.ok(connection.results.has('test_plugin', 'random_key', 'v'))
+  })
+})
+
 describe('_get_order / _get_hide', () => {
   it('_get_order returns [] when config has no order', () => {
     assert.deepEqual(connection.results._getOrder(undefined), [])
@@ -307,10 +352,11 @@ describe('get_all', () => {
     connection.results.add('plugin_a', { pass: 'ok' })
     connection.results.add('plugin_b', { fail: 'bad' })
     const all = connection.results.getAll()
-    assert.ok(all.pluginA)
-    assert.ok(all.pluginB)
-    assert.deepEqual(all.pluginA.pass, ['ok'])
-    assert.deepEqual(all.pluginB.fail, ['bad'])
+    // plugin names are config IDs: stored verbatim
+    assert.ok(all.plugin_a)
+    assert.ok(all.plugin_b)
+    assert.deepEqual(all.plugin_a.pass, ['ok'])
+    assert.deepEqual(all.plugin_b.fail, ['bad'])
   })
 
   it('returns empty object when no results stored', () => {
@@ -360,14 +406,25 @@ describe('resolve_plugin_name', () => {
   it('returns string unchanged', () => {
     assert.equal(
       connection.results.resolvePluginName('test_plugin'),
-      'testPlugin',
+      'test_plugin',
+    )
+  })
+
+  it('keeps config-style IDs with slashes and dots', () => {
+    assert.equal(
+      connection.results.resolvePluginName('auth/auth_base'),
+      'auth/auth_base',
+    )
+    assert.equal(
+      connection.results.resolvePluginName('helo.checks'),
+      'helo.checks',
     )
   })
 
   it('returns name property from object', () => {
     assert.equal(
       connection.results.resolvePluginName({ name: 'test_plugin' }),
-      'testPlugin',
+      'test_plugin',
     )
   })
 

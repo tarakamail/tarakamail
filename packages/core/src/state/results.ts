@@ -14,6 +14,9 @@ const logOpts = ['emit', 'human', 'humanHtml']
 const allOpts = [...appendLists, ...overwriteLists, ...logOpts]
 let cfg
 
+// camelCase applies to KEY NAMES the codebase owns (its own schema). It must
+// never be applied to VALUES: pass/fail/msg labels, SpamAssassin rule names,
+// rspamd flags and other wire data flow through here verbatim.
 const camelCase = (value) => {
   if (typeof value !== 'string') return value
   const leadingUnderscores = value.match(/^_+/)?.[0] ?? ''
@@ -51,7 +54,8 @@ class ResultStore {
   }
 
   _hasString(msg, search) {
-    if (typeof search === 'string') return camelCase(search) === msg
+    // search values are caller data, compared verbatim
+    if (typeof search === 'string') return search === msg
     if (search instanceof RegExp) return search.test(msg)
     return false
   }
@@ -60,7 +64,7 @@ class ResultStore {
     for (const item of msg) {
       switch (typeof search) {
         case 'string':
-          if (camelCase(search) === item) return true
+          if (search === item) return true
           break
         case 'number':
         case 'boolean':
@@ -122,7 +126,7 @@ class ResultStore {
       let val = obj[key]
       if (val === undefined) continue
       if (key === 'err') val = this._unpackErr(val)
-      val = Array.isArray(val) ? val.map(camelCase) : camelCase(val)
+      // append values are data labels (e.g. 'bare_key', 'BAYES_99'): verbatim
       result[key] = this._appendToArray(result[key], val)
     }
   }
@@ -137,12 +141,12 @@ class ResultStore {
 
   _mergeArbitrary(result, obj) {
     for (const [rawKey, rawVal] of Object.entries(obj)) {
+      // keys are our schema → camelCase; values are data → verbatim
       const key = rawKey.startsWith('_') ? rawKey : camelCase(rawKey)
-      const val = camelCase(rawVal)
       if (allOpts.includes(key)) continue
       if (unsafeKeys.has(key)) continue
-      if (val === undefined) continue
-      result[key] = val
+      if (rawVal === undefined) continue
+      result[key] = rawVal
     }
   }
 
@@ -158,7 +162,8 @@ class ResultStore {
 
     const pub = {}
 
-    for (const [key, raw] of Object.entries(obj)) {
+    for (const [rawKey, raw] of Object.entries(obj)) {
+      const key = camelCase(rawKey)
       if (unsafeKeys.has(key)) continue
       const val = parseFloat(raw) || 0
       if (isNaN(result[key])) result[key] = 0
@@ -176,11 +181,11 @@ class ResultStore {
     this.redisPublish(name, obj)
 
     for (const [rawKey, rawVal] of Object.entries(obj)) {
+      // keys are our schema → camelCase; values are data → verbatim
       const key = camelCase(rawKey)
-      const val = Array.isArray(rawVal) ? rawVal.map(camelCase) : camelCase(rawVal)
       if (unsafeKeys.has(key)) continue
       if (!result[key]) result[key] = []
-      result[key] = this._appendToArray(result[key], val)
+      result[key] = this._appendToArray(result[key], rawVal)
     }
 
     return this._log(plugin, result, obj)
@@ -198,8 +203,11 @@ class ResultStore {
   }
 
   resolvePluginName(thing) {
-    if (typeof thing === 'string') return camelCase(thing)
-    if (typeof thing === 'object' && thing?.name) return camelCase(thing.name)
+    // plugin names are runtime IDs from config/plugins (e.g. 'auth/auth_base',
+    // 'queue/smtp_forward', 'helo.checks'): store and look them up verbatim so
+    // results.ini sections and pubsub plugin fields keep matching.
+    if (typeof thing === 'string') return thing
+    if (typeof thing === 'object' && thing?.name) return thing.name
     return
   }
 
