@@ -161,28 +161,36 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 - TypeScript 7 no longer provides the programmatic compiler API used by declaration plugins. Declarations are emitted separately by `tsc -p tsconfig.build.json`, then `tools/rewrite-declarations.mjs` appends `.js` to relative declaration specifiers.
 - `rollup-plugin-dts` is an eagerly imported transitive dependency of unbuild even when declarations are disabled. `patches/rollup-plugin-dts@6.4.1.patch` makes that import safe under TypeScript 7; it does not use the removed API or emit declarations. The peer allowance is limited to the unbuild/dts dependency paths.
 - unbuild checks export targets before the later TypeScript CLI step, so it warns that declaration files are absent during its phase. `failOnWarn: false` is intentional; the complete build and validators require the declarations afterward.
-- `tools/make-executable.mjs` restores executable mode on `tarakamail`'s built CLI. Both `tarakamail` and compatibility `haraka` bins target `dist/cli.js`.
+- `tools/make-executable.mjs` restores executable mode on `tarakamail`'s built CLI. The compatibility `haraka` bin alias was removed; only `tarakamail` targets `dist/cli.js`.
 
 ## CommonJS-to-ESM compatibility recipes
 
 - The bootstrap-only CommonJS converter has been removed. Do not emulate CommonJS by creating local `module`/`exports` objects, synthetic `__cjsImport*` bindings, or a switch-based `require()` facade. `tools/check-imports.mjs` rejects those translation artifacts.
-- Convert static `require()` calls to imports. Keep `createRequire(import.meta.url)` for the VM loader, optional native/CommonJS modules, package discovery, and other truly synchronous compatibility boundaries.
+- Convert static `require()` calls to imports. Keep `createRequire(import.meta.url)` for optional native/CommonJS modules, package discovery, and other truly synchronous compatibility boundaries.
 - Convert `module.exports` objects to a mutable default export plus named exports for current properties. Do not freeze or copy the default object: existing tests and plugins replace methods on logger, outbound, config, and plugin objects.
 - ESM module namespace objects are immutable. Tests that monkey-patch Node built-ins must import the mutable default CommonJS object (for example `import fs from 'node:fs'`) and the implementation under test must reference that same object. Do not assign to an `import * as fs` namespace.
-- The local/installed CommonJS plugin VM deliberately exposes `exports: plugin` in its sandbox. This is a runtime compatibility boundary, not the prohibited top-level synthetic `module`/`exports` translation pattern.
+- The CommonJS plugin VM sandbox was removed. Plugins load through native dynamic `import(pathToFileURL(...))`: ESM files natively, CommonJS files/packages via Node interop with `module.exports` surfacing as the default export.
 - Built-in ESM plugin loading is asynchronous. Tests and application startup must await `createServer()`/plugin preloading before connecting; hook execution stays synchronous after preload. Plugin-owned dynamic lookups such as LMTP's `this.haraka_require('outbound')` remain runtime compatibility calls.
 - Declaration emit can report TS4094 when an exported inferred value contains an anonymous class with private fields. Give the exported binding a nameable type or use a narrowly scoped `any` at the compatibility facade; do not expose duplicate `export const name = name` declarations.
 - Replace `__filename`/`__dirname` with `fileURLToPath(import.meta.url)` and `dirname()`. Resolve package data from the package root, not from `src` or `dist` accidentally.
+
+## Native plugin loading
+
+- All plugins load through native dynamic `import(pathToFileURL(...))`; the CommonJS VM sandbox is gone. Exports are Object.assign'ed onto the Plugin instance exactly like built-ins.
+- The plugin contract supplies context as instance properties (`this.server`, `this.config`, `this.environment`, log methods). Constants come from importing `@tarakamail/core/constants`, and a plugin locates its own directory via `import.meta.url`. Hook methods stay camelCase (`hookConnect`) and map to snake_case SMTP hook ids. There are no injected globals, no `require('./config')`, and no `__dirname` emulation.
+- Inheritance: parents that are built-ins resolve synchronously from the preload cache unchanged; FILE and PACKAGE parents now return a promise. Plugin `register()` must be async and `await this.inherits(...)`; `_registerPlugin` awaits `register()`.
+- Built-in preloading is fault-tolerant per plugin: a broken optional built-in logs `[CRIT]` and boot continues. Failure becomes fatal only if that plugin is enabled in `config/plugins` (ignoreBadPlugins semantics preserved).
 
 ## Repository metadata
 
 - MIT package copyright notices were consolidated into the repository-level `LICENSE`; redundant workspace-level MIT license copies were removed. WildDuck remains EUPL-1.1+ and retains `plugins/wildduck/LICENSE`. Graph is marked `UNLICENSED` and publication-blocked because its upstream snapshot has no declared license.
 - Imported standalone `CHANGELOG.md`, `CONTRIBUTORS.md`, and CI-badge metadata were removed because releases, attribution, and verification now happen at monorepo scope. Upstream provenance remains recorded in this file.
 - Every workspace has a concise README using its TarakaMail package name, ESM examples, pnpm commands, plugin runtime ID where applicable, and a link to the repository-level license.
-- Built-in plugins are async-imported and preloaded once at server startup. Hook execution, registration, ordering, priority, and inheritance remain synchronous after preload.
+- Built-in plugins are async-imported and preloaded once at server startup. Hook execution, registration, ordering, and priority remain synchronous after preload; FILE/PACKAGE inheritance parents resolve asynchronously (see Native plugin loading).
 - The app owns the complete built-in registry and injects it with `server.plugins.set_builtin_plugins()`. Core does not import that registry. Redis is the sole intentional core-to-plugin runtime dependency because outbound TLS already uses it.
-- Local and installed CommonJS plugins still execute in the VM sandbox. Configuration precedence, inheritance, and direct legacy Haraka-module mappings are preserved where a TarakaMail equivalent exists. External npm plugins continue to resolve their own dependencies.
-- Legacy built-ins expected constants and `server` as VM globals. Before registering preloaded ESM built-ins, core exposes the same compatibility bindings on the Node global object.
+- Local and installed plugins load through the same native dynamic import path as built-ins; CommonJS modules surface through Node interop. Configuration precedence and direct legacy Haraka-module mappings are preserved where a TarakaMail equivalent exists. External npm plugins continue to resolve their own dependencies.
+- Superficial compatibility was removed alongside the sandbox: the deprecated[] legacy-name table and the historical config-id alias map (`log.syslog` → `syslog`, `dnsbl` → `dns-list`, and similar) were deleted, so unknown names now fail loudly with the standard loader error, skippable via `ignore_bad_plugins`, instead of silently substituting.
+- User-facing branding follows TarakaMail: startup strings say TarakaMail, and daemon defaults were renamed to `/var/log/tarakamail.log` and `/var/run/tarakamail.pid`.
 - ESM cycles cannot read a default export before initialization. Outbound `HMailItem` receives outbound and queue APIs through narrow setters, and `Connection` receives the server API through a setter. This preserves the old mutable objects without a broader outbound/server redesign.
 - Cluster workers must re-execute a real ESM file. The CLI sets `process.argv[1]` to `src/index.ts` during live-source execution and `dist/index.js` in built packages; the removed CommonJS `haraka.js` path is invalid.
 
@@ -204,10 +212,11 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 ## Behavioral deviations and compatibility limits
 
 - The agreed asynchronous boundary is at application/server startup while ESM plugins preload. No plugin hook API was made asynchronous.
-- Pure ESM packages cannot be synchronously `require()`d by new consumers. Local and installed CommonJS plugin compatibility is supplied by the existing VM loader, not by dual-publishing core packages.
+- Pure ESM packages cannot be synchronously `require()`d by new consumers. Local and installed CommonJS plugins load through Node's CommonJS interop under native dynamic import, not through dual-publishing core packages.
 - Named plugin exports are a snapshot of the original `exports.*` members. The default export remains the authoritative mutable compatibility object.
 - The default inherited Haraka `config/plugins` still mentions optional ecosystem plugins. A minimal core server works with only included plugins (verified with `queue/discard`); explicitly configured missing plugins follow the established `Loading plugin ... failed: No plugin with this name found` loader path.
 - An installed tarball consumer that tests all unpublished packages together must override internal names to the local tarballs. A normal release does not need this because all internal versions are published as a set.
+- Deferred follow-ups: shipped `smtp.ini` template comments still mention `haraka.*` daemon paths; `HARAKA*`/`harakaTestDir` environment variables are unchanged; `@tarakamail/test-fixtures` still ships its own legacy VM-based plugin loader awaiting the same native-loading treatment.
 
 ## Deferred optional Haraka packages
 
