@@ -406,7 +406,7 @@ async function forwardDns(next, connection, helo) {
     return next()
   }
 
-  if (!connection.results.has('helo.checks', 'pass', /^validHostname/)) {
+  if (!connection.results.has('helo.checks', 'pass', /^valid_hostname/)) {
     connection.results.add(this, { fail: 'forward_dns(invalid_hostname)' })
     if (this.cfg.reject.forwardDns) {
       return next(DENY, 'Invalid HELO host cannot achieve forward DNS match')
@@ -431,7 +431,7 @@ async function forwardDns(next, connection, helo) {
     // hostname that resolves but doesn't contain the IP that is
     // connecting. If their rDNS passed, and their HELO hostname is in
     // the same domain, consider it close enough.
-    if (connection.results.has('helo.checks', 'pass', /^rdnsMatch/)) {
+    if (connection.results.has('helo.checks', 'pass', /^rdns_match/)) {
       const heloOd = tlds.getOrganizationalDomain(helo)
       const rdnsOd = tlds.getOrganizationalDomain(connection.remote.host)
       if (heloOd && heloOd === rdnsOd) {

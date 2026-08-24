@@ -149,7 +149,7 @@ describe('from_match', () => {
     connection.transaction.header.addEnd('From', 'test@example.com')
     plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
+      assert.notEqual(-1, r.pass.indexOf('from_match'))
       done()
     }, connection)
 
@@ -161,7 +161,7 @@ describe('from_match', () => {
     connection.transaction.header.addEnd('From', '"Test User" <test@example.com>')
     plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
+      assert.notEqual(-1, r.pass.indexOf('from_match'))
       done()
     }, connection)
 
@@ -173,7 +173,7 @@ describe('from_match', () => {
     connection.transaction.header.addEnd('From', 'Test User <test@example.com>')
     plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.notEqual(-1, r.pass.indexOf('fromMatch'))
+      assert.notEqual(-1, r.pass.indexOf('from_match'))
       done()
     }, connection)
 
@@ -187,7 +187,7 @@ describe('from_match', () => {
     // console.log(testState.connection.transaction.results);
     plugin.fromMatch(() => {
       const r = connection.transaction.results.get(plugin)
-      assert.equal(true, /^fromMatch/.test(r.fail))
+      assert.equal(true, /^from_match/.test(r.fail))
       done()
     }, connection)
 
@@ -383,7 +383,7 @@ describe('from_phish', () => {
     plugin.fromPhish(() => {
       const r = connection.transaction.results.get(plugin)
       // console.log(r)
-      assert.equal(true, r.pass.includes('fromPhish'))
+      assert.equal(true, r.pass.includes('from_phish'))
       done()
     }, connection)
 
@@ -413,7 +413,7 @@ describe('from_phish', () => {
     plugin.fromPhish(() => {
       const r = connection.transaction.results.get(plugin)
       assert.deepEqual(r.fail, [])
-      assert.deepEqual(r.pass, ['fromPhish'])
+      assert.deepEqual(r.pass, ['from_phish'])
       done()
     }, connection)
 
@@ -662,7 +662,7 @@ describe('invalid_date', () => {
     connection.transaction.addHeader('Date', new Date().toUTCString())
     plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).pass.includes('invalidDate'))
+      assert.ok(connection.transaction.results.get(plugin).pass.includes('invalid_date'))
       done()
     }, connection)
 
@@ -698,7 +698,7 @@ describe('invalid_date', () => {
     plugin.cfg.reject.invalidDate = false
     plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalidDate(future)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalid_date(future)'))
       done()
     }, connection)
 
@@ -710,7 +710,7 @@ describe('invalid_date', () => {
     plugin.cfg.reject.invalidDate = false
     plugin.invalidDate((code) => {
       assert.equal(code, undefined)
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalidDate(past)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('invalid_date(past)'))
       done()
     }, connection)
 
@@ -723,8 +723,8 @@ describe('invalid_date', () => {
     plugin.invalidDate((code) => {
       assert.equal(code, undefined)
       const r = connection.transaction.results.get(plugin)
-      assert.ok(r.fail.includes('invalidDate(unparseable)'))
-      assert.equal(r.pass.includes('invalidDate'), false)
+      assert.ok(r.fail.includes('invalid_date(unparseable)'))
+      assert.equal(r.pass.includes('invalid_date'), false)
       done()
     }, connection)
 
@@ -776,7 +776,7 @@ describe('from_match edge cases', () => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.transaction.header.addEnd('From', 'a@b.com')
     plugin.fromMatch(() => {
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('fromMatch(null)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('from_match(null)'))
       done()
     }, connection)
 
@@ -786,7 +786,7 @@ describe('from_match edge cases', () => {
   const done = (error) => (error ? reject(error) : resolve())
     connection.transaction.mailFrom = new Address('<test@example.com>')
     plugin.fromMatch(() => {
-      assert.ok(connection.transaction.results.get(plugin).fail.includes('fromMatch(missing)'))
+      assert.ok(connection.transaction.results.get(plugin).fail.includes('from_match(missing)'))
       done()
     }, connection)
 
@@ -799,7 +799,7 @@ describe('from_match edge cases', () => {
     await new Promise((resolve) =>
       plugin.fromMatch(() => {
         const pass = connection.transaction.results.get(plugin).pass
-        assert.ok(pass.some((p) => p.startsWith('fromMatch(domain')))
+        assert.ok(pass.some((p) => p.startsWith('from_match(domain')))
         resolve()
       }, connection),
     )

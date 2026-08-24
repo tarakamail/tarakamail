@@ -263,7 +263,8 @@ async function bounceSpf(next, connection) {
   if (!connection?.transaction?.body) return next()
   if (!this.cfg.check.bounceSpf) return next()
   if (this.shouldSkip(connection)) return next()
-  if (connection.transaction.results.has(this, 'pass', 'validate_bounce')) return next()
+  if (connection.transaction.results.has(this, 'pass', 'validateBounce'))
+    return next()
 
   const { transaction } = connection
 

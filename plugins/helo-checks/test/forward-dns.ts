@@ -51,7 +51,7 @@ describe('forward_dns', () => {
     plugin.cfg.reject.forwardDns = false
     const r = await callHook(plugin, 'forward_dns', connection, 'mail.example.com')
     assertCont(r)
-    assertResult(connection, plugin, 'fail', /forwardDns/)
+    assertResult(connection, plugin, 'fail', /forward_dns/)
   })
 
   it('DENYs when no forward DNS match and reject=true', async () => {
@@ -87,7 +87,7 @@ describe('forward_dns', () => {
     plugin.cfg.check.validHostname = false
     const r = await callHook(plugin, 'forward_dns', connection, 'host.example.com')
     assertCont(r)
-    assertResult(connection, plugin, 'err', /validHostname disabled/)
+    assertResult(connection, plugin, 'err', /valid_hostname disabled/)
   })
 
   it('skips when helo is an IP literal', async () => {
@@ -176,7 +176,7 @@ describe('forward_dns', () => {
       try {
         const r = await callHook(plugin, 'forward_dns', connection, 'mail.example.com')
         assertCont(r)
-        assertResult(connection, plugin, 'err', /forwardDns/)
+        assertResult(connection, plugin, 'err', /forward_dns/)
       } finally {
         restore()
       }
@@ -187,7 +187,7 @@ describe('forward_dns', () => {
       try {
         const r = await callHook(plugin, 'forward_dns', connection, 'mail.example.com')
         assertCont(r)
-        assertResult(connection, plugin, 'fail', /forwardDns\(no ips\)/)
+        assertResult(connection, plugin, 'fail', /forward_dns\(no ips\)/)
       } finally {
         restore()
       }

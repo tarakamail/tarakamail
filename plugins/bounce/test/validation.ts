@@ -119,7 +119,7 @@ describe('create_validation_hash', () => {
   })
 })
 
-describe('validate_bounce', () => {
+describe('validateBounce', () => {
   let amalgam, dateHeader, fromHeader, messageId
 
   beforeEach(() => {
@@ -150,9 +150,9 @@ describe('validate_bounce', () => {
   it('should skip validation check', async () => {
     plugin.cfg.check.hashValidation = false
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(!connection.transaction.results.has(plugin, 'pass', 'validate_bounce'))
-    assert.ok(!connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(!connection.transaction.results.has(plugin, 'pass', 'validateBounce'))
+    assert.ok(!connection.transaction.results.has(plugin, 'skip', 'validateBounce'))
     assertNext([code, msg])
   })
 
@@ -160,8 +160,8 @@ describe('validate_bounce', () => {
     plugin.cfg.reject.hashValidation = false
     connection.transaction.body.bodytext = createBody(plugin, { hash: '1234567890' })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash length mismatch'))
     assertNext([code, msg])
   })
@@ -171,8 +171,8 @@ describe('validate_bounce', () => {
     const hash = '1234567890123456789012345678901234567890123456789012345678901234567890'
     connection.transaction.body.bodytext = createBody(plugin, { hash })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash length mismatch'))
     assertNext([code, msg])
   })
@@ -180,8 +180,8 @@ describe('validate_bounce', () => {
   it('will reject if wrong hash size', async () => {
     connection.transaction.body.bodytext = createBody(plugin, { hash: '1234567890' })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash length mismatch'))
     assert.equal(code, DENY)
     assert.equal(msg, 'invalid bounce')
@@ -190,8 +190,8 @@ describe('validate_bounce', () => {
   it('is a valid inbound bounce', async () => {
     connection.transaction.body.bodytext = createBody(plugin)
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'pass', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'pass', 'validateBounce'))
     assertNext([code, msg])
   })
 
@@ -203,8 +203,8 @@ describe('validate_bounce', () => {
       .digest('hex')
     connection.transaction.body.bodytext = createBody(plugin, { hash })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash does not match'))
     assertNext([code, msg])
   })
@@ -216,8 +216,8 @@ describe('validate_bounce', () => {
       .digest('hex')
     connection.transaction.body.bodytext = createBody(plugin, { hash })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash does not match'))
     assert.equal(code, DENY)
     assert.equal(msg, 'invalid bounce')
@@ -232,8 +232,8 @@ describe('validate_bounce', () => {
       plugin.cfg.reject.hashValidation = false
       connection.transaction.body.bodytext = createBody(plugin, { omit: [field] })
 
-      const [code, msg] = await call('validate_bounce')
-      assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+      const [code, msg] = await call('validateBounce')
+      assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
       assert.ok(connection.transaction.results.has(plugin, 'msg', 'missing headers'))
       assertNext([code, msg])
     })
@@ -241,8 +241,8 @@ describe('validate_bounce', () => {
     it(`will deny when missing the ${label} header`, async () => {
       connection.transaction.body.bodytext = createBody(plugin, { omit: [field] })
 
-      const [code, msg] = await call('validate_bounce')
-      assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+      const [code, msg] = await call('validateBounce')
+      assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
       assert.ok(connection.transaction.results.has(plugin, 'msg', 'missing headers'))
       assert.equal(code, DENY)
       assert.equal(msg, 'invalid bounce')
@@ -255,8 +255,8 @@ describe('validate_bounce', () => {
     connection.transaction.addHeader('From', '<no-reply@example.com>')
     connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'whitelisted'))
     assertNext([code, msg])
   })
@@ -267,8 +267,8 @@ describe('validate_bounce', () => {
     connection.transaction.addHeader('From', '<info@example.net>')
     connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'whitelisted'))
     assertNext([code, msg])
   })
@@ -277,8 +277,8 @@ describe('validate_bounce', () => {
     connection.transaction.addHeader('From', '<invalid>')
     connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'invalid from header'))
     assertNext([code, msg])
   })
@@ -288,8 +288,8 @@ describe('validate_bounce', () => {
     connection.transaction.addHeader('From', '<info@example.net>')
     connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'missing validation hash'))
     assertNext([code, msg])
   })
@@ -298,8 +298,8 @@ describe('validate_bounce', () => {
     connection.transaction.addHeader('From', '<info@example.net>')
     connection.transaction.body.bodytext = createBody(plugin, { omit: ['hash'] })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'missing validation hash'))
     assert.equal(code, DENY)
     assert.equal(msg, 'invalid bounce')
@@ -308,8 +308,8 @@ describe('validate_bounce', () => {
   it('is missing all headers', async () => {
     connection.transaction.body.bodytext = 'no recognizable headers here'
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validate_bounce'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'validateBounce'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'missing all headers'))
     assertNext([code, msg])
   })
@@ -319,8 +319,8 @@ describe('validate_bounce', () => {
     const eightDaysAgo = new Date(new Date() - 1000 * 60 * 60 * 24 * 8)
     connection.transaction.body.bodytext = createBody(plugin, { dateHeader: eightDaysAgo.toUTCString() })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounceDate'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash is too old'))
     assert.equal(code, DENY)
     assert.equal(msg, 'invalid bounce')
@@ -331,8 +331,8 @@ describe('validate_bounce', () => {
     const eightDaysAgo = new Date(new Date() - 1000 * 60 * 60 * 24 * 8)
     connection.transaction.body.bodytext = createBody(plugin, { dateHeader: eightDaysAgo.toUTCString() })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounceDate'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'hash is too old'))
     assertNext([code, msg])
   })
@@ -341,8 +341,8 @@ describe('validate_bounce', () => {
     plugin.cfg.reject.hashDate = false
     connection.transaction.body.bodytext = createBody(plugin, { dateHeader: 'invalid date' })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounceDate'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'invalid date header'))
     assertNext([code, msg])
   })
@@ -350,8 +350,8 @@ describe('validate_bounce', () => {
   it('will DENY when date header is invalid', async () => {
     connection.transaction.body.bodytext = createBody(plugin, { dateHeader: 'invalid date' })
 
-    const [code, msg] = await call('validate_bounce')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_date'))
+    const [code, msg] = await call('validateBounce')
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounceDate'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'invalid date header'))
     assert.equal(code, DENY)
     assert.equal(msg, 'invalid bounce')

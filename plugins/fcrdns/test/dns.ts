@@ -236,7 +236,7 @@ describe('fcrdns: dns & ptr resolution', () => {
       } finally {
         netUtils.getHostIPs = origGetHostIPs
       }
-      assertResult(testState.connection, testState.plugin, 'fail', /ptrValid/)
+      assertResult(testState.connection, testState.plugin, 'fail', /ptr_valid/)
     })
   })
 

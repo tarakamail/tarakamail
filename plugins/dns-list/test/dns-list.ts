@@ -182,7 +182,7 @@ describe('onConnect', () => {
     const { rc: code } = await callHook(plugin, 'onConnect', connection)
     assert.strictEqual(code, undefined)
     assert.ok(
-      connection.results.get(plugin).skip.some((s) => /^rateLimited:/.test(s)),
+      connection.results.get(plugin).skip.some((s) => /^rate_limited:/.test(s)),
       'expected skip:rate_limited: result',
     )
   })

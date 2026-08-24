@@ -330,7 +330,7 @@ describe('smtp_forward check_sender', () => {
         )
         assert.equal(code, DENY)
         const r = connection.transaction.results.get(plugin)
-        assert.ok(r.fail.includes('mailFrom!spoof'))
+        assert.ok(r.fail.includes('mail_from!spoof'))
     })
 
     it('passes and calls next() when relaying from local domain', () => {
@@ -346,7 +346,7 @@ describe('smtp_forward check_sender', () => {
         assert.equal(code, undefined)
         assert.ok(connection.transaction.notes.localSender)
         const r = connection.transaction.results.get(plugin)
-        assert.ok(r.pass.includes('mailFrom'))
+        assert.ok(r.pass.includes('mail_from'))
     })
 })
 

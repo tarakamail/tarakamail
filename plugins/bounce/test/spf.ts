@@ -124,7 +124,7 @@ describe('bounce_spf', () => {
 
   it('will skip when hash validation passed', async () => {
     connection.transaction.results.add(plugin, {
-      pass: 'validate_bounce',
+      pass: 'validateBounce',
     })
 
     const [code, msg] = await call('bounce_spf')
@@ -136,7 +136,7 @@ describe('bounce_spf', () => {
     connection.transaction.body.bodytext = ''
 
     const [code, msg] = await call('bounce_spf')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'bounce_spf'))
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'bounceSpf'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'no IP addresses found in message'))
     assert.deepEqual(lookups, [])
     assertNext([code, msg])
@@ -144,7 +144,7 @@ describe('bounce_spf', () => {
 
   it('passes when an IP passes SPF', async () => {
     const [code, msg] = await call('bounce_spf')
-    assert.ok(connection.transaction.results.has(plugin, 'pass', 'bounce_spf'))
+    assert.ok(connection.transaction.results.has(plugin, 'pass', 'bounceSpf'))
     assert.deepEqual(lookups, ['96.7.128.198'])
     assertNext([code, msg])
   })
@@ -160,7 +160,7 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
     }
 
     const [code, msg] = await call('bounce_spf')
-    assert.ok(connection.transaction.results.has(plugin, 'pass', 'bounce_spf'))
+    assert.ok(connection.transaction.results.has(plugin, 'pass', 'bounceSpf'))
     assert.deepEqual(lookups, ['108.177.12.26', '209.85.128.52'])
     assertNext([code, msg])
   })
@@ -177,7 +177,7 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
     it(name, async () => {
       plugin.spfLookup = async (spf) => spf[name]
       const [code, msg] = await call('bounce_spf')
-      assert.ok(connection.transaction.results.has(plugin, type, 'bounce_spf'))
+      assert.ok(connection.transaction.results.has(plugin, type, 'bounceSpf'))
       if (resultMsg) assert.ok(connection.transaction.results.has(plugin, 'msg', resultMsg))
       assert.equal(code, deny ? DENY : undefined)
       assert.equal(msg, deny ? 'Invalid bounce (spoofed sender)' : undefined)
@@ -189,7 +189,7 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
     plugin.cfg.reject.bounceSpf = false
 
     const [code, msg] = await call('bounce_spf')
-    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounce_spf'))
+    assert.ok(connection.transaction.results.has(plugin, 'fail', 'bounceSpf'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'invalid bounce (spoofed sender)'))
     assertNext([code, msg])
   })
@@ -200,7 +200,7 @@ Received: from mail.example.com (mail.example.com [209.85.128.52])
     }
 
     const [code, msg] = await call('bounce_spf')
-    assert.ok(connection.transaction.results.has(plugin, 'skip', 'bounce_spf'))
+    assert.ok(connection.transaction.results.has(plugin, 'skip', 'bounceSpf'))
     assert.ok(connection.transaction.results.has(plugin, 'msg', 'DNS timeout'))
     assertNext([code, msg])
   })
