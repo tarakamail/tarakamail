@@ -16,6 +16,9 @@ function walk(dir) {
 for (const file of walk(root)) {
   if (!fs.existsSync(file)) continue
   const relative = path.relative(root, file)
+  // Framework-generated files (e.g. TanStack Router's routeTree.gen.ts) emit
+  // relative imports with extensions; they are regenerated, not authored.
+  if (path.basename(file) === 'routeTree.gen.ts') continue
   const source = fs.readFileSync(file, 'utf8')
   const specifiers = [...source.matchAll(/(?:from\s+|import\s*\(|require\s*\()(['\"])(\.[^'\"]+)\1/g)].map(
     (match) => match[2],
