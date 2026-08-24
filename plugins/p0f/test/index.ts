@@ -50,7 +50,7 @@ describe('p0f', () => {
   })
 
   it('registers', () => {
-    const loadP0fIniSpy = sinon.spy(plugin, 'load_p0f_ini')
+    const loadP0fIniSpy = sinon.spy(plugin, 'loadP0fIni')
     assert.strictEqual('function', typeof plugin.register)
 
     plugin.register()
@@ -59,10 +59,10 @@ describe('p0f', () => {
   })
 
   it('registers hooks', () => {
-    assert.deepStrictEqual(plugin.hooks.initMaster, ['start_p0f_client'])
-    assert.deepStrictEqual(plugin.hooks.initChild, ['start_p0f_client'])
-    assert.deepStrictEqual(plugin.hooks.lookupRdns, ['query_p0f'])
-    assert.deepStrictEqual(plugin.hooks.dataPost, ['add_p0f_header'])
+    assert.deepStrictEqual(plugin.hooks['init_master'], ['start_p0f_client'])
+    assert.deepStrictEqual(plugin.hooks['init_child'], ['start_p0f_client'])
+    assert.deepStrictEqual(plugin.hooks['lookup_rdns'], ['query_p0f'])
+    assert.deepStrictEqual(plugin.hooks['data_post'], ['add_p0f_header'])
   })
 })
 
@@ -169,7 +169,7 @@ describe('add_p0f_header', () => {
     connection.results.add({ name: 'p0f' }, { osName: 'BeOS', osFlavor: 'forever' })
 
     logdebugSpy = sinon.spy(connection, 'logdebug')
-    removeHeaderSpy = sinon.spy(connection.transaction, 'remove_header')
+    removeHeaderSpy = sinon.spy(connection.transaction, 'removeHeader')
   })
 
   it('ignores private IPs', async () => {
