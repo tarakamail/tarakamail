@@ -141,15 +141,17 @@ function setProtocol(options, cfg) {
 
 function getFlags(req) {
   const flags = new Set(parseFlags(req.flags))
+  // config keys are camelCase; the flag names sent to rspamd are protocol
+  // values and must keep their wire spelling (e.g. ext_urls)
   const boolFlags = {
-    bodyBlock: req.bodyBlock,
-    extUrls: req.extUrls,
+    body_block: req.bodyBlock,
+    ext_urls: req.extUrls,
     groups: req.groups,
     milter: req.milter,
-    noLog: req.noLog,
+    no_log: req.noLog,
     profile: req.profile,
     skip: req.skip,
-    skipProcess: req.skipProcess,
+    skip_process: req.skipProcess,
     zstd: req.zstd,
   }
   for (const [flag, enabled] of Object.entries(boolFlags)) {
@@ -321,7 +323,8 @@ function getSmtpMessage(r) {
   if (!this.cfg.smtpMessage.enabled) return
   const messages = r?.data?.messages
   if (!messages || typeof messages !== 'object') return
-  return messages.smtpMessage
+  // rspamd's messages dict uses the protocol key 'smtp_message'
+  return messages.smtp_message
 }
 
 function doRewrite(connection, data) {

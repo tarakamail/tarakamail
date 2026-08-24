@@ -329,7 +329,8 @@ describe('watch', function () {
       const classy = (r) => plugin.formatAny('rspamd', r).classy
 
       assert.equal(classy({ score: 1, action: 'greylist' }), 'bg_grey')
-      assert.equal(classy({ score: 1, isSkipped: true }), '')
+      // rspamd publishes is_skipped in its wire spelling via get_clean
+      assert.equal(classy({ score: 1, is_skipped: true }), '')
       assert.equal(classy({ score: 1, action: 'reject' }), 'bg_dred')
       assert.equal(classy({ score: -9 }), 'bg_dgreen')
       assert.equal(classy({ score: -1 }), 'bg_green')

@@ -12,10 +12,11 @@ import display from './plugins'
 
 
 // Background classes a "bad" verdict can carry, least → most severe.
+// Keys are CSS class names (display values), kept verbatim.
 const severityRank = {
-  bgLred: 1,
-  bgRed: 2,
-  bgDred: 3,
+  bg_lred: 1,
+  bg_red: 2,
+  bg_dred: 3,
 }
 
 // Default sticky cells when [sticky]cells is absent from watch.ini.

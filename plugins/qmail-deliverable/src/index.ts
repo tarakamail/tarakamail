@@ -135,7 +135,8 @@ function doQmdResponse(qmdRes, connection, rcpt, next) {
     }
     results(connection).add(this, { msg: `split queue.wants=outbound`, emit: true })
     txn.notes.set('queue.wants', 'outbound')
-    delete txn.notes?.queue?.nextHop
+    // clear the stale next hop written by notes.set('queue.next_hop', ...)
+    delete txn.notes?.queue?.next_hop
   } else {
     if (!txn.notes.get('queue.wants')) {
       results(connection).add(this, {

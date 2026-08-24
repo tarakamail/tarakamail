@@ -329,7 +329,7 @@ function formatKarma(r) {
   if (r.pass) return { classy: 'bg_green' }
 }
 
-// karma reports the remote's ASN reputation as asn_score; light the asn cell
+// karma reports the remote's ASN reputation as asnScore; light the asn cell
 // green/red by its sign (the karma cell itself ignores this message)
 function karmaAsnCell(r) {
   const score = parseFloat(r.asnScore)
@@ -369,9 +369,10 @@ function formatRecipientResult(r) {
 }
 
 function formatHeaders(r) {
+  // fail labels are data published by the headers plugin (from_match(...))
   if (r.fail) {
     if (/^direct/.test(r.fail)) return { classy: 'bg_lred' }
-    if (/^fromMatch/.test(r.fail)) return { classy: 'bg_yellow' }
+    if (/^from_match/.test(r.fail)) return { classy: 'bg_yellow' }
   }
 }
 
@@ -383,7 +384,8 @@ function formatDkim(r) {
 function formatRspamd(r) {
   if (r.score !== undefined) {
     let classy
-    if (r.isSkipped === true) classy = ''
+    // is_skipped arrives in rspamd's wire spelling via get_clean
+    if (r.is_skipped === true) classy = ''
     else if (r.action === 'greylist') classy = 'bg_grey'
     else if (r.action === 'reject') classy = 'bg_dred'
     else classy = rampClass(parseFloat(r.score), rspamdRamp)
@@ -420,6 +422,11 @@ function formatQueue(r) {
   if (r.msg === '') return {}
 }
 
+// Keys of this registry and of every drop list are DATA matched against what
+// plugins actually publish over redis pubsub: plugin runtime IDs (config IDs
+// like 'early_talker', 'mail_from') and the payload keys callers pass to
+// results.add (e.g. karma's asnScore, limit's concurrentCount). Never camelCase
+// them to "normalize" — match the publisher.
 const noiseText = ['pass', 'skip', 'ips', 'multi', 'helo_host']
 
 const registry = {
@@ -428,13 +435,13 @@ const registry = {
   dnsbl: { drop: ['emit', 'pass'], format: formatList },
   'dns-list': { drop: ['emit', 'pass'], format: formatList },
   uribl: { drop: ['pass', 'skip'], format: formatList },
-  earlyTalker: { drop: noiseText, format: passFail },
+  early_talker: { drop: noiseText, format: passFail },
   'helo.checks': {
     drop: ['skip', 'ips', 'multi', 'helo_host'],
     format: passFail,
   },
   karma: {
-    drop: ['awards', 'msg', 'todo', 'asn_score'],
+    drop: ['awards', 'msg', 'todo', 'asnScore'],
     format: formatKarma,
     extra: karmaAsnCell,
   },
@@ -445,11 +452,12 @@ const registry = {
   'qmail-deliverable': { drop: ['msg', 'skip'], format: passFail },
   limit: {
     drop: [
-      'concurrent_count',
-      'rate_rcpt',
-      'rate_rcpt_sender',
+      'concurrentCount',
+      'rateRcpt',
+      'rateRcptSender',
+      'rateRcptNull',
+      'rateConn',
       'concurrent',
-      'rate_conn',
       'msg',
     ],
     format: passFail,
@@ -469,10 +477,10 @@ const registry = {
   asn: { format: formatAsn },
   geoip: { format: formatGeoip },
   p0f: { format: formatP0f },
-  mailFrom: { format: formatMailFrom },
+  mail_from: { format: formatMailFrom },
   spf: { format: formatSpf },
   recipient: { format: formatRecipientResult },
-  rcptTo: { format: formatRecipientResult },
+  rcpt_to: { format: formatRecipientResult },
   dkim: { format: formatDkim },
   rspamd: { format: formatRspamd },
   spamassassin: { format: formatSpamassassin },

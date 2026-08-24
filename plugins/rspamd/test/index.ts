@@ -522,7 +522,8 @@ describe('get_options', () => {
   })
 
   it('sets header auth from env var', () => {
-    testState.plugin.environment = { rspamdAuth: 'Bearer abc123' }
+    // environment maps verbatim env-var names to values
+    testState.plugin.environment = { RSPAMD_AUTH: 'Bearer abc123' }
     testState.plugin.cfg.auth = {
       header: 'Authorization',
       valueEnv: 'RSPAMD_AUTH',
@@ -568,7 +569,7 @@ describe('get_smtp_message', () => {
     testState.plugin.cfg.smtpMessage.enabled = false
     assert.equal(
       testState.plugin.getSmtpMessage({
-        data: { messages: { smtpMessage: 'x' } },
+        data: { messages: { smtp_message: 'x' } },
       }),
       undefined,
     )
@@ -588,7 +589,7 @@ describe('get_smtp_message', () => {
   it('returns smtp_message when present', () => {
     assert.equal(
       testState.plugin.getSmtpMessage({
-        data: { messages: { smtpMessage: 'rejected by policy' } },
+        data: { messages: { smtp_message: 'rejected by policy' } },
       }),
       'rejected by policy',
     )
@@ -809,18 +810,20 @@ describe('get_clean', () => {
   })
 
   it('copies scalar action/is_skipped/required_score/score keys', () => {
+    // rspamd replies use its own wire keys (snake_case): copied through
+    // verbatim; the results store camelCases keys at add() time.
     const clean = testState.plugin.getClean(
       {
         action: 'no action',
-        isSkipped: false,
-        requiredScore: 5,
+        is_skipped: false,
+        required_score: 5,
         score: 1.1,
       },
       testState.connection,
     )
     assert.equal(clean.action, 'no action')
-    assert.equal(clean.isSkipped, false)
-    assert.equal(clean.requiredScore, 5)
+    assert.equal(clean.is_skipped, false)
+    assert.equal(clean.required_score, 5)
     assert.equal(clean.score, 1.1)
   })
 
@@ -842,8 +845,9 @@ describe('get_clean', () => {
 
   it('collapses messages dict to "k : v" CSV', () => {
     // Fix for the dead-code bug where the join() result was discarded.
+    // keys come from rspamd verbatim (smtp_message)
     const clean = testState.plugin.getClean(
-      { messages: { smtpMessage: 'rejected', other: 'note' } },
+      { messages: { smtp_message: 'rejected', other: 'note' } },
       testState.connection,
     )
     assert.equal(clean.messages, 'smtp_message : rejected,other : note')
@@ -896,7 +900,7 @@ describe('rspamd_data_post success paths', () => {
 
   it('action=soft reject → DENYSOFT', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    startStub({ action: 'soft reject', score: 5, requiredScore: 10 }, () => {
+    startStub({ action: 'soft reject', score: 5, required_score: 10 }, () => {
       testState.plugin.rspamdDataPost((code) => {
         assert.equal(code, DENYSOFT)
         done()
@@ -907,7 +911,7 @@ describe('rspamd_data_post success paths', () => {
 
   it('action=reject → DENY (anon, reject.spam=true)', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
-    startStub({ action: 'reject', score: 99, requiredScore: 10 }, () => {
+    startStub({ action: 'reject', score: 99, required_score: 10 }, () => {
       testState.plugin.rspamdDataPost((code) => {
         assert.equal(code, DENY)
         done()
@@ -919,7 +923,7 @@ describe('rspamd_data_post success paths', () => {
   it('action=add header → CONT with headers added', () => new Promise((resolve, reject) => {
   const done = (error) => (error ? reject(error) : resolve())
     startStub(
-      { action: 'add header', score: 5, requiredScore: 10, symbols: {} },
+      { action: 'add header', score: 5, required_score: 10, symbols: {} },
       () => {
         testState.plugin.cfg.main.addHeaders = 'sometimes'
         testState.plugin.rspamdDataPost((code) => {
@@ -1030,7 +1034,8 @@ describe('checkv3 options and metadata', () => {
       queueId: 'ABC-123',
       tls: { cipher: 'TLS_AES_256_GCM_SHA384', version: 'TLSv1.3' },
       settingsId: 'uribl',
-      settings: { groupsEnabled: ['surbl'] },
+      // rspamd settings JSON is protocol data: passed through verbatim
+      settings: { groups_enabled: ['surbl'] },
       raw: true,
       flags: ['groups', 'milter', 'pass_all'],
       headers: { 'MTA-Tag': 'outbound' },
@@ -1108,7 +1113,7 @@ describe('rspamd_data_post checkv3', () => {
   const done = (error) => (error ? reject(error) : resolve())
     let seen
     startV3Stub(
-      { action: 'reject', score: 99, requiredScore: 10 },
+      { action: 'reject', score: 99, required_score: 10 },
       (req, body) => {
         seen = { req, body }
       },
@@ -1148,7 +1153,7 @@ describe('rspamd_data_post checkv3', () => {
     testState.connection.transaction.mailFrom = new Address('<пример@example.com>')
     let seen
     startV3Stub(
-      { action: 'no action', score: 0, requiredScore: 10 },
+      { action: 'no action', score: 0, required_score: 10 },
       (req, body) => {
         seen = { req, body }
       },

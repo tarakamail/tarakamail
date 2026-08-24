@@ -57,9 +57,12 @@ describe('karma_init', () => {
     plugin.register()
     assert.ok(plugin.denyExcludePlugins.includes('access'))
     assert.ok(plugin.denyExcludePlugins.includes('tls'))
-    assert.ok(plugin.hooks.initMaster.includes('init_redis_plugin'))
-    assert.ok(plugin.hooks.connectInit.includes('results_init'))
-    assert.ok(plugin.hooks.connectInit.includes('ip_history_from_redis'))
+    // hook EVENT names are protocol identifiers (verbatim); the harness
+    // records the method name exactly as karma passes it (production core
+    // camelCases method names at dispatch time)
+    assert.ok(plugin.hooks.init_master.includes('init_redis_plugin'))
+    assert.ok(plugin.hooks.connect_init.includes('results_init'))
+    assert.ok(plugin.hooks.connect_init.includes('ip_history_from_redis'))
   })
 
   it('load_karma_ini maps redis.server_ip -> redis.host (back-compat)', () => {
@@ -2217,13 +2220,13 @@ describe('other hooks', () => {
   beforeEach(() => ({ plugin, connection } = _setUp()))
 
   for (const hookName of [
-    'hook_helo',
-    'hook_ehlo',
-    'hook_vrfy',
-    'hook_noop',
-    'hook_data',
-    'hook_queue',
-    'hook_reset_transaction',
+    'hookHelo',
+    'hookEhlo',
+    'hookVrfy',
+    'hookNoop',
+    'hookData',
+    'hookQueue',
+    'hookResetTransaction',
   ]) {
     it(`${hookName} calls next`, async () => {
       await new Promise((resolve) => plugin[hookName](resolve, connection))

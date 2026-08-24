@@ -6,6 +6,16 @@ import * as redis from 'redis'
 
 const phasePrefixes = ['connect', 'helo', 'mail_from', 'rcpt_to', 'data']
 
+// award/todo keys come from config files (snake_case); notes and result
+// properties they point at are our identifiers (camelCase). Phase-prefixed
+// note names (e.g. rcpt_to.qmd) are stored as literal dotted keys.
+const toCamelCase = (value) =>
+  typeof value !== 'string'
+    ? value
+    : value.replace(/_+([A-Za-z0-9])/g, (_match, character) =>
+        character.toUpperCase(),
+      )
+
 function register() {
   this.inherits('@tarakamail/plugin-redis')
 
@@ -781,6 +791,7 @@ function getAwardLocFromResults(connection, locBits) {
   let notekey = locBits[2]
 
   if (phasePrefixes.includes(piName)) {
+    // phase-prefixed plugin IDs (rcpt_to.qmd) are config IDs: verbatim
     piName = `${locBits[1]}.${locBits[2]}`
     notekey = locBits[3]
   }
@@ -791,7 +802,8 @@ function getAwardLocFromResults(connection, locBits) {
   if (!obj) obj = connection.results.get(piName)
   if (!obj) return
 
-  if (notekey) return obj[notekey]
+  // result property names are our schema → camelCase
+  if (notekey) return obj[toCamelCase(notekey)]
   return obj
 }
 
@@ -990,7 +1002,11 @@ function assembleNoteObj(prefix, key) {
   while (parts.length > 0) {
     let next = parts.shift()
     if (phasePrefixes.includes(next)) {
+      // literal dotted note name (rcpt_to.qmd), stored verbatim
       next = `${next}.${parts.shift()}`
+    } else {
+      // note properties are our identifiers → camelCase
+      next = toCamelCase(next)
     }
     note = note[next]
     if (note === null || note === undefined) break
