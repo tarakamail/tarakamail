@@ -26,5 +26,8 @@ peerDependencyRules:
     "unbuild>typescript": "7"
     "rollup-plugin-dts>typescript": "7"
 
+overrides:
+  rollup-plugin-dts: 6.4.1
+
 patchedDependencies:
   "rollup-plugin-dts@6.4.1": "patches/rollup-plugin-dts@6.4.1.patch"
