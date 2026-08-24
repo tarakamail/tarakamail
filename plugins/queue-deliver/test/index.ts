@@ -12,7 +12,9 @@ beforeAll(() => {
 })
 
 function buildConnection(opts = {}) {
-    const conn = makeConnection({ withTxn: true })
+    // The plugin delivers via connection.server.outbound.sendTransEmail, so
+    // the fixture server must carry the mock outbound for the hook to fire.
+    const conn = makeConnection({ withTxn: true, server: { outbound: mockOutbound } })
     if (opts.relaying !== undefined) conn.relaying = opts.relaying
     return conn
 }
