@@ -61,15 +61,15 @@ const shortHands = {
 }
 const parsed = nopt(knownOpts, shortHands, process.argv, 2)
 
-const usage = `\x1B[32;40mHaraka.js\x1B[0m — A Node.js Email Server project
-Usage: haraka [options] [path]
+const usage = `\x1B[32;40mTarakaMail\x1B[0m — A Node.js Email Server project
+Usage: tarakamail [options] [path]
 Options:
     -v, --version \t\tOutputs version number
     -h, --help    \t\tOutputs this help message
     -h NAME       \t\tShows help for NAME
     -c, --configs \t\tPath to your config directory
     -i, --install \t\tCopies the default configs to a specified dir
-    -l, --list    \t\tList the plugins bundled with Haraka
+    -l, --list    \t\tList the plugins bundled with TarakaMail
     -p, --plugin  \t\tGenerate a new plugin with the given name
     -f, --force   \t\tForce overwriting of old files
     --qlist       \t\tList the outbound queue
@@ -201,38 +201,38 @@ function tryCreateFile(filePath, data, info = {}, force = false) {
   }
 }
 
-const readme = `Haraka
+const readme = `TarakaMail
 
-Congratulations on creating a new installation of Haraka.
+Congratulations on creating a new installation of TarakaMail.
 
-This directory contains two key directories for how Haraka will function:
+This directory contains two key directories for how TarakaMail will function:
 
 - config
 
-        This directory contains configuration files for Haraka. The
+        This directory contains configuration files for TarakaMail. The
         directory contains the default configuration. You probably want
         to modify some files in here, particularly 'smtp.ini'.
 
 - plugins
 
         This directory contains custom plugins which you write to run in
-        Haraka. The plugins which ship with Haraka are still available
+        TarakaMail. The plugins which ship with TarakaMail are still available
         to use.
 
 - docs/plugins
 
         This directory contains documentation for your plugins.
 
-Documentation for Haraka is available via 'haraka -h <name>' where the name
+Documentation for TarakaMail is available via 'tarakamail -h <name>' where the name
 is either the name of a plugin (without the .js extension) or the name of
-a core Haraka module, such as 'Connection' or 'Transaction'.
+a core TarakaMail module, such as 'Connection' or 'Transaction'.
 
-To get documentation on writing a plugin type 'haraka -h Plugins'.
+To get documentation on writing a plugin type 'tarakamail -h Plugins'.
 `
 
 const packageJson = JSON.stringify(
   {
-    name: 'haraka_local',
+    name: 'tarakamail_local',
     description: 'An SMTP Server',
     version: '0.0.1',
     dependencies: {},
@@ -246,10 +246,10 @@ const packageJson = JSON.stringify(
 const pluginSrc = [
   '// %plugin%',
   '',
-  '// documentation via: haraka -c %config% -h plugins/%plugin%',
+  '// documentation via: tarakamail -c %config% -h plugins/%plugin%',
   '',
   '// Put your plugin code here',
-  '// type: `haraka -h Plugins` for documentation on how to create a plugin',
+  '// type: `tarakamail -h Plugins` for documentation on how to create a plugin',
   '',
 ].join('\n')
 
@@ -285,7 +285,7 @@ let logger
 let outbound
 let plugins
 if (parsed.version) {
-  console.log(`\x1B[32;40mHaraka.js\x1B[0m — Version: ${ver}`)
+  console.log(`\x1B[32;40mTarakaMail\x1B[0m — Version: ${ver}`)
 } else if (parsed.list) {
   console.log(`\x1B[32;40m*global\x1B[0m\n${listPlugins()}`)
   if (parsed.configs) {
@@ -554,10 +554,10 @@ if (parsed.version) {
 } else if (parsed.configs) {
   // Cluster workers re-execute process.argv[1]. Point them at the actual ESM
   // entry in both live-source and built-package execution modes.
-  const harakaPath = path.join(__dirname, __filename.endsWith('.ts') ? 'index.ts' : 'index.js')
+  const entryPath = path.join(__dirname, __filename.endsWith('.ts') ? 'index.ts' : 'index.js')
 
   const baseDir = process.argv[3]
-  const errMsg = `Did you install a Haraka config? (haraka -i ${baseDir})`
+  const errMsg = `Did you install a TarakaMail config? (tarakamail -i ${baseDir})`
   if (!fs.existsSync(baseDir)) {
     fail(`No such directory: ${baseDir}\n${errMsg}`)
   }
@@ -569,7 +569,7 @@ if (parsed.version) {
     fail(`No smtp.ini at: ${smtpIniPath}\n${errMsg}`)
   }
 
-  process.argv[1] = harakaPath
+  process.argv[1] = entryPath
   process.env.HARAKA = parsed.configs
   await import('./index')
 } else if (parsed.install) {

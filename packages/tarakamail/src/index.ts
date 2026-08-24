@@ -15,7 +15,7 @@ export type { RuntimeEnvironment, RuntimeOptionsFromEnvironment } from './runtim
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 if (!process.env.HARAKA && !process.env.harakaTestDir) {
-  console.warn('WARNING: Not running installed Haraka - command line arguments ignored')
+  console.warn('WARNING: Not running installed TarakaMail - command line arguments ignored')
 }
 
 const runtimeOptions = runtimeOptionsFromEnvironment(process.env, process.cwd())
@@ -81,7 +81,7 @@ process.on('exit', () => {
   logger.dumpLogs()
 })
 
-logger.log('NOTICE', `Starting up Haraka version ${version}`)
+logger.log('NOTICE', `Starting up TarakaMail version ${version}`)
 
 server.plugins.setBuiltinPlugins(builtinPlugins)
 await runtime.start()

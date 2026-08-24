@@ -85,8 +85,8 @@ Server.loadSmtpIni = () => {
 
     const defaults = {
         inactivityTimeout: 300,
-        daemonLogFile: '/var/log/haraka.log',
-        daemonPidFile: '/var/run/haraka.pid',
+        daemonLogFile: '/var/log/tarakamail.log',
+        daemonPidFile: '/var/run/tarakamail.pid',
         forceShutdownTimeout: 30,
         smtpsPort: 465,
         nodes: 1,

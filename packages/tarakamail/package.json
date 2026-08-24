@@ -19,8 +19,7 @@
     "README.md"
   ],
   "bin": {
-    "tarakamail": "dist/cli.js",
-    "haraka": "dist/cli.js"
+    "tarakamail": "dist/cli.js"
   },
   "exports": {
     ".": {
