@@ -1,1 +1,1 @@
-exports.register = () => {}
+export function register() {}

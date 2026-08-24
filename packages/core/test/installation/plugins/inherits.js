@@ -1,7 +1,9 @@
-'use strict'
-
-exports.register = function () {
-    this.inherits('base-plugin')
+// Modern contract: inheriting a file plugin requires an async register()
+// that awaits inherits(); the parent is loaded through native dynamic import().
+export async function register() {
+    await this.inherits('base-plugin')
 }
 
-exports.mainPluginMethod = () => 'main'
+export function mainPluginMethod() {
+    return 'main'
+}

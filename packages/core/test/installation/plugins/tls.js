@@ -1,3 +1,1 @@
-exports.register = () => {}
-
-exports.coreOverride = true
+export const coreOverride = true

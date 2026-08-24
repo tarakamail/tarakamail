@@ -162,7 +162,7 @@ describe('plugin', () => {
             assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'tls.js'))
         })
 
-        it('INSTALLED node_modules package plugin: (test-plugin)', () => {
+        it('INSTALLED node_modules package plugin: (test-plugin)', async () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
@@ -174,12 +174,16 @@ describe('plugin', () => {
             )
             assert.ok(p.hasPackageJson)
             try {
-                p._compile()
-                assert.ok(true, 'compiles OK')
+                // CJS package loaded through native import() interop
+                await plugin.loadPlugin('test-plugin')
+                assert.ok(true, 'loads OK')
             } catch (e) {
                 console.error(e.stack)
-                assert.ok(false, 'compiles OK')
+                assert.ok(false, 'loads OK')
             }
+            const loaded = plugin.registeredPlugins['test-plugin']
+            assert.equal(loaded.interopMarker, true)
+            delete plugin.registeredPlugins['test-plugin']
         })
 
         it('CORE package plugin: tls', () => {
@@ -192,7 +196,7 @@ describe('plugin', () => {
             assert.ok(p.hasPackageJson)
         })
 
-        it('plugins overrides node_modules', () => {
+        it('plugins overrides node_modules', async () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
@@ -200,16 +204,18 @@ describe('plugin', () => {
 
             assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'load-first.js'))
             try {
-                p._compile()
-                assert.ok(true, 'compiles OK')
+                // ESM file plugin loaded through native dynamic import()
+                await plugin.loadPlugin('load-first')
+                assert.ok(true, 'loads OK')
             } catch (e) {
                 console.error(e.stack)
-                assert.ok(false, 'compiles OK')
+                assert.ok(false, 'loads OK')
             }
-            assert.ok(p.loadedFirst)
+            assert.equal(plugin.registeredPlugins['load-first'].loadedFirst, true)
+            delete plugin.registeredPlugins['load-first']
         })
 
-        it('INSTALLED plugins folder plugin: (folder-plugin)', () => {
+        it('INSTALLED plugins folder plugin: (folder-plugin)', async () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
@@ -221,15 +227,17 @@ describe('plugin', () => {
             )
             assert.ok(p.hasPackageJson)
             try {
-                p._compile()
-                assert.ok(true, 'compiles OK')
+                // CJS folder package loaded through native import() interop
+                await plugin.loadPlugin('folder-plugin')
+                assert.ok(true, 'loads OK')
             } catch (e) {
                 console.error(e.stack)
-                assert.ok(false, 'compiles OK')
+                assert.ok(false, 'loads OK')
             }
+            delete plugin.registeredPlugins['folder-plugin']
         })
 
-        it('Inheritance: (inherits)', () => {
+        it('Inheritance: (inherits)', async () => {
             plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
             plugin.overridesDir = path.resolve(__dirname, 'installation')
 
@@ -237,14 +245,18 @@ describe('plugin', () => {
 
             assert.equal(p.pluginPath, path.resolve(__dirname, 'installation', 'plugins', 'inherits.js'))
             try {
-                p._compile()
-                assert.ok(true, 'compiles OK')
+                // file-plugin parents require an async register() that awaits inherits()
+                await plugin.loadPlugin('inherits')
+                assert.ok(true, 'loads OK')
             } catch (e) {
                 console.error(e.stack)
-                assert.ok(false, 'compiles OK')
+                assert.ok(false, 'loads OK')
             }
-            p.register()
-            assert.ok(p.base.basePlugin)
+            const loaded = plugin.registeredPlugins.inherits
+            assert.ok(loaded.base.basePlugin)
+            assert.equal(loaded.checkTheBase(), 'base')
+            assert.equal(loaded.mainPluginMethod(), 'main')
+            delete plugin.registeredPlugins.inherits
         })
     })
 
@@ -348,6 +360,88 @@ describe('plugin', () => {
                 error = caught
             }
             assert.match(String(error), /No plugin with this name found/)
+        })
+    })
+
+    describe('fault-tolerant built-in preloading', () => {
+        afterEach(() => {
+            plugin.setBuiltinPlugins({})
+            plugin.registeredPlugins = {}
+            plugin.registeredHooks = {}
+            plugin.pluginList = []
+        })
+
+        it('keeps loading other plugins when one built-in import throws', async () => {
+            const boom = new Error('stale native module')
+            plugin.setBuiltinPlugins({
+                broken: async () => {
+                    throw boom
+                },
+                good: async () => ({ register() {} }),
+            })
+            // must not reject despite the broken loader
+            await plugin.preloadBuiltinPlugins()
+
+            assert.match(String(plugin._builtinPreloadFailures.get('broken')), /stale native module/)
+            assert.ok(plugin._builtinPluginModules.get('good'))
+
+            await plugin.loadPlugin('good')
+            assert.ok(plugin.registeredPlugins.good)
+        })
+
+        it('fails the configured plugin whose preload failed', async () => {
+            const boom = new Error('stale native module')
+            plugin.setBuiltinPlugins({
+                broken: async () => {
+                    throw boom
+                },
+            })
+            await plugin.preloadBuiltinPlugins()
+
+            await assert.rejects(
+                () => plugin.loadPlugin('broken'),
+                /Loading plugin broken failed: .*stale native module/,
+            )
+            delete plugin.registeredPlugins.broken
+        })
+
+        it('skips a configured-but-failed plugin under ignoreBadPlugins', async () => {
+            const boom = new Error('stale native module')
+            plugin.setBuiltinPlugins({
+                broken: async () => {
+                    throw boom
+                },
+            })
+            await plugin.preloadBuiltinPlugins()
+
+            const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'tarakamail-ignore-bad-plugins-'))
+            await fs.promises.writeFile(path.join(tempDir, 'smtp.ini'), '[main]\nignore_bad_plugins=true\n')
+            const originalConfig = plugin.config
+            plugin.config = createConfig({ configDir: tempDir, cache: false, watch: false })
+            try {
+                await plugin.loadPlugin('broken')
+                assert.equal(plugin.registeredPlugins.broken, undefined)
+            } finally {
+                plugin.config.close()
+                plugin.config = originalConfig
+                await fs.promises.rm(tempDir, { recursive: true, force: true })
+            }
+        })
+
+        it('injects context as instance properties on natively loaded plugins', async () => {
+            plugin.pluginSearchRoots = [path.resolve(__dirname, 'installation')]
+            plugin.overridesDir = path.resolve(__dirname, 'installation')
+            try {
+                await plugin.loadPlugin('inherits')
+                const loaded = plugin.registeredPlugins.inherits
+                assert.equal(loaded.server, plugin.server)
+                assert.equal(loaded.environment, plugin.environment)
+                assert.ok(loaded.config)
+            } finally {
+                delete plugin.registeredPlugins.inherits
+                plugin.pluginSearchRoots = []
+                plugin.overridesDir = undefined
+            }
         })
     })
 })

@@ -1,3 +1,3 @@
-exports.register = () => {}
+export const loadedFirst = true
 
-exports.loadedFirst = true
+export function register() {}

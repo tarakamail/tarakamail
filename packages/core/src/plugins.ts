@@ -1,11 +1,10 @@
 const api = {}
-import { fileURLToPath } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 import fsModule from 'node:fs'
 import pathModule from 'node:path'
-import vmModule from 'node:vm'
 import configModule from '@tarakamail/config'
 import constantsModule from '@tarakamail/core/constants'
 import loggerModule from './logger'
@@ -20,7 +19,6 @@ const __dirname = dirname(__filename)
 // node built-ins
 const fs = fsModule
 const path = pathModule
-const vm = vmModule
 const packageRoot = path.resolve(__dirname, '..')
 const camelCaseMethod = (name) => name.replace(/[-_]+([a-zA-Z0-9])/g, (_match, character) => character.toUpperCase())
 const snakeCaseHook = (name) =>
@@ -43,7 +41,24 @@ api.environment = {}
 api._order = 0
 api._builtinPluginLoaders = new Map()
 api._builtinPluginModules = new Map()
+api._builtinPreloadFailures = new Map()
 
+// Modern plugin contract (no VM sandbox, no injected globals):
+//
+// - Built-in plugins are registered in a registry of `() => import()` loaders,
+//   preloaded natively before any register() runs.
+// - Every other plugin is loaded through native `dynamic import()`:
+//     * ESM files/packages load as ES modules;
+//     * CJS files/packages load through Node interop (module.exports surfaces
+//       as the default export).
+//   The module's exports are then Object.assign()-ed onto the Plugin instance,
+//   exactly like built-ins. There is no sandbox and no security boundary:
+//   plugin code runs with full Node capabilities.
+// - Context arrives as instance properties: `this.server` (set by the loader),
+//   `this.config`, `this.environment`, etc. Plugins needing shared constants
+//   import '@tarakamail/core/constants' directly. Plugins needing their own
+//   directory use import.meta.url; __dirname emulation and the legacy
+//   require('./config') channel are gone - use direct imports instead.
 class Plugin {
     constructor(name, manager = api) {
         this.manager = manager
@@ -58,6 +73,8 @@ class Plugin {
     }
 
     harakaRequire(name) {
+        // Legacy convenience for core-internal imports; resolves relative to
+        // the core package. New plugins should use direct imports instead.
         return require(`./${name}`)
     }
 
@@ -161,7 +178,20 @@ class Plugin {
     register() {} // noop
 
     inherits(parentName) {
-        const parentPlugin = this.manager._loadAndCompilePlugin(parentName)
+        // Built-in parents are preloaded before any register() runs, so
+        // inheritance completes synchronously and legacy sync register()
+        // bodies keep working. File/package parents require a dynamic
+        // import(); authors inheriting from those must await this call from
+        // an async register().
+        const parent = this.manager._loadInheritedPlugin(parentName)
+        if (!(parent instanceof Promise)) {
+            this._applyInheritance(parentName, parent)
+            return
+        }
+        return parent.then((resolved) => this._applyInheritance(parentName, resolved))
+    }
+
+    _applyInheritance(parentName, parentPlugin) {
         for (const method in parentPlugin) {
             if (!this[method]) {
                 this[method] = parentPlugin[method]
@@ -171,88 +201,6 @@ class Plugin {
             parentPlugin.register.call(this)
         }
         this.base[camelCaseMethod(parentName)] = parentPlugin
-    }
-
-    _makeCustomRequire() {
-        return (module) => {
-            if (this.hasPackageJson) {
-                return require(module)
-            }
-
-            if (module === './config') {
-                return this.config
-            }
-
-            if (!/^\./.test(module)) {
-                return require(module)
-            }
-
-            for (const ext of [`${module}.js`, module]) {
-                if (fs.existsSync(path.join(__dirname, ext))) {
-                    return require(module)
-                }
-            }
-
-            return require(path.join(path.dirname(this.pluginPath), module))
-        }
-    }
-
-    _getCode(piPath) {
-        if (this.hasPackageJson) {
-            let packageDir = path.dirname(piPath)
-            if (/^win(32|64)/.test(process.platform)) {
-                // escape the c:\path\back\slashes else they disappear
-                packageDir = packageDir.replace(/\\/g, '\\\\')
-            }
-            return `const _p = require("${packageDir}"); for (const k in _p) { exports[k] = _p[k] }`
-        }
-
-        try {
-            return `"use strict";${fs.readFileSync(piPath)}`
-        } catch (err) {
-            if (this.manager.config.get('smtp.ini').main.ignoreBadPlugins) {
-                this.manager.logcrit(`Loading ${this.name} failed: ${err}`)
-                return
-            }
-            throw `Loading plugin ${this.name} failed: ${err}`
-        }
-    }
-
-    _compile() {
-        const pp = this.pluginPath
-        const code = this._getCode(pp)
-        if (!code) return
-
-        const sandbox = {
-            require: this._makeCustomRequire(),
-            __filename: pp,
-            __dirname: path.dirname(pp),
-            exports: this,
-            fetch,
-            clearTimeout,
-            clearInterval,
-            process,
-            setInterval,
-            setTimeout,
-            Buffer,
-            Math,
-            server: this.manager.server,
-            setImmediate,
-        }
-        if (this.hasPackageJson) {
-            delete sandbox.__filename
-        }
-        constants.import(sandbox)
-        try {
-            vm.runInNewContext(code, sandbox, pp)
-        } catch (err) {
-            this.manager.logcrit(`compiling '${this.name}' failed`)
-            if (this.manager.config.get('smtp.ini').main.ignoreBadPlugins) {
-                this.manager.logcrit(`Loading '${this.name}' failed: ${err.message} - skipping`)
-                return
-            }
-            throw err // default is to re-throw and stop Haraka
-        }
     }
 }
 
@@ -307,14 +255,25 @@ plugins.Plugin = Plugin
 plugins.setBuiltinPlugins = function (registry = {}) {
     this._builtinPluginLoaders.clear()
     this._builtinPluginModules.clear()
+    this._builtinPreloadFailures.clear()
     for (const [name, loader] of Object.entries(registry)) this._builtinPluginLoaders.set(name, loader)
 }
 
 plugins.preloadBuiltinPlugins = async function () {
+    // Fault-tolerant boot: one broken built-in (e.g. a stale optional native
+    // dependency) must not take the whole server down. Failures are recorded
+    // and only become fatal if config/plugins actually enables that plugin
+    // (see loadPlugin).
     await Promise.all(
         [...this._builtinPluginLoaders].map(async ([name, loader]) => {
-            const loaded = await loader()
-            this._builtinPluginModules.set(name, loaded.default ?? loaded)
+            try {
+                const loaded = await loader()
+                this._builtinPluginModules.set(name, loaded.default ?? loaded)
+                this._builtinPreloadFailures.delete(name)
+            } catch (err) {
+                this._builtinPreloadFailures.set(name, err)
+                this.logcrit(`Preloading built-in plugin ${name} failed: ${err?.stack || err} - continuing`)
+            }
         }),
     )
 }
@@ -332,14 +291,7 @@ plugins.loadPlugins = async function (override) {
 
     for (let plugin of pluginList) {
         if (plugin.startsWith('haraka-plugin-')) plugin = plugin.substring(14)
-        if (this.deprecated[plugin]) {
-            this.lognotice(
-                `${plugin} has been replaced by '${this.deprecated[plugin]}'. Please update config/plugins`,
-            )
-            await this.loadPlugin(this.deprecated[plugin])
-        } else {
-            await this.loadPlugin(plugin)
-        }
+        await this.loadPlugin(plugin)
     }
 
     this.pluginList = Object.keys(this.registeredPlugins)
@@ -360,61 +312,49 @@ plugins.loadPlugins = async function (override) {
     logger.dumpLogs() // now logging plugins are loaded.
 }
 
-plugins.deprecated = {
-    'auth/auth_ldap': 'auth-ldap',
-    backscatterer: 'dns-list',
-    'connect.asn': 'asn',
-    'connect.fcrdns': 'fcrdns',
-    'connect.geoip': 'geoip',
-    'connect.p0f': 'p0f',
-    'connect.rdns_access': 'access',
-    'data.nomsgid': 'headers',
-    'data.noreceived': 'headers',
-    'data.rfc5322_header_checks': 'headers',
-    'data.headers': 'headers',
-    dkimSign: 'dkim',
-    dkimVerify: 'dkim',
-    'data.uribl': 'uribl',
-    dnsbl: 'dns-list',
-    dnswl: 'dns-list',
-    'log.syslog': 'syslog',
-    'mail_from.access': 'access',
-    'mail_from.blocklist': 'access',
-    'mail_from.nobounces': 'bounce',
-    maxUnrecognizedCommands: 'limit',
-    rateLimit: 'limit',
-    'rcpt_to.access': 'access',
-    'rcpt_to.blocklist': 'access',
-    'rcpt_to.ldap': 'rcpt-ldap',
-    'rcpt_to.max_count': 'limit',
-    'rcpt_to.qmail_deliverable': 'qmail-deliverable',
-    'rdns.regexp': 'access',
-    relayAcl: 'relay',
-    relayAll: 'relay',
-    relayForceRouting: 'relay',
-}
-
 plugins.loadPlugin = async function (name) {
     this.loginfo(`loading ${name}`)
 
-    if (this._builtinPluginLoaders.has(name) && !this._builtinPluginModules.has(name)) {
-        const loaded = await this._builtinPluginLoaders.get(name)()
-        this._builtinPluginModules.set(name, loaded.default ?? loaded)
+    const preloadError = this._builtinPreloadFailures.get(name)
+    if (preloadError && !this._builtinPluginModules.has(name)) {
+        return this._failPluginLoad(name, new Error(`built-in module failed to load (${preloadError.message})`))
     }
 
-    const plugin = this._loadAndCompilePlugin(name)
+    if (this._builtinPluginLoaders.has(name) && !this._builtinPluginModules.has(name)) {
+        // Lazy fallback when preload never ran (or a transient failure
+        // cleared); a repeat failure here is fatal for THIS plugin only.
+        try {
+            const loaded = await this._builtinPluginLoaders.get(name)()
+            this._builtinPluginModules.set(name, loaded.default ?? loaded)
+            this._builtinPreloadFailures.delete(name)
+        } catch (err) {
+            return this._failPluginLoad(name, err)
+        }
+    }
+
+    const plugin = await this._loadAndCompilePlugin(name)
     if (plugin) {
-        this._registerPlugin(plugin)
+        await this._registerPlugin(plugin)
     }
 
     this.registeredPlugins[name] = plugin
+}
+
+plugins._failPluginLoad = function (name, cause) {
+    const err = new Error(`Loading plugin ${name} failed: ${cause?.message ?? cause}`, { cause })
+    if (this.config.get('smtp.ini').main.ignoreBadPlugins) {
+        this.logcrit(err.message)
+        this.registeredPlugins[name] = undefined
+        return
+    }
+    throw err
 }
 
 // Set in server.js; initialized to empty object
 // to prevent it from blowing up any unit tests.
 plugins.server = { notes: {} }
 
-plugins._loadAndCompilePlugin = function (name) {
+plugins._loadAndCompilePlugin = async function (name) {
     const plugin = new Plugin(name, this)
     if (plugin.isBuiltin) {
         const loaded = this._builtinPluginModules.get(plugin.name)
@@ -423,19 +363,46 @@ plugins._loadAndCompilePlugin = function (name) {
         return plugin
     }
     if (!plugin.pluginPath) {
-        const err = `Loading plugin ${plugin.name} failed: No plugin with this name found`
+        const err = new Error(`Loading plugin ${plugin.name} failed: No plugin with this name found`)
         if (this.config.get('smtp.ini').main.ignoreBadPlugins) {
-            this.logcrit(err)
+            this.logcrit(err.message)
             return
         }
         throw err
     }
-    plugin._compile()
+    try {
+        // Native dynamic import(): ESM loads natively; CJS files and packages
+        // load through Node interop with module.exports surfacing as the
+        // default export. No sandbox, no injected globals.
+        const target = plugin.hasPackageJson ? require.resolve(path.dirname(plugin.pluginPath)) : plugin.pluginPath
+        const loaded = await import(pathToFileURL(target).href)
+        Object.assign(plugin, loaded.default ?? loaded)
+    } catch (err) {
+        if (this.config.get('smtp.ini').main.ignoreBadPlugins) {
+            this.logcrit(`Loading plugin ${plugin.name} failed: ${err?.stack || err}`)
+            return
+        }
+        throw err instanceof Error ? err : new Error(`Loading plugin ${plugin.name} failed: ${err}`)
+    }
     return plugin
 }
 
-plugins._registerPlugin = function (plugin) {
-    plugin.register()
+plugins._loadInheritedPlugin = function (parentName) {
+    // Built-in parents resolve synchronously from the preloaded module cache;
+    // anything else goes through the async native loader.
+    const name = parentName.startsWith('haraka-plugin-') ? parentName.slice(14) : parentName
+    if (this._builtinPluginLoaders.has(name)) {
+        const loaded = this._builtinPluginModules.get(name)
+        if (!loaded) throw new Error(`Built-in plugin ${name} was not preloaded`)
+        const parent = new Plugin(name, this)
+        Object.assign(parent, loaded)
+        return parent
+    }
+    return this._loadAndCompilePlugin(name)
+}
+
+plugins._registerPlugin = async function (plugin) {
+    await plugin.register()
 
     // Register camel-cased hook methods while retaining snake_case SMTP hook IDs.
     for (const method in plugin) {
@@ -706,6 +673,7 @@ export function createPluginManager(options = {}) {
         _order: 0,
         _builtinPluginLoaders: new Map(),
         _builtinPluginModules: new Map(),
+        _builtinPreloadFailures: new Map(),
         scheduler: options.scheduler,
         environment: options.environment ?? {},
     })

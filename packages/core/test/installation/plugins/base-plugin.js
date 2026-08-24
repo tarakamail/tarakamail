@@ -1,3 +1,3 @@
-'use strict'
-
-exports.checkTheBase = () => 'base'
+export function checkTheBase() {
+    return 'base'
+}
