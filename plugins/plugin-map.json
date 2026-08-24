@@ -72,6 +72,7 @@
   "syslog": "syslog",
   "tarpit": "tarpit",
   "tls": "tls",
+  "tls-cache": "tls-cache",
   "toobusy": "toobusy",
   "uribl": "uribl",
   "vmta": "vmta",
