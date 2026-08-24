@@ -15,6 +15,11 @@ The workspace has 93 members plus the private root project:
 
 Node is pinned to 26.4.0 in `.node-version` for fnm, pnpm to 11.15.1, TypeScript to 7.0.2, and unbuild to 3.6.1. Published packages declare Node `>=22`.
 
+## Toolchain and installation notes
+
+- The root lockfile was regenerated at lockfileVersion `9.0`, matching the pinned `packageManager` value `pnpm@11.15.1`; `pnpm install --frozen-lockfile` passes against it.
+- Under Node 26 the bare `pnpm` shim provided by corepack is broken (`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`). Invoke pnpm through its direct path instead: `node "$HOME/.cache/node/corepack/v1/pnpm/11.15.1/bin/pnpm.cjs"`. Use `--config.verify-deps-before-run=false` to prevent nested-install spawns when running scripts.
+
 ## Upstream provenance
 
 Snapshots were taken from the upstream default branches on 2026-07-21. The 62 Haraka-owned standalone source histories listed below were subsequently rewritten beneath their monorepo destinations and attached as parents of the TypeScript/ESM migration commit; the existing `haraka/Haraka` ancestry remains its first parent. Source, tests, runtime data, attribution, and applicable license files were retained; upstream CI, hooks, changelogs, contributor lists, and release automation were omitted. Most captured repositories use the MIT license. `haraka-plugin-wildduck` is EUPL-1.1+ and retains its package-level license; `haraka-plugin-graph` declares no license and must not be published until upstream licensing is clarified.
@@ -116,7 +121,7 @@ Every internal manifest dependency uses `workspace:^`; `pnpm pack` rewrites it t
 
 ## Plugin mapping
 
-Runtime IDs are compatibility API and remain exact. Directory and package names flatten `/`, `.`, and `_` to `-`. `plugins/plugin-map.json` is the canonical machine-readable mapping for all 79 plugin packages. `tools/sync-plugin-registry.mjs` derives the application registry and its workspace dependencies from that map; use `--check` in validation.
+Runtime IDs are compatibility API and remain exact. Directory and package names flatten `/`, `.`, and `_` to `-`. `plugins/plugin-map.json` is the canonical machine-readable mapping for all 80 plugin packages, including the `tls-cache` runtime id. `tools/sync-plugin-registry.mjs` derives the application registry and its workspace dependencies from that map; use `--check` in validation. `packages/tarakamail/test/registry.ts` derives its expected entry counts and key sets from `plugin-map.json` instead of hardcoded literals, so registry/map drift cannot recur.
 
 | Runtime ID | Workspace | Package |
 | --- | --- | --- |
@@ -156,10 +161,11 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 - Each publishable export has conditions in this exact order: `@tarakamail/source`, `types`, `import`, `default`. Source is included in every tarball because published consumers may explicitly enable the source condition.
 - TypeScript uses `moduleResolution: "Bundler"` and `customConditions: ["@tarakamail/source"]`. Development and tests run with that condition and can work with every `dist` directory removed.
 - Relative specifiers in `.ts` sources are extensionless. `tools/check-imports.mjs` rejects source-relative `.js`/`.ts` suffixes and rejects extensionless relative specifiers in emitted `.js` and `.d.ts`.
+- `tools/check-imports.mjs` skips generated files named `routeTree.gen.ts`, a docs-framework artifact; authored sources stay strict.
 - Extensionless applies to relative source imports. Explicit `.js` is required for deep imports into external CommonJS packages when Node's ESM resolver cannot infer a file or directory index (for example `mailauth/lib/arc/index.js`); the build cannot rewrite package subpaths safely.
 - unbuild uses the Rollup builder with preserved modules, pure ESM, `.js` output, and no declaration generation. Runtime output is unbundled even though unbuild reports aggregate entry sizes.
 - TypeScript 7 no longer provides the programmatic compiler API used by declaration plugins. Declarations are emitted separately by `tsc -p tsconfig.build.json`, then `tools/rewrite-declarations.mjs` appends `.js` to relative declaration specifiers.
-- `rollup-plugin-dts` is an eagerly imported transitive dependency of unbuild even when declarations are disabled. `patches/rollup-plugin-dts@6.4.1.patch` makes that import safe under TypeScript 7; it does not use the removed API or emit declarations. The peer allowance is limited to the unbuild/dts dependency paths.
+- `rollup-plugin-dts` is an eagerly imported transitive dependency of unbuild even when declarations are disabled. `patches/rollup-plugin-dts@6.4.1.patch` makes that import safe under TypeScript 7; it does not use the removed API or emit declarations. The peer allowance is limited to the unbuild/dts dependency paths. `rollup-plugin-dts` is pinned to 6.4.1 via `pnpm-workspace.yaml` overrides so the patch keeps applying: unbuild declares `^6.2.1`, and fresh resolution otherwise picks 6.5.x, which leaves the patch unused (`ERR_PNPM_UNUSED_PATCH`) and crashes unbuild under TypeScript 7.
 - unbuild checks export targets before the later TypeScript CLI step, so it warns that declaration files are absent during its phase. `failOnWarn: false` is intentional; the complete build and validators require the declarations afterward.
 - `tools/make-executable.mjs` restores executable mode on `tarakamail`'s built CLI. Both `tarakamail` and compatibility `haraka` bins target `dist/cli.js`.
 
@@ -199,7 +205,7 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 - Node's test runner must receive each test file directly while `test/setup.ts` is preloaded with `--import`. Dynamically importing all test files through a generated `test/run.ts` can allow suites to begin before later files finish registering and causes cancellations; do not recreate those runners.
 - Greylist, known-senders, recipient-routes, karma, limit, and watch isolate their Redis keys in dedicated test databases and clean them between cases. Tests that mutate config must clone parsed objects because `@tarakamail/config` deliberately caches them.
 - The LDAP package's default test command covers its service-independent behavior. `pnpm --filter @tarakamail/plugin-ldap test:integration` additionally expects an LDAP service on `127.0.0.1:3389` and is intentionally not disguised as a passing unit test when that service is absent.
-- `modern-syslog` and `sqlite3` require approved native install scripts. Their entries, plus transitive native-package denials, are explicit in `pnpm-workspace.yaml` rather than silently executing every dependency build.
+- `modern-syslog` and `sqlite3` require approved native install scripts. Their entries, plus transitive native-package denials, are explicit in `pnpm-workspace.yaml` rather than silently executing every dependency build. Under the approved-build policy both natives rebuild automatically on fresh installs; the manual fallback is `pnpm rebuild modern-syslog`.
 
 ## Behavioral deviations and compatibility limits
 
