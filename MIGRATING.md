@@ -201,6 +201,14 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 - The LDAP package's default test command covers its service-independent behavior. `pnpm --filter @tarakamail/plugin-ldap test:integration` additionally expects an LDAP service on `127.0.0.1:3389` and is intentionally not disguised as a passing unit test when that service is absent.
 - `modern-syslog` and `sqlite3` require approved native install scripts. Their entries, plus transitive native-package denials, are explicit in `pnpm-workspace.yaml` rather than silently executing every dependency build.
 
+## Results-store casing contract
+
+- Result-store keys for owned schema remain camelCase. Stored values are no longer transformed: the `pass`/`fail`/`msg`/`skip`/`err` labels, plugin names such as `auth/auth_base` and `helo.checks`, and third-party wire data (SpamAssassin rule names such as `BAYES_99`, rspamd `Flags` values such as `ext_urls`, response JSON keys) are stored verbatim. Previously every stored value was camelCased.
+- `has()` search arguments compare verbatim; only the list-name argument is still key-normalized. Publishers own label spelling; readers and tests must match the publisher rather than normalize inputs.
+- Casing shims that had compensated for the old value transforms were removed from `@tarakamail/test-fixtures` assertions and from the bounce, helo-checks, headers, dns-list, fcrdns, and queue-smtp-forward tests; several tests were re-aligned to publisher spellings.
+- Karma award/todo configuration keys stay verbatim as configuration data; only the final note-property segment is camelCased (`notes.auth_fails` becomes `notes.authFails`).
+- The qmd queue-note keys `queue.wants` and `queue.next_hop` deliberately remain snake_case: they are a cross-plugin routing contract shared by queue-smtp-forward, lmtp, discard, and quarantine.
+
 ## Behavioral deviations and compatibility limits
 
 - The agreed asynchronous boundary is at application/server startup while ESM plugins preload. No plugin hook API was made asynchronous.
@@ -208,6 +216,7 @@ Runtime IDs are compatibility API and remain exact. Directory and package names 
 - Named plugin exports are a snapshot of the original `exports.*` members. The default export remains the authoritative mutable compatibility object.
 - The default inherited Haraka `config/plugins` still mentions optional ecosystem plugins. A minimal core server works with only included plugins (verified with `queue/discard`); explicitly configured missing plugins follow the established `Loading plugin ... failed: No plugin with this name found` loader path.
 - An installed tarball consumer that tests all unpublished packages together must override internal names to the local tarballs. A normal release does not need this because all internal versions are published as a set.
+- Stale follow-up: `packages/core/config/results.ini` hide/order lists still reference pre-migration spellings (`fcrdns` `ptr_names` versus the stored `ptrNames`; `limit` `concurrent_count` versus `concurrentCount`), so those hides no longer apply at collate time.
 
 ## Deferred optional Haraka packages
 
