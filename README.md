@@ -47,7 +47,7 @@ Source files use extensionless relative imports. Development resolves workspace 
 
 ## Command line
 
-The application package provides both `tarakamail` and the compatibility `haraka` executable.
+The application package provides the `tarakamail` executable.
 
 ```sh
 tarakamail --version
